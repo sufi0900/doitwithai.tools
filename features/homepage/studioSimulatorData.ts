@@ -2,9 +2,32 @@ export type StudioSimTabId =
   | "brand"
   | "keywords"
   | "writer"
-  | "seo"
+  | "onpage"
+  | "technical"
+  | "offpage"
   | "distribution"
+  | "planner"
   | "copilot";
+
+export type StudioBlockKind = "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "ul";
+
+export interface StudioEditorBlock {
+  id: string;
+  kind: StudioBlockKind;
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+}
+
+export interface StudioNlpTerm {
+  term: string;
+  used: number;
+  target: number;
+}
+
+export const STUDIO_COVER_URL =
+  "https://assets.doitwithai.tools/images/writer-landing/studio-featured-cover.jpeg";
 
 export interface SampleSiteProfile {
   id: string;
@@ -12,12 +35,18 @@ export interface SampleSiteProfile {
   niche: string;
   urlsSynced: number;
   gscQueries: string;
+  monthlyClicks: string;
+  avgPosition: string;
+  wpConnected: boolean;
   voiceTone: string;
   audience: string;
   authorName: string;
   authorRole: string;
+  authorBio: string;
+  toneScores: { formality: number; directness: number; depth: number };
   voiceTags: string[];
-  topPages: Array<{ path: string; clicks: string; pos: string }>;
+  bannedPhrases: string[];
+  topPages: Array<{ path: string; cluster: string; clicks: string; pos: string }>;
 }
 
 export const SAMPLE_SITES: SampleSiteProfile[] = [
@@ -26,16 +55,23 @@ export const SAMPLE_SITES: SampleSiteProfile[] = [
     domain: "acmesaas.io",
     niche: "B2B Workflow SaaS",
     urlsSynced: 142,
-    gscQueries: "1,840 live queries",
+    gscQueries: "1,840",
+    monthlyClicks: "28.4K",
+    avgPosition: "#8.4",
+    wpConnected: true,
     voiceTone: "Clear, authoritative & data-backed",
     audience: "Operations leads & SaaS founders",
     authorName: "Elena Vance",
-    authorRole: "Head of Product Strategy",
-    voiceTags: ["Direct answers first", "Concrete benchmarks", "Zero AI fluff"],
+    authorRole: "Head of Product Strategy · 9 yrs B2B SaaS",
+    authorBio: "Leads organic growth and workflow architecture across 40+ B2B teams.",
+    toneScores: { formality: 68, directness: 92, depth: 86 },
+    voiceTags: ["Direct answers first", "Concrete benchmarks", "Zero AI fluff", "Active voice"],
+    bannedPhrases: ["In today's fast-paced world", "Game-changer", "Delve into", "Unlock the power"],
     topPages: [
-      { path: "/guides/workflow-automation-roi", clicks: "4.2K/mo", pos: "#3.1" },
-      { path: "/compare/zapier-alternatives", clicks: "2.9K/mo", pos: "#4.4" },
-      { path: "/templates/onboarding-checklist", clicks: "1.8K/mo", pos: "#6.2" },
+      { path: "/guides/workflow-automation-roi", cluster: "Automation", clicks: "4.2K/mo", pos: "#3.1" },
+      { path: "/compare/zapier-alternatives", cluster: "Comparisons", clicks: "2.9K/mo", pos: "#4.4" },
+      { path: "/templates/onboarding-checklist", cluster: "Templates", clicks: "1.8K/mo", pos: "#6.2" },
+      { path: "/guides/saas-topical-authority", cluster: "SEO Growth", clicks: "1.4K/mo", pos: "#7.8" },
     ],
   },
   {
@@ -43,16 +79,23 @@ export const SAMPLE_SITES: SampleSiteProfile[] = [
     domain: "verdanthealth.co",
     niche: "Preventive Wellness & Nutrition",
     urlsSynced: 96,
-    gscQueries: "1,120 live queries",
+    gscQueries: "1,120",
+    monthlyClicks: "19.7K",
+    avgPosition: "#6.9",
+    wpConnected: true,
     voiceTone: "Warm, evidence-based & practical",
     audience: "Health-conscious professionals",
     authorName: "Dr. Marcus Lin",
-    authorRole: "Clinical Nutrition Advisor",
-    voiceTags: ["Peer-reviewed citations", "Plain-language clarity", "Actionable habits"],
+    authorRole: "Clinical Nutrition Advisor · RD, MS",
+    authorBio: "Reviews clinical nutrition research and translates studies into daily habits.",
+    toneScores: { formality: 62, directness: 84, depth: 91 },
+    voiceTags: ["Peer-reviewed citations", "Plain-language clarity", "Actionable habits", "Empathetic"],
+    bannedPhrases: ["Miracle cure", "Revolutionary secret", "Supercharge your life", "Dive deep"],
     topPages: [
-      { path: "/guides/magnesium-sleep-dosage", clicks: "6.1K/mo", pos: "#2.8" },
-      { path: "/articles/gut-health-fiber-plan", clicks: "3.4K/mo", pos: "#5.1" },
-      { path: "/tools/daily-protein-calculator", clicks: "2.7K/mo", pos: "#3.9" },
+      { path: "/guides/magnesium-sleep-dosage", cluster: "Sleep", clicks: "6.1K/mo", pos: "#2.8" },
+      { path: "/articles/gut-health-fiber-plan", cluster: "Nutrition", clicks: "3.4K/mo", pos: "#5.1" },
+      { path: "/tools/daily-protein-calculator", cluster: "Calculators", clicks: "2.7K/mo", pos: "#3.9" },
+      { path: "/guides/electrolyte-hydration-guide", cluster: "Recovery", clicks: "1.9K/mo", pos: "#6.5" },
     ],
   },
   {
@@ -60,70 +103,201 @@ export const SAMPLE_SITES: SampleSiteProfile[] = [
     domain: "nordicgear.shop",
     niche: "Outdoor & Trail Equipment",
     urlsSynced: 218,
-    gscQueries: "2,650 live queries",
+    gscQueries: "2,650",
+    monthlyClicks: "41.2K",
+    avgPosition: "#7.2",
+    wpConnected: true,
     voiceTone: "Field-tested, crisp & trustworthy",
     audience: "Hikers, campers & ultralight travelers",
     authorName: "Soren Lindqvist",
-    authorRole: "Lead Gear Tester",
-    voiceTags: ["First-hand trail tests", "Spec comparisons", "Honest trade-offs"],
+    authorRole: "Lead Gear Tester · 3,200+ trail miles",
+    authorBio: "Tests ultralight shelters, packs, and rain shells across Nordic mountain trails.",
+    toneScores: { formality: 48, directness: 94, depth: 88 },
+    voiceTags: ["First-hand trail tests", "Spec comparisons", "Honest trade-offs", "No hype"],
+    bannedPhrases: ["Ultimate must-have", "Look no further", "Elevate your journey", "Seamless"],
     topPages: [
-      { path: "/guides/ultralight-tent-buying-guide", clicks: "5.5K/mo", pos: "#2.4" },
-      { path: "/reviews/waterproof-shells-2026", clicks: "3.8K/mo", pos: "#4.0" },
-      { path: "/guides/three-season-packing-list", clicks: "2.1K/mo", pos: "#7.3" },
+      { path: "/guides/ultralight-tent-buying-guide", cluster: "Shelters", clicks: "5.5K/mo", pos: "#2.4" },
+      { path: "/reviews/waterproof-shells-2026", cluster: "Apparel", clicks: "3.8K/mo", pos: "#4.0" },
+      { path: "/guides/three-season-packing-list", cluster: "Checklists", clicks: "2.1K/mo", pos: "#7.3" },
+      { path: "/compare/down-vs-synthetic-quilts", cluster: "Sleep Systems", clicks: "1.6K/mo", pos: "#8.1" },
     ],
   },
 ];
 
 export interface StudioKeywordRow {
   keyword: string;
+  cluster: string;
   volume: string;
   kd: number;
+  cpc: string;
   intent: "Commercial" | "Informational" | "Comparison";
   gscRank: string;
+  serpFeatures: string[];
   quickWin: boolean;
 }
 
 export const STUDIO_KEYWORDS: StudioKeywordRow[] = [
   {
+    keyword: "how to build topical authority for ai search",
+    cluster: "Topical Authority",
+    volume: "3,600",
+    kd: 22,
+    cpc: "$4.80",
+    intent: "Informational",
+    gscRank: "Pos #11 · +410 imp/wk",
+    serpFeatures: ["AI Overview", "PAA"],
+    quickWin: true,
+  },
+  {
     keyword: "ai seo workflow for small teams",
+    cluster: "AI SEO Studio",
     volume: "2,400",
     kd: 21,
+    cpc: "$6.20",
     intent: "Commercial",
     gscRank: "Pos #12 · Striking distance",
+    serpFeatures: ["AI Overview"],
     quickWin: true,
   },
   {
     keyword: "how to rank in google ai overviews",
+    cluster: "AI Search (GEO)",
     volume: "4,900",
     kd: 28,
+    cpc: "$5.10",
     intent: "Informational",
     gscRank: "Pos #14 · +380 imp/wk",
+    serpFeatures: ["AI Overview", "Snippet"],
     quickWin: true,
   },
   {
     keyword: "wordpress automated internal linking",
+    cluster: "WordPress SEO",
     volume: "1,600",
     kd: 18,
+    cpc: "$3.90",
     intent: "Commercial",
     gscRank: "Pos #11 · Page 2 cusp",
+    serpFeatures: ["PAA"],
     quickWin: true,
   },
   {
     keyword: "e-e-a-t content audit checklist",
+    cluster: "E-E-A-T & Quality",
     volume: "3,100",
     kd: 24,
+    cpc: "$4.40",
     intent: "Informational",
     gscRank: "New topic gap",
+    serpFeatures: ["AI Overview", "PAA"],
     quickWin: false,
   },
   {
     keyword: "best all-in-one seo content studio",
+    cluster: "Comparisons",
     volume: "1,900",
     kd: 31,
+    cpc: "$8.50",
     intent: "Comparison",
     gscRank: "Pos #16 · High CTR gap",
+    serpFeatures: ["AI Overview"],
     quickWin: true,
   },
+  {
+    keyword: "schema markup for saas homepage",
+    cluster: "Technical SEO",
+    volume: "1,300",
+    kd: 16,
+    cpc: "$3.20",
+    intent: "Informational",
+    gscRank: "Pos #9 · CTR lift ready",
+    serpFeatures: ["Snippet", "PAA"],
+    quickWin: true,
+  },
+  {
+    keyword: "brand voice guidelines for ai writing",
+    cluster: "Brand DNA",
+    volume: "2,200",
+    kd: 19,
+    cpc: "$4.10",
+    intent: "Informational",
+    gscRank: "New topic gap",
+    serpFeatures: ["AI Overview"],
+    quickWin: false,
+  },
+  {
+    keyword: "content repurposing workflow for b2b",
+    cluster: "Distribution",
+    volume: "1,450",
+    kd: 23,
+    cpc: "$5.60",
+    intent: "Commercial",
+    gscRank: "Pos #15 · Striking distance",
+    serpFeatures: ["PAA"],
+    quickWin: true,
+  },
+];
+
+export const INITIAL_STUDIO_ARTICLE_BLOCKS: StudioEditorBlock[] = [
+  {
+    id: "sb1",
+    kind: "h1",
+    text: "How to Build Topical Authority for Google & AI Overviews (2027 Playbook)",
+  },
+  {
+    id: "sb2",
+    kind: "p",
+    text: "Topical authority is earned when your website covers a core subject thoroughly—connecting pillar guides, supporting articles, verified citations, and real first-hand proof through clean internal links so both Google Search and AI citation engines trust your brand.",
+  },
+  {
+    id: "sb3",
+    kind: "h2",
+    text: "Why Disconnected AI Articles Fail to Build Authority",
+  },
+  {
+    id: "sb4",
+    kind: "p",
+    text: "Publishing isolated posts from blank chat prompts leaves your site with overlapping keywords, zero internal link equity, and generic phrasing that search engines filter out. Connecting your live sitemap and Search Console data once ensures every new draft strengthens an existing topic cluster.",
+  },
+  {
+    id: "sb5",
+    kind: "h3",
+    text: "The 4 Signals AI Overviews & Google E-E-A-T Reward",
+  },
+  {
+    id: "sb6",
+    kind: "ul",
+    text: "• Direct 40-word answer blocks placed immediately beneath every question-led H2\n• Contextual internal links pointing to real, high-converting URLs on your synced sitemap\n• Named author credentials paired with verifiable benchmarks and external source citations\n• Clean JSON-LD schema linking Organization, Person, FAQPage, and Article entities",
+  },
+  {
+    id: "sb7",
+    kind: "h2",
+    text: "Turning Striking-Distance Search Console Queries Into Pillar Wins",
+  },
+  {
+    id: "sb8",
+    kind: "p",
+    text: "Start by auditing queries already ranking between positions #11 and #18 in Google Search Console. Updating those pages with missing NLP subtopics, fresh comparison tables, and 3–4 contextual internal links routinely lifts impressions within weeks.",
+  },
+  {
+    id: "sb9",
+    kind: "h2",
+    text: "1-Click WordPress Publishing & Multi-Channel Repurposing",
+  },
+  {
+    id: "sb10",
+    kind: "p",
+    text: "Once your draft clears a 90+ Content & E-E-A-T score, push native Gutenberg blocks—complete with your 1200×630 featured banner and WCAG alt text—straight to WordPress, then spin the same research into LinkedIn, X, and newsletter assets.",
+  },
+];
+
+export const INITIAL_STUDIO_NLP_TERMS: StudioNlpTerm[] = [
+  { term: "topical authority", used: 3, target: 3 },
+  { term: "AI Overviews", used: 3, target: 3 },
+  { term: "internal links", used: 4, target: 3 },
+  { term: "Search Console", used: 2, target: 2 },
+  { term: "JSON-LD schema", used: 1, target: 2 },
+  { term: "content cluster", used: 1, target: 2 },
 ];
 
 export type SeoWorkbenchKey = "onpage" | "technical" | "offpage";
@@ -271,6 +445,45 @@ export const DISTRIBUTION_PACKS: DistributionChannelPack[] = [
   },
 ];
 
+export interface PlannerItem {
+  day: string;
+  dateLabel: string;
+  title: string;
+  channel: "WordPress" | "LinkedIn + X" | "Newsletter" | "SEO Refresh";
+  status: "Scheduled" | "In Review" | "Published";
+}
+
+export const INITIAL_PLANNER_ITEMS: PlannerItem[] = [
+  {
+    day: "Mon",
+    dateLabel: "Jan 5",
+    title: "Topical Authority for AI Overviews (Pillar Guide)",
+    channel: "WordPress",
+    status: "Published",
+  },
+  {
+    day: "Tue",
+    dateLabel: "Jan 6",
+    title: "5-Post X Thread + LinkedIn Authority Carousel",
+    channel: "LinkedIn + X",
+    status: "Scheduled",
+  },
+  {
+    day: "Thu",
+    dateLabel: "Jan 8",
+    title: "WordPress Automated Internal Linking Guide",
+    channel: "WordPress",
+    status: "In Review",
+  },
+  {
+    day: "Fri",
+    dateLabel: "Jan 9",
+    title: "Weekly Organic Growth Digest Issue #14",
+    channel: "Newsletter",
+    status: "Scheduled",
+  },
+];
+
 export interface CopilotPromptPreset {
   id: string;
   label: string;
@@ -288,11 +501,11 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
     prompt: "Find my top 3 striking-distance keywords from Google Search Console.",
     responseTitle: "3 high-opportunity keywords sitting on Page 2:",
     bullets: [
-      "\"wordpress automated internal linking\" — Position #11 (KD 18, 1,600/mo). Adding 3 internal links + FAQ schema can push this to top 5.",
+      "\"how to build topical authority for ai search\" — Position #11 (KD 22, 3,600/mo). Adding 3 internal links + FAQ schema can push this to top 5.",
       "\"ai seo workflow for small teams\" — Position #12 (KD 21, 2,400/mo). High commercial intent; missing a comparison block.",
       "\"how to rank in google ai overviews\" — Position #14 (+380 imp/wk). Needs a concise 45-word direct answer under H2 #1.",
     ],
-    actionLabel: "Open in Keyword Planner",
+    actionLabel: "Open in Keyword Research",
     actionTab: "keywords",
   },
   {
@@ -305,8 +518,8 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
       "Tighten meta description from 168 to 146 characters so mobile SERPs never truncate your CTA.",
       "Preload hero poster image with fetchPriority='high' to bring mobile LCP from 2.9s under 1.9s.",
     ],
-    actionLabel: "Apply in SEO Workbenches",
-    actionTab: "seo",
+    actionLabel: "Open Technical SEO Workbench",
+    actionTab: "technical",
   },
   {
     id: "repurpose",
@@ -318,7 +531,7 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
       "5-Post X Thread: Crisp, scannable hook under 260 characters per tweet—zero generic hashtags.",
       "6-Slide Instagram Carousel + 45s YouTube Short script + Newsletter issue ready to copy.",
     ],
-    actionLabel: "Preview in Social & Email Hub",
+    actionLabel: "Preview in Social & Video Hub",
     actionTab: "distribution",
   },
   {
@@ -327,7 +540,7 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
     prompt: "Prepare an E-E-A-T article brief with sitemap internal links and WordPress export.",
     responseTitle: "Authority brief ready with 3 live sitemap links:",
     bullets: [
-      "Target keyword: \"ai seo workflow for small teams\" (Commercial intent · 94/100 SEO score target).",
+      "Target keyword: \"how to build topical authority for ai search\" (94/100 SEO score target).",
       "Auto-selected 3 contextual internal links from your synced sitemap + 2 verified industry benchmarks.",
       "Includes 1200×630 featured cover banner and 1-click WordPress Gutenberg publishing.",
     ],
