@@ -33,6 +33,18 @@ export const aiSearchFaqs = [
     "Why do AI assistants recommend competitors even when my page ranks higher on Google?",
     "LLMs synthesize recommendations across both live search results and third-party corroboration sources—such as independent comparison tables, Reddit threads, YouTube transcripts, and documentation hubs. Prompts 73–91 help you audit those gaps and publish transparent 'Best for X / Skip if Y' matrices that AI engines trust.",
   ],
+  [
+    "What prompts should I track for AEO and GEO visibility?",
+    "Track a balanced set of unbranded problem queries, category comparison questions ('best [category] for [use case]'), and brand-reputation checks rather than only branded searches. Focus on recurring buyer questions from Google Search Console, sales calls, and support tickets so your AEO and GEO tracking reflects real demand across Google AI Overviews, ChatGPT Search, and Perplexity (Prompts 73–91).",
+  ],
+  [
+    "How do I build a full-funnel prompt test set for GEO tracking?",
+    "Split your GEO tracking set across four stages: awareness and research questions ('what is...', 'how does...'), problem-diagnosis prompts, shortlist comparison prompts ('X vs Y', 'best for [team size]'), and purchase or pricing verification prompts. Keep wording neutral and non-leading, log the exact prompt and date, and re-run the same set monthly to measure real citation gains.",
+  ],
+  [
+    "How do I research and personalize AEO and GEO prompts for long-form content?",
+    "Start with high-impression question queries in Search Console, People Also Ask trees, and competitor comparison gaps, then customize the shared brief in this library with your real product specs, audience constraints, and dated proof. Feeding first-hand data into long-form AEO and GEO prompts keeps every H2 answer block specific, verifiable, and safe for AI engines to cite.",
+  ],
 ];
 
 export default function AiSearchPromptArticle({
@@ -358,6 +370,9 @@ export default function AiSearchPromptArticle({
           <a className={button} href="#ai-search-prompt-library">
             Return to prompt library ↑
           </a>
+          <Link className={button} href="/ai-seo/what-is-ai-seo">
+            Read What Is AI SEO (GEO &amp; AEO Guide) →
+          </Link>
           <Link className={button} href="/prompts">
             Browse all 13 prompt guides →
           </Link>

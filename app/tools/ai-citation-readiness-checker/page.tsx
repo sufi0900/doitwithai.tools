@@ -6,14 +6,18 @@ import CitationReadinessClient from "@/features/citation-readiness/CitationReadi
 const pageUrl = "https://doitwithai.tools/tools/ai-citation-readiness-checker";
 
 export const metadata: Metadata = {
-  title: "AI Citation Readiness Checker | Free GEO & AEO Audit Tool",
+  title: "Free AI Citation & GEO Content Checker (URL or Draft)",
   description:
-    "Audit any public URL or article draft across AI crawler access, snippet controls, answer-first opening passages, authorship, and verifiable source cues. Export JSON or CSV.",
+    "Free pre-publish GEO content checker & AI citation audit tool. Test draft text or live URLs for AI Overviews, crawler access, answer passages & sourcing.",
   keywords: [
     "AI citation checker",
+    "GEO content checker",
+    "pre-publish AI Overviews content testing tool",
+    "test draft text for GEO",
     "answer engine optimization",
     "generative engine optimization",
     "GEO checker",
+    "AEO audit tool",
     "AI Overview readiness",
     "AI search visibility",
   ],
@@ -21,9 +25,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: pageUrl,
-    title: "AI Citation Readiness Checker | Free GEO & AEO Audit Tool",
+    title: "Free AI Citation & GEO Content Checker (URL or Draft)",
     description:
-      "Review crawler access, answer clarity, authorship, and supporting evidence from a live URL or pasted draft.",
+      "Free pre-publish GEO content checker & AI citation audit tool. Test draft text or live URLs for AI Overviews, crawler access, answer passages & sourcing.",
     siteName: "Do It With AI Tools",
     images: [
       {
@@ -36,7 +40,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Citation Readiness Checker | Free GEO & AEO Audit Tool",
+    title: "Free AI Citation & GEO Content Checker (URL or Draft)",
     description:
       "Review page structure, crawler rules, answer clarity, and supporting evidence with an editable checklist.",
     images: ["https://doitwithai.tools/ogimage.png"],
@@ -85,6 +89,16 @@ const faqs = [
     question: "What does audit coverage measure, and can I export the report?",
     answer:
       "Coverage shows what share of non-optional checks had verifiable evidence (it is not a citation probability). You can export your full action plan, scope, manual evidence decisions, and retained opening passages as JSON or CSV.",
+  },
+  {
+    question: "Can I use this GEO content checker to test draft text or an existing URL before publishing?",
+    answer:
+      "Yes. Paste unpublished draft text or HTML into Article Review mode to audit opening answer capsules, authorship signals, and verifiable source cues before launch—then run the live URL after publishing to verify robots.txt rules, HTTP headers, and snippet controls.",
+  },
+  {
+    question: "What makes a page structurally citation-resistant in AEO and GEO?",
+    answer:
+      "Pages commonly fail to earn AI citations due to blocked retrieval bots (Googlebot, OAI-SearchBot, PerplexityBot), restrictive nosnippet tags, client-only JavaScript rendering, pronoun-led opening sentences that lose context during chunking, or unsupported claims without primary sources. This checker flags those exact technical and passage blockers transparently.",
   },
 ];
 
@@ -306,8 +320,8 @@ export default function CitationReadinessPage() {
           ],
           sourceUrl: "https://developers.google.com/search/docs/appearance/ai-features",
           sourceLabel: "Google Search Central: AI Features and Your Website",
-          internalGuideHref: "/ai-seo",
-          internalGuideLabel: "Explore Full GEO & AI Search Guides",
+          internalGuideHref: "/ai-seo/what-is-ai-seo",
+          internalGuideLabel: "Read What Is AI SEO (GEO & AEO Guide)",
         }}
         useCases={{
           eyebrow: "Who Uses This Checker",
@@ -447,8 +461,8 @@ export default function CitationReadinessPage() {
                 "Connect technical crawlability, answer-first structure, schema markup, and entity proof into one sustainable strategy.",
               image: "/images/articles/what-to-do-after-keyword-research.jpg",
               author: "Sufian Mustafa",
-              href: "/ai-seo",
-              cta: "Read AI SEO Hub",
+              href: "/ai-seo/what-is-ai-seo",
+              cta: "Read AI SEO Guide",
             },
             {
               category: "SEO Guides",
@@ -457,8 +471,8 @@ export default function CitationReadinessPage() {
                 "Use Search Console impressions, CTR shifts, and top-10 stability to measure real impact beyond vanity scores.",
               image: "/images/articles/check-google-keyword-rankings.jpg",
               author: "Sufian Mustafa",
-              href: "/guides",
-              cta: "Browse SEO Guides",
+              href: "/ai-seo/check-google-keyword-rankings",
+              cta: "Read Keyword Ranking Guide",
             },
             {
               category: "AI Tools Workflow",
