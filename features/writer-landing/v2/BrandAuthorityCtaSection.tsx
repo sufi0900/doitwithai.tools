@@ -4,63 +4,55 @@ import React, { useState } from "react";
 import { ArrowUpRight, Building2, Globe, Link2, MousePointerClick } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-type LayerId = "brand" | "sitemap" | "cta";
+type SignalKey = "voice" | "sitemap" | "cta";
 
-interface AuthorityLayer {
-  id: LayerId;
-  step: string;
-  title: string;
-  summary: string;
-  metric: string;
+interface SourceSignal {
+  id: SignalKey;
+  label: string;
+  meta: string;
   icon: LucideIcon;
 }
 
-const LAYERS: AuthorityLayer[] = [
-  {
-    id: "brand",
-    step: "01",
-    title: "Brand DNA & Business Context",
-    summary:
-      "Reads your live website once to capture your positioning, product terminology, and editorial tone—so every draft sounds like your team wrote it.",
-    metric: "Voice + Offers Synced",
-    icon: Building2,
-  },
-  {
-    id: "sitemap",
-    step: "02",
-    title: "Automatic XML Sitemap Internal Links",
-    summary:
-      "Maps real URLs from your connected sitemap and weaves natural, varied anchor text straight into relevant paragraphs—no invented links or manual hunting.",
-    metric: "4 Verified URLs Linked",
-    icon: Link2,
-  },
-  {
-    id: "cta",
-    step: "03",
-    title: "Built-In Contextual Business CTAs",
-    summary:
-      "Places a conversion-focused callout tied directly to the reader's problem and your actual offer, turning organic search traffic into qualified leads.",
-    metric: "Offer-Matched Lead Block",
-    icon: MousePointerClick,
-  },
+const SOURCE_SIGNALS: SourceSignal[] = [
+  { id: "voice", label: "Brand Voice", meta: "Direct · B2B SaaS", icon: Building2 },
+  { id: "sitemap", label: "Sitemap Links", meta: "64 live URLs", icon: Link2 },
+  { id: "cta", label: "Business Offer CTA", meta: "10-Min Audit", icon: MousePointerClick },
 ];
 
-const SITEMAP_LINKS = [
-  { anchor: "SaaS onboarding checklist", path: "/guides/saas-onboarding-checklist" },
-  { anchor: "automated lifecycle templates", path: "/templates/onboarding-emails" },
-  { anchor: "team pricing plans", path: "/pricing" },
+const INLINE_LINKS = [
+  {
+    id: "checklist",
+    anchor: "SaaS onboarding checklist",
+    url: "northstarops.io/guides/saas-onboarding-checklist",
+    role: "Pillar Guide",
+  },
+  {
+    id: "templates",
+    anchor: "lifecycle email templates",
+    url: "northstarops.io/templates/onboarding-emails",
+    role: "Resource Hub",
+  },
+  {
+    id: "pricing",
+    anchor: "team pricing plans",
+    url: "northstarops.io/pricing",
+    role: "Commercial Page",
+  },
 ];
 
 export function BrandAuthorityCtaSection() {
-  const [activeLayer, setActiveLayer] = useState<LayerId>("brand");
+  const [activeSignal, setActiveSignal] = useState<SignalKey>("sitemap");
+  const [selectedLinkId, setSelectedLinkId] = useState<string>("checklist");
+
+  const activeLink = INLINE_LINKS.find((item) => item.id === selectedLinkId) ?? INLINE_LINKS[0];
 
   return (
     <section
       aria-labelledby="brand-authority-cta-heading"
       className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
     >
-      {/* Header */}
-      <div className="max-w-3xl">
+      {/* Centered Editorial Header */}
+      <div className="mx-auto max-w-3xl text-center">
         <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
           Website-Grounded Writing
         </p>
@@ -68,200 +60,219 @@ export function BrandAuthorityCtaSection() {
           id="brand-authority-cta-heading"
           className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
         >
-          Every article writes for your real business—with{" "}
+          Your website feeds{" "}
           <span className="text-[#5271FF] dark:text-[#93B4FF]">
-            sitemap links and built-in CTAs
-          </span>
+            voice, sitemap links, and business CTAs
+          </span>{" "}
+          straight into every article
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-          Generic AI drafts sound interchangeable because they know nothing about your company.
-          Connect your domain once so every draft reflects your product, links your priority pages,
-          and guides readers toward your offer.
+          Connect your domain once. Instead of publishing generic copy, Studio pulls your real
+          positioning, links live pages from your XML sitemap, and places a contextual offer block
+          where readers are ready to act.
         </p>
       </div>
 
-      {/* Main Split Canvas */}
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Left: 3 Interactive Layer Selectors */}
-        <div className="space-y-3 lg:col-span-5">
-          {LAYERS.map((layer) => {
-            const Icon = layer.icon;
-            const isActive = activeLayer === layer.id;
-            return (
-              <button
-                key={layer.id}
-                type="button"
-                onClick={() => setActiveLayer(layer.id)}
-                className={`group w-full rounded-2xl border p-5 text-left transition duration-200 will-change-transform ${
-                  isActive
-                    ? "border-[#5271FF] bg-[#5271FF]/5 shadow-sm dark:border-[#5271FF] dark:bg-[#5271FF]/15"
-                    : "border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-[#0B1222] dark:hover:border-slate-700"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+      {/* Connected Source Strip -> Article Canvas */}
+      <div className="mx-auto mt-8 max-w-4xl">
+        {/* Top Connected Domain Hub */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-[#0B1222] sm:p-4">
+          <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
+            <div className="flex items-center gap-2.5 px-1">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#5271FF] text-white">
+                <Globe className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-white">
+                  Connected Site · northstarops.io
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Select a synced layer to inspect it inside the article below
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {SOURCE_SIGNALS.map((sig) => {
+                const Icon = sig.icon;
+                const isSelected = activeSignal === sig.id;
+                return (
+                  <button
+                    key={sig.id}
+                    type="button"
+                    onClick={() => setActiveSignal(sig.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition will-change-transform ${
+                      isSelected
+                        ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{sig.label}</span>
                     <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition ${
-                        isActive
-                          ? "bg-[#5271FF] text-white"
-                          : "bg-slate-200/80 text-slate-600 group-hover:bg-[#5271FF]/15 group-hover:text-[#4361EE] dark:bg-slate-800 dark:text-slate-300"
+                      className={`hidden font-mono text-[10px] sm:inline ${
+                        isSelected ? "text-white/80" : "text-slate-400"
                       }`}
                     >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      {sig.meta}
                     </span>
-                    <div>
-                      <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        {layer.step}
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">
-                        {layer.title}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                  {layer.summary}
-                </p>
-                <p
-                  className={`mt-3 text-xs font-semibold ${
-                    isActive
-                      ? "text-[#3B5BDB] dark:text-[#93B4FF]"
-                      : "text-slate-500 dark:text-slate-400"
-                  }`}
-                >
-                  {layer.metric}
-                </p>
-              </button>
-            );
-          })}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Right: Live Editorial Draft Canvas */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-[#0B1120] lg:col-span-7">
-          {/* Document Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3.5 dark:border-slate-800 dark:bg-[#0F172A]">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-              <Globe className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
-              <span>northstarops.io</span>
-              <span className="text-slate-300 dark:text-slate-600">/</span>
-              <span className="text-slate-500 dark:text-slate-400">
-                reduce-saas-churn-onboarding
-              </span>
+        {/* Clean Vertical Flow Connector */}
+        <div className="flex justify-center py-2" aria-hidden="true">
+          <div className="flex flex-col items-center">
+            <div className="h-5 w-0.5 bg-[#5271FF]/50" />
+            <div className="h-2 w-2 rounded-full bg-[#5271FF]" />
+          </div>
+        </div>
+
+        {/* Realistic Published Article Frame */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md shadow-slate-900/5 dark:border-slate-800 dark:bg-[#0B1120]">
+          {/* Browser Chrome */}
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-[#0F172A]">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
             </div>
-            <span className="font-mono text-[11px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
-              {activeLayer === "brand"
-                ? "Brand DNA Active"
-                : activeLayer === "sitemap"
-                  ? "Sitemap Synced · 64 URLs"
-                  : "CTA Block Active"}
+            <span className="truncate font-mono text-xs text-slate-500 dark:text-slate-400">
+              https://northstarops.io/blog/cut-first-month-saas-churn
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+              Live Draft
             </span>
           </div>
 
-          {/* Live Article Body */}
-          <div className="space-y-5 p-6 sm:p-7">
-            {/* Layer 1: Brand DNA Voice Block */}
-            <div
-              className={`rounded-xl border-l-4 pl-4 pr-3 py-2 transition duration-200 ${
-                activeLayer === "brand"
-                  ? "border-[#5271FF] bg-[#5271FF]/5 dark:bg-[#5271FF]/15"
-                  : "border-transparent"
-              }`}
-            >
-              <h3 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl">
+          {/* Editorial Canvas */}
+          <div className="space-y-6 p-6 sm:p-8">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  Northstar Ops Editorial
+                </span>
+                <span>·</span>
+                <span>6 min read</span>
+                {activeSignal === "voice" && (
+                  <span className="rounded-md bg-[#5271FF]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
+                    Tone: Direct B2B Operator
+                  </span>
+                )}
+              </div>
+
+              <h3 className="mt-2.5 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
                 How B2B Teams Cut First-Month Churn with Day-3 Activation Emails
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                Most trial drop-off happens before a customer connects their first workflow. Instead
-                of sending generic product tours,{" "}
+
+              <p className="mt-3 text-sm leading-7 text-slate-700 dark:text-slate-300 sm:text-base">
+                Most trial drop-off happens before a new account connects its first workflow.
+                Instead of blasting generic product tours,{" "}
                 <span
-                  className={`rounded px-1 font-semibold transition ${
-                    activeLayer === "brand"
-                      ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                  className={`rounded px-1.5 py-0.5 font-semibold transition duration-200 ${
+                    activeSignal === "voice"
+                      ? "bg-[#5271FF]/15 text-[#3B5BDB] ring-1 ring-[#5271FF]/40 dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]"
                       : "text-slate-900 dark:text-white"
                   }`}
                 >
                   Northstar Ops
                 </span>{" "}
-                triggers milestone check-ins based on real workspace events—keeping messaging direct,
-                practical, and aligned with how operations leads actually evaluate software.
+                triggers milestone check-ins from real workspace activity—speaking directly to how
+                operations leads evaluate retention software.
               </p>
             </div>
 
-            {/* Layer 2: Sitemap Internal Links Block */}
-            <div
-              className={`rounded-xl border-l-4 pl-4 pr-3 py-2 transition duration-200 ${
-                activeLayer === "sitemap"
-                  ? "border-[#5271FF] bg-[#5271FF]/5 dark:bg-[#5271FF]/15"
-                  : "border-transparent"
-              }`}
-            >
-              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                Before rewriting your welcome sequence, benchmark your current setup against our{" "}
-                <span
-                  className={`inline-flex items-center gap-0.5 rounded px-1 font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
-                    activeLayer === "sitemap"
-                      ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
-                      : "text-[#4361EE] dark:text-[#93B4FF]"
+            {/* Paragraph with Interactive Sitemap Internal Links */}
+            <div>
+              <p className="text-sm leading-7 text-slate-700 dark:text-slate-300 sm:text-base">
+                Before rewriting your welcome sequence, benchmark your funnel with our{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSignal("sitemap");
+                    setSelectedLinkId("checklist");
+                  }}
+                  className={`inline font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
+                    activeSignal === "sitemap" && selectedLinkId === "checklist"
+                      ? "rounded bg-[#5271FF]/15 px-1 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                      : "text-[#4361EE] hover:text-[#3B5BDB] dark:text-[#93B4FF]"
                   }`}
                 >
                   SaaS onboarding checklist
-                </span>{" "}
+                </button>{" "}
                 and pull proven triggers from our{" "}
-                <span
-                  className={`inline-flex items-center gap-0.5 rounded px-1 font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
-                    activeLayer === "sitemap"
-                      ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
-                      : "text-[#4361EE] dark:text-[#93B4FF]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSignal("sitemap");
+                    setSelectedLinkId("templates");
+                  }}
+                  className={`inline font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
+                    activeSignal === "sitemap" && selectedLinkId === "templates"
+                      ? "rounded bg-[#5271FF]/15 px-1 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                      : "text-[#4361EE] hover:text-[#3B5BDB] dark:text-[#93B4FF]"
                   }`}
                 >
-                  automated lifecycle templates
-                </span>
-                . When you are ready to scale across client accounts, compare usage limits on our{" "}
-                <span
-                  className={`inline-flex items-center gap-0.5 rounded px-1 font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
-                    activeLayer === "sitemap"
-                      ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
-                      : "text-[#4361EE] dark:text-[#93B4FF]"
+                  lifecycle email templates
+                </button>
+                . When you roll this out across client workspaces, compare seat limits on our{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSignal("sitemap");
+                    setSelectedLinkId("pricing");
+                  }}
+                  className={`inline font-semibold underline decoration-[#5271FF] underline-offset-4 transition ${
+                    activeSignal === "sitemap" && selectedLinkId === "pricing"
+                      ? "rounded bg-[#5271FF]/15 px-1 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                      : "text-[#4361EE] hover:text-[#3B5BDB] dark:text-[#93B4FF]"
                   }`}
                 >
                   team pricing plans
-                </span>
+                </button>
                 .
               </p>
 
-              {activeLayer === "sitemap" && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {SITEMAP_LINKS.map((item) => (
-                    <span
-                      key={item.path}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#5271FF]/30 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700 dark:border-[#5271FF]/40 dark:bg-[#0F172A] dark:text-slate-200"
-                    >
-                      <Link2 className="h-3 w-3 text-[#5271FF]" aria-hidden="true" />
-                      {item.path}
-                    </span>
-                  ))}
+              {/* Inline Sitemap Link Inspector Bar */}
+              <div
+                className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition duration-200 ${
+                  activeSignal === "sitemap"
+                    ? "border-[#5271FF]/40 bg-[#5271FF]/5 dark:bg-[#5271FF]/15"
+                    : "border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-[#0F172A]/70"
+                }`}
+              >
+                <div className="flex items-center gap-2 font-mono text-[11px] text-slate-700 dark:text-slate-200">
+                  <Link2 className="h-3.5 w-3.5 shrink-0 text-[#5271FF]" aria-hidden="true" />
+                  <span className="truncate">{activeLink.url}</span>
                 </div>
-              )}
+                <span className="font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                  Verified Sitemap Match · {activeLink.role}
+                </span>
+              </div>
             </div>
 
-            {/* Layer 3: Built-In Contextual Business CTA */}
+            {/* Embedded Business CTA Block */}
             <div
-              className={`rounded-2xl border p-5 transition duration-200 ${
-                activeLayer === "cta"
-                  ? "border-[#5271FF] bg-white shadow-md shadow-[#5271FF]/10 dark:border-[#5271FF] dark:bg-[#111B33]"
-                  : "border-slate-200 bg-white/80 dark:border-slate-800 dark:bg-[#0F172A]/80"
+              onClick={() => setActiveSignal("cta")}
+              className={`cursor-pointer rounded-2xl border p-5 transition duration-200 ${
+                activeSignal === "cta"
+                  ? "border-[#5271FF] bg-[#5271FF]/5 ring-2 ring-[#5271FF]/20 dark:bg-[#5271FF]/15"
+                  : "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]"
               }`}
             >
               <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
-                    Built-In Article CTA · Northstar Ops
+                    Embedded Business CTA · Matched to Article Topic
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                  <p className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
                     Audit your trial onboarding flow in 10 minutes
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                    Connect your workspace and spot where new signups stall before Day 7.
+                    Connect Northstar Ops to pinpoint where new signups stall before Day 7.
                   </p>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#5271FF]/25">
