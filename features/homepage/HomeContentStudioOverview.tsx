@@ -29,6 +29,7 @@ import {
   Send,
   SlidersHorizontal,
   UploadCloud,
+  type LucideIcon,
 } from "lucide-react";
 
 type BeatIndex = 0 | 1 | 2 | 3;
@@ -39,7 +40,7 @@ interface BeatConfig {
   pillarTitle: string;
   pillarDetail: string;
   durationMs: number;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
 }
 
 const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
