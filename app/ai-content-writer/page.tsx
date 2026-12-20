@@ -15,22 +15,26 @@ import s from "@/features/writer-landing/writer-landing.module.css";
 
 export const revalidate = 3600;
 
-const pageUrl = "https://doitwithai.tools/ai-content-writer";
-const title = "AI SEO Content Writer for Google E-E-A-T & AI Search Visibility | Do It With AI";
+const origin = "https://doitwithai.tools";
+const pageUrl = `${origin}/ai-content-writer`;
+const title = "AI SEO Content Writer for Organic Growth & CTR | Do It With AI";
 const description =
-  "Draft E-E-A-T-ready SEO articles—not generic AI text. Built-in internal linking, authoritative external citations, 1-Click WordPress Gutenberg Publishing with Media Library uploads & Yoast/Rank Math/AIOSEO meta sync, native-language Author Prompts, and live E-E-A-T scoring free.";
+  "An AI content writer built around your business so you can publish brand-personalized articles that build authority and rank across Google and AI search.";
+const heroHeadline =
+  "AI SEO Content Writer for Your Business to Publish Brand-Personalized Articles That Rank on Google & AI.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   keywords: [
     "AI SEO Content Writer",
-    "Google E-E-A-T Content Writer",
-    "1-Click WordPress Gutenberg Publishing",
+    "Brand-Personalized AI Content Writer",
+    "Business AI Content Writer",
+    "Authority Article Writer",
+    "Organic Growth & CTR Optimization",
     "AI Search Visibility",
-    "AEO Content Optimization",
-    "GEO AI Writing Tool",
-    "Automated Internal Linking",
+    "Automated Sitemap Internal Linking",
+    "1-Click WordPress Gutenberg Publishing",
     "Do It With AI Studio",
   ],
   robots: {
@@ -43,19 +47,37 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  alternates: { canonical: pageUrl },
+  alternates: {
+    canonical: pageUrl,
+    languages: {
+      "en-US": pageUrl,
+      "x-default": pageUrl,
+    },
+  },
   openGraph: {
     title,
     description,
     url: pageUrl,
+    siteName: "Do It With AI",
+    locale: "en_US",
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [
+      {
+        url: `${origin}/ogimage.png`,
+        width: 1200,
+        height: 630,
+        type: "image/png",
+        alt: title,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
+    site: "@doitwithaitools",
+    creator: "@doitwithaitools",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [`${origin}/ogimage.png`],
   },
 };
 
@@ -125,21 +147,58 @@ function WriterSchema() {
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "AI SEO Content Writing Software",
         operatingSystem: "Web browser",
+        creator: { "@id": `${origin}/#organization` },
+        publisher: { "@id": `${origin}/#organization` },
         featureList: [
-          "Live XML Sitemap Internal Linking",
+          "Brand-Aware Business Context & Brand DNA Voice",
+          "Automatic XML Sitemap Internal Linking & Built-In Business CTAs",
+          "Organic CTR Meta Optimization & AI Search Answer Blocks",
           "Live Google SERP, Competitor Gap Analysis & Real-Time Citations (Pro & Agency)",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
-          "4-Pillar Google E-E-A-T & AEO Live Scoring",
-          "Brand DNA & Native-Language Author Prompts",
           "Inline Article AI Diff Editor & Custom Visual Studio",
           "50+ Publishing Languages with RTL Support",
         ],
         offers: {
-          "@type": "Offer",
-          name: "Free AI Content Writer Studio",
-          url: pageUrl,
-          price: 0,
+          "@type": "AggregateOffer",
+          lowPrice: "0",
+          highPrice: "49",
           priceCurrency: "USD",
+          offerCount: 4,
+          url: `${origin}/pricing`,
+          offers: [
+            {
+              "@type": "Offer",
+              name: "Free Plan",
+              price: "0",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Starter Plan",
+              price: "9",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Pro Plan",
+              price: "19",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Agency Plan",
+              price: "49",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+          ],
         },
       },
       {
@@ -147,21 +206,26 @@ function WriterSchema() {
         "@id": pageUrl + "#webpage",
         url: pageUrl,
         name: title,
+        headline: heroHeadline,
         description,
-        isPartOf: { "@id": "https://doitwithai.tools/#website" },
+        isPartOf: { "@id": `${origin}/#website` },
+        about: { "@id": `${origin}/#organization` },
+        publisher: { "@id": `${origin}/#organization` },
+        mainEntity: { "@id": pageUrl + "#app" },
+        hasPart: [{ "@id": pageUrl + "#faq" }],
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-20",
+        dateModified: "2026-12-21",
         speakable: {
           "@type": "SpeakableSpecification",
-          cssSelector: ["#writer-title"],
+          cssSelector: ["#writer-title", "#writer-description"],
         },
       },
       {
         "@type": "BreadcrumbList",
         "@id": pageUrl + "#breadcrumbs",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "https://doitwithai.tools/" },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
           { "@type": "ListItem", position: 2, name: "AI Content Writer", item: pageUrl },
         ],
       },
@@ -198,13 +262,15 @@ export default function AiContentWriterPage() {
           </nav>
           <div className={s.heroBody}>
             <h1 id="writer-title">
-              AI Content Writer Built for{" "}
-              <span className={s.heroBrandAccent}>Google E-E-A-T &amp; AI Search Visibility</span>
+              AI SEO Content Writer for Your Business to Publish{" "}
+              <span className={s.heroBrandAccent}>
+                Brand-Personalized Articles That Rank on Google &amp; AI.
+              </span>
             </h1>
-            <p>
-              Automatically weaves synced sitemap internal links, Brand DNA voice, and 4-pillar
-              E-E-A-T structure on every plan—and unlocks Live Google SERP competitor gap research
-              and real-time authoritative citations on Pro &amp; Agency.
+            <p id="writer-description">
+              Connect your website once so our AI learns your business—helping you publish authority
+              articles in your own voice, link your key pages naturally, and turn organic readers
+              into real leads.
             </p>
             <WriterHeroActions />
           </div>
