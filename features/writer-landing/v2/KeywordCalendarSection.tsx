@@ -3,14 +3,14 @@
 import React, { useState } from "react";
 import {
   CalendarDays,
-  CheckCircle2,
   Clock,
   FileCheck2,
   FileText,
+  Globe,
   Loader2,
+  PenLine,
   Plus,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 
 type PostStatus = "Published" | "Written" | "In Progress" | "Drafting" | "Queued";
@@ -35,14 +35,19 @@ const STATUS_META: Record<
   PostStatus,
   {
     dot: string;
-    card: string;
+    cellSurface: string;
+    topBar: string;
+    statusText: string;
     badge: string;
     filterActive: string;
   }
 > = {
   Published: {
     dot: "bg-emerald-500",
-    card: "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 hover:border-emerald-500/70 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-200",
+    cellSurface:
+      "bg-emerald-500/5 hover:bg-emerald-500/10 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/15",
+    topBar: "bg-emerald-500",
+    statusText: "text-emerald-700 dark:text-emerald-300",
     badge:
       "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
     filterActive:
@@ -50,7 +55,10 @@ const STATUS_META: Record<
   },
   Written: {
     dot: "bg-[#5271FF]",
-    card: "border-[#5271FF]/45 bg-[#5271FF]/10 text-[#2641C2] hover:border-[#5271FF]/80 dark:border-[#5271FF]/45 dark:bg-[#5271FF]/20 dark:text-[#C7D6FF]",
+    cellSurface:
+      "bg-[#5271FF]/5 hover:bg-[#5271FF]/10 dark:bg-[#5271FF]/10 dark:hover:bg-[#5271FF]/15",
+    topBar: "bg-[#5271FF]",
+    statusText: "text-[#3B5BDB] dark:text-[#93B4FF]",
     badge:
       "border-[#5271FF]/35 bg-[#5271FF]/10 text-[#3B5BDB] dark:border-[#5271FF]/40 dark:bg-[#5271FF]/20 dark:text-[#93B4FF]",
     filterActive:
@@ -58,7 +66,10 @@ const STATUS_META: Record<
   },
   "In Progress": {
     dot: "bg-sky-500",
-    card: "border-sky-500/40 bg-sky-500/10 text-sky-900 hover:border-sky-500/70 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200",
+    cellSurface:
+      "bg-sky-500/5 hover:bg-sky-500/10 dark:bg-sky-500/10 dark:hover:bg-sky-500/15",
+    topBar: "bg-sky-500",
+    statusText: "text-sky-700 dark:text-sky-300",
     badge:
       "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-300",
     filterActive:
@@ -66,7 +77,10 @@ const STATUS_META: Record<
   },
   Drafting: {
     dot: "bg-teal-500",
-    card: "border-teal-500/40 bg-teal-500/10 text-teal-900 hover:border-teal-500/70 dark:border-teal-400/35 dark:bg-teal-500/15 dark:text-teal-200",
+    cellSurface:
+      "bg-teal-500/5 hover:bg-teal-500/10 dark:bg-teal-500/10 dark:hover:bg-teal-500/15",
+    topBar: "bg-teal-500",
+    statusText: "text-teal-700 dark:text-teal-300",
     badge:
       "border-teal-500/35 bg-teal-500/10 text-teal-700 dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300",
     filterActive:
@@ -74,7 +88,10 @@ const STATUS_META: Record<
   },
   Queued: {
     dot: "bg-amber-500",
-    card: "border-amber-500/40 bg-amber-500/10 text-amber-900 hover:border-amber-500/70 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200",
+    cellSurface:
+      "bg-amber-500/5 hover:bg-amber-500/10 dark:bg-amber-500/10 dark:hover:bg-amber-500/15",
+    topBar: "bg-amber-500",
+    statusText: "text-amber-700 dark:text-amber-300",
     badge:
       "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300",
     filterActive:
@@ -179,16 +196,16 @@ const CALENDAR_CELLS = Array.from({ length: 35 }, (_, idx) =>
   idx < 30 ? idx + 1 : null,
 );
 
-function StatusIcon({ status, className }: { status: PostStatus; className?: string }) {
+function StatusIcon({ status, className = "h-3 w-3" }: { status: PostStatus; className?: string }) {
   switch (status) {
     case "Published":
-      return <CheckCircle2 className={className} aria-hidden="true" />;
+      return <Globe className={className} aria-hidden="true" />;
     case "Written":
       return <FileCheck2 className={className} aria-hidden="true" />;
     case "In Progress":
-      return <Loader2 className={className} aria-hidden="true" />;
+      return <Loader2 className={`${className} animate-spin`} aria-hidden="true" />;
     case "Drafting":
-      return <Sparkles className={className} aria-hidden="true" />;
+      return <PenLine className={className} aria-hidden="true" />;
     case "Queued":
       return <Clock className={className} aria-hidden="true" />;
   }
@@ -231,75 +248,81 @@ export function KeywordCalendarSection() {
   return (
     <section
       aria-labelledby="calendar-section-heading"
-      className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
+      className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/5 dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-            30-Day Editorial Content Calendar
-          </span>
-          <h2
-            id="calendar-section-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
-          >
-            Plan a full month of search-backed articles on one visual calendar
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Filter by workflow stage, click any scheduled card to inspect or advance its status, or
-            click an open date to drop a new brief onto the sprint.
-          </p>
-        </div>
-
-        {/* Clickable Interactive Status Filter Pills */}
-        <div
-          role="group"
-          aria-label="Filter calendar by article status"
-          className="flex flex-wrap items-center gap-1.5"
+      {/* Header Copy */}
+      <div className="max-w-2xl">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+          30-Day Editorial Content Calendar
+        </span>
+        <h2
+          id="calendar-section-heading"
+          className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
         >
-          <button
-            type="button"
-            onClick={() => setStatusFilter("All")}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
-              statusFilter === "All"
-                ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900"
-                : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-[#0B101D] dark:text-slate-300"
-            }`}
-          >
-            All ({posts.length})
-          </button>
-
-          {(["Published", "Written", "In Progress", "Drafting", "Queued"] as PostStatus[]).map(
-            (st) => {
-              const count = posts.filter((p) => p.status === st).length;
-              const isActive = statusFilter === st;
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(isActive ? "All" : st)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
-                    isActive
-                      ? STATUS_META[st].filterActive
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-[#0B101D] dark:text-slate-300"
-                  }`}
-                >
-                  <span className={`h-2 w-2 rounded-full ${STATUS_META[st].dot}`} />
-                  <span>
-                    {st} ({count})
-                  </span>
-                </button>
-              );
-            },
-          )}
-        </div>
+          Plan a full month of search-backed articles on one visual calendar
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Filter by workflow stage, click any scheduled day to inspect or advance its status, or
+          click an open date to drop a new brief onto the sprint.
+        </p>
       </div>
 
-      {/* Full 30-Day 7-Column Monthly Calendar Grid (5 Rows) */}
-      <div className="mt-6 overflow-x-auto">
-        <div className="min-w-[680px] overflow-hidden rounded-xl border border-slate-300/80 dark:border-slate-800">
+      {/* Single-Line Interactive Status Filter & Color Legend */}
+      <div
+        role="group"
+        aria-label="Filter calendar by article status"
+        className="mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
+      >
+        <button
+          type="button"
+          onClick={() => setStatusFilter("All")}
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition ${
+            statusFilter === "All"
+              ? "border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900"
+              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-[#0B101D] dark:text-slate-300"
+          }`}
+        >
+          All ({posts.length})
+        </button>
+
+        {(["Published", "Written", "In Progress", "Drafting", "Queued"] as PostStatus[]).map(
+          (st) => {
+            const count = posts.filter((p) => p.status === st).length;
+            const isActive = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(isActive ? "All" : st)}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  isActive
+                    ? STATUS_META[st].filterActive
+                    : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-[#0B101D] dark:text-slate-300"
+                }`}
+              >
+                {st === "In Progress" ? (
+                  <Loader2
+                    className="h-3 w-3 shrink-0 animate-spin text-sky-500"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_META[st].dot}`} />
+                )}
+                <span>
+                  {st} ({count})
+                </span>
+              </button>
+            );
+          },
+        )}
+      </div>
+
+      {/* Full 30-Day 7-Column Monthly Calendar Grid (5 Rows) — Flat Editorial Cells, Zero Nested Boxes */}
+      <div className="mt-4 overflow-x-auto">
+        <div className="min-w-[700px] overflow-hidden rounded-xl border border-slate-300/80 dark:border-slate-800">
           {/* Weekday Header */}
-          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-100/90 text-center text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-400">
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-100/90 text-center text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-[#0B101D] dark:text-slate-400">
             {WEEKDAYS.map((wd) => (
               <div key={wd} className="py-2.5">
                 {wd}
@@ -315,7 +338,7 @@ export function KeywordCalendarSection() {
                   <div
                     key={`pad-${cellIdx}`}
                     aria-hidden="true"
-                    className="min-h-[84px] bg-slate-50/70 p-2 dark:bg-[#0A0F1B]/70"
+                    className="min-h-[92px] bg-slate-50/70 p-2.5 dark:bg-[#0A0F1B]/70"
                   >
                     <span className="text-[11px] font-semibold text-slate-300 dark:text-slate-700">
                       {cellIdx - 29}
@@ -328,18 +351,38 @@ export function KeywordCalendarSection() {
               const isSelected = selectedDay === day;
               const dimmed =
                 Boolean(post) && statusFilter !== "All" && post?.status !== statusFilter;
+              const meta = post ? STATUS_META[post.status] : null;
 
               return (
                 <div
                   key={day}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedDay(day)}
-                  className={`group relative min-h-[84px] cursor-pointer p-2 transition ${
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedDay(day);
+                    }
+                  }}
+                  className={`group relative min-h-[92px] cursor-pointer p-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5271FF] ${
                     isSelected
-                      ? "bg-[#5271FF]/10 ring-1 ring-inset ring-[#5271FF]/50 dark:bg-[#5271FF]/15"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-900/50"
-                  }`}
+                      ? "bg-[#5271FF]/10 ring-1 ring-inset ring-[#5271FF]/60 dark:bg-[#5271FF]/15"
+                      : post && meta
+                        ? meta.cellSurface
+                        : "hover:bg-slate-50 dark:hover:bg-slate-900/50"
+                  } ${dimmed ? "opacity-35" : "opacity-100"}`}
                 >
-                  <div className="flex items-center justify-between">
+                  {/* Crisp Top Color Accent Line for Scheduled Days (Replaces Box-Inside-Box) */}
+                  {post && meta && (
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${meta.topBar}`}
+                    />
+                  )}
+
+                  {/* Top Row: Day Number + Action / Status Indicator */}
+                  <div className="flex items-center justify-between gap-1">
                     <span
                       className={`text-[11px] font-bold ${
                         isSelected
@@ -349,6 +392,7 @@ export function KeywordCalendarSection() {
                     >
                       {day}
                     </span>
+
                     {!post && (
                       <button
                         type="button"
@@ -362,27 +406,22 @@ export function KeywordCalendarSection() {
                         <Plus className="h-3 w-3" aria-hidden="true" />
                       </button>
                     )}
-                  </div>
 
-                  {post && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedDay(day);
-                      }}
-                      className={`mt-1.5 w-full rounded-lg border p-1.5 text-left transition ${
-                        STATUS_META[post.status].card
-                      } ${dimmed ? "opacity-30" : "opacity-100"}`}
-                    >
-                      <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wide">
+                    {post && meta && (
+                      <span
+                        className={`inline-flex items-center gap-1 text-[10px] font-semibold ${meta.statusText}`}
+                      >
                         <StatusIcon status={post.status} className="h-2.5 w-2.5 shrink-0" />
                         <span className="truncate">{post.status}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 block text-[10.5px] font-bold leading-tight">
-                        {post.title}
-                      </span>
-                    </button>
+                    )}
+                  </div>
+
+                  {/* Direct Article Title Typography (No Inner Box) */}
+                  {post && (
+                    <p className="mt-2 line-clamp-2 text-[11px] font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      {post.title}
+                    </p>
                   )}
                 </div>
               );
@@ -415,7 +454,7 @@ export function KeywordCalendarSection() {
 
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
                   STATUS_META[selectedPost.status].badge
                 }`}
               >

@@ -10,7 +10,6 @@ import {
 } from "framer-motion";
 import {
   ArrowRight,
-  CheckCircle2,
   FileText,
   Mail,
   Pause,
@@ -41,7 +40,7 @@ interface RadialChannel {
   preview: string;
 }
 
-// 10 nodes placed on a mathematically true circle (radius = 39 around center 50, 50, 36° apart)
+// 10 nodes placed on a mathematically true circle (radius = 40 around center 50, 50, 36° apart)
 const RADIAL_CHANNELS: RadialChannel[] = [
   {
     id: "linkedin",
@@ -50,7 +49,7 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandGlow: "rgba(10, 102, 194, 0.42)",
     format: "Carousel + Post",
     xPct: 50,
-    yPct: 11,
+    yPct: 10,
     preview:
       "6-slide authority carousel + executive hook grounded directly in your Brand DNA and article data.",
   },
@@ -60,8 +59,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #0F172A, #1E293B)",
     brandGlow: "rgba(82, 113, 255, 0.36)",
     format: "5-Tweet Thread",
-    xPct: 72.9,
-    yPct: 18.4,
+    xPct: 73.5,
+    yPct: 17.6,
     preview:
       "1/ Stop counting meta description characters — Google truncates by pixel width. Here is the 2027 breakdown.",
   },
@@ -71,8 +70,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #111827, #000000)",
     brandGlow: "rgba(236, 72, 153, 0.38)",
     format: "60s Hook Script",
-    xPct: 87.1,
-    yPct: 37.9,
+    xPct: 88,
+    yPct: 37.6,
     preview:
       "[0:00 Hook] Your guide ranks #4 — here is why searchers skip the click and how to fix it in 90 seconds.",
   },
@@ -82,8 +81,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #FF0000, #CC0000)",
     brandGlow: "rgba(255, 0, 0, 0.38)",
     format: "Video Script + Shorts",
-    xPct: 87.1,
-    yPct: 62.1,
+    xPct: 88,
+    yPct: 62.4,
     preview:
       "Chapter-structured video outline + 45-second Shorts breakdown ready to record with visual cues.",
   },
@@ -93,8 +92,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%)",
     brandGlow: "rgba(221, 42, 123, 0.42)",
     format: "4:5 Visual Pack",
-    xPct: 72.9,
-    yPct: 81.6,
+    xPct: 73.5,
+    yPct: 82.4,
     preview:
       "5 branded carousel slides with WCAG alt text, hook cover headline, and curated caption hashtags.",
   },
@@ -105,7 +104,7 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandGlow: "rgba(24, 119, 242, 0.42)",
     format: "Group Story",
     xPct: 50,
-    yPct: 89,
+    yPct: 90,
     preview:
       "Conversational takeaway post tailored for niche founder, agency, and marketer communities.",
   },
@@ -115,8 +114,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #E60023, #BD001D)",
     brandGlow: "rgba(230, 0, 35, 0.40)",
     format: "2:3 SEO Pin",
-    xPct: 27.1,
-    yPct: 81.6,
+    xPct: 26.5,
+    yPct: 82.4,
     preview:
       "1000×1500 vertical checklist pin auto-styled with your article headline and keyword-rich description.",
   },
@@ -126,8 +125,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #FF4500, #D93A00)",
     brandGlow: "rgba(255, 69, 0, 0.40)",
     format: "375w Breakdown",
-    xPct: 12.9,
-    yPct: 62.1,
+    xPct: 12,
+    yPct: 62.4,
     preview:
       "Value-first text teardown with zero promotional fluff built specifically for SEO and SaaS subreddits.",
   },
@@ -137,8 +136,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #B92B27, #96201D)",
     brandGlow: "rgba(185, 43, 39, 0.40)",
     format: "Expert Answer",
-    xPct: 12.9,
-    yPct: 37.9,
+    xPct: 12,
+    yPct: 37.6,
     preview:
       "Direct, citable expert answer anchored cleanly back to your pillar guide for long-tail discovery.",
   },
@@ -148,8 +147,8 @@ const RADIAL_CHANNELS: RadialChannel[] = [
     brandBg: "linear-gradient(135deg, #10B981, #059669)",
     brandGlow: "rgba(16, 185, 129, 0.40)",
     format: "Newsletter Brief",
-    xPct: 27.1,
-    yPct: 18.4,
+    xPct: 26.5,
+    yPct: 17.6,
     preview:
       "Subject line + preview text + skimmable newsletter digest ready to paste into your email tool.",
   },
@@ -249,7 +248,7 @@ export default function HomeSocialDistributionHub() {
       ref={sectionRef}
       id="social-distribution-hub"
       aria-labelledby="home-distribution-heading"
-      className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/[0.04] sm:p-8 lg:p-10 dark:border-slate-800 dark:bg-[#0B1222]"
+      className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:p-10 dark:border-slate-800 dark:bg-[#0B1222]"
     >
       <style>{`
         @keyframes socialAmbientPulse {
@@ -264,10 +263,6 @@ export default function HomeSocialDistributionHub() {
           from { stroke-dashoffset: 0; }
           to { stroke-dashoffset: -10.8; }
         }
-        @keyframes socialActiveFlow {
-          from { stroke-dashoffset: 0; }
-          to { stroke-dashoffset: -8; }
-        }
         .social-node-pulse {
           animation: socialAmbientPulse 3.2s ease-in-out infinite;
         }
@@ -277,26 +272,22 @@ export default function HomeSocialDistributionHub() {
         .social-spoke-dash {
           animation: socialDashFlow 2.2s linear infinite;
         }
-        .social-spoke-active-flow {
-          animation: socialActiveFlow 0.7s linear infinite;
-        }
         @media (prefers-reduced-motion: reduce) {
           .social-node-pulse,
           .social-center-ring,
-          .social-spoke-dash,
-          .social-spoke-active-flow {
+          .social-spoke-dash {
             animation: none !important;
           }
         }
       `}</style>
 
       <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* Left: True-Circle Animated 10-Channel Clockwise Orbiting Hub */}
+        {/* Left: Expanded True-Circle Animated 10-Channel Clockwise Orbiting Hub */}
         <div className="lg:col-span-7">
           <div
             onMouseEnter={() => setIsHubHovered(true)}
             onMouseLeave={() => setIsHubHovered(false)}
-            className="relative mx-auto flex w-full max-w-[590px] items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/80 px-4 py-5 sm:px-8 sm:py-6 dark:border-slate-800 dark:bg-[#080E1C]"
+            className="relative mx-auto flex w-full items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/80 px-3 py-4 sm:px-6 sm:py-5 dark:border-slate-800 dark:bg-[#080E1C]"
           >
             {/* Subtle Play/Pause Control in Top-Right of Hub */}
             <button
@@ -320,20 +311,64 @@ export default function HomeSocialDistributionHub() {
               )}
             </button>
 
-            {/* Mathematically Square Orbital Canvas so the Ring & 10-Node Orbit are a 100% True Circle */}
-            <div className="relative aspect-square w-full max-w-[440px]">
-              {/* True Circular Guide Ring (diameter = 78% = 2 * radius 39) */}
+            {/* Expanded Square Orbital Canvas so the Ring & 10-Node Orbit are a Large, True Circle */}
+            <div className="relative aspect-square w-full max-w-[540px]">
+              {/* True Circular Guide Ring (diameter = 80% = 2 * radius 40) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-1/2 h-[78%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300/70 dark:border-slate-700/80"
+                className="pointer-events-none absolute top-1/2 left-1/2 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-slate-300/70 dark:border-slate-700/80"
               />
 
-              {/* SVG Spokes: Dashed Inactive + Continuous Gap-Free Animated Brand Blue Active Line */}
+              {/* SVG Spokes: Dashed Inactive + Solid Continuous Color-Animated Active Line */}
               <svg
                 viewBox="0 0 100 100"
                 className="pointer-events-none absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
+                <defs>
+                  <linearGradient
+                    id="social-active-spoke-flow"
+                    gradientUnits="userSpaceOnUse"
+                    x1="50"
+                    y1="50"
+                    x2={selected.xPct}
+                    y2={selected.yPct}
+                  >
+                    <stop offset="0%" stopColor="#3B5BDB" />
+                    <stop offset="0%" stopColor="#5271FF">
+                      {!prefersReducedMotion && (
+                        <animate
+                          attributeName="offset"
+                          values="-0.35;1.05"
+                          dur="1.4s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </stop>
+                    <stop offset="18%" stopColor="#BFDBFE">
+                      {!prefersReducedMotion && (
+                        <animate
+                          attributeName="offset"
+                          values="-0.17;1.23"
+                          dur="1.4s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </stop>
+                    <stop offset="36%" stopColor="#5271FF">
+                      {!prefersReducedMotion && (
+                        <animate
+                          attributeName="offset"
+                          values="0.01;1.41"
+                          dur="1.4s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </stop>
+                    <stop offset="100%" stopColor="#3B5BDB" />
+                  </linearGradient>
+                </defs>
+
                 {RADIAL_CHANNELS.map((ch, idx) => {
                   const active = idx === activeIdx;
                   const d = `M 50 50 L ${ch.xPct} ${ch.yPct}`;
@@ -341,37 +376,24 @@ export default function HomeSocialDistributionHub() {
                   if (active) {
                     return (
                       <g key={ch.id}>
-                        {/* Soft Brand Blue outer glow along the full length */}
+                        {/* Soft Brand Blue outer glow along the full solid length */}
                         <path
                           d={d}
                           fill="none"
                           stroke="#5271FF"
-                          strokeWidth="2.6"
-                          strokeOpacity="0.22"
+                          strokeWidth="2.8"
+                          strokeOpacity="0.20"
                           strokeLinecap="round"
                         />
-                        {/* 100% solid Brand Blue core — zero gap from center to selected node */}
+                        {/* 100% solid continuous line with infinite color wave flowing inside */}
                         <path
                           d={d}
                           fill="none"
-                          stroke="#5271FF"
-                          strokeWidth="1.25"
+                          stroke="url(#social-active-spoke-flow)"
+                          strokeWidth="1.35"
                           strokeOpacity="1"
                           strokeLinecap="round"
                         />
-                        {/* Continuous moving highlight flowing outward over the full solid Brand Blue line */}
-                        {!prefersReducedMotion && (
-                          <path
-                            d={d}
-                            fill="none"
-                            stroke="#93C5FD"
-                            strokeWidth="0.7"
-                            strokeOpacity="0.95"
-                            strokeLinecap="round"
-                            strokeDasharray="4 4"
-                            className="social-spoke-active-flow"
-                          />
-                        )}
                       </g>
                     );
                   }
@@ -392,16 +414,16 @@ export default function HomeSocialDistributionHub() {
                 })}
               </svg>
 
-              {/* Pulsing Rings around Center Article Hub */}
+              {/* Pulsing Ring around Center Article Hub */}
               <span
                 aria-hidden="true"
-                className="social-center-ring pointer-events-none absolute top-1/2 left-1/2 h-24 w-24 rounded-2xl border border-[#5271FF]/50"
+                className="social-center-ring pointer-events-none absolute top-1/2 left-1/2 h-24 w-24 rounded-2xl border border-[#5271FF]/50 sm:h-28 sm:w-28"
               />
 
               {/* Center Article Source Hub */}
-              <div className="absolute top-1/2 left-1/2 z-10 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-2xl border border-[#5271FF]/60 bg-gradient-to-br from-[#5271FF] to-[#3B6EF5] text-white shadow-[0_14px_38px_rgba(82,113,255,0.45)] sm:h-26 sm:w-26">
-                <FileText className="h-7 w-7" aria-hidden="true" />
-                <span className="mt-1 text-[10px] font-extrabold tracking-wide uppercase">
+              <div className="absolute top-1/2 left-1/2 z-10 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-2xl border border-[#5271FF]/60 bg-gradient-to-br from-[#5271FF] to-[#3B6EF5] text-white shadow-[0_14px_38px_rgba(82,113,255,0.45)] sm:h-28 sm:w-28">
+                <FileText className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+                <span className="mt-1.5 text-[11px] font-bold tracking-tight">
                   1 Article
                 </span>
               </div>
@@ -423,7 +445,7 @@ export default function HomeSocialDistributionHub() {
                         : undefined,
                       animationDelay: `${idx * 0.28}s`,
                     }}
-                    className={`absolute z-20 flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-xs font-bold transition-all duration-300 sm:px-3 ${
+                    className={`absolute z-20 flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-xs font-bold transition-all duration-300 sm:px-3.5 sm:py-2.5 ${
                       active
                         ? "border-[#5271FF] bg-white text-slate-950 dark:bg-[#111B33] dark:text-white"
                         : "social-node-pulse border-slate-200/95 bg-white/95 text-slate-700 hover:border-[#5271FF]/60 dark:border-slate-700/90 dark:bg-[#0F172A] dark:text-slate-200"
@@ -447,7 +469,7 @@ export default function HomeSocialDistributionHub() {
 
         {/* Right: Narrative + Synced Live Channel Output */}
         <div className="space-y-5 lg:col-span-5">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.12em] text-[#4361EE] uppercase dark:text-[#8fa3ff]">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4361EE] dark:text-[#8FA3FF]">
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>10-Channel Social &amp; Email Distribution</span>
           </p>
@@ -487,14 +509,13 @@ export default function HomeSocialDistributionHub() {
                       <p className="text-sm font-extrabold text-slate-900 dark:text-white">
                         {selected.name}
                       </p>
-                      <p className="text-[11px] font-semibold text-[#4361EE] dark:text-[#9aabff]">
+                      <p className="text-[11px] font-semibold text-[#4361EE] dark:text-[#9AABFF]">
                         {selected.format}
                       </p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                    Brand-Synced
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    Channel {activeIdx + 1} of {RADIAL_CHANNELS.length}
                   </span>
                 </div>
                 <p className="mt-3.5 text-xs leading-relaxed text-slate-700 sm:text-sm dark:text-slate-200">
@@ -514,7 +535,7 @@ export default function HomeSocialDistributionHub() {
             </Link>
             <Link
               href="/studio/email"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9aabff]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9AABFF]"
             >
               <span>Open Email Studio</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
