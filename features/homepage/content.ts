@@ -1,14 +1,15 @@
 export const homepage = {
   brand: "Do It With AI",
+  brandSlogan: "The authority-first AI SEO & Content Studio.",
   title:
-    "AI Studio to Write Authority Content and Win SEO | Do It With AI",
+    "Authority-First AI SEO & Content Studio of 2027 | Do It With AI",
   description:
-    "Meet the authority-first AI Studio built for 2027. Sync your Brand DNA and Google Search Console, write E-E-A-T articles with inline visuals, and publish to WordPress in 1 click. Start free.",
-  eyebrow: "AUTHORITY-FIRST AI CONTENT & SEO STUDIO",
+    "Connect your website once to publish brand-personalized, high-authority content and grow organically with smarter SEO—built around your real business.",
+  eyebrow: "AUTHORITY-FIRST AI SEO & CONTENT STUDIO",
   headline:
-    "Write, optimize, and publish high-authority content for Google and AI search.",
+    "Optimize your SEO and publish brand-personalized content for Google & AI.",
   heroDescription:
-    "Go beyond generic AI prompts. Connect your site, Google Search Console, and WordPress to write E-E-A-T articles with auto-uploaded visuals, run SEO audits, and distribute across 10+ channels.",
+    "Connect your website once so your Studio learns your voice, topics, and existing pages—helping you build lasting authority and organic traffic across every channel without generic AI fluff.",
   closingDescription:
     "Start free with 2 monthly articles, 1-click WordPress Gutenberg publishing, and live Search Console sync — or explore 100+ free SEO tools.",
   featuredToolSlugs: [

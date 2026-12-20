@@ -19,7 +19,6 @@ export function homepageSchema(
   const heroImage = `${origin}/#hero-image`;
   const heroVideo = `${origin}/#hero-video`;
   const studioApp = `${origin}/studio#app`;
-  const doitAiApp = `${origin}/do-it-ai#app`;
 
   const heroPosterUrl = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
   const heroVideoMp4Url = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
@@ -39,9 +38,9 @@ export function homepageSchema(
           "Do It With AI Tools",
           "DoItWithAI",
           "Do It AI",
-          "AI do it",
           "doitwithai.tools",
         ],
+        slogan: homepage.brandSlogan,
         url: `${origin}/`,
         logo: {
           "@type": "ImageObject",
@@ -50,14 +49,46 @@ export function homepageSchema(
           height: 180,
         },
         description: homepage.description,
+        email: SITE_PROFILE_FACTS.contact.email,
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: SITE_PROFILE_FACTS.contact.email,
+          url: SITE_PROFILE_FACTS.contact.form,
+          availableLanguage: ["English"],
+        },
+        knowsAbout: [
+          "Search Engine Optimization",
+          "AI Search Optimization",
+          "Answer Engine Optimization (AEO)",
+          "Generative Engine Optimization (GEO)",
+          "Authority Content Marketing",
+          "Technical SEO Audits",
+          "On-Page SEO Optimization",
+          "Multi-Channel Content Distribution",
+        ],
         sameAs: SITE_PROFILE_FACTS.social.map(([, url]) => url),
         founder: { "@id": person },
       },
       {
         "@type": "Person",
         "@id": person,
-        name: "Sufian Mustafa",
-        url: `${origin}/author/sufian-mustafa`,
+        name: SITE_PROFILE_FACTS.author.name,
+        url: SITE_PROFILE_FACTS.author.page,
+        jobTitle: "Founder & AI SEO Strategist",
+        description: SITE_PROFILE_FACTS.author.description,
+        sameAs: [
+          SITE_PROFILE_FACTS.author.portfolio,
+          "https://github.com/sufi0900",
+        ],
+        worksFor: { "@id": organization },
+        knowsAbout: [
+          "AI SEO",
+          "Content Strategy",
+          "Technical SEO",
+          "Generative Engine Optimization",
+          "Next.js Web Development",
+        ],
       },
       {
         "@type": "WebSite",
@@ -92,7 +123,7 @@ export function homepageSchema(
       {
         "@type": "VideoObject",
         "@id": heroVideo,
-        name: "Do It With AI Studio — Authority Content & SEO Workflow Preview",
+        name: "Do It With AI Studio — Brand-Personalized SEO & Content Workflow Preview",
         description: homepage.heroDescription,
         thumbnailUrl: heroPosterUrl,
         contentUrl: heroVideoMp4Url,
@@ -103,20 +134,40 @@ export function homepageSchema(
         "@type": "SoftwareApplication",
         "@id": studioApp,
         name: "Do It With AI Studio",
+        alternateName: [
+          "DoItWithAI Studio",
+          "Do It With AI SEO & Content Studio",
+        ],
         url: `${origin}/studio`,
-        description: homepage.heroDescription,
+        description:
+          "Authority-first AI SEO and Content Studio connected to your live website, sitemap, and Google Search Console. Unifies keyword research, brand-personalized E-E-A-T article writing, custom AI visuals and SVG infographics, 1-click WordPress Gutenberg publishing, On-Page/Technical/Off-Page SEO audits, 10-channel social and email distribution, an editorial planner, and 950+ engineered SEO prompts.",
         applicationCategory: "BusinessApplication",
-        applicationSubCategory: "AI Content Writing & SEO Software",
+        applicationSubCategory: "AI SEO & Content Marketing Studio",
         operatingSystem: "Web",
         browserRequirements: "Requires JavaScript. Modern web browser.",
         screenshot: heroPosterUrl,
+        softwareHelp: {
+          "@type": "WebPage",
+          url: `${origin}/guides`,
+        },
+        audience: {
+          "@type": "BusinessAudience",
+          audienceType:
+            "Founders, Content Marketers, SEO Specialists, Bloggers, and Digital Agencies",
+        },
         featureList: [
-          "Brand DNA, Sitemap & Live Google Search Console Sync",
-          "1-Click WordPress Gutenberg Publishing with Auto Media Library Uploads",
-          "E-E-A-T Authority Content Writer",
-          "Live SEO & Core Web Vitals Audits",
-          "Custom AI Photography & Editable SVG Infographics",
-          "10-Channel Social & Newsletter Distribution Studio",
+          "Website, Sitemap, Brand Voice & Author Profile Sync",
+          "Live Google Search Console Performance, Striking-Distance & CTR Diagnostics",
+          "Keyword Research, Search Intent & Topical Cluster Discovery",
+          "Brand-Personalized AI Content Writer with Live SERP Competitor Research & Verified Citations",
+          "Built-In AI Photography, Featured 1200x630 Covers & Editable SVG Infographics",
+          "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
+          "On-Page SEO & AI Search (AEO/GEO) Content Optimization Workbench",
+          "Technical SEO, Schema Markup & Core Web Vitals Audit Workbench",
+          "Off-Page SEO, Backlink Gap & Digital PR Outreach Workbench",
+          "10-Channel Social Media, Carousel & Short-Form Video Repurposing Studio",
+          "Brand-Matched Email Newsletter Studio & Editorial Content Planner",
+          "DoIt AI Copilot Workspace & 950+ Engineered SEO and Marketing Prompt Vault",
         ],
         isAccessibleForFree: true,
         offers: {
@@ -127,22 +178,42 @@ export function homepageSchema(
           priceCurrency: "USD",
           availability: "https://schema.org/InStock",
           url: `${origin}/pricing`,
+          offers: [
+            {
+              "@type": "Offer",
+              name: "Free Plan",
+              price: "0",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Starter Plan",
+              price: "9",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Pro Plan",
+              price: "19",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+            {
+              "@type": "Offer",
+              name: "Agency Plan",
+              price: "49",
+              priceCurrency: "USD",
+              availability: "https://schema.org/InStock",
+              url: `${origin}/pricing`,
+            },
+          ],
         },
         creator: { "@id": organization },
-        publisher: { "@id": organization },
-      },
-      {
-        "@type": "WebApplication",
-        "@id": doitAiApp,
-        name: "Do It AI — Unified AI SEO & Content Workspace",
-        alternateName: ["Do It AI", "AI do it", "Do it with AI Agent"],
-        url: `${origin}/do-it-ai`,
-        description:
-          "Unified AI SEO agent and workspace connected to specialized SEO, content, and schema engines.",
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Any",
-        isAccessibleForFree: true,
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         publisher: { "@id": organization },
       },
       {
@@ -171,15 +242,14 @@ export function homepageSchema(
         video: { "@id": heroVideo },
         breadcrumb: { "@id": breadcrumb },
         inLanguage: "en-US",
-        dateModified: "2026-12-14",
+        dateModified: "2026-12-20",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#hero-heading", "#hero-description"],
         },
-        mainEntity: [
-          { "@id": studioApp },
+        mainEntity: { "@id": studioApp },
+        hasPart: [
           { "@id": `${origin}/#featured-tools` },
-          { "@id": doitAiApp },
           ...(articles.length ? [{ "@id": `${origin}/#learning` }] : []),
           ...(resources.length ? [{ "@id": `${origin}/#resources` }] : []),
         ],

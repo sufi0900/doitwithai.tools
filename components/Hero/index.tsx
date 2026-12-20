@@ -264,9 +264,9 @@ export default function Hero() {
               className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14] dark:text-white"
               style={{ textWrap: "balance" }}
             >
-              Write, optimize, and rank{" "}
-              <span className="text-[#5271FF]">high-authority content</span>{" "}
-              for Google and AI search.
+              Optimize your SEO and publish{" "}
+              <span className="text-[#5271FF]">brand-personalized content</span>{" "}
+              for Google &amp; AI.
             </h1>
 
             <p
