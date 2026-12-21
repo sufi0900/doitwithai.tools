@@ -97,10 +97,10 @@ function StudioFeaturesSchema() {
           "Overview, Brand DNA, Live XML Sitemap & Google Search Console OAuth Sync",
           "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & Yoast/Rank Math/AIOSEO Meta Sync",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
-          "AI SEO Content Writer with 0-100 Content Score & 4-Color Readability Inspector",
+          "AI SEO Content Writer with 0-100 Content Score & Built-In Readability Controls",
           "Automatic Sitemap Internal Linking & Live Google SERP Competitor Research",
           "Inline Article AI Diff Editor & 50+ Language Directives",
-          "Infographic Studio (25 Editable Vector Templates) & AI Editorial Photos",
+          "Editable Vector Infographic Studio & AI Editorial Photos",
           ...SOCIAL_PLATFORM_FEATURES.map(
             (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`
           ),
