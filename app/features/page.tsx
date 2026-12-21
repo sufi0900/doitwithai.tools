@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { StudioFeaturesHero, StudioFeaturesSectionNav } from "@/features/studio-features/StudioFeaturesHero";
+import {
+  StudioFeaturesHero,
+  StudioFeaturesSectionNav,
+} from "@/features/studio-features/StudioFeaturesHero";
 import { StudioSuiteExplorer } from "@/features/studio-features/StudioSuiteExplorer";
 import {
+  IntegrationsSyncFeatureSection,
   KeywordResearchFeatureSection,
   SeoWorkbenchesFeatureSection,
   StudioFeaturesClosingCta,
@@ -12,6 +16,7 @@ import { SocialChannelsShowcase } from "@/features/studio-features/SocialChannel
 import { StudioFeaturesFaq } from "@/features/studio-features/StudioFeaturesFaq";
 import {
   SOCIAL_PLATFORM_FEATURES,
+  STUDIO_EXPLORER_TABS,
   STUDIO_FEATURES_FAQS,
 } from "@/features/studio-features/studio-features-data";
 import s from "@/features/studio-features/studio-features.module.css";
@@ -19,24 +24,23 @@ import s from "@/features/studio-features/studio-features.module.css";
 export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/features";
-const title =
-  "Do It With AI Studio Features — AI SEO, WordPress 1-Click Publishing & Search Console Sync";
+const title = "Do It With AI Studio Features — Complete AI SEO Platform";
 const description =
-  "Explore every feature inside Do It With AI Studio: Brand DNA & Sitemap Sync, Live Google Search Console Sync, Cannibalization-Free Keyword Research, E-E-A-T Content Writer with 1-Click WordPress Gutenberg Publishing, Infographic Studio, 10 Social & Video Channels, Email Newsletter, SEO Workbenches, Editorial Planner, Prompt Vault, and DoIt AI.";
+  "Explore every tool inside Do It With AI Studio: Brand DNA, keyword research, AI content writing, 10 social channels, WordPress publishing, and SEO audits.";
 
 export const metadata: Metadata = {
   title,
   description,
   keywords: [
-    "AI SEO Studio Features",
-    "E-E-A-T Content Writer",
+    "Do It With AI Studio Features",
+    "AI SEO Platform",
+    "AI SEO Content Writer",
     "WordPress 1-Click Gutenberg Publishing",
     "Google Search Console AI SEO Sync",
     "Brand DNA Sitemap Sync",
     "Cannibalization-Free Keyword Research",
     "10-Channel Social Distribution Studio",
     "On-Page Technical Off-Page SEO Workbenches",
-    "Do It With AI Studio",
   ],
   robots: {
     index: true,
@@ -76,16 +80,29 @@ function StudioFeaturesSchema() {
         description,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web browser",
+        offers: {
+          "@type": "AggregateOffer",
+          priceCurrency: "USD",
+          lowPrice: "0",
+          highPrice: "79",
+          offerCount: "4",
+          offers: [
+            { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
+            { "@type": "Offer", name: "Starter", price: "19", priceCurrency: "USD" },
+            { "@type": "Offer", name: "Pro", price: "39", priceCurrency: "USD" },
+            { "@type": "Offer", name: "Agency", price: "79", priceCurrency: "USD" },
+          ],
+        },
         featureList: [
           "Overview, Brand DNA, Live XML Sitemap & Google Search Console OAuth Sync",
-          "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & SEO Meta Sync",
+          "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & Yoast/Rank Math/AIOSEO Meta Sync",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
-          "Flagship Google E-E-A-T Content Writer with 0-100 Content Score",
-          "Automatic Sitemap Internal Linking & Verified External Citations",
-          "Inline Article AI Diff Editor & 50+ Language Author Prompts",
+          "AI SEO Content Writer with 0-100 Content Score & 4-Color Readability Inspector",
+          "Automatic Sitemap Internal Linking & Live Google SERP Competitor Research",
+          "Inline Article AI Diff Editor & 50+ Language Directives",
           "Infographic Studio (25 Editable Vector Templates) & AI Editorial Photos",
           ...SOCIAL_PLATFORM_FEATURES.map(
-            (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`,
+            (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`
           ),
           "Email Newsletter Studio with HTML Export & Header Infographics",
           "On-Page SEO & AI Citation (AEO/GEO) Workbench (36+ Signals)",
@@ -95,6 +112,18 @@ function StudioFeaturesSchema() {
           "950+ Curated Variable-Driven SEO Prompt Vault",
           "DoIt AI Brand Strategist Copilot",
         ],
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${pageUrl}#pillars`,
+        name: "Do It With AI Studio Core Modules",
+        itemListElement: STUDIO_EXPLORER_TABS.map((tab, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: tab.title,
+          description: tab.tagline,
+          url: `https://doitwithai.tools${tab.href}`,
+        })),
       },
       {
         "@type": "BreadcrumbList",
@@ -149,6 +178,7 @@ export default function StudioFeaturesPage() {
         <StudioSuiteExplorer />
         <KeywordResearchFeatureSection />
         <WriterDeepDiveFeatureSection />
+        <IntegrationsSyncFeatureSection />
         <SocialChannelsShowcase />
         <SeoWorkbenchesFeatureSection />
         <WorkspaceOpsFeatureSection />
