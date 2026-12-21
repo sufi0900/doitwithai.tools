@@ -158,7 +158,7 @@ export function KeywordResearchFeatureSection() {
   return (
     <section
       id="keyword-research"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="kw-research-heading"
     >
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -169,7 +169,7 @@ export function KeywordResearchFeatureSection() {
           </div>
           <h2
             id="kw-research-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+            className={`${s.sectionHeading} mt-3`}
           >
             Find Net-New Keywords Without Cannibalizing Existing Pages
           </h2>
@@ -182,14 +182,14 @@ export function KeywordResearchFeatureSection() {
 
         <Link
           href="/studio/keywords"
-          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#3B5BDB]"
+          className="group inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
         >
           <span>Open Keyword Research</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className={`${s.surfaceCard} overflow-hidden rounded-3xl`}>
         {/* Visual Cannibalization Shield & Cluster Flow Illustration */}
         <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-800 dark:bg-slate-950/60 sm:px-6">
           <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-11">
@@ -333,12 +333,12 @@ export function KeywordResearchFeatureSection() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <td className="px-4 py-3.5 text-right font-mono text-xs font-bold text-slate-800 tabular-nums dark:text-slate-200">
                       {row.volume}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">
-                        <span className="w-6 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+                        <span className="w-6 font-mono text-xs font-bold text-slate-700 tabular-nums dark:text-slate-300">
                           {row.kd}
                         </span>
                         <div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
@@ -514,6 +514,7 @@ export function WriterDeepDiveFeatureSection() {
     }
   };
 
+  // Computed Readability Telemetry
   const baseClarity = readingLevel === "conversational" ? 72 : readingLevel === "executive" ? 68 : 62;
   const clarityScore = Math.min(
     98,
@@ -534,7 +535,7 @@ export function WriterDeepDiveFeatureSection() {
   return (
     <section
       id="content-writer"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="writer-deep-dive-heading"
     >
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -545,7 +546,7 @@ export function WriterDeepDiveFeatureSection() {
           </div>
           <h2
             id="writer-deep-dive-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+            className={`${s.sectionHeading} mt-3`}
           >
             Edit Inline, Control Readability, and Generate Visuals Inside One Canvas
           </h2>
@@ -558,10 +559,10 @@ export function WriterDeepDiveFeatureSection() {
 
         <Link
           href="/studio/writer"
-          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#3B5BDB]"
+          className="group inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
         >
           <span>Open Content Writer</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </div>
 
@@ -595,7 +596,32 @@ export function WriterDeepDiveFeatureSection() {
       </div>
 
       {/* Spacious Full-Width Workspace Stage (Left Controls · Right Live Article / Visual Canvas) */}
-      <div className="min-h-[540px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className={`${s.surfaceCard} min-h-[560px] overflow-hidden rounded-3xl`}>
+        {/* Studio Editor Top Chrome Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-[#0B1222] sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+              saas-trial-activation-playbook.md
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
+              SEO Score 96/100
+            </span>
+            <span className="hidden rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:inline-flex">
+              1,840 words
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 font-mono font-bold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#BFD4FF]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" aria-hidden="true" />
+              Brand DNA Active
+            </span>
+          </div>
+        </div>
         {activeTab === "inline-editor" && (
           <div key="inline-editor" className={`${s.panelReveal} grid min-h-[540px] grid-cols-1 lg:grid-cols-12`}>
             {/* LEFT: Dedicated AI Editor Control Panel */}
@@ -705,7 +731,7 @@ export function WriterDeepDiveFeatureSection() {
                     <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       1,840 words
                     </span>
-                    <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
+                    <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#3B5BDB] tabular-nums dark:bg-blue-950 dark:text-blue-300">
                       Score: {acceptedText ? 92 + activeRewrite.scoreBoost : 92} / 100
                     </span>
                   </div>
@@ -914,17 +940,17 @@ export function WriterDeepDiveFeatureSection() {
               <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
                 <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
                   <p className="text-[10px] font-bold text-slate-500">Clarity</p>
-                  <p className="font-mono text-base font-extrabold text-[#5271FF]">{clarityScore}</p>
+                  <p className="font-mono text-base font-extrabold text-[#5271FF] tabular-nums">{clarityScore}</p>
                 </div>
                 <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
                   <p className="text-[10px] font-bold text-slate-500">Active</p>
-                  <p className="font-mono text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                  <p className="font-mono text-base font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
                     {activeVoicePct}%
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
                   <p className="text-[10px] font-bold text-slate-500">Avg Len</p>
-                  <p className="font-mono text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  <p className="font-mono text-base font-extrabold text-slate-900 tabular-nums dark:text-slate-100">
                     {avgSentenceWords}w
                   </p>
                 </div>
@@ -952,7 +978,7 @@ export function WriterDeepDiveFeatureSection() {
                           style={{ width: `${clarityScore}%` }}
                         />
                       </div>
-                      <span className="font-mono text-xs font-extrabold text-[#5271FF]">
+                      <span className="font-mono text-xs font-extrabold text-[#5271FF] tabular-nums">
                         {clarityScore}/100
                       </span>
                     </div>
@@ -1160,7 +1186,7 @@ export function WriterDeepDiveFeatureSection() {
                   <div className="space-y-3.5">
                     <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 aspect-[16/9] dark:border-slate-800">
                       {isGeneratingPhoto ? (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-[#132044] to-slate-950 p-6 text-center text-white">
+                        <div className={`${s.shimmerBar} flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-[#132044] to-slate-950 p-6 text-center text-white`}>
                           <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />
                           <p className="text-sm font-bold">
                             Generating 1152×640 Editorial Photo from Article Prompt...
@@ -1368,6 +1394,7 @@ export function WriterDeepDiveFeatureSection() {
                           Trial-to-Paid Conversion Lift Across 1,000 Signups
                         </text>
 
+                        {/* Left Column: Before */}
                         <rect x="32" y="100" width="312" height="242" rx="16" fill="#16213a" stroke="#334155" />
                         <text x="52" y="130" fill="#94a3b8" fontSize="12" fontWeight="800">
                           BEFORE · GENERIC WELCOME TOUR
@@ -1388,6 +1415,7 @@ export function WriterDeepDiveFeatureSection() {
                           </g>
                         ))}
 
+                        {/* Right Column: After */}
                         <rect x="376" y="100" width="312" height="242" rx="16" fill="#132245" stroke="#5271FF" strokeWidth="1.5" />
                         <text x="396" y="130" fill="#93b4ff" fontSize="12" fontWeight="800">
                           AFTER · BEHAVIORAL DAY-3 SEQUENCE
@@ -1427,6 +1455,7 @@ export function WriterDeepDiveFeatureSection() {
 type GscMetricKey = "clicks" | "impressions" | "ctr" | "position";
 type WpSeoPlugin = "Yoast" | "Rank Math" | "AIOSEO";
 
+// Organic, realistic GSC time-series waves (weekday peaks & weekend dips — never robotic straight lines)
 const GSC_METRICS: Record<
   GscMetricKey,
   {
@@ -1488,10 +1517,39 @@ const GSC_QUERIES = [
   { query: "product qualified lead scoring", clicks: "1,180", impressions: "29.1K", ctr: "4.1%", pos: "8.2" },
 ];
 
+const GSC_DAILY_POINTS: Array<{
+  date: string;
+  x: number;
+  y: Record<GscMetricKey, number>;
+  values: Record<GscMetricKey, string>;
+}> = [
+  { date: "Nov 22", x: 16, y: { clicks: 108, impressions: 116, ctr: 94, position: 102 }, values: { clicks: "412", impressions: "10.8K", ctr: "3.8%", position: "10.6" } },
+  { date: "Nov 24", x: 38, y: { clicks: 96, impressions: 104, ctr: 88, position: 92 }, values: { clicks: "486", impressions: "12.1K", ctr: "4.0%", position: "9.9" } },
+  { date: "Nov 26", x: 60, y: { clicks: 102, impressions: 110, ctr: 96, position: 98 }, values: { clicks: "448", impressions: "11.5K", ctr: "3.9%", position: "10.3" } },
+  { date: "Nov 28", x: 82, y: { clicks: 88, impressions: 98, ctr: 82, position: 86 }, values: { clicks: "540", impressions: "13.2K", ctr: "4.1%", position: "9.5" } },
+  { date: "Nov 30", x: 104, y: { clicks: 94, impressions: 86, ctr: 90, position: 80 }, values: { clicks: "518", impressions: "14.4K", ctr: "3.9%", position: "9.1" } },
+  { date: "Dec 02", x: 126, y: { clicks: 112, impressions: 102, ctr: 98, position: 92 }, values: { clicks: "398", impressions: "12.4K", ctr: "3.7%", position: "9.8" } },
+  { date: "Dec 04", x: 148, y: { clicks: 106, impressions: 96, ctr: 86, position: 84 }, values: { clicks: "436", impressions: "13.1K", ctr: "4.0%", position: "9.3" } },
+  { date: "Dec 06", x: 170, y: { clicks: 78, impressions: 72, ctr: 74, position: 76 }, values: { clicks: "624", impressions: "15.8K", ctr: "4.2%", position: "8.7" } },
+  { date: "Dec 08", x: 192, y: { clicks: 70, impressions: 64, ctr: 80, position: 66 }, values: { clicks: "678", impressions: "16.9K", ctr: "4.1%", position: "8.2" } },
+  { date: "Dec 10", x: 214, y: { clicks: 84, impressions: 76, ctr: 72, position: 74 }, values: { clicks: "592", impressions: "15.1K", ctr: "4.3%", position: "8.6" } },
+  { date: "Dec 11", x: 236, y: { clicks: 92, impressions: 82, ctr: 78, position: 68 }, values: { clicks: "548", impressions: "14.5K", ctr: "4.2%", position: "8.3" } },
+  { date: "Dec 13", x: 258, y: { clicks: 64, impressions: 54, ctr: 62, position: 58 }, values: { clicks: "736", impressions: "18.2K", ctr: "4.4%", position: "7.8" } },
+  { date: "Dec 14", x: 280, y: { clicks: 56, impressions: 48, ctr: 68, position: 62 }, values: { clicks: "790", impressions: "19.1K", ctr: "4.3%", position: "8.0" } },
+  { date: "Dec 15", x: 302, y: { clicks: 68, impressions: 60, ctr: 58, position: 52 }, values: { clicks: "714", impressions: "17.4K", ctr: "4.5%", position: "7.5" } },
+  { date: "Dec 16", x: 324, y: { clicks: 76, impressions: 64, ctr: 64, position: 58 }, values: { clicks: "668", impressions: "16.8K", ctr: "4.4%", position: "7.7" } },
+  { date: "Dec 18", x: 346, y: { clicks: 42, impressions: 38, ctr: 52, position: 46 }, values: { clicks: "892", impressions: "20.4K", ctr: "4.6%", position: "7.3" } },
+  { date: "Dec 19", x: 368, y: { clicks: 34, impressions: 28, ctr: 56, position: 42 }, values: { clicks: "948", impressions: "21.9K", ctr: "4.5%", position: "7.1" } },
+  { date: "Dec 20", x: 390, y: { clicks: 48, impressions: 40, ctr: 46, position: 48 }, values: { clicks: "854", impressions: "20.1K", ctr: "4.7%", position: "7.4" } },
+  { date: "Dec 21", x: 412, y: { clicks: 24, impressions: 18, ctr: 42, position: 34 }, values: { clicks: "1,024", impressions: "23.6K", ctr: "4.8%", position: "6.8" } },
+];
+
 export function IntegrationsSyncFeatureSection() {
   const [activeMetrics, setActiveMetrics] = useState<GscMetricKey[]>(["clicks", "impressions"]);
+  const [activeDayIdx, setActiveDayIdx] = useState<number>(GSC_DAILY_POINTS.length - 1);
   const [wpStatus, setWpStatus] = useState<"Draft" | "Live">("Live");
   const [wpPlugin, setWpPlugin] = useState<WpSeoPlugin>("Rank Math");
+  const activeDay = GSC_DAILY_POINTS[activeDayIdx] ?? GSC_DAILY_POINTS[GSC_DAILY_POINTS.length - 1];
 
   const toggleMetric = (key: GscMetricKey) => {
     setActiveMetrics((prev) => {
@@ -1505,7 +1563,7 @@ export function IntegrationsSyncFeatureSection() {
   return (
     <section
       id="integrations"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="integrations-heading"
     >
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -1516,7 +1574,7 @@ export function IntegrationsSyncFeatureSection() {
           </div>
           <h2
             id="integrations-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+            className={`${s.sectionHeading} mt-3`}
           >
             Real Google Search Console Data In. 1-Click WordPress Blocks Out.
           </h2>
@@ -1529,16 +1587,16 @@ export function IntegrationsSyncFeatureSection() {
 
         <Link
           href="/studio/overview"
-          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#3B5BDB]"
+          className="group inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
         >
           <span>Connect Your Site</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
         {/* LEFT: Authentic Google Search Console Performance Simulation */}
-        <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className={`${s.surfaceCard} lg:col-span-6 flex flex-col overflow-hidden rounded-3xl`}>
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
             <div className="flex items-center gap-2.5">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#4285F4] dark:bg-blue-950">
@@ -1578,7 +1636,7 @@ export function IntegrationsSyncFeatureSection() {
                   <span className={`text-[10px] font-semibold ${isOn ? "text-white/90" : "text-slate-500 dark:text-slate-400"}`}>
                     {item.label}
                   </span>
-                  <span className="mt-1 font-mono text-lg font-extrabold leading-none">
+                  <span className="mt-1 font-mono text-lg font-extrabold leading-none tabular-nums">
                     {item.value}
                   </span>
                   <span className={`mt-1 text-[10px] font-bold ${isOn ? "text-white/90" : "text-emerald-600 dark:text-emerald-400"}`}>
@@ -1589,12 +1647,32 @@ export function IntegrationsSyncFeatureSection() {
             })}
           </div>
 
-          {/* Realistic Organic Multi-Line Wave Chart (Weekday Peaks + Weekend Dips) */}
+          {/* Realistic Organic Multi-Line Wave Chart with Interactive Day Scrubbing */}
           <div className="border-b border-slate-200 bg-slate-50/50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                {activeDay.date}, 2026
+              </span>
+              <div className="flex flex-wrap items-center gap-2.5 font-mono tabular-nums">
+                {activeMetrics.map((key) => (
+                  <span key={key} className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-100">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: GSC_METRICS[key].color }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      {GSC_METRICS[key].label.replace("Total ", "").replace("Average ", "")}:
+                    </span>
+                    <span>{activeDay.values[key]}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
             <svg
               key={activeMetrics.join("-")}
               viewBox="0 0 430 148"
-              className="h-auto w-full"
+              className="h-auto w-full select-none"
               role="img"
               aria-label="Google Search Console daily performance wave chart"
             >
@@ -1618,12 +1696,24 @@ export function IntegrationsSyncFeatureSection() {
                   strokeDasharray="3 4"
                 />
               ))}
+              {/* Subtle area fill for first active metric */}
               {activeMetrics[0] && (
                 <path
                   d={GSC_METRICS[activeMetrics[0]].areaPath}
                   fill={`url(#gscArea-${activeMetrics[0]})`}
                 />
               )}
+              {/* Interactive Vertical Crosshair */}
+              <line
+                x1={activeDay.x}
+                y1="14"
+                x2={activeDay.x}
+                y2="126"
+                stroke="#5271FF"
+                strokeOpacity="0.45"
+                strokeWidth="1.2"
+                strokeDasharray="3 3"
+              />
               {activeMetrics.map((key) => (
                 <g key={key}>
                   <path
@@ -1636,14 +1726,35 @@ export function IntegrationsSyncFeatureSection() {
                     className={s.chartLine}
                   />
                   <circle
-                    cx={GSC_METRICS[key].peakDot.cx}
-                    cy={GSC_METRICS[key].peakDot.cy}
+                    cx={activeDay.x}
+                    cy={activeDay.y[key]}
+                    r="6.5"
+                    fill={GSC_METRICS[key].color}
+                    fillOpacity="0.18"
+                  />
+                  <circle
+                    cx={activeDay.x}
+                    cy={activeDay.y[key]}
                     r="3.8"
                     fill={GSC_METRICS[key].color}
                     stroke="#ffffff"
-                    strokeWidth="1.5"
+                    strokeWidth="1.6"
                   />
                 </g>
+              ))}
+              {/* Hover/Click Scrubbing Hit Targets */}
+              {GSC_DAILY_POINTS.map((pt, idx) => (
+                <rect
+                  key={pt.date}
+                  x={pt.x - 11}
+                  y="10"
+                  width="22"
+                  height="120"
+                  fill="transparent"
+                  className="cursor-pointer"
+                  onMouseEnter={() => setActiveDayIdx(idx)}
+                  onClick={() => setActiveDayIdx(idx)}
+                />
               ))}
               <text x="16" y="142" fill="#64748b" fontSize="9.5" fontWeight="600">
                 Nov 22
@@ -1678,14 +1789,14 @@ export function IntegrationsSyncFeatureSection() {
                     <td className="py-2 pr-2 font-medium text-slate-900 dark:text-slate-100">
                       {row.query}
                     </td>
-                    <td className="py-2 text-right font-mono font-semibold text-[#4285F4]">
+                    <td className="py-2 text-right font-mono font-semibold text-[#4285F4] tabular-nums">
                       {row.clicks}
                     </td>
-                    <td className="py-2 text-right font-mono">{row.impressions}</td>
-                    <td className="py-2 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                    <td className="py-2 text-right font-mono tabular-nums">{row.impressions}</td>
+                    <td className="py-2 text-right font-mono text-emerald-600 tabular-nums dark:text-emerald-400">
                       {row.ctr}
                     </td>
-                    <td className="py-2 text-right font-mono">{row.pos}</td>
+                    <td className="py-2 text-right font-mono tabular-nums">{row.pos}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1708,7 +1819,7 @@ export function IntegrationsSyncFeatureSection() {
         </div>
 
         {/* RIGHT: WordPress Gutenberg Block Publisher */}
-        <div className="lg:col-span-5 flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className={`${s.surfaceCard} lg:col-span-5 flex flex-col justify-between overflow-hidden rounded-3xl`}>
           <div>
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
@@ -1833,7 +1944,7 @@ export function SeoWorkbenchesFeatureSection() {
   return (
     <section
       id="seo-workbenches"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="seo-workbenches-heading"
     >
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -1844,7 +1955,7 @@ export function SeoWorkbenchesFeatureSection() {
           </div>
           <h2
             id="seo-workbenches-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+            className={`${s.sectionHeading} mt-3`}
           >
             On-Page, Technical &amp; Off-Page Audits Locked to Your Domain
           </h2>
@@ -1881,7 +1992,7 @@ export function SeoWorkbenchesFeatureSection() {
 
       <div
         key={active.id}
-        className={`${s.panelReveal} grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:grid-cols-12`}
+        className={`${s.panelReveal} ${s.surfaceCard} grid grid-cols-1 gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-12`}
       >
         <div className="lg:col-span-5 flex flex-col justify-between gap-6">
           <div>
@@ -1918,10 +2029,10 @@ export function SeoWorkbenchesFeatureSection() {
 
           <Link
             href={active.href}
-            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3B5BDB]"
+            className="group inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
           >
             <span>{active.ctaLabel}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -1986,7 +2097,7 @@ export function SeoWorkbenchesFeatureSection() {
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
                       {metric.label}
                     </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                    <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-slate-100">
                       {metric.value}
                     </span>
                   </div>
@@ -2054,7 +2165,7 @@ export function WorkspaceOpsFeatureSection() {
   return (
     <section
       id="workspace-ops"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="workspace-ops-heading"
     >
       <div className="mb-8 max-w-2xl">
@@ -2064,7 +2175,7 @@ export function WorkspaceOpsFeatureSection() {
         </div>
         <h2
           id="workspace-ops-heading"
-          className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+          className={`${s.sectionHeading} mt-3`}
         >
           Plan Your Calendar, Reuse 950+ Prompts, and Ask DoIt AI
         </h2>
@@ -2080,7 +2191,7 @@ export function WorkspaceOpsFeatureSection() {
           return (
             <div
               key={card.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-800"
+              className={`${s.surfaceCard} group flex flex-col justify-between rounded-3xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/45 sm:p-7`}
             >
               <div>
                 <div className="flex items-center justify-between gap-3">
@@ -2120,7 +2231,7 @@ export function WorkspaceOpsFeatureSection() {
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-[#5271FF] transition-colors hover:text-[#3B5BDB]"
                 >
                   <span>{card.ctaLabel}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -2139,31 +2250,51 @@ export function StudioFeaturesClosingCta() {
   return (
     <section className="pt-8 pb-4" aria-labelledby="closing-cta-heading">
       <div className={s.focalFrame}>
-        <div className="rounded-[22px] bg-white px-6 py-10 text-center dark:bg-slate-900 sm:px-10 sm:py-12">
-          <h2
-            id="closing-cta-heading"
-            className="mx-auto max-w-2xl text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
-          >
-            Run Your Entire Organic Search &amp; Social Pipeline in One Connected Studio
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-            Connect your domain, Google Search Console, and WordPress in minutes—or start drafting
-            right away on the Free plan.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/studio/overview"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#3B5BDB]"
+        <div className="relative overflow-hidden rounded-[23.5px] bg-white px-6 py-12 text-center dark:bg-[#111827] sm:px-10 sm:py-14">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#5271FF]/10 via-[#5271FF]/5 to-transparent dark:from-[#5271FF]/20"
+          />
+          <div className="relative z-10">
+            <div className={s.eyebrowPill}>
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Ready to Ship Faster</span>
+            </div>
+            <h2
+              id="closing-cta-heading"
+              className={`${s.sectionHeading} mx-auto mt-4 max-w-2xl`}
             >
-              <span>Start Free in Studio</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold text-slate-800 transition-colors hover:border-blue-300 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-            >
-              <span>Compare Plans</span>
-            </Link>
+              Run Your Entire Organic Search &amp; Social Pipeline in One Connected Studio
+            </h2>
+            <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
+              Connect your domain, Google Search Console, and WordPress in minutes—or start drafting
+              right away on the Free plan.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+              <Link
+                href="/studio/overview"
+                className="group inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_28px_-10px_rgba(82,113,255,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
+              >
+                <span>Start Free in Studio</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-300/90 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+              >
+                <span>Compare Plans</span>
+              </Link>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span>GSC OAuth included on Free</span>
+              <span aria-hidden="true">·</span>
+              <span>No credit card required</span>
+              <span aria-hidden="true">·</span>
+              <span>1-click WordPress Gutenberg sync</span>
+            </div>
           </div>
         </div>
       </div>
