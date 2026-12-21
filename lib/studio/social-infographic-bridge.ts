@@ -16,6 +16,7 @@ import { migrateStructuredSocialRecords } from "./structured-social-store";
 import { loadBlogProjectById } from "@/lib/blog-writer/project-storage-db";
 import { BLOG_INFOGRAPHIC_25_TEMPLATES } from "@/lib/blog-infographic-studio/templates";
 import { BLOG_INFOGRAPHIC_PALETTES } from "@/lib/blog-infographic-studio/palettes";
+import { brandColors } from "@/lib/blog-infographic-studio/appearance";
 import { blankProject, patchWorkspace } from "@/features/writer-workspace/model";
 import type { Project } from "@/features/writer-workspace/types";
 import type { SocialVisualChannel } from "@/features/writer-workspace/adapters/socialVisualRegistry";
@@ -527,6 +528,19 @@ export function buildSocialInfographicConfigFromProject(
         ? "4:5"
         : "16:9";
 
+  const resolvedBrandHex =
+    (options.brandColor && /^#[0-9a-f]{6}$/i.test(options.brandColor.trim())
+      ? options.brandColor.trim().toUpperCase()
+      : null) ||
+    (project.writerWorkspace?.brand?.color &&
+    /^#[0-9a-f]{6}$/i.test(project.writerWorkspace.brand.color.trim())
+      ? project.writerWorkspace.brand.color.trim().toUpperCase()
+      : null);
+  const preferDarkPalette =
+    paletteId === "indigo-cyber" ||
+    paletteId === "cyan-tech" ||
+    paletteId === "amber-executive";
+
   return {
     id: `social-infog-${project.projectId}-${channelMeta.id}-${templateId}`,
     sectionId: `social-${channelMeta.id.toLowerCase()}`,
@@ -543,6 +557,9 @@ export function buildSocialInfographicConfigFromProject(
     brand: {
       logoDataUrl: project.writerWorkspace?.brand?.logo,
       illustration: "paper-steps",
+      ...(resolvedBrandHex
+        ? { customColors: brandColors(resolvedBrandHex, preferDarkPalette) }
+        : {}),
     },
   };
 }

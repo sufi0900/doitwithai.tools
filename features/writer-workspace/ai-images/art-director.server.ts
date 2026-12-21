@@ -106,6 +106,61 @@ const STAGE_PALETTE: Array<{ hex: string; icon: InfographicStageIconKey }> = [
 
 const STAT_CARD_ACCENTS = ["#38BDF8", "#F97316", "#F59E0B", "#10B981"] as const;
 
+/**
+ * Anchors infographic multi-card accent series on the user's verified brand color
+ * so stats, pillars, process steps, and timelines visibly match the connected website
+ * instead of defaulting to hardcoded sky blue (#38BDF8).
+ */
+function deriveBrandSeriesAccents(brandAccentHex?: string): string[] {
+  const clean =
+    brandAccentHex && /^#[0-9a-f]{6}$/i.test(brandAccentHex.trim())
+      ? brandAccentHex.trim().toUpperCase()
+      : "#38BDF8";
+  const baseDefaults = ["#38BDF8", "#F97316", "#10B981", "#A855F7", "#F43F5E"];
+  const r = parseInt(clean.slice(1, 3), 16) / 255;
+  const g = parseInt(clean.slice(3, 5), 16) / 255;
+  const b = parseInt(clean.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  const hslHex = (hue: number, sat: number, lit: number) => {
+    const hh = ((hue % 1) + 1) % 1;
+    const ss = Math.max(0.35, Math.min(0.88, sat));
+    const ll = Math.max(0.42, Math.min(0.64, lit));
+    const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+    const p = 2 * ll - q;
+    const f = (t: number) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    return `#${[f(hh + 1 / 3), f(hh), f(hh - 1 / 3)]
+      .map((v) => Math.round(v * 255).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase()}`;
+  };
+  if (d === 0) return [clean, ...baseDefaults.slice(1)];
+  return [
+    clean,
+    hslHex(h + 0.09, s * 0.92, l + 0.05),
+    hslHex(h + 0.45, Math.max(0.55, s * 0.85), 0.54),
+    hslHex(h - 0.11, s * 0.88, l - 0.04),
+    hslHex(h + 0.55, Math.max(0.52, s * 0.82), 0.56),
+  ];
+}
+
 function toDisplayTitle(raw: string): string {
   const words = raw
     .trim()
@@ -1094,7 +1149,15 @@ export function buildDeterministicArtDirection(
   ].join(", ");
 
   if (layout === "stats-dashboard") {
-    const stats = synthesizeStatsDashboardFallback(coreTopic, userIdea);
+    const rawStats = synthesizeStatsDashboardFallback(coreTopic, userIdea);
+    const brandSeries = deriveBrandSeriesAccents(brandAccentHex);
+    const stats = {
+      ...rawStats,
+      statsCards: rawStats.statsCards.map((c, idx) => ({
+        ...c,
+        accentHex: brandSeries[idx % brandSeries.length],
+      })),
+    };
     const trace: VisualMessengerProtocolTrace = {
       protocolVersion: "v4-clean-vector-studio",
       detectedArchetype: "stats-dashboard",
@@ -1136,7 +1199,11 @@ export function buildDeterministicArtDirection(
   }
 
   if (layout === "pillar-anatomy") {
-    const pillars = synthesizePillarAnatomyFallback(coreTopic);
+    const brandSeries = deriveBrandSeriesAccents(brandAccentHex);
+    const pillars = synthesizePillarAnatomyFallback(coreTopic).map((p, idx) => ({
+      ...p,
+      colorHex: brandSeries[idx % brandSeries.length],
+    }));
     const trace: VisualMessengerProtocolTrace = {
       protocolVersion: "v4-clean-vector-studio",
       detectedArchetype: "pillar-anatomy",
@@ -1325,7 +1392,11 @@ export function buildDeterministicArtDirection(
     input.sectionSummary,
   );
   const slotCount = layout === "process-flow" || layout === "steps" ? 4 : 5;
-  const activeStages = stages.slice(0, slotCount);
+  const brandSeries = deriveBrandSeriesAccents(brandAccentHex);
+  const activeStages = stages.slice(0, slotCount).map((s, idx) => ({
+    ...s,
+    colorHex: brandSeries[idx % brandSeries.length],
+  }));
 
   const trace: VisualMessengerProtocolTrace = {
     protocolVersion: "v4-clean-vector-studio",
@@ -1434,9 +1505,14 @@ function parseInfographicStages(
   rawStages: unknown,
   fallbackStages: WriterAiInfographicStageSlot[],
   targetCount: number,
+  brandAccentHex?: string,
 ): WriterAiInfographicStageSlot[] {
+  const series = deriveBrandSeriesAccents(brandAccentHex);
   if (!Array.isArray(rawStages) || rawStages.length < 3) {
-    return fallbackStages.slice(0, targetCount);
+    return fallbackStages.slice(0, targetCount).map((stage, i) => ({
+      ...stage,
+      colorHex: series[i % series.length],
+    }));
   }
 
   const parsed: WriterAiInfographicStageSlot[] = [];
@@ -1477,12 +1553,16 @@ function parseInfographicStages(
         obj.iconKey,
         STAGE_PALETTE[i % STAGE_PALETTE.length].icon,
       ),
-      colorHex: STAGE_PALETTE[i % STAGE_PALETTE.length].hex,
+      colorHex: series[i % series.length],
     });
   }
 
   while (parsed.length < targetCount && fallbackStages[parsed.length]) {
-    parsed.push(fallbackStages[parsed.length]);
+    const idx = parsed.length;
+    parsed.push({
+      ...fallbackStages[idx],
+      colorHex: series[idx % series.length],
+    });
   }
 
   return parsed;
@@ -1491,11 +1571,15 @@ function parseInfographicStages(
 function parsePillarColumns(
   rawPillars: unknown,
   fallbackPillars: WriterAiPillarColumn[],
+  brandAccentHex?: string,
 ): WriterAiPillarColumn[] {
+  const palette = deriveBrandSeriesAccents(brandAccentHex).slice(0, 3);
   if (!Array.isArray(rawPillars) || rawPillars.length < 2) {
-    return fallbackPillars;
+    return fallbackPillars.map((p, i) => ({
+      ...p,
+      colorHex: palette[i % palette.length],
+    }));
   }
-  const palette = ["#38BDF8", "#10B981", "#F59E0B"];
   const parsed: WriterAiPillarColumn[] = [];
   for (let i = 0; i < Math.min(rawPillars.length, 3); i += 1) {
     const item = rawPillars[i];
@@ -1643,9 +1727,14 @@ function parseStatsCards(
   rawCards: unknown,
   fallbackCards: WriterAiStatCard[],
   wasWebGrounded: boolean,
+  brandAccentHex?: string,
 ): WriterAiStatCard[] {
+  const series = deriveBrandSeriesAccents(brandAccentHex);
   if (!Array.isArray(rawCards) || rawCards.length < 2) {
-    return fallbackCards;
+    return fallbackCards.map((c, i) => ({
+      ...c,
+      accentHex: series[i % series.length],
+    }));
   }
 
   const validChartTypes: StatCardChartType[] = [
@@ -1671,10 +1760,12 @@ function parseStatsCards(
         : validChartTypes[i % validChartTypes.length];
 
     const accentHex =
-      typeof obj.accentHex === "string" &&
-      /^#[0-9A-Fa-f]{6}$/.test(obj.accentHex.trim())
-        ? obj.accentHex.trim()
-        : STAT_CARD_ACCENTS[i % STAT_CARD_ACCENTS.length];
+      i === 0 && brandAccentHex && /^#[0-9A-Fa-f]{6}$/.test(brandAccentHex.trim())
+        ? brandAccentHex.trim().toUpperCase()
+        : typeof obj.accentHex === "string" &&
+            /^#[0-9A-Fa-f]{6}$/.test(obj.accentHex.trim())
+          ? obj.accentHex.trim().toUpperCase()
+          : series[i % series.length];
 
     const heroMetric = normalizeShortHeroMetric(
       typeof obj.heroMetric === "string" ? obj.heroMetric : "",
@@ -2099,11 +2190,13 @@ export async function directWriterVisualPrompt(
         rawOverlay.statsCards,
         fbStats,
         wasWebGrounded,
+        brandAccentHex,
       );
     } else if (layout === "pillar-anatomy") {
       pillarColumns = parsePillarColumns(
         rawOverlay.pillarColumns,
         synthesizePillarAnatomyFallback(headline),
+        brandAccentHex,
       );
     } else if (layout === "checklist") {
       checklistItems = parseChecklistItems(
@@ -2146,7 +2239,12 @@ export async function directWriterVisualPrompt(
       const fbStages =
         fallback.overlay.stages ||
         synthesizeDomainStagesForTopic(headline, layout, input.sectionSummary);
-      stages = parseInfographicStages(rawOverlay.stages, fbStages, slotCount);
+      stages = parseInfographicStages(
+        rawOverlay.stages,
+        fbStages,
+        slotCount,
+        brandAccentHex,
+      );
     }
 
     const slotCount =

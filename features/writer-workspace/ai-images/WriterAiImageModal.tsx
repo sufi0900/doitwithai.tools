@@ -492,6 +492,11 @@ export function WriterAiImageModal({
   const [surfacePreset, setSurfacePreset] =
     useState<InfographicSurfacePreset>("obsidian-dark");
   const [brandAccent, setBrandAccent] = useState<string>(resolvedDefaultAccent);
+
+  // Keep modal accent synchronized when connected website changes or after Deep Brand Rescan
+  useEffect(() => {
+    setBrandAccent(resolvedDefaultAccent);
+  }, [resolvedDefaultAccent]);
   const [useAiBackdrop, setUseAiBackdrop] = useState<boolean>(true);
   const [inlineEditMode, setInlineEditMode] = useState<boolean>(false);
   const [userPrompt, setUserPrompt] = useState("");

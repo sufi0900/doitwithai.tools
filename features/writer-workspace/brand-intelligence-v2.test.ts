@@ -22,6 +22,8 @@ import {
 } from "./external-linking-engine";
 import { buildArticleFactLedger, detectYmylCompliance } from "./fact-ledger";
 import { runFullDeterministicSeoScorecard } from "@/lib/blog-writer/deterministic-analyzers";
+import { buildDeterministicArtDirection } from "./ai-images/art-director.server";
+import { buildSocialInfographicConfigFromProject } from "@/lib/studio/social-infographic-bridge";
 import { blankProject } from "./model";
 
 test("Phase 1: BrandProfileV2 user overrides take strict precedence and never erase manual edits", () => {
@@ -444,4 +446,74 @@ test("Phase 6: Truthful Scorecard warns on 0% primary keyword density and exclud
   assert.equal(kwCheck?.status, "warning");
   assert.ok((kwCheck?.score ?? 100) <= 64);
   assert.equal(visCheck?.currentValue, "1/1 Body H2 Sections Have Editable Infographics");
+});
+
+test("Brand Palette V2: ignores repeated Bing promo banner #4387F4, resolves var(--np-orange) & propagates brand color to infographics & social visuals", () => {
+  const promoBannerHtml = `
+    <div class="top-bar announcement-bar" style="background:#F16334;">
+      Do you want your business to be found on Bing?
+      <a class="cta-btn" style="background-color:#4387F4;color:#fff;" href="/consulting/">LET'S TALK</a>
+    </div>
+  `;
+  const pageHtml = `
+    <html>
+      <head><title>Neil Patel</title></head>
+      <body>
+        ${promoBannerHtml}
+        <header>
+          <a href="/"><svg><rect fill="var(--np-orange)" width="24" height="24"/></svg></a>
+        </header>
+        <main>
+          <section class="hero-section">
+            <h1>Let's <span class="np-highlight">grow your business</span></h1>
+            <form><input type="submit" class="np-hero-btn" value="START MY ANALYSIS" /></form>
+          </section>
+        </main>
+      </body>
+    </html>
+  `;
+  const themeCss = `
+    :root { --np-orange: #F16334; --np-orange-dark: #EC622F; }
+    .np-hero-btn { background-color: var(--np-orange); color: #ffffff; }
+    .np-highlight { border-bottom: 6px solid var(--np-orange); }
+    .partner-band { background: #F16334; }
+    .cta-box { background: #EC622F; }
+  `;
+
+  // Simulate 5 pages ALL containing the repeated Bing promo bar with inline #4387F4
+  const visual = extractRoleBasedBrandPalette({
+    pagesHtml: [
+      { url: "https://neilpatel.com/", html: pageHtml },
+      { url: "https://neilpatel.com/blog/post-1/", html: `<html><body>${promoBannerHtml}<main><button class="np-hero-btn">Start</button></main></body></html>` },
+      { url: "https://neilpatel.com/blog/post-2/", html: `<html><body>${promoBannerHtml}<main><button class="np-hero-btn">Start</button></main></body></html>` },
+      { url: "https://neilpatel.com/blog/post-3/", html: `<html><body>${promoBannerHtml}<main><button class="np-hero-btn">Start</button></main></body></html>` },
+      { url: "https://neilpatel.com/blog/post-4/", html: `<html><body>${promoBannerHtml}<main><button class="np-hero-btn">Start</button></main></body></html>` },
+    ],
+    externalStylesheets: [{ url: "https://neilpatel.com/wp-content/themes/np/style.css", css: themeCss }],
+    origin: "https://neilpatel.com",
+  });
+
+  assert.equal(visual.palette.primary.hex, "#F16334");
+  assert.notEqual(visual.palette.primary.hex, "#4387F4");
+  assert.equal(visual.paletteVerified, true);
+  assert.ok(visual.candidateSignals.length >= 1);
+
+  // Verify brand color propagates to Vector Infographics (stats, pillars, stages)
+  const statDir = buildDeterministicArtDirection({
+    articleTitle: "PPC vs Social Media Marketing ROI",
+    sectionHeading: "Channel ROI Comparison",
+    target: "section",
+    mode: "hybrid-infographic",
+    requestedLayout: "stats-dashboard",
+    brandAccent: visual.palette.primary.hex,
+  });
+  assert.equal(statDir.overlay.brandAccentHex, "#F16334");
+  assert.equal(statDir.overlay.statsCards?.[0]?.accentHex, "#F16334");
+
+  // Verify brand color propagates to Social Visuals
+  const proj = blankProject();
+  proj.brandSiteUrl = "https://neilpatel.com";
+  proj.writerWorkspace.brand.color = visual.palette.primary.hex;
+  const socialCfg = buildSocialInfographicConfigFromProject(proj, { channel: "LinkedIn" });
+  assert.equal(socialCfg.brand?.customColors?.accent, "#F16334");
 });

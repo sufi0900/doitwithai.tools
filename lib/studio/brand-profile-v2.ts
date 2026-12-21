@@ -874,4 +874,15 @@ export const brandProfileV2SynthesisSchema = z.object({
   }),
   authorityProofPoints: z.array(z.string().min(5).max(180)).max(6).default([]),
   claimBoundaries: z.array(z.string().min(5).max(180)).max(6).default([]),
+  recommendedPrimaryColorHex: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional(),
+  recommendedSecondaryColorHex: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional(),
+  colorSelectionReason: z.string().max(180).nullable().optional(),
 });

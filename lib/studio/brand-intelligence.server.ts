@@ -13,6 +13,7 @@ import {
   type BrandVoiceSample,
 } from "./brand-profile-v2";
 import {
+  computeWcagContrast,
   extractRoleBasedBrandPalette,
   fetchFirstPartyStylesheets,
 } from "./brand-palette.server";
@@ -460,8 +461,8 @@ export async function runDeepBrandIntelligenceAnalysis(params: {
     );
   }
 
-  const [externalStylesheets] = await Promise.all([
-    homepageHtml ? fetchFirstPartyStylesheets(homepageHtml, origin, 3) : Promise.resolve([]),
+  let [externalStylesheets] = await Promise.all([
+    homepageHtml ? fetchFirstPartyStylesheets(homepageHtml, origin, 4) : Promise.resolve([]),
   ]);
 
   const nonHomeTargets = samplePlan.filter((t) => t.role !== "homepage").slice(0, 8);
@@ -512,12 +513,22 @@ export async function runDeepBrandIntelligenceAnalysis(params: {
     }
   }
 
+  // If homepage yielded no external stylesheets (e.g. interstitial/redirect), try the first inner page
+  if (externalStylesheets.length === 0 && pagesHtmlForPalette.length > 1) {
+    externalStylesheets = await fetchFirstPartyStylesheets(
+      pagesHtmlForPalette[1]!.html,
+      origin,
+      4,
+    );
+  }
+
   // 3. Extract Role-Based Visual Identity & Deterministic Voice Metrics
-  const visualIdentity = extractRoleBasedBrandPalette({
+  const paletteResult = extractRoleBasedBrandPalette({
     pagesHtml: pagesHtmlForPalette,
     externalStylesheets,
     origin,
   });
+  const { candidateSignals: observedColorCandidates, ...visualIdentity } = paletteResult;
   const voiceMetrics = deriveDeterministicVoiceMetrics(sampledPages);
 
   // 4. Build Evidence Index & Verified Allowed Destination URL Set (strict zero-hallucination gate)
@@ -622,12 +633,23 @@ CRITICAL RULES:
 4. CLEAN NICHE & PILLARS: primaryIndustry must be a normalized industry category (e.g. "Digital Marketing", "Home Services", "Immigration Consulting", "Software & AI Tools") — NEVER a marketing slogan or H1 tagline. topicPillars must be 4-8 clean, strategic subject areas in the site's primary locale (${primaryLocale}) — NEVER raw blog titles, URL slugs, or foreign-language phrases.
 5. SPECIFIC AUDIENCE SEGMENTS: Identify real buyer/reader ICP segments supported by the offers and content. NEVER output generic catch-alls like "search-driven buyers, readers, and practitioners".
 6. EXACT URL GROUNDING: Every offer.verifiedUrl MUST be copied verbatim from the provided sampledPages or ecosystemLinks, or set to null if not present.
-7. Reference supporting evidenceIds (e.g. "ev_page_1") for major claims.`,
+7. Reference supporting evidenceIds (e.g. "ev_page_1") for major claims.
+8. BRAND COLOR SELECTION: Review observedBrandColorCandidates (real hexes extracted from the site's CSS, buttons, hero, and logo SVG). Pick the true primary brand color (recommendedPrimaryColorHex) and optional distinct secondary color (recommendedSecondaryColorHex) STRICTLY from the supplied observedBrandColorCandidates hex list — NEVER invent a hex not in that list. Reject third-party promo banners (e.g., Bing/Google/cookie bar buttons), social share icons, or isolated widget colors in favor of the color powering the site's core identity, hero CTAs, logo mark, and theme CSS.`,
         userPrompt: JSON.stringify({
           origin,
           siteNameHint: params.siteName || null,
           primaryLocale,
           detectedLocales,
+          observedBrandColorCandidates: observedColorCandidates.map((c) => ({
+            hex: c.hex,
+            score: c.score,
+            sources: c.sources,
+            variableName: c.variableName || null,
+            cssRuleHits: c.cssRuleHits,
+            pageHits: c.pageHits,
+            isPromoOnly: c.isPromoOnly,
+            evidence: c.evidenceSamples,
+          })),
           sampledPages: sampledPages.map((p) => ({
             evidenceId: p.id,
             url: p.finalUrl,
@@ -656,6 +678,56 @@ CRITICAL RULES:
       warnings.push(
         `Deep LLM synthesis fell back to deterministic extraction (${err instanceof Error ? err.message : "timeout"}).`,
       );
+    }
+  }
+
+  // Apply AI Visual Brand Director tie-breaker strictly constrained to observed non-promo candidates
+  if (synth?.recommendedPrimaryColorHex) {
+    const recHex = synth.recommendedPrimaryColorHex.toUpperCase();
+    const matchedPrimary = observedColorCandidates.find(
+      (c) => c.hex.toUpperCase() === recHex && !c.isPromoOnly,
+    );
+    if (matchedPrimary) {
+      const nextPrimary = {
+        hex: matchedPrimary.hex,
+        confidence: Number(
+          Math.min(
+            0.96,
+            Math.max(
+              visualIdentity.palette.primary.hex === matchedPrimary.hex
+                ? visualIdentity.palette.primary.confidence
+                : 0.86,
+              0.84,
+            ),
+          ).toFixed(2),
+        ),
+        source: matchedPrimary.sources[0] || "computed-style",
+        ...(matchedPrimary.variableName ? { variableName: matchedPrimary.variableName } : {}),
+        contrastOnWhite: computeWcagContrast(matchedPrimary.hex, "#FFFFFF"),
+        contrastOnDark: computeWcagContrast(matchedPrimary.hex, "#0F172A"),
+      };
+      visualIdentity.palette.primary = nextPrimary;
+      visualIdentity.palette.accent = { ...nextPrimary };
+      visualIdentity.paletteVerified = true;
+    }
+  }
+  if (synth?.recommendedSecondaryColorHex) {
+    const secHex = synth.recommendedSecondaryColorHex.toUpperCase();
+    const matchedSecondary = observedColorCandidates.find(
+      (c) =>
+        c.hex.toUpperCase() === secHex &&
+        !c.isPromoOnly &&
+        c.hex.toUpperCase() !== visualIdentity.palette.primary.hex.toUpperCase(),
+    );
+    if (matchedSecondary) {
+      visualIdentity.palette.secondary = {
+        hex: matchedSecondary.hex,
+        confidence: 0.82,
+        source: matchedSecondary.sources[0] || "computed-style",
+        ...(matchedSecondary.variableName ? { variableName: matchedSecondary.variableName } : {}),
+        contrastOnWhite: computeWcagContrast(matchedSecondary.hex, "#FFFFFF"),
+        contrastOnDark: computeWcagContrast(matchedSecondary.hex, "#0F172A"),
+      };
     }
   }
 
