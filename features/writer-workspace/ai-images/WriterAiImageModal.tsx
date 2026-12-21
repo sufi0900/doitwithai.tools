@@ -127,7 +127,7 @@ const ENGINE_OPTIONS: Array<{
     value: "auto",
     engine: "auto",
     cfModel: "lucid-origin",
-    label: "Auto Best (Nano Banana → Amazon Nova Canvas → Cloudflare)",
+    label: "Auto Best (Amazon Nova Canvas → Nano Banana → Cloudflare)",
   },
   {
     value: "nano-banana",
@@ -1134,8 +1134,14 @@ export function WriterAiImageModal({
                       </span>
                     </span>
                     {previewRecord.fallbackUsed ? (
-                      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                      <span
+                        title={previewRecord.fallbackReason || "Primary engine fell back"}
+                        className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                      >
                         Fallback used
+                        {previewRecord.fallbackReason
+                          ? `: ${previewRecord.fallbackReason.slice(0, 120)}`
+                          : ""}
                       </span>
                     ) : null}
                   </div>

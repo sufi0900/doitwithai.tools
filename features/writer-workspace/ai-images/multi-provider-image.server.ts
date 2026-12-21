@@ -204,38 +204,28 @@ export async function generateNovaCanvasImage(params: {
 
   const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(NOVA_CANVAS_MODEL_ID)}/invoke`;
 
-  const tryInvoke = async (useColorGuided: boolean) => {
+  // Use TEXT_IMAGE directly (single fast round-trip, never wastes 15s on a failed COLOR_GUIDED_GENERATION retry).
+  // Brand hex is woven cleanly into the visual direction prompt.
+  const promptWithBrand = validHex
+    ? `${safePrompt} Subtle primary brand accent color ${validHex}.`.slice(0, 1000)
+    : safePrompt;
+
+  const tryInvoke = async () => {
     const startedAt = Date.now();
-    const payload = useColorGuided && validHex
-      ? {
-          taskType: "COLOR_GUIDED_GENERATION",
-          colorGuidedGenerationParams: {
-            text: safePrompt,
-            negativeText: "blurry, low quality, distorted faces, watermark, garbled text",
-            colors: [validHex],
-          },
-          imageGenerationConfig: {
-            numberOfImages: 1,
-            width,
-            height,
-            quality: "standard",
-            cfgScale: 7.5,
-          },
-        }
-      : {
-          taskType: "TEXT_IMAGE",
-          textToImageParams: {
-            text: safePrompt,
-            negativeText: "blurry, low quality, distorted faces, watermark, garbled text",
-          },
-          imageGenerationConfig: {
-            numberOfImages: 1,
-            width,
-            height,
-            quality: "standard",
-            cfgScale: 7.5,
-          },
-        };
+    const payload = {
+      taskType: "TEXT_IMAGE",
+      textToImageParams: {
+        text: promptWithBrand,
+        negativeText: "blurry, low quality, distorted faces, watermark, garbled text",
+      },
+      imageGenerationConfig: {
+        numberOfImages: 1,
+        width,
+        height,
+        quality: "standard",
+        cfgScale: 7.5,
+      },
+    };
 
     const res = await fetch(endpoint, {
       method: "POST",
@@ -295,27 +285,20 @@ export async function generateNovaCanvasImage(params: {
     };
   };
 
-  if (validHex) {
-    try {
-      return await tryInvoke(true);
-    } catch {
-      // Fall back to standard TEXT_IMAGE if COLOR_GUIDED_GENERATION is unsupported or rejected
-    }
-  }
-  return tryInvoke(false);
+  return tryInvoke();
 }
 
 /**
  * Resolves the ordered engine cascade:
- * - `auto`: Nano Banana (highest intelligence) -> Amazon Nova Canvas (AWS Bedrock) -> Cloudflare Workers AI
+ * - `auto`: Amazon Nova Canvas (AWS Bedrock credits) -> Nano Banana (Gemini paid tier) -> Cloudflare Workers AI
  * - Explicit user choice: puts the selected engine first, then falls back cleanly to remaining engines on failure.
  */
 export function resolveImageEngineOrder(
   preferredEngine: WriterAiImageEngine = "auto",
 ): Array<Exclude<WriterAiImageEngine, "auto">> {
   const defaultOrder: Array<Exclude<WriterAiImageEngine, "auto">> = [
-    "nano-banana",
     "nova-canvas",
+    "nano-banana",
     "cloudflare-ai",
   ];
   if (preferredEngine === "auto") return defaultOrder;
@@ -355,7 +338,7 @@ export async function generateMultiProviderWriterImage(params: {
           provider: "nano-banana",
           attemptedEngines,
           fallbackUsed: i > 0,
-          ...(i > 0 && errors.length ? { fallbackReason: errors[0] } : {}),
+          ...(i > 0 && errors.length ? { fallbackReason: errors.join(" | ") } : {}),
         };
       }
 
@@ -371,7 +354,7 @@ export async function generateMultiProviderWriterImage(params: {
           provider: "nova-canvas",
           attemptedEngines,
           fallbackUsed: i > 0,
-          ...(i > 0 && errors.length ? { fallbackReason: errors[0] } : {}),
+          ...(i > 0 && errors.length ? { fallbackReason: errors.join(" | ") } : {}),
         };
       }
 
@@ -391,7 +374,7 @@ export async function generateMultiProviderWriterImage(params: {
         costUsdEstimate: 0,
         attemptedEngines,
         fallbackUsed: i > 0,
-        ...(i > 0 && errors.length ? { fallbackReason: errors[0] } : {}),
+        ...(i > 0 && errors.length ? { fallbackReason: errors.join(" | ") } : {}),
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
