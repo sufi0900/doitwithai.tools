@@ -221,6 +221,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
                 {slide.headline}
               </text>
 
+              {/* Big Metric Callout Box */}
               <rect x="22" y="92" width="132" height="92" rx="14" fill="#16213a" stroke="#28375a" />
               <text x="36" y="134" fill="#34d399" fontSize="30" fontWeight="800">
                 {slide.stat}
@@ -232,6 +233,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
                 {slide.statLabel.slice(18)}
               </text>
 
+              {/* Embedded Mini Data Chart */}
               <rect x="166" y="92" width="232" height="92" rx="14" fill="#16213a" stroke="#28375a" />
               {slide.bars.map((bar, idx) => (
                 <g key={bar.label} transform={`translate(180, ${110 + idx * 36})`}>
@@ -243,6 +245,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
                 </g>
               ))}
 
+              {/* Brand Footer */}
               <line x1="22" y1="212" x2="398" y2="212" stroke="#1e293b" />
               <text x="22" y="238" fill="#94a3b8" fontSize="10.5" fontWeight="700">
                 NORTHSTAR OPS · B2B BENCHMARK DECK
@@ -253,6 +256,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
             </svg>
           </div>
 
+          {/* Slide Navigation Overlay */}
           <div className="flex items-center justify-between border-t border-slate-800 bg-slate-950/90 px-4 py-2 text-white">
             <span className="font-mono text-[10px] font-bold text-slate-400">
               Document Slide {liSlide + 1} of {LINKEDIN_SLIDES.length}
@@ -280,6 +284,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           </div>
         </div>
 
+        {/* LinkedIn Engagement Bar */}
         <div className="mt-3 flex items-center justify-between border-t border-slate-100 px-5 py-2.5 text-[11px] font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <span className="inline-flex items-center gap-1">
             <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /> Like
@@ -302,6 +307,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
     const slide = INSTAGRAM_SLIDES[igSlide];
     return (
       <div className="mx-auto w-full max-w-[380px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-700 dark:bg-slate-950">
+        {/* Authentic Instagram Header */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-sky-500 p-0.5">
@@ -317,6 +323,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           <PlatformBrandLogo id="Instagram" />
         </div>
 
+        {/* Rich Designed 4:5 Editorial Graphic (Feels Like Exported PNG Artwork) */}
         <div className="relative bg-[#0B1222]">
           <div key={igSlide} className={s.panelReveal}>
             <svg viewBox="0 0 360 360" className="h-auto w-full" role="img" aria-label={slide.title}>
@@ -328,6 +335,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
               </defs>
               <rect width="360" height="360" fill="#0b1020" />
               <rect width="360" height="360" fill="url(#igGlow)" />
+              {/* Subtle editorial grid lines */}
               {[72, 144, 216, 288].map((pos) => (
                 <line key={pos} x1={pos} y1="0" x2={pos} y2="360" stroke="#ffffff" strokeOpacity="0.04" />
               ))}
@@ -343,6 +351,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
                 {slide.title.slice(22)}
               </text>
 
+              {/* Visual Data Card Inside Graphic */}
               <rect x="26" y="160" width="308" height="122" rx="18" fill="#131e38" stroke="#2a3b61" strokeWidth="1.2" />
               <text x="46" y="218" fill={slide.accent} fontSize="42" fontWeight="900">
                 {slide.kpi}
@@ -381,6 +390,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           </button>
         </div>
 
+        {/* Authentic IG Action Bar & Caption */}
         <div className="px-4 py-3">
           <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
             <div className="flex items-center gap-3.5">
@@ -413,6 +423,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
   if (platform.id === "Pinterest") {
     return (
       <div className="mx-auto w-full max-w-[330px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-md dark:border-slate-700 dark:bg-slate-950">
+        {/* Top Pinterest Brand Bar with Official P Logo + Red Save CTA */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <PlatformBrandLogo id="Pinterest" />
@@ -425,6 +436,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           </span>
         </div>
 
+        {/* Rich 2:3 Tall Infographic Pin Artwork */}
         <div className="mx-3 overflow-hidden rounded-2xl bg-[#0B1222]">
           <svg viewBox="0 0 300 390" className="h-auto w-full" role="img" aria-label="4-Step SaaS Activation Roadmap Pinterest Pin">
             <defs>
@@ -487,6 +499,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
   if (platform.id === "YouTube") {
     return (
       <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md dark:border-slate-700 dark:bg-slate-950">
+        {/* Authentic 16:9 YouTube Player & Thumbnail Graphic */}
         <div className="relative flex aspect-video flex-col justify-between bg-gradient-to-br from-slate-950 via-[#14224a] to-slate-950 p-5 text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -542,6 +555,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
   if (platform.id === "TikTok") {
     return (
       <div className="mx-auto w-full max-w-[290px] overflow-hidden rounded-[30px] border-4 border-slate-800 bg-gradient-to-b from-[#0f172a] via-[#132245] to-slate-950 p-4 text-white shadow-lg">
+        {/* Top Authentic TikTok Header */}
         <div className="flex items-center justify-between text-[11px] font-bold">
           <PlatformBrandLogo id="TikTok" />
           <div className="flex items-center gap-3">
@@ -551,6 +565,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           <span className="font-mono text-[10px] text-slate-400">00:45</span>
         </div>
 
+        {/* Visual Hook Overlay + Beat Cards */}
         <div className="mt-8 flex items-end justify-between gap-3">
           <div className="space-y-3">
             <span className="inline-block rounded-lg bg-[#FE2C55] px-2.5 py-1 text-[10px] font-extrabold uppercase">
@@ -571,6 +586,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
             </div>
           </div>
 
+          {/* Right Engagement Rail */}
           <div className="flex flex-col items-center gap-3.5 pb-1 text-[10px] font-bold">
             <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#5271FF] text-[10px] font-black">
               NO
@@ -604,6 +620,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
   if (platform.id === "Reddit") {
     return (
       <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-md dark:border-slate-700 dark:bg-slate-950">
+        {/* Authentic Reddit Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <PlatformBrandLogo id="Reddit" />
@@ -631,6 +648,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           </ul>
         </div>
 
+        {/* Authentic Reddit Upvote / Comment / Share Bar */}
         <div className="mt-3.5 flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
           <div className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 dark:bg-slate-800">
             <ArrowBigUp className="h-4 w-4 text-[#FF4500]" aria-hidden="true" />
@@ -651,6 +669,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
   if (platform.id === "Quora") {
     return (
       <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-md dark:border-slate-700 dark:bg-slate-950">
+        {/* Authentic Quora Brand Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <PlatformBrandLogo id="Quora" />
@@ -679,6 +698,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           template lifts activation by 31%.
         </p>
 
+        {/* Authentic Quora Upvote Pill Bar */}
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[#2E69FF] dark:border-slate-700 dark:bg-slate-900">
             <ArrowBigUp className="h-4 w-4" aria-hidden="true" />
@@ -697,6 +717,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
     );
   }
 
+  // Authentic native preview cards for Facebook, X, Threads
   return (
     <div className="mx-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-md dark:border-slate-700 dark:bg-slate-950">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
@@ -724,6 +745,7 @@ function PlatformMockup({ platform }: { platform: SocialPlatformFeature }) {
           : "New benchmark study live: how a 3-line Day-3 activation email outperforms static product tours by 31%."}
       </p>
 
+      {/* Embedded 16:9 Designed Graphic Card */}
       <div className="mt-3 overflow-hidden rounded-xl border border-slate-800 bg-[#0B1222]">
         <svg viewBox="0 0 420 190" className="h-auto w-full" aria-hidden="true">
           <rect width="420" height="190" fill="#0f172a" />
@@ -775,7 +797,7 @@ export function SocialChannelsShowcase() {
   return (
     <section
       id="social-studio"
-      className={`${s.sectionAnchor} py-12 md:py-16`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="social-studio-heading"
     >
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -786,7 +808,7 @@ export function SocialChannelsShowcase() {
           </div>
           <h2
             id="social-studio-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
+            className={`${s.sectionHeading} mt-3`}
           >
             One Article or Keyword. Ten Platform-Native Campaigns.
           </h2>
@@ -857,7 +879,7 @@ export function SocialChannelsShowcase() {
       {/* Generous Full-Height Split Stage */}
       <div
         key={activePlatform.id}
-        className={`${s.panelReveal} grid min-h-[540px] grid-cols-1 items-center gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:grid-cols-12`}
+        className={`${s.panelReveal} ${s.surfaceCard} grid min-h-[560px] grid-cols-1 items-center gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-12`}
       >
         <div className="lg:col-span-5 flex flex-col justify-between gap-6">
           <div>
@@ -890,20 +912,32 @@ export function SocialChannelsShowcase() {
 
           <Link
             href={activePlatform.href}
-            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3B5BDB]"
+            className="group inline-flex w-fit items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
           >
             <span>Open {activePlatform.name} Studio</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="lg:col-span-7 flex min-h-[460px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-950/60 sm:p-6">
-          <PlatformMockup platform={activePlatform} />
+        <div className={`${s.dotGridSubtle} lg:col-span-7 flex min-h-[480px] flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/85 p-4 dark:border-slate-800 dark:bg-slate-950/70 sm:p-6`}>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5 dark:border-slate-800">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300">
+              <PlatformBrandLogo id={activePlatform.id} />
+              <span>Native Preview · {activePlatform.aspectLabel}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              Auto-Formatted from Article
+            </span>
+          </div>
+          <div className="flex flex-1 items-center justify-center">
+            <PlatformMockup platform={activePlatform} />
+          </div>
         </div>
       </div>
 
       {/* Email Newsletter Companion Strip */}
-      <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7">
+      <div className={`${s.surfaceCard} mt-6 rounded-3xl p-6 sm:p-7`}>
         <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
