@@ -3,15 +3,64 @@
 import React, { useState } from "react";
 import { AlignLeft, RotateCcw, SlidersHorizontal, Wand2 } from "lucide-react";
 
-const CADENCE_FIRST_DRAFT = [88, 76, 84, 72];
-const CADENCE_POLISHED = [34, 62, 40, 68, 30, 52];
+type HighlightKey = "veryHard" | "hard" | "passive" | "simpler";
+
+interface HighlightConfig {
+  key: HighlightKey;
+  label: string;
+  countBefore: number;
+  dotClass: string;
+  activeCardClass: string;
+}
+
+const HIGHLIGHT_CONFIGS: HighlightConfig[] = [
+  {
+    key: "veryHard",
+    label: "Very Hard to Read",
+    countBefore: 1,
+    dotClass: "bg-rose-500",
+    activeCardClass: "border-rose-500/50 bg-rose-500/10 text-slate-900 dark:text-white",
+  },
+  {
+    key: "hard",
+    label: "Hard to Read",
+    countBefore: 1,
+    dotClass: "bg-amber-400",
+    activeCardClass: "border-amber-500/50 bg-amber-500/10 text-slate-900 dark:text-white",
+  },
+  {
+    key: "passive",
+    label: "Passive Voice",
+    countBefore: 2,
+    dotClass: "bg-emerald-500",
+    activeCardClass: "border-emerald-500/50 bg-emerald-500/10 text-slate-900 dark:text-white",
+  },
+  {
+    key: "simpler",
+    label: "Wordy / Simpler Phrases",
+    countBefore: 2,
+    dotClass: "bg-sky-500",
+    activeCardClass: "border-sky-500/50 bg-sky-500/10 text-slate-900 dark:text-white",
+  },
+];
+
+const CADENCE_DRAFT = [92, 74, 86, 68];
+const CADENCE_POLISHED = [36, 62, 40, 66, 30, 52];
 
 export function ReadabilityHumanFlowSection() {
-  const [highlightLong, setHighlightLong] = useState(true);
-  const [highlightPassive, setHighlightPassive] = useState(true);
+  const [toggles, setToggles] = useState<Record<HighlightKey, boolean>>({
+    veryHard: true,
+    hard: true,
+    passive: true,
+    simpler: true,
+  });
   const [polished, setPolished] = useState(false);
 
-  const cadenceBars = polished ? CADENCE_POLISHED : CADENCE_FIRST_DRAFT;
+  const toggleKey = (key: HighlightKey) => {
+    setToggles((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const cadenceBars = polished ? CADENCE_POLISHED : CADENCE_DRAFT;
 
   return (
     <section
@@ -28,15 +77,14 @@ export function ReadabilityHumanFlowSection() {
             id="readability-inspector-heading"
             className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
           >
-            Highlight dense sentences and{" "}
+            Color-coded readability checks{" "}
             <span className="text-[#5271FF] dark:text-[#93B4FF]">
-              adjust readability right inside your editor
+              built right into your editor
             </span>
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Every first draft benefits from a quick editorial pass. Toggle live readability
-            highlights inside Studio to spot long sentences or passive phrasing, then refine pacing
-            to match your audience in one click.
+            Spot very hard sentences, dense paragraphs, passive voice, and wordy phrases directly on
+            your draft—then tighten pacing and clarity to match your audience in one click.
           </p>
         </div>
 
@@ -52,7 +100,7 @@ export function ReadabilityHumanFlowSection() {
           {polished ? (
             <>
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Reset to First Draft</span>
+              <span>View First Draft</span>
             </>
           ) : (
             <>
@@ -63,85 +111,75 @@ export function ReadabilityHumanFlowSection() {
         </button>
       </div>
 
-      {/* Editor Inspector + Draft Canvas */}
+      {/* Main Split: 4-Color Inspector + Expanded Live Draft */}
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
-        {/* Left: Real LeftStudioPanel-Style Readability Controls */}
+        {/* Left: 4-Category Color Highlight Controls */}
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0B1222] lg:col-span-5">
           <div>
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                 <SlidersHorizontal className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
-                <span>Readability Highlights</span>
+                <span>Highlight Layers</span>
               </div>
               <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                {polished ? "Grade 8" : "Grade 12"}
+                {polished ? "Grade 8 · Clear" : "Grade 13 · Dense"}
               </span>
             </div>
 
-            {/* Interactive Toggle Switches */}
             <div className="mt-4 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setHighlightLong((prev) => !prev)}
-                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
-                  highlightLong
-                    ? "border-amber-500/50 bg-amber-500/10 text-slate-900 dark:text-white"
-                    : "border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
-                  <span>Long Sentences (&gt; 24 words)</span>
-                </span>
-                <span className="font-mono text-[11px] font-bold">
-                  {polished ? "0 found" : "2 found"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setHighlightPassive((prev) => !prev)}
-                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
-                  highlightPassive
-                    ? "border-[#5271FF]/50 bg-[#5271FF]/10 text-slate-900 dark:text-white"
-                    : "border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#5271FF]" aria-hidden="true" />
-                  <span>Passive Voice Clauses</span>
-                </span>
-                <span className="font-mono text-[11px] font-bold">
-                  {polished ? "0 found" : "1 found"}
-                </span>
-              </button>
+              {HIGHLIGHT_CONFIGS.map((cfg) => {
+                const isOn = toggles[cfg.key];
+                return (
+                  <button
+                    key={cfg.key}
+                    type="button"
+                    onClick={() => toggleKey(cfg.key)}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition ${
+                      isOn
+                        ? cfg.activeCardClass
+                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${cfg.dotClass}`}
+                        aria-hidden="true"
+                      />
+                      <span>{cfg.label}</span>
+                    </span>
+                    <span className="font-mono text-[11px] font-bold">
+                      {polished ? "0" : cfg.countBefore}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Live Metrics */}
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">Avg. Sentence</p>
-                <p className="mt-0.5 font-mono text-base font-extrabold text-slate-900 dark:text-white">
-                  {polished ? "14 words" : "29 words"}
+                <p className="mt-0.5 font-mono text-base font-extrabold text-slate-900 tabular-nums dark:text-white">
+                  {polished ? "14 words" : "27 words"}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Scan Score</p>
-                <p className="mt-0.5 font-mono text-base font-extrabold text-[#4361EE] dark:text-[#93B4FF]">
-                  {polished ? "94 / 100" : "71 / 100"}
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Clarity Score</p>
+                <p className="mt-0.5 font-mono text-base font-extrabold text-[#4361EE] tabular-nums dark:text-[#93B4FF]">
+                  {polished ? "94 / 100" : "68 / 100"}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Animated Sentence Cadence Rhythm */}
+          {/* Sentence Rhythm Bars */}
           <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                Sentence Length Rhythm
+                Sentence Length Pacing
               </span>
               <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                {polished ? "Balanced & Scannable" : "Heavy Blocks"}
+                {polished ? "Varied & Scannable" : "Long Uniform Blocks"}
               </span>
             </div>
             <div className="mt-2.5 space-y-2">
@@ -152,7 +190,7 @@ export function ReadabilityHumanFlowSection() {
                 >
                   <div
                     style={{ width: `${width}%` }}
-                    className={`h-full rounded-full transition-all duration-500 ${
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${
                       polished ? "bg-[#5271FF]" : "bg-amber-500/80"
                     }`}
                   />
@@ -162,18 +200,18 @@ export function ReadabilityHumanFlowSection() {
           </div>
         </div>
 
-        {/* Right: Live Draft Canvas Responding to Highlight Toggles */}
+        {/* Right: Expanded 3-Paragraph Draft with All 4 Color Highlights */}
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0B1120] lg:col-span-7">
           <div>
             <div className="flex items-center justify-between border-b border-slate-200 pb-3.5 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                 <AlignLeft className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
                 <span>
-                  {polished ? "Polished Draft · Ready to Publish" : "Generated First Draft · Inspector Active"}
+                  {polished ? "Polished Draft · Ready to Publish" : "First Draft · 6 Readability Suggestions"}
                 </span>
               </div>
               <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {polished ? "6 short sentences" : "2 long sentences"}
+                {polished ? "0 issues remaining" : "4 color layers active"}
               </span>
             </div>
 
@@ -187,9 +225,13 @@ export function ReadabilityHumanFlowSection() {
                   leaves before entering payment details.
                 </p>
                 <p>
-                  Start by removing optional fields and pre-loading shipping rates in the
-                  background. Your team can recover lost checkouts in a single sprint—without
-                  rebuilding the entire storefront.
+                  Cut optional fields first and pre-load shipping rates in the background. Your
+                  storefront team can fix both bottlenecks in one sprint without rebuilding checkout
+                  from scratch.
+                </p>
+                <p>
+                  Track drop-off by step every week so you catch slow payment scripts before they
+                  erode ad spend.
                 </p>
               </div>
             ) : (
@@ -197,46 +239,87 @@ export function ReadabilityHumanFlowSection() {
                 <p>
                   <span
                     className={`rounded px-1 transition duration-200 ${
-                      highlightLong
-                        ? "bg-amber-500/20 text-slate-900 dark:text-amber-100"
+                      toggles.veryHard
+                        ? "bg-rose-500/20 text-slate-900 dark:text-rose-100"
                         : ""
                     }`}
                   >
-                    When mobile checkout forms require more than three seconds to load shipping
-                    options and validate fields, nearly a quarter of high-intent buyers exit the
-                    funnel before entering their payment details.
+                    When mobile ecommerce checkout pages require more than three seconds to load
+                    dynamic shipping rates, validate billing inputs, and initialize third-party
+                    scripts, nearly a quarter of high-intent shoppers abandon their carts before
+                    entering payment details.
                   </span>
                 </p>
                 <p>
                   <span
                     className={`rounded px-1 transition duration-200 ${
-                      highlightPassive
-                        ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                      toggles.passive
+                        ? "bg-emerald-500/20 text-emerald-950 dark:text-emerald-100"
                         : ""
                     }`}
                   >
-                    Lost checkout conversions can be recovered by ecommerce teams
+                    Lost checkout conversions can be recovered by storefront teams
                   </span>{" "}
                   <span
                     className={`rounded px-1 transition duration-200 ${
-                      highlightLong
-                        ? "bg-amber-500/20 text-slate-900 dark:text-amber-100"
+                      toggles.simpler
+                        ? "bg-sky-500/20 text-sky-950 dark:text-sky-100"
                         : ""
                     }`}
                   >
-                    when non-essential form inputs are stripped away and real-time shipping rates
-                    are pre-loaded asynchronously in the background during cart review.
+                    in order to
+                  </span>{" "}
+                  protect paid acquisition budgets{" "}
+                  <span
+                    className={`rounded px-1 transition duration-200 ${
+                      toggles.hard
+                        ? "bg-amber-400/25 text-slate-900 dark:text-amber-100"
+                        : ""
+                    }`}
+                  >
+                    by removing optional input fields and asynchronously pre-loading shipping
+                    estimates during cart review.
                   </span>
+                </p>
+                <p>
+                  <span
+                    className={`rounded px-1 transition duration-200 ${
+                      toggles.simpler
+                        ? "bg-sky-500/20 text-sky-950 dark:text-sky-100"
+                        : ""
+                    }`}
+                  >
+                    At this point in time,
+                  </span>{" "}
+                  step-by-step funnel drop-off{" "}
+                  <span
+                    className={`rounded px-1 transition duration-200 ${
+                      toggles.passive
+                        ? "bg-emerald-500/20 text-emerald-950 dark:text-emerald-100"
+                        : ""
+                    }`}
+                  >
+                    should be monitored weekly by growth leads
+                  </span>{" "}
+                  before slow scripts erode return on ad spend.
                 </p>
               </div>
             )}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <span>
-              {polished
-                ? "Readability updated in place — keep editing manually or ask Article AI."
-                : "Toggle highlights on the left or run 1-click polish to tighten this passage."}
+          {/* Color Key Footer */}
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-[11px] font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-rose-500" /> Very Hard
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-amber-400" /> Hard
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Passive
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-sky-500" /> Wordy Phrase
             </span>
           </div>
         </div>

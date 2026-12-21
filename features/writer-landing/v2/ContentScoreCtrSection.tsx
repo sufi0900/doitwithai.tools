@@ -17,19 +17,19 @@ const QUICK_FIXES: QuickFix[] = [
     id: "meta",
     label: "Tighten Meta Title to 532 px",
     gain: 8,
-    detail: "Removes SERP ellipsis truncation",
+    detail: "Prevents desktop SERP truncation",
   },
   {
     id: "nlp",
     label: "Cover 4 Missing NLP Entities",
     gain: 7,
-    detail: "Boosts topical depth from 78% → 94%",
+    detail: "Raises topical depth from 78% → 94%",
   },
   {
     id: "answer",
     label: "Add 40-Word Direct Answer Block",
     gain: 6,
-    detail: "Targets Google AI Overview citation",
+    detail: "Structures H2 lead for AI Overviews",
   },
 ];
 
@@ -49,7 +49,10 @@ export function ContentScoreCtrSection() {
   const resetFixes = () => setAppliedFixes({ meta: false, nlp: false, answer: false });
 
   const baseScore = 74;
-  const totalGain = QUICK_FIXES.reduce((sum, fix) => sum + (appliedFixes[fix.id] ? fix.gain : 0), 0);
+  const totalGain = QUICK_FIXES.reduce(
+    (sum, fix) => sum + (appliedFixes[fix.id] ? fix.gain : 0),
+    0
+  );
   const score = baseScore + totalGain;
 
   const circumference = 251.2;
@@ -68,7 +71,7 @@ export function ContentScoreCtrSection() {
       aria-labelledby="content-score-ctr-heading"
       className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
     >
-      {/* Header */}
+      {/* Header — Pure Customer-Facing SaaS Copy */}
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
@@ -78,15 +81,16 @@ export function ContentScoreCtrSection() {
             id="content-score-ctr-heading"
             className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
           >
-            Test fixes live and preview{" "}
+            Validate your{" "}
             <span className="text-[#5271FF] dark:text-[#93B4FF]">
-              Google SERP CTR &amp; AI Overviews
-            </span>
+              Content Score, Google CTR, and AI Overview fit
+            </span>{" "}
+            before publishing
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Click any optimization below to watch the Content Score animate live and see how your
-            page renders in classic Google search results and AI Overview citations before you
-            publish.
+            Catch clipped meta titles, missing search signals, and weak section leads before your
+            article goes live—so every URL ships ready to earn higher organic clicks and AI
+            citations.
           </p>
         </div>
 
@@ -118,13 +122,12 @@ export function ContentScoreCtrSection() {
         </div>
       </div>
 
-      {/* Interactive Workbench */}
+      {/* Balanced 2-Column Workbench */}
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
-        {/* Left: Live Animated Score Ring + Clickable Fixes */}
+        {/* Left: Live Score Ring + Pre-Publish Fixes */}
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-[#0B1222] lg:col-span-5">
           <div>
             <div className="flex items-center gap-5">
-              {/* Animated SVG Ring */}
               <div className="relative grid h-24 w-24 shrink-0 place-items-center">
                 <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96" aria-hidden="true">
                   <circle
@@ -162,7 +165,7 @@ export function ContentScoreCtrSection() {
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                   <Target className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Live Content Score</span>
+                  <span>Content Score</span>
                 </div>
                 <p className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
                   {score >= 90 ? "Publish-Ready" : score >= 82 ? "Strong Draft" : "Needs Polish"}
@@ -175,20 +178,19 @@ export function ContentScoreCtrSection() {
                   {allApplied ? (
                     <>
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                      <span>Reset score</span>
+                      <span>Reset checks</span>
                     </>
                   ) : (
-                    <span>Apply all fixes →</span>
+                    <span>Apply all checks →</span>
                   )}
                 </button>
               </div>
             </div>
 
-            {/* Interactive Optimization Switches */}
             <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-5 dark:border-slate-800">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <Sliders className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
-                <span>Click to toggle live optimizations</span>
+                <span>Pre-Publish Checks</span>
               </div>
               {QUICK_FIXES.map((fix) => {
                 const active = appliedFixes[fix.id];
@@ -224,7 +226,6 @@ export function ContentScoreCtrSection() {
             </div>
           </div>
 
-          {/* Animated Pillar Bars */}
           <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
             {pillars.map((pillar) => (
               <div key={pillar.label}>
@@ -245,10 +246,10 @@ export function ContentScoreCtrSection() {
           </div>
         </div>
 
-        {/* Right: Authentic Google Search & AI Overview Browser Simulation */}
+        {/* Right: Full, Balanced Google Search & AI Overview Browser */}
         <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0B1120] lg:col-span-7">
           {/* Authentic Google Browser Bar */}
-          <div className="border-b border-slate-200 bg-slate-50 px-5 py-3.5 dark:border-slate-800 dark:bg-[#0F172A]">
+          <div className="border-b border-slate-200 bg-slate-50 px-5 pt-3.5 pb-2.5 dark:border-slate-800 dark:bg-[#0F172A]">
             <div className="flex items-center gap-3">
               <span className="text-lg font-extrabold tracking-tight" aria-label="Google">
                 <span className="text-[#4285F4]">G</span>
@@ -267,13 +268,21 @@ export function ContentScoreCtrSection() {
                 <Search className="h-3.5 w-3.5 shrink-0 text-[#5271FF]" aria-hidden="true" />
               </div>
             </div>
+            <div className="mt-2.5 flex items-center gap-4 pl-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="border-b-2 border-[#5271FF] pb-1 text-[#4361EE] dark:text-[#93B4FF]">
+                All
+              </span>
+              <span>Guides</span>
+              <span>Images</span>
+              <span>News</span>
+            </div>
           </div>
 
-          {/* Preview Body */}
-          <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+          {/* Preview Body — Zero Empty Vertical Gaps */}
+          <div className="flex flex-1 flex-col justify-between gap-5 p-5 sm:p-6">
             {tab === "serp-ctr" ? (
               <>
-                <div>
+                <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-500 dark:text-slate-400">
                       Desktop Organic Result
@@ -290,10 +299,10 @@ export function ContentScoreCtrSection() {
                     </span>
                   </div>
 
-                  {/* Live Google SERP Card */}
-                  <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0F172A]">
-                    <div className="flex items-center gap-2">
-                      <span className="grid h-6 w-6 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
+                  {/* Rich Google SERP Card with Sitelinks */}
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0F172A]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
                         NO
                       </span>
                       <div className="text-xs leading-tight">
@@ -315,14 +324,34 @@ export function ContentScoreCtrSection() {
                       See the exact Day-1 to Day-14 email sequence high-retention SaaS teams use to
                       activate new accounts faster and turn free trials into paid plans.
                     </p>
+
+                    {/* Sitelink Extensions */}
+                    <div className="mt-4 grid gap-3 border-t border-slate-200 pt-3.5 dark:border-slate-800 sm:grid-cols-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
+                          Day-1 Activation Template
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          Copy-ready milestone onboarding flow for B2B SaaS.
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
+                          Trial Churn Benchmarks
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          Compare Day-7 activation rates across team sizes.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Animated Pixel Bars */}
-                <div className="mt-6 grid gap-4 border-t border-slate-200 pt-5 dark:border-slate-800 sm:grid-cols-2">
+                {/* 3-Column Pixel & Slug Telemetry */}
+                <div className="grid gap-4 border-t border-slate-200 pt-5 dark:border-slate-800 sm:grid-cols-3">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-slate-600 dark:text-slate-400">Meta Title Width</span>
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
+                      <span className="text-slate-600 dark:text-slate-400">Meta Title</span>
                       <span
                         className={`font-mono ${
                           appliedFixes.meta
@@ -330,7 +359,7 @@ export function ContentScoreCtrSection() {
                             : "text-amber-700 dark:text-amber-400"
                         }`}
                       >
-                        {appliedFixes.meta ? "532 / 580 px" : "624 / 580 px"}
+                        {appliedFixes.meta ? "532 / 580px" : "624 / 580px"}
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
@@ -344,40 +373,48 @@ export function ContentScoreCtrSection() {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-slate-600 dark:text-slate-400">
-                        Meta Description Width
-                      </span>
-                      <span className="font-mono text-slate-900 dark:text-white">884 / 920 px</span>
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
+                      <span className="text-slate-600 dark:text-slate-400">Meta Description</span>
+                      <span className="font-mono text-slate-900 dark:text-white">884 / 920px</span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                       <div className="h-full w-[95%] rounded-full bg-[#5271FF]" />
                     </div>
                   </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
+                      <span className="text-slate-600 dark:text-slate-400">URL Slug</span>
+                      <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">Optimal</span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div className="h-full w-[100%] rounded-full bg-[#5271FF]" />
+                    </div>
+                  </div>
                 </div>
               </>
             ) : (
-              /* Authentic Google AI Overview Simulation */
-              <div className="flex flex-1 flex-col justify-between">
+              /* Authentic, Balanced Google AI Overview Simulation */
+              <>
                 <div className="rounded-2xl border border-[#5271FF]/25 bg-gradient-to-b from-[#5271FF]/10 to-white p-5 dark:border-[#5271FF]/30 dark:from-[#5271FF]/15 dark:to-[#0F172A]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
                       AI Overview
                     </span>
                     <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
-                      {appliedFixes.answer ? "Your Article Cited #1" : "Enable Direct Answer Fix"}
+                      {appliedFixes.answer ? "Primary Citation Slot" : "Direct Answer Off"}
                     </span>
                   </div>
 
                   <div className="mt-4 grid gap-4 md:grid-cols-12">
-                    {/* Left AI Summary Copy */}
-                    <div className="space-y-2.5 text-xs leading-relaxed text-slate-800 dark:text-slate-200 md:col-span-7 sm:text-sm">
+                    {/* Left AI Summary */}
+                    <div className="space-y-3 text-xs leading-relaxed text-slate-800 dark:text-slate-200 md:col-span-7 sm:text-sm">
                       <p>
                         B2B teams cut first-month trial churn by triggering onboarding emails from{" "}
                         <strong className="font-semibold text-slate-900 dark:text-white">
                           real activation milestones
                         </strong>{" "}
-                        rather than fixed calendar days
+                        rather than fixed calendar schedules
                         {appliedFixes.answer && (
                           <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#5271FF]/20 font-mono text-[10px] font-bold text-[#3B5BDB] dark:text-[#BFD4FF]">
                             1
@@ -385,14 +422,15 @@ export function ContentScoreCtrSection() {
                         )}
                         .
                       </p>
-                      <ul className="space-y-1.5 pl-4 text-xs text-slate-700 list-disc dark:text-slate-300">
-                        <li>Send a Day-1 quick-win workflow guide immediately after signup.</li>
-                        <li>Trigger a Day-3 check-in only if the core integration is incomplete.</li>
+                      <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-700 dark:text-slate-300">
+                        <li>Deliver a Day-1 quick-win workflow guide right after account signup.</li>
+                        <li>Trigger a Day-3 check-in only when core integration remains pending.</li>
+                        <li>Pair Day-7 usage recaps with a direct product-audit CTA.</li>
                       </ul>
                     </div>
 
-                    {/* Right Cited Source Cards Column */}
-                    <div className="space-y-2 md:col-span-5">
+                    {/* Right Cited Source Cards */}
+                    <div className="space-y-2.5 md:col-span-5">
                       <div
                         className={`rounded-xl border p-3 transition duration-300 ${
                           appliedFixes.answer
@@ -409,7 +447,7 @@ export function ContentScoreCtrSection() {
                         </p>
                       </div>
 
-                      <div className="rounded-xl border border-slate-200 bg-white/70 p-3 dark:border-slate-800 dark:bg-[#0B1222]/70">
+                      <div className="rounded-xl border border-slate-200 bg-white/80 p-3 dark:border-slate-800 dark:bg-[#0B1222]/80">
                         <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                           saasmetrics.org
                         </p>
@@ -417,15 +455,41 @@ export function ContentScoreCtrSection() {
                           2026 Trial Activation Benchmarks
                         </p>
                       </div>
+
+                      <div className="rounded-xl border border-slate-200 bg-white/80 p-3 dark:border-slate-800 dark:bg-[#0B1222]/80">
+                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          revopsweekly.com
+                        </p>
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          Lifecycle Trigger Playbook
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-                  Toggle <strong className="text-slate-700 dark:text-slate-200">Add 40-Word Direct Answer Block</strong> on
-                  the left to see how structured H2 answer blocks earn the #1 citation slot.
-                </p>
-              </div>
+                {/* Bottom AI Citation Readiness Telemetry */}
+                <div className="grid gap-3 border-t border-slate-200 pt-4 text-xs dark:border-slate-800 sm:grid-cols-3">
+                  <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F172A]">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Answer Lead</p>
+                    <p className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
+                      {appliedFixes.answer ? "39 words · Ready" : "Missing lead"}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F172A]">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Entity Match</p>
+                    <p className="mt-0.5 font-mono font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                      {appliedFixes.nlp ? "94% Covered" : "78% Covered"}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F172A]">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">H2 Structure</p>
+                    <p className="mt-0.5 font-mono font-bold text-slate-900 dark:text-white">
+                      Citation-Ready
+                    </p>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         </div>
