@@ -1184,12 +1184,20 @@ export async function downloadBundle(
   };
   const { slug: resolvedSlug, canonicalUrl: resolvedCanonical } =
     resolveCanonicalAndSlug(p);
+  const canonicalSyncedProject: Project = {
+    ...p,
+    metaPack: {
+      ...p.metaPack,
+      urlSlug: resolvedSlug,
+      canonicalUrl: resolvedCanonical,
+    },
+  };
   add(
     "seo/metadata.json",
     JSON.stringify(
       {
-        title: p.metaPack.metaTitle,
-        description: p.metaPack.metaDescription,
+        title: canonicalSyncedProject.metaPack.metaTitle,
+        description: canonicalSyncedProject.metaPack.metaDescription,
         slug: resolvedSlug,
         canonical: safeUrl(resolvedCanonical),
       },
@@ -1197,9 +1205,9 @@ export async function downloadBundle(
       2,
     ),
   );
-  add("article/article.html", htmlArticle(p));
-  add("article/article.md", articleMarkdown(p));
-  add("project.json", serializeBlogProjectToJson(p));
+  add("article/article.html", htmlArticle(canonicalSyncedProject));
+  add("article/article.md", articleMarkdown(canonicalSyncedProject));
+  add("project.json", serializeBlogProjectToJson(canonicalSyncedProject));
   try {
     onProgress("Preparing PDF");
     const out = await pdfBytes(p);

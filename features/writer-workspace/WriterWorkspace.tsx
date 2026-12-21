@@ -2537,6 +2537,15 @@ export default function WriterWorkspace({ documentNavigation, articleSwitcher, r
         target={aiImageModal?.target ?? "featured"}
         sectionKey={aiImageModal?.sectionKey}
         initialMode={aiImageModal?.initialMode ?? "featured-banner"}
+        initialBrandAccent={
+          w.studioWebsite?.brandProfileV2?.visualIdentity.palette.primary.hex ||
+          w.brand?.color ||
+          undefined
+        }
+        brandSecondaryAccent={
+          w.studioWebsite?.brandProfileV2?.visualIdentity.palette.secondary?.hex ||
+          undefined
+        }
         onClose={() => setAiImageModal(null)}
         onApply={(record: WriterAiImageRecord) => {
           update((now) => {

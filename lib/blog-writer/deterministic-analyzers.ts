@@ -211,11 +211,20 @@ export function runFullDeterministicSeoScorecard(
   ).length;
   const lsiTotal = Math.max(project.keywordCluster.lsiEntities.length, 1);
   const lsiRatio = Math.round((lsiCovered / lsiTotal) * 100);
-  const sectionsWithVisuals = project.sections.filter((s) =>
-    Boolean(s.infographicConfig && s.infographicConfig.templateId),
+  // Count actual non-closing visual sections with real rendered nodes (never fake 10/10 when closing section has no image)
+  const eligibleVisualSections =
+    project.sections.length >= 2
+      ? project.sections.slice(0, project.sections.length - 1)
+      : project.sections;
+  const sectionsWithVisuals = eligibleVisualSections.filter((s) =>
+    Boolean(
+      s.infographicConfig &&
+        s.infographicConfig.templateId &&
+        (!Array.isArray(s.infographicConfig.nodes) || s.infographicConfig.nodes.length > 0),
+    ),
   ).length;
   const visualCoverageRatio = Math.round(
-    (sectionsWithVisuals / Math.max(project.sections.length, 1)) * 100,
+    (sectionsWithVisuals / Math.max(eligibleVisualSections.length, 1)) * 100,
   );
   const checks: DeterministicSeoCheckItem[] = [
     {
@@ -266,12 +275,22 @@ export function runFullDeterministicSeoScorecard(
       id: "chk-lsi-coverage",
       category: "Keyword & LSI",
       label: "Primary Keyword & Semantic LSI Entity Coverage",
-      status: lsiRatio >= 60 ? "pass" : "warning",
-      score: Math.max(70, Math.min(99, lsiRatio + 15)),
-      currentValue: `${lsiCovered}/${lsiTotal} LSI Entities (${primaryKeywordDensityPercent}% density)`,
+      status:
+        primaryKeywordCount === 0 && Boolean(project.keywordCluster.primaryKeyword?.trim())
+          ? "warning"
+          : lsiRatio >= 60
+            ? "pass"
+            : "warning",
+      score:
+        primaryKeywordCount === 0 && Boolean(project.keywordCluster.primaryKeyword?.trim())
+          ? Math.min(64, Math.max(45, lsiRatio))
+          : Math.max(70, Math.min(99, lsiRatio + 15)),
+      currentValue: `${lsiCovered}/${lsiTotal} LSI Entities (${primaryKeywordDensityPercent}% density · ${primaryKeywordCount} exact matches)`,
       targetBenchmark: "75%+ LSI Entities · 0.6%–1.8% Keyword Density",
       fixRecommendation:
-        "Weave remaining semantic LSI terms naturally into H2 sections.",
+        primaryKeywordCount === 0 && Boolean(project.keywordCluster.primaryKeyword?.trim())
+          ? "Primary keyword appeared 0 times — verify keyword spelling or weave it naturally into your H1, intro, and key H2s."
+          : "Weave remaining semantic LSI terms naturally into H2 sections.",
       autoFixable: true,
     },
     {
@@ -292,7 +311,7 @@ export function runFullDeterministicSeoScorecard(
       label: "Canva / Napkin.ai Section Infographic Coverage",
       status: visualCoverageRatio === 100 ? "pass" : "warning",
       score: Math.max(65, visualCoverageRatio),
-      currentValue: `${sectionsWithVisuals}/${project.sections.length} H2 Sections Have Editable Infographics`,
+      currentValue: `${sectionsWithVisuals}/${eligibleVisualSections.length} Body H2 Sections Have Editable Infographics`,
       targetBenchmark: "1 Editable Visual Diagram per H2 Section",
       fixRecommendation:
         "Auto-assign a deterministic infographic template to every H2 section.",

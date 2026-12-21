@@ -50,6 +50,8 @@ export async function hydrateOwnedStudioSites(): Promise<void> {
         row.audit_snapshot?.declaredCompetitorDomains ?? sameSite?.declaredCompetitorDomains,
       authorAuthorityProfile:
         row.audit_snapshot?.authorAuthorityProfile ?? sameSite?.authorAuthorityProfile,
+      brandProfileV2:
+        row.audit_snapshot?.brandProfileV2 ?? sameSite?.brandProfileV2,
       sitemapUrls: isBrandProfile ? [] : (row.studio_sitemap_urls ?? []),
       auditSnapshot:
         !isBrandProfile && row.audit_snapshot?.auditedUrl

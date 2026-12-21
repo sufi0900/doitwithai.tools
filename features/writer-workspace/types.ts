@@ -338,6 +338,8 @@ export type StudioWriterWebsite = {
   url: string;
   brandName: string;
   brandDna: string;
+  profileVersion?: number;
+  brandProfileV2?: import("@/lib/studio/brand-profile-v2").BrandProfileV2;
   declaredCompetitorDomains?: string[];
   authorAuthorityProfile?: AuthorAuthorityProfile;
 };

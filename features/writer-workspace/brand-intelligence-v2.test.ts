@@ -1,0 +1,447 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { extractRoleBasedBrandPalette } from "@/lib/studio/brand-palette.server";
+import {
+  buildBrandProfileV2FromLegacySite,
+  computeBrandProfileReadiness,
+  mergeUserOverridesIntoBrandProfile,
+  syncLegacyFieldsFromBrandProfileV2,
+  type BrandProfileV2,
+} from "@/lib/studio/brand-profile-v2";
+import { selectRepresentativeSamplePlan } from "@/lib/studio/brand-intelligence.server";
+import { detectUrlLocale, filterSitemapByLocale } from "@/lib/studio/site-profile";
+import { runStudioBedrockJsonCascade } from "@/lib/studio/aws-bedrock.server";
+import {
+  buildBrandContextBundle,
+  formatBrandContextBundleForWriter,
+} from "./brand-context-bundle";
+import {
+  evaluateExternalCandidate,
+  isUnverifiedDocumentOrThesisUrl,
+  partitionResearchSources,
+} from "./external-linking-engine";
+import { buildArticleFactLedger, detectYmylCompliance } from "./fact-ledger";
+import { runFullDeterministicSeoScorecard } from "@/lib/blog-writer/deterministic-analyzers";
+import { blankProject } from "./model";
+
+test("Phase 1: BrandProfileV2 user overrides take strict precedence and never erase manual edits", () => {
+  const legacySite = {
+    id: "site-np",
+    name: "Neil Patel",
+    url: "https://neilpatel.com",
+    niche: "Let s grow your business through digital marketing",
+    audience: "Search-driven buyers, readers, and practitioners",
+    primaryGoal: "Grow traffic",
+    brandColorHex: "#7A00DF",
+    sourceType: "external-url" as const,
+    sitemapUrls: [],
+    auditSnapshot: null,
+    createdAtIso: "2026-12-20T00:00:00.000Z",
+    updatedAtIso: "2026-12-20T00:00:00.000Z",
+  };
+
+  const v2 = buildBrandProfileV2FromLegacySite(legacySite);
+  // Generic catch-all audience should NOT be treated as verified
+  assert.equal(v2.audienceSegments.length, 0);
+  assert.equal(v2.visualIdentity.paletteVerified, false);
+
+  const overridden = mergeUserOverridesIntoBrandProfile(v2, {
+    niche: "Digital Marketing & SEO Platform",
+    audience: "SMB founders and in-house SEO leads",
+    brandColorHex: "#F16334",
+    primaryCtaUrl: "https://neilpatel.com/consulting/",
+    primaryCtaLabel: "Book a Strategy Call",
+  });
+
+  assert.equal(overridden.identity.subNiche.status, "user_confirmed");
+  assert.equal(overridden.visualIdentity.palette.primary.hex, "#F16334");
+  assert.equal(overridden.visualIdentity.paletteVerified, true);
+  assert.equal(overridden.conversionMap.ctas[0]?.targetUrl, "https://neilpatel.com/consulting/");
+
+  const synced = syncLegacyFieldsFromBrandProfileV2(legacySite, overridden);
+  assert.equal(synced.brandColorHex, "#F16334");
+  assert.equal(synced.niche, "Digital Marketing & SEO Platform");
+
+  const readiness = computeBrandProfileReadiness(overridden);
+  assert.equal(readiness.readyForWriter, true);
+  assert.ok(readiness.dimensions.some((d) => d.key === "palette" && d.status === "verified"));
+});
+
+test("Phase 2: Role-based palette ignores WP Gutenberg #7A00DF/#9B51E0 presets and picks real first-party CTA orange", () => {
+  const html = `
+    <html lang="en-US">
+      <head>
+        <style id="global-styles-inline-css">
+          body { --wp--preset--color--vivid-purple: #7A00DF; --wp--preset--color--cyan: #8ED1FC; }
+        </style>
+      </head>
+      <body>
+        <header>
+          <a href="/" class="logo"><svg><path fill="#F16334" d="M0 0h10v10z"/></svg></a>
+          <a href="/consulting/" class="btn-primary" style="background-color:#F16334;color:#FFFFFF">Let's Talk</a>
+        </header>
+      </body>
+    </html>
+  `;
+  const externalCss = `
+    :root { --brand-primary: #F16334; --text-main: #26282D; }
+    .cta-button, button.primary { background-color: #F16334; color: #FFFFFF; }
+  `;
+
+  const visual = extractRoleBasedBrandPalette({
+    pagesHtml: [{ url: "https://neilpatel.com/", html }],
+    externalStylesheets: [{ url: "https://neilpatel.com/wp-content/themes/np/style.css", css: externalCss }],
+    origin: "https://neilpatel.com",
+  });
+
+  assert.equal(visual.palette.primary.hex, "#F16334");
+  assert.notEqual(visual.palette.primary.hex, "#7A00DF");
+  assert.equal(visual.paletteVerified, true);
+});
+
+test("Phase 2: Locale filter blocks German & Portuguese URLs from leaking into English pillars and sample plans", () => {
+  const mixedUrls = [
+    { url: "https://neilpatel.com/about/", title: "About Neil Patel" },
+    { url: "https://neilpatel.com/consulting/", title: "Digital Marketing Consulting" },
+    { url: "https://neilpatel.com/ubersuggest/", title: "Ubersuggest SEO Tool" },
+    { url: "https://neilpatel.com/blog/how-to-measure-marketing-roi/", title: "How to Measure Marketing ROI" },
+    { url: "https://neilpatel.com/de/blog/linkedin-werbung-ist-keine-zeitverschwendung/", title: "linkedin werbung ist keine zeitverschwendung" },
+    { url: "https://neilpatel.com/br/ferramenta-backlink-gratuita/", title: "ferramenta backlink gratuita" },
+    { url: "https://neilpatel.com/es/blog/estrategia-seo/", title: "Estrategia SEO" },
+  ];
+
+  assert.equal(detectUrlLocale("https://neilpatel.com/de/blog/linkedin-werbung/"), "de");
+  assert.equal(detectUrlLocale("https://neilpatel.com/br/ferramenta-backlink-gratuita/"), "pt");
+
+  const { matched, detectedLocales } = filterSitemapByLocale(mixedUrls, "en");
+  assert.equal(matched.length, 4);
+  assert.ok(detectedLocales.includes("de"));
+  assert.ok(detectedLocales.includes("pt"));
+  assert.ok(matched.every((u) => !u.url.includes("/de/") && !u.url.includes("/br/")));
+
+  const samplePlan = selectRepresentativeSamplePlan("https://neilpatel.com", mixedUrls, "en", 8);
+  assert.ok(samplePlan.some((p) => p.role === "homepage"));
+  assert.ok(samplePlan.some((p) => p.role === "about"));
+  assert.ok(samplePlan.some((p) => p.role === "service"));
+  assert.ok(samplePlan.every((p) => !p.url.includes("/de/") && !p.url.includes("/br/")));
+});
+
+test("Phase 4: BrandContextBundle selects topic-matched hybrid offer CTA and stays compact (<1300 chars)", () => {
+  const hybridProfile: BrandProfileV2 = {
+    schemaVersion: 2,
+    siteId: "site-hybrid",
+    profileVersion: 3,
+    analysisStatus: "ready",
+    primaryLocale: "en",
+    detectedLocales: ["en", "de", "pt"],
+    identity: {
+      brandName: { value: "Neil Patel", confidence: 0.98, evidenceIds: ["ev_1"], status: "detected" },
+      tagline: { value: "Let's grow your business", confidence: 0.9, evidenceIds: ["ev_1"], status: "detected" },
+      primaryIndustry: { value: "Digital Marketing", confidence: 0.95, evidenceIds: ["ev_1"], status: "detected" },
+      subNiche: { value: "Performance Marketing & SEO", confidence: 0.92, evidenceIds: ["ev_1"], status: "detected" },
+      positioning: { value: "Combines SEO software, NP Digital agency services, and practical education.", confidence: 0.9, evidenceIds: ["ev_1"], status: "detected" },
+      marketsAndLocations: { value: ["Global", "United States"], confidence: 0.85, evidenceIds: ["ev_1"], status: "detected" },
+      businessModels: [
+        { type: "publisher_media", role: "content_and_authority", confidence: 0.93, evidenceIds: ["ev_1"] },
+        { type: "saas_product", role: "secondary", confidence: 0.91, evidenceIds: ["ev_2"] },
+        { type: "agency_service", role: "primary", confidence: 0.94, evidenceIds: ["ev_3"] },
+      ],
+    },
+    offers: [
+      {
+        id: "offer_ubersuggest",
+        name: "Ubersuggest",
+        offerType: "product_saas",
+        description: "SEO keyword research and site audit software",
+        verifiedUrl: "https://neilpatel.com/ubersuggest/",
+        ctaLabel: "Try Ubersuggest Free",
+        audienceIds: ["aud_1"],
+        confidence: 0.95,
+        evidenceIds: ["ev_2"],
+      },
+      {
+        id: "offer_paid_media",
+        name: "NP Digital Paid Media Services",
+        offerType: "service",
+        description: "Managed PPC and paid social media advertising ROI campaigns",
+        verifiedUrl: "https://neilpatel.com/consulting/",
+        ctaLabel: "Discuss a Paid Media Strategy",
+        audienceIds: ["aud_1"],
+        confidence: 0.96,
+        evidenceIds: ["ev_3"],
+      },
+    ],
+    audienceSegments: [
+      {
+        id: "aud_1",
+        label: "Small-business marketing decision makers",
+        role: "SMB Founder / Marketing Lead",
+        painPoints: ["Wasted ad spend", "Unclear channel attribution"],
+        desiredOutcome: "Profitable paid acquisition ROI",
+        buyingStage: "consideration",
+        offerIds: ["offer_paid_media"],
+        confidence: 0.9,
+        evidenceIds: ["ev_1"],
+      },
+    ],
+    topicPillars: [
+      {
+        id: "p1",
+        label: "Paid Acquisition & Media",
+        description: "PPC, paid social, attribution and ROI",
+        subtopics: ["Google Ads", "Meta Ads"],
+        supportingUrls: ["https://neilpatel.com/blog/how-to-measure-marketing-roi/"],
+        locale: "en",
+        offerIds: ["offer_paid_media"],
+        confidence: 0.92,
+      },
+    ],
+    voice: {
+      pov: "second-person",
+      formality: "conversational_pro",
+      sentenceRhythm: "balanced",
+      avgWordsPerSentence: 17,
+      usesContractions: true,
+      toneTraits: ["Practical", "Data-aware", "Direct"],
+      vocabularyNotes: [],
+      avoidPhrases: ["guaranteed ROI"],
+      samples: [
+        {
+          excerpt: "Start with contribution margin instead of platform-reported ROAS before increasing ad spend.",
+          sourceUrl: "https://neilpatel.com/blog/how-to-measure-marketing-roi/",
+        },
+      ],
+      status: "detected",
+      confidence: 0.88,
+    },
+    visualIdentity: {
+      palette: {
+        primary: { hex: "#F16334", confidence: 0.93, source: "cta-button" },
+        accent: { hex: "#F16334", confidence: 0.93, source: "cta-button" },
+        background: { hex: "#FFFFFF", confidence: 0.95, source: "computed-style" },
+        text: { hex: "#26282D", confidence: 0.95, source: "computed-style" },
+      },
+      styleConstraints: ["Keep body text high contrast"],
+      paletteVerified: true,
+    },
+    conversionMap: {
+      ctas: [
+        {
+          id: "cta_1",
+          label: "Discuss a Paid Media Strategy",
+          targetUrl: "https://neilpatel.com/consulting/",
+          intent: "consultation",
+          sourcePage: "https://neilpatel.com/",
+          priority: "primary",
+          verified: true,
+        },
+      ],
+      hasDownloadableAssets: false,
+    },
+    authorityAndProof: {
+      credentials: [],
+      proofPoints: [],
+      claimBoundaries: ["Never invent client metrics."],
+    },
+    siteStats: {
+      totalSitemapUrls: 400,
+      primaryLocaleUrls: 220,
+      deepSampledCount: 9,
+      sampledPageRoles: { homepage: 1, service: 2, blog: 4 },
+      warnings: [],
+    },
+    evidenceIndex: [],
+    userOverrides: {},
+    createdAt: "2026-12-21T00:00:00.000Z",
+    lastVerifiedAt: "2026-12-21T00:00:00.000Z",
+  };
+
+  const bundle = buildBrandContextBundle({
+    profile: hybridProfile,
+    topic: "PPC vs Social Media Marketing ROI Comparison",
+    primaryKeyword: "ppc vs social media marketing roi",
+    searchIntent: "commercial",
+  });
+
+  assert.equal(bundle.recommendedCta?.url, "https://neilpatel.com/consulting/");
+  assert.equal(bundle.visualPalette.primaryHex, "#F16334");
+
+  const formatted = formatBrandContextBundleForWriter(bundle);
+  assert.ok(formatted.brandVoiceSummary.length <= 780);
+  assert.ok(formatted.siteEditorialDnaSummary.length <= 1300);
+  assert.ok(formatted.siteEditorialDnaSummary.includes("https://neilpatel.com/consulting/"));
+});
+
+test("Phase 4: AWS Bedrock attaches Converse cachePoint for Claude system prefixes >= 3800 chars", async () => {
+  const prevToken = process.env.AWS_BEARER_TOKEN_BEDROCK;
+  const prevFetch = globalThis.fetch;
+  let capturedSystem: unknown = null;
+
+  try {
+    process.env.AWS_BEARER_TOKEN_BEDROCK = "test-bedrock-bearer-token-1234567890";
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const parsed = JSON.parse(String(init?.body || "{}"));
+      capturedSystem = parsed.system;
+      return new Response(
+        JSON.stringify({
+          output: { message: { content: [{ text: JSON.stringify({ ok: true }) }] } },
+          usage: {
+            inputTokens: 1500,
+            outputTokens: 60,
+            cacheWriteInputTokens: 1200,
+            cacheReadInputTokens: 0,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    const res = await runStudioBedrockJsonCascade({
+      systemText: "Editorial system instructions. ".repeat(160),
+      userText: "Draft section",
+      isEditorial: true,
+      parseOutput: (parsed) => parsed as { ok: boolean },
+    });
+
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.model, "us.anthropic.claude-sonnet-4-6");
+      assert.equal(res.cacheWriteInputTokens, 1200);
+    }
+    assert.ok(Array.isArray(capturedSystem));
+    assert.equal((capturedSystem as Array<unknown>).length, 2);
+    assert.deepEqual((capturedSystem as Array<unknown>)[1], { cachePoint: { type: "default" } });
+  } finally {
+    if (prevToken === undefined) delete process.env.AWS_BEARER_TOKEN_BEDROCK;
+    else process.env.AWS_BEARER_TOKEN_BEDROCK = prevToken;
+    globalThis.fetch = prevFetch;
+  }
+});
+
+test("Phase 5: External Authority Engine blocks Sydney thesis PDF, luxury hotel PDF & lecture notes while approving first-party Google/Meta docs", () => {
+  const sydneyThesisUrl =
+    "https://research.usq.edu.au/download/6ebdd1da371551a5/4473057/Fazla%20Rabby%20-%20hesis.pdf";
+  const hotelPaperUrl =
+    "https://commons.erau.edu/cgi/viewcontent.cgi?article=3891&context=publication";
+  const lectureNotesUrl =
+    "https://annamacharyauniversity.edu.in/wp-content/uploads/2025/10/8-1.pdf";
+  const googleAdsDocUrl = "https://support.google.com/google-ads/answer/6394265?hl=en";
+
+  assert.equal(isUnverifiedDocumentOrThesisUrl(sydneyThesisUrl), true);
+  assert.equal(isUnverifiedDocumentOrThesisUrl(hotelPaperUrl), true);
+  assert.equal(isUnverifiedDocumentOrThesisUrl(lectureNotesUrl), true);
+  assert.equal(isUnverifiedDocumentOrThesisUrl(googleAdsDocUrl), false);
+
+  const partitioned = partitionResearchSources({
+    candidates: [
+      {
+        url: sydneyThesisUrl,
+        title: "THE IMPACT OF DIGITAL MARKETING IN THE RESIDENTIAL REAL ESTATE INDUSTRY: A CASE STUDY OF SYDNEY",
+        snippet: "by F Rabby · 2022 · Cited by 4 — PPC marketing accounts for 45% of small business marketing budget.",
+      },
+      {
+        url: hotelPaperUrl,
+        title: "A Framework for Measuring Personalization in the Luxury Hotel Industry",
+        snippet: "by K Liao · 2026 · Cited by 2 — hotels can track ROI across SEO and PPC.",
+      },
+      {
+        url: googleAdsDocUrl,
+        title: "About data-driven attribution in Google Ads",
+        snippet: "Measure PPC and paid search marketing ROI with data-driven attribution across campaigns.",
+      },
+    ],
+    ownSiteOrigin: "https://neilpatel.com",
+    policy: "comparison_review",
+    topicQuery: "ppc vs social media marketing roi comparison",
+  });
+
+  assert.equal(partitioned.approvedExternalBucket.length, 1);
+  assert.equal(partitioned.approvedExternalBucket[0]?.url, googleAdsDocUrl);
+  assert.equal(partitioned.suppressedOrHeld.length, 2);
+
+  // Even a clean .gov HTML page with zero topical overlap must NOT bypass the Relevance Gate
+  const unrelatedGov = evaluateExternalCandidate({
+    url: "https://www.fda.gov/drugs/drug-approvals-and-databases",
+    title: "FDA Drug Approvals Database",
+    snippet: "Clinical pharmaceutical review timelines and prescription safety approvals.",
+    policy: "guide_tutorial",
+    topicQuery: "ppc vs social media marketing roi",
+  });
+  assert.equal(unrelatedGov.policyDecision, "ignored_irrelevant");
+});
+
+test("Phase 5: Fact Ledger prevents false YMYL finance-tax on marketing ROI and blocks thesis/question contamination", () => {
+  const ymylMarketing = detectYmylCompliance("PPC vs Social Media Marketing ROI comparison for small businesses");
+  assert.equal(ymylMarketing.isYmylRegulated, false);
+  assert.equal(ymylMarketing.ymylCategory, "none");
+
+  const ledger = buildArticleFactLedger({
+    topic: "PPC vs Social Media Marketing ROI",
+    primaryKeyword: "ppc vs social media marketing roi",
+    brief: "Compare paid search and paid social ROI for small business budgets.",
+    groundedSummary:
+      "What is the 70:20:10 rule in digital marketing?:\nBalancing SEO investment with PPC campaigns yields measurable returns.",
+    authoritySources: [
+      {
+        url: "https://research.usq.edu.au/download/abc/Fazla%20Rabby%20-%20hesis.pdf",
+        title: "RESIDENTIAL REAL ESTATE CASE STUDY OF SYDNEY",
+        snippet: "by F Rabby · 2022 · Cited by 4 — PPC marketing accounts for 45% of small business marketing budget.",
+        sourceKind: "external",
+      },
+    ],
+    lsiEntities: [
+      'comprehensive, helpful, search-optimized article on "PPC vs Social Media"',
+      "cost per acquisition",
+    ],
+  });
+
+  assert.equal(ledger.isYmylRegulated, false);
+  assert.equal(ledger.ymylCategory, "none");
+  assert.ok(ledger.verifiedFacts.every((f) => !f.fact.includes("70:20:10") && !f.fact.includes("45%")));
+  assert.ok(ledger.officialEntities.every((e) => !e.name.includes("comprehensive, helpful")));
+});
+
+test("Phase 6: Truthful Scorecard warns on 0% primary keyword density and excludes closing section from visual denominator", () => {
+  const proj = blankProject();
+  proj.keywordCluster.primaryKeyword = "ppc vs socio marketing roi comparison";
+  proj.keywordCluster.lsiEntities = ["paid search", "paid social", "attribution"];
+  proj.sections = [
+    {
+      id: "s1",
+      orderIndex: 0,
+      h2Text: "Paid Search vs Paid Social",
+      anchorId: "paid-search-vs-paid-social",
+      targetWordCount: 300,
+      actualWordCount: 15,
+      searchIntentRole: "comparison-matrix",
+      bodyMarkdown: "Paid search captures demand while paid social builds awareness and improves attribution.",
+      subHeadings: [],
+      includeComparisonTable: false,
+      includeKeyTakeawayCallout: false,
+      infographicConfig: { templateId: 1, nodes: [{ title: "Search", detail: "Intent" }] } as any,
+    },
+    {
+      id: "s2",
+      orderIndex: 1,
+      h2Text: "Conclusion: Choosing Your Channel",
+      anchorId: "conclusion",
+      targetWordCount: 180,
+      actualWordCount: 12,
+      searchIntentRole: "checklist-action",
+      bodyMarkdown: "Choose the channel that matches your customer journey and budget.",
+      subHeadings: [],
+      includeComparisonTable: false,
+      includeKeyTakeawayCallout: false,
+      infographicConfig: undefined as any,
+    },
+  ];
+
+  const score = runFullDeterministicSeoScorecard(proj);
+  const kwCheck = score.checks.find((c) => c.id === "chk-lsi-coverage");
+  const visCheck = score.checks.find((c) => c.id === "chk-visual-density");
+
+  assert.equal(score.primaryKeywordCount, 0);
+  assert.equal(kwCheck?.status, "warning");
+  assert.ok((kwCheck?.score ?? 100) <= 64);
+  assert.equal(visCheck?.currentValue, "1/1 Body H2 Sections Have Editable Infographics");
+});

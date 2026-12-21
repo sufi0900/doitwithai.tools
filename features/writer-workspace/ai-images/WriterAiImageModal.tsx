@@ -464,6 +464,8 @@ export function WriterAiImageModal({
   target,
   sectionKey,
   initialMode = "hybrid-infographic",
+  initialBrandAccent,
+  brandSecondaryAccent,
   onClose,
   onApply,
 }: {
@@ -474,15 +476,22 @@ export function WriterAiImageModal({
   target: WriterAiImageTarget;
   sectionKey?: string;
   initialMode?: WriterAiImageMode;
+  /** Verified primary brand hex from connected site BrandProfileV2 / workspace.brand.color */
+  initialBrandAccent?: string;
+  brandSecondaryAccent?: string;
   onClose: () => void;
   onApply: (record: WriterAiImageRecord) => void;
 }) {
+  const resolvedDefaultAccent =
+    initialBrandAccent && /^#[0-9a-f]{6}$/i.test(initialBrandAccent.trim())
+      ? initialBrandAccent.trim().toUpperCase()
+      : "#38BDF8";
   const [mode, setMode] = useState<WriterAiImageMode>(initialMode);
   const [requestedLayout, setRequestedLayout] =
     useState<RequestedOverlayLayout>("auto");
   const [surfacePreset, setSurfacePreset] =
     useState<InfographicSurfacePreset>("obsidian-dark");
-  const [brandAccent, setBrandAccent] = useState<string>("#38BDF8");
+  const [brandAccent, setBrandAccent] = useState<string>(resolvedDefaultAccent);
   const [useAiBackdrop, setUseAiBackdrop] = useState<boolean>(true);
   const [inlineEditMode, setInlineEditMode] = useState<boolean>(false);
   const [userPrompt, setUserPrompt] = useState("");
@@ -788,21 +797,38 @@ export function WriterAiImageModal({
                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   Brand:
                 </span>
-                {BRAND_ACCENT_SWATCHES.map((sw) => (
-                  <button
-                    key={sw.hex}
-                    type="button"
-                    title={sw.name}
-                    aria-label={`Set brand accent to ${sw.name}`}
-                    onClick={() => handleAccentChange(sw.hex)}
-                    className={`h-5 w-5 rounded-full border-2 transition ${
-                      brandAccent.toLowerCase() === sw.hex.toLowerCase()
-                        ? "scale-110 border-white ring-2 ring-sky-400"
-                        : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: sw.hex }}
-                  />
-                ))}
+                {(() => {
+                  const swatches = [
+                    ...(initialBrandAccent && /^#[0-9a-f]{6}$/i.test(initialBrandAccent.trim())
+                      ? [{ name: `Site Brand (${initialBrandAccent.toUpperCase()})`, hex: initialBrandAccent.toUpperCase() }]
+                      : []),
+                    ...(brandSecondaryAccent &&
+                    /^#[0-9a-f]{6}$/i.test(brandSecondaryAccent.trim()) &&
+                    brandSecondaryAccent.toUpperCase() !== initialBrandAccent?.toUpperCase()
+                      ? [{ name: `Site Secondary (${brandSecondaryAccent.toUpperCase()})`, hex: brandSecondaryAccent.toUpperCase() }]
+                      : []),
+                    ...BRAND_ACCENT_SWATCHES.filter(
+                      (sw) =>
+                        sw.hex.toUpperCase() !== initialBrandAccent?.toUpperCase() &&
+                        sw.hex.toUpperCase() !== brandSecondaryAccent?.toUpperCase(),
+                    ),
+                  ];
+                  return swatches.map((sw) => (
+                    <button
+                      key={sw.hex}
+                      type="button"
+                      title={sw.name}
+                      aria-label={`Set brand accent to ${sw.name}`}
+                      onClick={() => handleAccentChange(sw.hex)}
+                      className={`h-5 w-5 rounded-full border-2 transition ${
+                        brandAccent.toLowerCase() === sw.hex.toLowerCase()
+                          ? "scale-110 border-white ring-2 ring-sky-400"
+                          : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: sw.hex }}
+                    />
+                  ));
+                })()}
               </div>
             </div>
           ) : null}

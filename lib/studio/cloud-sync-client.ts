@@ -2,6 +2,7 @@
 
 import { verifiedAccountAccessToken } from "@/features/tools-workspace/supabase";
 import { studioApiGet, studioApiPost } from "./studio-api-client";
+import type { BrandProfileV2 } from "./brand-profile-v2";
 import type {
   AuthorAuthorityProfile,
   ConnectedStudioSite,
@@ -32,6 +33,7 @@ export interface CloudSiteRecord {
     studioBuilderProjectId?: string;
     declaredCompetitorDomains?: string[];
     authorAuthorityProfile?: AuthorAuthorityProfile;
+    brandProfileV2?: BrandProfileV2;
     workspaceType?: "website" | "brand_profile";
     socialProfiles?: ConnectedStudioSite["socialProfiles"];
   }) | null;
@@ -127,6 +129,7 @@ export async function syncSiteToCloud(
         site.builderProjectId ||
         site.declaredCompetitorDomains?.length ||
         site.authorAuthorityProfile ||
+        site.brandProfileV2 ||
         isBrandProfile ||
         site.socialProfiles?.length
           ? {
@@ -141,6 +144,9 @@ export async function syncSiteToCloud(
                 : {}),
               ...(site.authorAuthorityProfile
                 ? { authorAuthorityProfile: site.authorAuthorityProfile }
+                : {}),
+              ...(site.brandProfileV2
+                ? { brandProfileV2: site.brandProfileV2 }
                 : {}),
             }
           : site.auditSnapshot || null,

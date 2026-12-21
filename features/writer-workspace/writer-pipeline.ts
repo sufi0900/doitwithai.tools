@@ -40,6 +40,10 @@ import {
   normalizeUrlKey,
   sanitizeProjectInternalLinks,
 } from "./internal-link-rules";
+import {
+  buildBrandContextBundle,
+  formatBrandContextBundleForWriter,
+} from "./brand-context-bundle";
 import { inferPrimaryCtaFromLinks } from "./competitor-tools/brand-voice-dna";
 import { inferWorkspaceExternalPolicy } from "./external-linking-engine";
 import { mergeStudioInternalLinks, writerSiteContains } from "./studio-website";
@@ -169,10 +173,28 @@ export function generationContext(p: Project) {
       : ""
     : "";
 
-  const brandVoice = [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n").slice(0, 800);
-  let siteEditorialDnaSummary = formatSiteEditorialDnaForPrompt(
-    research?.siteEditorialDna,
-  );
+  const v2Bundle = scoped?.brandProfileV2
+    ? buildBrandContextBundle({
+        profile: scoped.brandProfileV2,
+        topic: p.metaPack.h1Title || p.projectTitle || p.keywordCluster.primaryKeyword,
+        primaryKeyword: p.keywordCluster.primaryKeyword,
+        searchIntent: research?.searchIntent,
+        language: w.language || "English",
+      })
+    : null;
+  const formattedV2 = v2Bundle ? formatBrandContextBundleForWriter(v2Bundle) : null;
+
+  const brandVoice = (
+    formattedV2?.brandVoiceSummary ||
+    [scoped?.brandDna, sampledBrandVoice].filter(Boolean).join("\n")
+  ).slice(0, 800);
+  let siteEditorialDnaSummary = [
+    formattedV2?.siteEditorialDnaSummary || "",
+    formatSiteEditorialDnaForPrompt(research?.siteEditorialDna),
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 1500);
   // Fallback for already-connected sites whose homepage crawl skipped/timed out:
   // derive conversion CTA URL + site page-type summary from synced sitemap/internal links (0 HTTP, 0 LLM, browser-safe)
   if (!siteEditorialDnaSummary && dedupedInternal.length > 0 && (scoped?.url || p.brandSiteUrl)) {

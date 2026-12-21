@@ -863,6 +863,21 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                     grounded = cached.groundedResult;
                     webRes = cached.webResult || webRes;
                   } else {
+                    // Universal search-query hygiene: if focusKw contains an unrecognized token
+                    // missing from a clean, closely aligned topic title (e.g. a keyword typo),
+                    // search with the clean topic title so web research stays strictly on-subject.
+                    const kwTokens = focusKw.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
+                    const topicLower = topic.toLowerCase();
+                    const sharedKwTokens = kwTokens.filter((t) => topicLower.includes(t));
+                    const cleanSearchQuery =
+                      topic &&
+                      topic.length >= 12 &&
+                      topic.length <= 120 &&
+                      kwTokens.length >= 3 &&
+                      sharedKwTokens.length >= Math.ceil(kwTokens.length * 0.6) &&
+                      sharedKwTokens.length < kwTokens.length
+                        ? topic
+                        : focusKw;
                     grounded = deps.groundedSearch
                       ? await runBoundedStep({
                           outerSignal: stageSignal,
@@ -870,13 +885,13 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                           label: "grounded_search",
                           run: (s) =>
                             deps.groundedSearch!({
-                              query: focusKw,
+                              query: cleanSearchQuery,
                               brief: data.brief,
                               language: data.language,
                               country: inferSearchCountryCode({
                                 websiteUrl: targetSite,
                                 brief: data.brief,
-                                query: focusKw,
+                                query: cleanSearchQuery,
                               }),
                               timeoutMs: searchMs,
                               signal: s,

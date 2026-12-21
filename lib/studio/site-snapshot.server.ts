@@ -17,8 +17,13 @@ import {
   tokenOverlapRatio,
 } from "./brand-dna-cleaner";
 import {
+  extractRoleBasedBrandPalette,
+} from "./brand-palette.server";
+import {
   deriveSiteProfile,
+  detectPrimarySiteLocale,
   extractHomepageProfileSignals,
+  filterSitemapByLocale,
   sampleSitemapTopics,
   SITE_BUSINESS_MODELS,
   type HomepageProfileSignals,
@@ -883,10 +888,28 @@ export async function runCombinedSiteSnapshot(input: {
       }
     });
 
+    const rolePalette = extractRoleBasedBrandPalette({
+      pagesHtml: [{ url: homeRes.finalUrl || target.href, html: homeRes.text }],
+      origin: target.origin,
+    });
     const themeColorMeta =
       $('meta[name="theme-color"]').attr("content")?.trim() || "";
-    const cssText = $("style").text().slice(0, 100_000);
-    brandColors = extractSaturatedBrandColors(themeColorMeta, cssText);
+    const cssText = $("style")
+      .filter((_, el) => !/global-styles-inline-css|wp-block-library/i.test($(el).attr("id") || ""))
+      .text()
+      .slice(0, 100_000);
+    const fallbackColors = extractSaturatedBrandColors(themeColorMeta, cssText);
+    brandColors = rolePalette.paletteVerified || rolePalette.palette.primary.source !== "neutral-default"
+      ? Array.from(
+          new Set(
+            [
+              rolePalette.palette.primary.hex,
+              rolePalette.palette.secondary?.hex,
+              ...fallbackColors,
+            ].filter((c): c is string => Boolean(c)),
+          ),
+        ).slice(0, 5)
+      : fallbackColors;
 
     // Auto-extract site logo from header/nav images or apple-touch-icon (zero extra HTTP calls)
     const resolveLogo = (rawSrc: string | undefined): string | undefined => {
@@ -988,7 +1011,10 @@ export async function runCombinedSiteSnapshot(input: {
     });
   }
 
-  const sitemapUrls = Array.from(discoveredPages.values()).slice(0, 400);
+  const rawDiscovered = Array.from(discoveredPages.values());
+  const primaryLocale = detectPrimarySiteLocale(homeRes.text || "", homeRes.finalUrl || target.href);
+  const { matched: localeMatchedSitemap } = filterSitemapByLocale(rawDiscovered, primaryLocale);
+  const sitemapUrls = localeMatchedSitemap.slice(0, 400);
   const titlePixelEstimate = Math.round(title.length * 9.4);
 
   const checks: SiteAuditCheckItem[] = [

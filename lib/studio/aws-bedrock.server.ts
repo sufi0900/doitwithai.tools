@@ -118,6 +118,8 @@ export type StudioBedrockCascadeResult<T> =
       model: string;
       keyIndex: number;
       latencyMs: number;
+      cacheReadInputTokens?: number;
+      cacheWriteInputTokens?: number;
     }
   | {
       ok: false;
@@ -207,6 +209,14 @@ export async function runStudioBedrockJsonCascade<T>(
           ? { maxTokens }
           : { maxTokens, temperature };
 
+        const isClaudeModel = /anthropic\.claude/i.test(modelId);
+        // Amazon Bedrock Converse explicit prompt caching: attach cachePoint after stable system prefix
+        // on Claude models once the prefix meets the >=1024-token (~3800 chars) minimum cache threshold.
+        const systemBlocks: Array<{ text: string } | { cachePoint: { type: "default" } }> =
+          isClaudeModel && systemContract.length >= 3_800
+            ? [{ text: systemContract }, { cachePoint: { type: "default" } }]
+            : [{ text: systemContract }];
+
         const response = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -216,7 +226,7 @@ export async function runStudioBedrockJsonCascade<T>(
           cache: "no-store",
           signal,
           body: JSON.stringify({
-            system: [{ text: systemContract }],
+            system: systemBlocks,
             messages: [
               {
                 role: "user",
@@ -304,12 +314,16 @@ export async function runStudioBedrockJsonCascade<T>(
             outputTokens?: number;
             promptTokens?: number;
             completionTokens?: number;
+            cacheReadInputTokens?: number;
+            cacheWriteInputTokens?: number;
           };
         };
 
         const promptTokens = payload.usage?.inputTokens ?? payload.usage?.promptTokens;
         const completionTokens =
           payload.usage?.outputTokens ?? payload.usage?.completionTokens;
+        const cacheReadInputTokens = payload.usage?.cacheReadInputTokens;
+        const cacheWriteInputTokens = payload.usage?.cacheWriteInputTokens;
 
         const rawText = (payload.output?.message?.content || [])
           .map((part) => (typeof part?.text === "string" ? part.text : ""))
@@ -348,6 +362,8 @@ export async function runStudioBedrockJsonCascade<T>(
             model: modelId,
             keyIndex: keyIdx,
             latencyMs: durationMs,
+            ...(typeof cacheReadInputTokens === "number" ? { cacheReadInputTokens } : {}),
+            ...(typeof cacheWriteInputTokens === "number" ? { cacheWriteInputTokens } : {}),
           };
         } catch (parseErr) {
           params.attemptTrace?.push(`bedrock:${modelId}:json_invalid`);

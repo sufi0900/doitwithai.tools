@@ -14,7 +14,12 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { upsertConnectedSite } from "@/lib/studio/store";
+import { saveStudioStateOptimistic, upsertConnectedSite } from "@/lib/studio/store";
+import {
+  syncLegacyFieldsFromBrandProfileV2,
+  type BrandProfileV2,
+} from "@/lib/studio/brand-profile-v2";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { StudioPipelineProgressCard, type StudioPipelineStep } from "./ui";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
@@ -254,7 +259,7 @@ export default function StudioOnboardingClient() {
         audience:
           audience.trim() ||
           payload.detectedAudience ||
-          "Search-driven buyers, readers, and practitioners",
+          "",
         primaryGoal: primaryGoal.trim(),
         brandColorHex: payload.brandColorHex || "#5271FF",
         sourceType: "external-url",
@@ -281,6 +286,35 @@ export default function StudioOnboardingClient() {
       const connectedSite = { ...newSite, id: cloudSiteId };
       await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
       upsertConnectedSite(connectedSite, payload.seedKeywords || []);
+      // Non-blocking background Deep Brand DNA pass (8-10 representative pages, role-based palette & offers)
+      void authorizedWebsiteFetch("/api/studio/brand-profile/analyze", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          siteId: cloudSiteId,
+          siteUrl: connectedSite.url,
+          siteName: connectedSite.name,
+          sitemapUrls: (connectedSite.sitemapUrls || []).slice(0, 500),
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((deepData: { ok?: boolean; profile?: BrandProfileV2 } | null) => {
+          if (!deepData?.ok || !deepData.profile) return;
+          let upgraded: ConnectedStudioSite | null = null;
+          saveStudioStateOptimistic((prev) => ({
+            ...prev,
+            sites: prev.sites.map((item) => {
+              if (item.id !== cloudSiteId) return item;
+              upgraded = syncLegacyFieldsFromBrandProfileV2(item, deepData.profile!);
+              return upgraded;
+            }),
+          }));
+          if (upgraded) void syncSiteToCloud(upgraded);
+        })
+        .catch(() => {
+          // Non-blocking: user can trigger Deep Rescan anytime in /studio/overview
+        });
       didNavigate = true;
       router.push("/studio/keywords");
     } catch (err) {

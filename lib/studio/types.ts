@@ -40,6 +40,7 @@ export interface ConnectedStudioSite {
   detectedContentPillars?: string[];
   declaredCompetitorDomains?: string[];
   authorAuthorityProfile?: AuthorAuthorityProfile;
+  brandProfileV2?: import("./brand-profile-v2").BrandProfileV2;
   robotsTxtPreview?: string;
   hasLlmsTxt?: boolean;
   sitemapUrls: Array<{ url: string; title: string }>;

@@ -95,6 +95,16 @@ const OFFICIAL_AUTHORITY_DOMAINS = [
   "developers.google.com",
   "support.google.com",
   "search.google.com",
+  "thinkwithgoogle.com",
+  "ads.google.com",
+  "business.facebook.com",
+  "developers.facebook.com",
+  "business.linkedin.com",
+  "ads.tiktok.com",
+  "help.shopify.com",
+  "wordpress.org",
+  "docs.aws.amazon.com",
+  "developers.cloudflare.com",
   "schema.org",
   "w3.org",
   "developer.mozilla.org",
@@ -119,6 +129,42 @@ const OFFICIAL_AUTHORITY_DOMAINS = [
   "gov.uk",
   "canada.ca",
 ];
+
+const DOCUMENT_REPOSITORY_HOST_RE =
+  /(?:^|\.)(?:researchgate\.net|academia\.edu|scribd\.com|slideshare\.net|studocu\.com|coursehero\.com|issuu\.com|docplayer\.|pdfcoffee\.|semanticscholar\.org)$/i;
+
+const DIRECT_PDF_OR_THESIS_PATH_RE =
+  /(?:\.pdf(?:$|[?#])|\/(?:download|viewcontent\.cgi|bitstream|handle|eprints|thesis|dissertation)\b|\/wp-content\/uploads\/[^?#]*\.pdf)/i;
+
+const ACADEMIC_THESIS_OR_SYLLABUS_TITLE_RE =
+  /(?:\b(?:unit\s+[ivx1-9]+\s+|lecture\s+notes?|syllabus|dissertation|master['’]?s?\s+thesis|phd\s+thesis|a\s+case\s+study\s+of\s+)\b|-\s*t?hesis\.pdf)/i;
+
+/**
+ * Returns true when an external URL is a raw PDF download, student thesis, lecture notes,
+ * or third-party document repository rather than a clean first-party web page.
+ * Official government/standards PDFs (.gov, .int, w3.org, nist.gov) are exempted only when highly relevant.
+ */
+export function isUnverifiedDocumentOrThesisUrl(
+  rawUrl: string,
+  title = "",
+  snippet = "",
+): boolean {
+  const domain = normalizeDomain(rawUrl);
+  if (!domain) return true;
+  if (DOCUMENT_REPOSITORY_HOST_RE.test(domain)) return true;
+
+  const isOfficialGovStandard =
+    /\.(gov|mil|int)(\.[a-z]{2})?$/i.test(domain) ||
+    /\.gov\.[a-z]{2}$/i.test(domain) ||
+    ["w3.org", "nist.gov", "ietf.org", "rfc-editor.org", "who.int", "oecd.org"].some((d) =>
+      domainsMatch(domain, d),
+    );
+  if (isOfficialGovStandard) return false;
+
+  if (DIRECT_PDF_OR_THESIS_PATH_RE.test(rawUrl)) return true;
+  if (ACADEMIC_THESIS_OR_SYLLABUS_TITLE_RE.test(`${title} ${snippet}`)) return true;
+  return false;
+}
 
 const PRIMARY_STUDY_DOMAINS = [
   "arxiv.org",
@@ -241,14 +287,22 @@ export function classifyExternalSourceRole(
   }
   const combined = `${title} ${snippet}`.toLowerCase();
 
-  // 1. Official regulators, government, academic & canonical standards
+  // 1. Official regulators, government, canonical standards & clean academic web pages
+  // (raw PDF downloads / student thesis repositories are explicitly excluded above)
   if (
-    /\.(gov|edu|mil|int)(\.[a-z]{2})?$/i.test(domain) ||
+    /\.(gov|mil|int)(\.[a-z]{2})?$/i.test(domain) ||
     /\.gov\.[a-z]{2}$/i.test(domain) ||
-    /\.ac\.[a-z]{2}$/i.test(domain) ||
     OFFICIAL_AUTHORITY_DOMAINS.some((d) => domainsMatch(domain, d))
   ) {
     return "official_authority";
+  }
+
+  // Academic HTML pages (.edu / .ac.*) are treated as primary_study_dataset only when clean HTML (never raw PDFs)
+  if (
+    (/\.(edu)(\.[a-z]{2})?$/i.test(domain) || /\.ac\.[a-z]{2}$/i.test(domain)) &&
+    !isUnverifiedDocumentOrThesisUrl(rawUrl, title, snippet)
+  ) {
+    return "primary_study_dataset";
   }
 
   // 2. Primary studies, peer-reviewed research & datasets
@@ -402,12 +456,32 @@ export function evaluateExternalCandidate(params: {
       ? "indirect"
       : "none";
 
+  // 1b. Block direct PDF downloads, student theses, lecture syllabi & third-party document repositories
+  if (isUnverifiedDocumentOrThesisUrl(params.url, title, snippet)) {
+    return {
+      sourceId: makeSourceId(domain, params.index ?? 0),
+      url: params.url,
+      domain,
+      title,
+      excerpt: snippet,
+      isolationRole,
+      sourceRole,
+      competitorStatus,
+      commercialRelation,
+      relQualifier,
+      policyDecision: "ignored_irrelevant",
+      policyReason:
+        "Direct PDF download, student thesis, or third-party document repository excluded in favor of first-party web documentation.",
+      relevanceScore,
+      publishedYear,
+    };
+  }
+
   // 2. Freshness Gate (flag clearly stale content > 3 years old unless official standard/doc)
   const isStale =
     publishedYear !== null &&
     publishedYear <= currentYear - 4 &&
-    sourceRole !== "official_authority" &&
-    sourceRole !== "primary_study_dataset";
+    sourceRole !== "official_authority";
 
   if (isStale) {
     return {
@@ -428,12 +502,14 @@ export function evaluateExternalCandidate(params: {
     };
   }
 
-  // 3. Relevance Gate (ignore clearly unrelated/off-topic domains)
-  if (
-    params.topicQuery.trim().length > 0 &&
-    relevanceScore < 0.12 &&
-    sourceRole !== "official_authority"
-  ) {
+  // 3. Mandatory Topical Relevance Gate (applies to EVERY domain including .gov/.edu — no blind bypass!)
+  const minRelevance =
+    sourceRole === "official_authority"
+      ? 0.16
+      : sourceRole === "primary_study_dataset"
+        ? 0.25
+        : 0.18;
+  if (params.topicQuery.trim().length > 0 && relevanceScore < minRelevance) {
     return {
       sourceId: makeSourceId(domain, params.index ?? 0),
       url: params.url,
@@ -446,7 +522,7 @@ export function evaluateExternalCandidate(params: {
       commercialRelation,
       relQualifier,
       policyDecision: "ignored_irrelevant",
-      policyReason: `Low topical overlap (${Math.round(relevanceScore * 100)}%) with article topic; excluded by Relevance Gate.`,
+      policyReason: `Low topical overlap (${Math.round(relevanceScore * 100)}%, required >=${Math.round(minRelevance * 100)}%) with article topic; excluded by Relevance Gate.`,
       relevanceScore,
       publishedYear,
     };
@@ -496,7 +572,8 @@ export function evaluateExternalCandidate(params: {
       sourceRole === "first_party_vendor" ||
       sourceRole === "official_authority" ||
       sourceRole === "primary_study_dataset" ||
-      sourceRole === "independent_review"
+      sourceRole === "independent_review" ||
+      sourceRole === "original_reporting"
     ) {
       return {
         sourceId: makeSourceId(domain, params.index ?? 0),

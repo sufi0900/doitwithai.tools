@@ -1,4 +1,5 @@
 import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { filterSitemapByLocale } from "@/lib/studio/site-profile";
 import { classifyInternalPageType } from "./internal-link-rules";
 import { safeUrl, workspace } from "./model";
 import type { Project, StudioWriterWebsite } from "./types";
@@ -76,6 +77,12 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
     url: url || "",
     brandName,
     brandDna,
+    ...(site.brandProfileV2
+      ? {
+          profileVersion: site.brandProfileV2.profileVersion,
+          brandProfileV2: site.brandProfileV2,
+        }
+      : {}),
     ...(declaredCompetitorDomains ? { declaredCompetitorDomains } : {}),
     ...(authorAuthorityProfile ? { authorAuthorityProfile } : {}),
   };
@@ -99,9 +106,13 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 3),
   );
+  const primaryLocale = site.brandProfileV2?.primaryLocale || "en";
+  const localeFilteredSitemap = isBrandProfile
+    ? []
+    : filterSitemapByLocale(site.sitemapUrls || [], primaryLocale).matched;
   const sitemap = isBrandProfile
     ? []
-    : [...(site.sitemapUrls || [])]
+    : [...localeFilteredSitemap]
         .map(({ url: linkUrl, title }, index) => {
           const pageType = classifyInternalPageType(linkUrl, title || "");
           const hay = `${linkUrl} ${title || ""}`.toLowerCase();
@@ -133,8 +144,12 @@ export function bindStudioWriterWebsite(project: Project, site: ConnectedStudioS
     name: brandName,
     logo: site.logoDataUrl || site.logoUrl || (changedSite ? undefined : state.brand.logo),
   };
-  if (changedSite) {
-    brand.color = site.brandColorHex || brand.color;
+  const verifiedBrandHex =
+    site.brandProfileV2?.visualIdentity.paletteVerified
+      ? site.brandProfileV2.visualIdentity.palette.primary.hex
+      : site.brandColorHex;
+  if (changedSite || (verifiedBrandHex && verifiedBrandHex !== "#5271FF" && brand.color === "#5271FF")) {
+    brand.color = verifiedBrandHex || brand.color;
   }
   const research = changedSite || wrongResearch ? undefined : state.research;
   const references = changedSite || wrongResearch ? state.references.filter((ref) => ref.purpose !== "voice" || (url ? writerSiteContains(url, ref.url) : false)) : state.references;

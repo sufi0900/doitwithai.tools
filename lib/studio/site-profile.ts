@@ -23,7 +23,76 @@ const NON_CONTENT_ELEMENTS = [
 ];
 
 const WIDGET_MARKER = /(?:^|[\s_:-])(?:cookies?|consent|newsletter|subscribe|modal|popup|pop-up|cta|interstitial|onetrust|cookiebot)(?:$|[\s_:-])/i;
-const PROMOTIONAL_HEADING = /^(?:don['’]?t just|put\b.*\bto work|welcome to|unlock\b|supercharge\b|build better|work smarter|get started|discover how|why choose|frequently asked|what people say)\b/i;
+const NON_ENGLISH_LOCALE_SEGMENTS = new Set([
+  "de", "es", "fr", "pt", "br", "pt-br", "it", "nl", "ru", "ja", "jp", "zh", "zh-cn", "zh-tw",
+  "ko", "kr", "pl", "tr", "sv", "da", "fi", "no", "cs", "hu", "ro", "el", "ar", "he", "hi",
+  "ur", "id", "vi", "th", "uk", "mx", "latam", "de-de", "es-es", "es-mx", "fr-fr", "it-it",
+]);
+const ENGLISH_LOCALE_SEGMENTS = new Set(["en", "en-us", "en-gb", "en-au", "en-ca", "us", "uk", "au"]);
+const FOREIGN_WORD_MARKERS_RE =
+  /\b(?:werbung|zeitverschwendung|strategie|organisieren|ferramenta|gratuita|como|para|guia|guía|estrategia|gratuito|marketingstrategie|erstellen|kostenlos|comment|pourquoi|meilleur|migliore|guida|come)\b/i;
+
+/**
+ * Detects a URL's likely locale code from path prefix (e.g. /de/, /br/, /es/) or obvious foreign slug tokens.
+ * Returns normalized 2-letter locale (e.g. "en", "de", "pt", "es", "fr").
+ */
+export function detectUrlLocale(rawUrl: string, fallbackLocale = "en"): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const segments = parsed.pathname.toLowerCase().split("/").filter(Boolean);
+    const first = segments[0] || "";
+    if (NON_ENGLISH_LOCALE_SEGMENTS.has(first)) {
+      if (first === "br" || first === "pt-br") return "pt";
+      if (first === "mx" || first === "latam") return "es";
+      if (first === "jp") return "ja";
+      if (first === "kr") return "ko";
+      return first.split("-")[0]!;
+    }
+    if (ENGLISH_LOCALE_SEGMENTS.has(first)) {
+      return "en";
+    }
+    const slugText = decodeURIComponent(parsed.pathname).replace(/[-_/]+/g, " ");
+    if (fallbackLocale === "en" && FOREIGN_WORD_MARKERS_RE.test(slugText)) {
+      return "other";
+    }
+    return fallbackLocale;
+  } catch {
+    return fallbackLocale;
+  }
+}
+
+export function detectPrimarySiteLocale(html: string, siteUrl: string): string {
+  const langMatch = (html || "").match(/<html[^>]+lang=["']([a-z]{2})(?:-[a-z0-9]+)?["']/i);
+  if (langMatch?.[1]) {
+    return langMatch[1].toLowerCase();
+  }
+  return detectUrlLocale(siteUrl, "en");
+}
+
+export function filterSitemapByLocale<T extends { url: string; title?: string }>(
+  entries: T[],
+  primaryLocale = "en",
+): { matched: T[]; detectedLocales: string[] } {
+  const locales = new Set<string>([primaryLocale]);
+  const matched: T[] = [];
+  for (const entry of entries) {
+    const loc = detectUrlLocale(entry.url, primaryLocale);
+    if (loc !== "other") locales.add(loc);
+    const titleIsForeign =
+      primaryLocale === "en" &&
+      Boolean(entry.title) &&
+      FOREIGN_WORD_MARKERS_RE.test(entry.title || "");
+    if (loc === primaryLocale && !titleIsForeign) {
+      matched.push(entry);
+    }
+  }
+  return {
+    matched: matched.length > 0 ? matched : entries,
+    detectedLocales: Array.from(locales),
+  };
+}
+
+const PROMOTIONAL_HEADING = /^(?:don['’]?t just|let['’]?s\s+grow|let\s+s\s+grow|grow\s+your\s+business|put\b.*\bto work|welcome to|unlock\b|supercharge\b|build better|work smarter|get started|discover how|why choose|frequently asked|what people say|ready to|start\s+your|everything\s+you\s+need)\b/i;
 const cleanText = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function extractHomepageProfileSignals($: CheerioAPI): HomepageProfileSignals & { schemaTypes: string[]; wordCount: number } {
@@ -96,10 +165,11 @@ function pageKind(path: string): PageKind {
   return "pages";
 }
 
-export function sampleSitemapTopics(sitemapUrls: SitemapEntry[], limit = 30): ProfilePage[] {
+export function sampleSitemapTopics(sitemapUrls: SitemapEntry[], limit = 30, primaryLocale = "en"): ProfilePage[] {
+  const { matched } = filterSitemapByLocale(sitemapUrls, primaryLocale);
   const buckets = new Map<PageKind, ProfilePage[]>();
   const seen = new Set<string>();
-  for (const entry of sitemapUrls) {
+  for (const entry of matched) {
     try {
       const path = decodeURIComponent(new URL(entry.url).pathname).replace(/\/$/, "");
       const leaf = path.split("/").pop() || "";

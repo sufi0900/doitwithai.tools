@@ -1,4 +1,5 @@
 import { stripTrackingParams } from "@/lib/studio/url-hygiene";
+import { isUnverifiedDocumentOrThesisUrl } from "./external-linking-engine";
 import type { ArticleFactLedger, ResearchLinkItem } from "./types";
 
 /**
@@ -41,7 +42,7 @@ export function detectYmylCompliance(text: string): {
   }
 
   if (
-    /\b(tax(?:ation)?|income tax|capital gains|irs|ato|hmrc|mortgage|loan|refinanc|investing|investment|stock market|retirement|pension|superannuation|401k|insurance|bankruptcy|credit score|estate planning|fiduciary|financial advice|accounting audit)\b/i.test(
+    /\b(tax(?:ation)?|income tax|capital gains|irs|ato|hmrc|mortgage|home loan|student loan|refinanc|stock market|investment portfolio|investing advice|retirement|pension|superannuation|401k|health insurance|life insurance|bankruptcy|credit score|estate planning|fiduciary|financial advice|accounting audit)\b/i.test(
       sample,
     )
   ) {
@@ -106,16 +107,18 @@ export function buildArticleFactLedger(params: {
 }): ArticleFactLedger {
   const currentYear = params.currentYear ?? new Date().getUTCFullYear();
   const canonicalSlug = buildCanonicalSlug(params.primaryKeyword || params.topic);
+  const ymylInput = [params.topic, params.primaryKeyword, (params.brief || "").slice(0, 900)]
+    .filter(Boolean)
+    .join(" ");
   const combinedContext = [
-    params.topic,
-    params.primaryKeyword,
-    (params.brief || "").slice(0, 1200),
+    ymylInput,
     (params.groundedSummary || "").slice(0, 1800),
   ]
     .filter(Boolean)
     .join(" ");
 
-  const ymyl = detectYmylCompliance(combinedContext);
+  // Evaluate YMYL strictly on the user's actual topic/brief — never on noisy external search snippets
+  const ymyl = detectYmylCompliance(ymylInput);
 
   const verifiedFacts: ArticleFactLedger["verifiedFacts"] = [];
   const seenFacts = new Set<string>();
@@ -123,6 +126,10 @@ export function buildArticleFactLedger(params: {
   const addFact = (fact: string, sourceTitle?: string, sourceUrl?: string) => {
     const clean = fact.replace(/\s+/g, " ").trim();
     if (clean.length < 28 || clean.length > 260) return;
+    // Never treat bare questions, academic thesis metadata headers, or unverified PDF downloads as verified facts
+    if (/\?\s*:?$/.test(clean)) return;
+    if (/^by\s+[A-Z][\w.\s-]{1,40}·\s*20\d\d\b/i.test(clean)) return;
+    if (sourceUrl && isUnverifiedDocumentOrThesisUrl(sourceUrl, sourceTitle || "", clean)) return;
     const key = clean.toLowerCase().slice(0, 75);
     if (seenFacts.has(key)) return;
     seenFacts.add(key);
@@ -178,6 +185,14 @@ export function buildArticleFactLedger(params: {
   const seenEntities = new Set<string>();
   const addEntity = (name: string, acronym?: string) => {
     const cleanName = name.replace(/\s+/g, " ").trim();
+    if (
+      cleanName.length > 56 ||
+      /\b(?:comprehensive|search-optimized|article on|write a|primary focus keyword)\b/i.test(
+        cleanName,
+      )
+    ) {
+      return;
+    }
     const cleanAcronym = acronym?.trim().toUpperCase();
     const key = (cleanAcronym || cleanName).toLowerCase();
     if (!key || seenEntities.has(key)) return;
