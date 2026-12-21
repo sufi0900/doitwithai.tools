@@ -1,11 +1,26 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   STUDIO_SECURITY_HEADERS,
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
-import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import {
+  enforceEdgeRateLimit,
+  getStudioCacheKv,
+} from "@/lib/studio/cloudflare-bindings.server";
 import { getAuthenticatedStudioSupabase, getOwnedStudioSite } from "@/lib/studio/supabase-auth.server";
+
+function userKeywordsVerKey(userId: string): string {
+  const hash = createHash("sha256").update(userId).digest("hex").slice(0, 24);
+  return `studio:cloud-kw-ver:v1:${hash}`;
+}
+
+async function bumpUserKeywordsVersion(userId: string): Promise<void> {
+  const kv = await getStudioCacheKv().catch(() => null);
+  if (!kv) return;
+  await kv.put(userKeywordsVerKey(userId), String(Date.now()), { expirationTtl: 600 }).catch(() => {});
+}
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -85,6 +100,19 @@ export async function GET(request: Request) {
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
+  // Read-through Cloudflare KV cache for unfiltered paginated reads (5 min TTL, version-bumped on every write)
+  const kv = !q ? await getStudioCacheKv().catch(() => null) : null;
+  let kwPageKvKey = "";
+  if (kv) {
+    const ver = String((await kv.get(userKeywordsVerKey(auth.userId), "text").catch(() => null)) || "0");
+    const userHash = createHash("sha256").update(auth.userId).digest("hex").slice(0, 20);
+    kwPageKvKey = `studio:cloud-kw:v1:${userHash}:${ver}:${siteId || "all"}:${status || "all"}:${cluster || "all"}:${page}:${pageSize}`;
+    const cached = (await kv.get(kwPageKvKey, "json").catch(() => null)) as Record<string, unknown> | null;
+    if (cached && cached.ok === true && Array.isArray(cached.items)) {
+      return NextResponse.json(cached, { headers: STUDIO_SECURITY_HEADERS });
+    }
+  }
+
   let query = auth.supabase
     .from("studio_keywords")
     .select(
@@ -119,18 +147,19 @@ export async function GET(request: Request) {
 
   const totalItems = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const payload = {
+    ok: true,
+    items: data ?? [],
+    page,
+    pageSize,
+    totalItems,
+    totalPages,
+  };
+  if (kv && kwPageKvKey) {
+    void kv.put(kwPageKvKey, JSON.stringify(payload), { expirationTtl: 300 }).catch(() => {});
+  }
 
-  return NextResponse.json(
-    {
-      ok: true,
-      items: data ?? [],
-      page,
-      pageSize,
-      totalItems,
-      totalPages,
-    },
-    { headers: STUDIO_SECURITY_HEADERS },
-  );
+  return NextResponse.json(payload, { headers: STUDIO_SECURITY_HEADERS });
 }
 
 export async function POST(request: Request) {
@@ -194,6 +223,8 @@ export async function POST(request: Request) {
       );
     }
 
+    await bumpUserKeywordsVersion(auth.userId);
+
     return NextResponse.json(
       {
         ok: true,
@@ -240,6 +271,7 @@ export async function PATCH(request: Request) {
     }
 
     if (!data) return studioErrorResponse("FORBIDDEN", "This keyword is unavailable.", 403);
+    await bumpUserKeywordsVersion(auth.userId);
     return NextResponse.json(
       { ok: true, id: data.id, status: body.status },
       { headers: STUDIO_SECURITY_HEADERS },
@@ -289,6 +321,7 @@ export async function DELETE(request: Request) {
   }
 
   if (!data) return studioErrorResponse("FORBIDDEN", "This keyword is unavailable.", 403);
+  await bumpUserKeywordsVersion(auth.userId);
   return NextResponse.json(
     { ok: true, deletedId: data.id },
     { headers: STUDIO_SECURITY_HEADERS },

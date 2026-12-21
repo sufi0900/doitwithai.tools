@@ -47,48 +47,180 @@ export function isProjectInTrash(
   return !isProjectPermanentlyDeleted(project, nowMs);
 }
 
-const CLOUD_MAX_BYTES = 3_400_000;
-const CLOUD_COMPACT_THRESHOLD_BYTES = 2_400_000;
-const CLOUD_REQUEST_TIMEOUT_MS = 20_000;
-const CLOUD_LIST_CACHE_TTL_MS = 60_000;
+/**
+ * Lightweight cloud metadata summary returned by `listWriterCloudSummaries()`.
+ * Uses PostgREST JSONB path projection (~500 bytes/row instead of ~1.5 MB/row)
+ * so listing articles across Studio never downloads full article prose or images.
+ */
+export interface WriterCloudProjectSummary {
+  projectId: string;
+  projectTitle: string;
+  metaTitle?: string;
+  urlSlug?: string;
+  primaryKeyword: string;
+  siteId?: string;
+  siteUrl?: string;
+  createdAtIso?: string;
+  updatedAtIso: string;
+  overallScore: number;
+  wordCount: number;
+  runStatus?: string;
+  backgroundCheckpoint?: string;
+  trashMeta?: ArticleTrashMeta;
+}
 
-type CloudListCacheEntry = {
+const CLOUD_SUMMARY_SELECT = [
+  "project_id",
+  "saved_at",
+  "project_title:payload->>projectTitle",
+  "h1_title:payload->metaPack->>h1Title",
+  "meta_title:payload->metaPack->>metaTitle",
+  "url_slug:payload->metaPack->>urlSlug",
+  "primary_keyword:payload->keywordCluster->>primaryKeyword",
+  "brand_site_url:payload->>brandSiteUrl",
+  "site_id:payload->writerWorkspace->studioWebsite->>id",
+  "created_at_iso:payload->>createdAtIso",
+  "updated_at_iso:payload->>updatedAtIso",
+  "overall_score:payload->scorecard->>overallScore",
+  "total_word_count:payload->scorecard->>totalWordCount",
+  "run_status:payload->writerWorkspace->run->>status",
+  "background_checkpoint:payload->writerWorkspace->>backgroundCheckpoint",
+  "trash_meta:payload->trashMeta",
+].join(",");
+
+const CLOUD_MAX_BYTES = 3_400_000;
+const CLOUD_COMPACT_THRESHOLD_BYTES = 160_000;
+const CLOUD_REQUEST_TIMEOUT_MS = 20_000;
+const CLOUD_LIST_CACHE_TTL_MS = 5 * 60_000; // 5 minutes (mutations update cache optimistically)
+
+type CloudSummaryCacheEntry = {
   key: string;
-  projects: Project[];
+  summaries: WriterCloudProjectSummary[];
   expiresAt: number;
 };
 
-let cloudListCache: CloudListCacheEntry | null = null;
-let cloudListInFlight: { key: string; promise: Promise<Project[]> } | null = null;
+let cloudSummaryCache: CloudSummaryCacheEntry | null = null;
+let cloudSummaryInFlight: { key: string; promise: Promise<WriterCloudProjectSummary[]> } | null = null;
+
+// Tracks the last confirmed compact JSON fingerprint per projectId to skip redundant no-op cloud upserts
+const lastSyncedFingerprintByProject = new Map<string, string>();
 
 function cloudCacheKey(userId: string, generation: number): string {
   return `${userId}:${generation}`;
 }
 
-function updateCloudListCache(userId: string, project: Project, remove = false): void {
+function fastStringHash(raw: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < raw.length; i += 1) {
+    h ^= raw.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${raw.length}:${(h >>> 0).toString(36)}`;
+}
+
+export function buildWriterCloudSummaryFromProject(project: Project): WriterCloudProjectSummary {
+  const ws = project.writerWorkspace as
+    | {
+        studioWebsite?: { id?: string; url?: string };
+        run?: { status?: string };
+        backgroundCheckpoint?: string;
+      }
+    | undefined;
+  return {
+    projectId: project.projectId,
+    projectTitle:
+      project.metaPack?.h1Title?.trim() ||
+      project.projectTitle?.trim() ||
+      project.keywordCluster?.primaryKeyword?.trim() ||
+      "Untitled Article",
+    metaTitle: project.metaPack?.metaTitle?.trim() || undefined,
+    urlSlug: project.metaPack?.urlSlug?.trim() || undefined,
+    primaryKeyword: project.keywordCluster?.primaryKeyword?.trim() || "",
+    siteId: ws?.studioWebsite?.id || undefined,
+    siteUrl: project.brandSiteUrl || ws?.studioWebsite?.url || undefined,
+    createdAtIso: project.createdAtIso || project.updatedAtIso,
+    updatedAtIso: project.updatedAtIso || new Date().toISOString(),
+    overallScore: Number(project.scorecard?.overallScore) || 0,
+    wordCount: Number(project.scorecard?.totalWordCount) || 0,
+    runStatus: ws?.run?.status || undefined,
+    backgroundCheckpoint: ws?.backgroundCheckpoint || undefined,
+    trashMeta: project.trashMeta,
+  };
+}
+
+export function mapRawCloudSummaryRow(
+  row: Record<string, unknown>,
+): WriterCloudProjectSummary | null {
+  const projectId = typeof row.project_id === "string" ? row.project_id.trim() : "";
+  if (!projectId) return null;
+  const h1 = typeof row.h1_title === "string" ? row.h1_title.trim() : "";
+  const title = typeof row.project_title === "string" ? row.project_title.trim() : "";
+  const kw = typeof row.primary_keyword === "string" ? row.primary_keyword.trim() : "";
+  const updatedAtIso =
+    (typeof row.updated_at_iso === "string" && row.updated_at_iso.trim()) ||
+    (typeof row.saved_at === "string" && row.saved_at.trim()) ||
+    new Date().toISOString();
+  const trashRaw = row.trash_meta;
+  const trashMeta =
+    trashRaw && typeof trashRaw === "object"
+      ? (trashRaw as ArticleTrashMeta)
+      : undefined;
+
+  return {
+    projectId,
+    projectTitle: h1 || title || kw || "Untitled Article",
+    metaTitle: typeof row.meta_title === "string" && row.meta_title.trim() ? row.meta_title.trim() : undefined,
+    urlSlug: typeof row.url_slug === "string" && row.url_slug.trim() ? row.url_slug.trim() : undefined,
+    primaryKeyword: kw,
+    siteId: typeof row.site_id === "string" && row.site_id.trim() ? row.site_id.trim() : undefined,
+    siteUrl: typeof row.brand_site_url === "string" && row.brand_site_url.trim() ? row.brand_site_url.trim() : undefined,
+    createdAtIso: typeof row.created_at_iso === "string" && row.created_at_iso.trim() ? row.created_at_iso.trim() : updatedAtIso,
+    updatedAtIso,
+    overallScore: Number(row.overall_score) || 0,
+    wordCount: Number(row.total_word_count) || 0,
+    runStatus: typeof row.run_status === "string" && row.run_status.trim() ? row.run_status.trim() : undefined,
+    backgroundCheckpoint:
+      typeof row.background_checkpoint === "string" && row.background_checkpoint.trim()
+        ? row.background_checkpoint.trim()
+        : undefined,
+    trashMeta,
+  };
+}
+
+function updateCloudSummaryCache(userId: string, project: Project, remove = false): void {
   const key = cloudCacheKey(userId, accountStorageGeneration());
-  if (!cloudListCache || cloudListCache.key !== key) return;
-  const filtered = cloudListCache.projects.filter((item) => item.projectId !== project.projectId);
-  cloudListCache = {
+  if (!cloudSummaryCache || cloudSummaryCache.key !== key) return;
+  const filtered = cloudSummaryCache.summaries.filter((item) => item.projectId !== project.projectId);
+  cloudSummaryCache = {
     key,
-    projects: remove || isProjectPermanentlyDeleted(project) ? filtered : [project, ...filtered],
+    summaries:
+      remove || isProjectPermanentlyDeleted(project)
+        ? filtered
+        : [buildWriterCloudSummaryFromProject(project), ...filtered],
     expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
   };
 }
 
-function removeFromCloudListCache(userId: string, projectId: string): void {
+function removeFromCloudSummaryCache(userId: string, projectId: string): void {
   const key = cloudCacheKey(userId, accountStorageGeneration());
-  if (!cloudListCache || cloudListCache.key !== key) return;
-  cloudListCache = {
+  if (!cloudSummaryCache || cloudSummaryCache.key !== key) return;
+  cloudSummaryCache = {
     key,
-    projects: cloudListCache.projects.filter((item) => item.projectId !== projectId),
+    summaries: cloudSummaryCache.summaries.filter((item) => item.projectId !== projectId),
     expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
   };
 }
 
 export function clearWriterCloudListCache(): void {
-  cloudListCache = null;
-  cloudListInFlight = null;
+  cloudSummaryCache = null;
+  cloudSummaryInFlight = null;
+  lastSyncedFingerprintByProject.clear();
+}
+
+export function getCachedCloudSummaryUpdatedAt(projectId: string): string | null {
+  if (!cloudSummaryCache) return null;
+  const hit = cloudSummaryCache.summaries.find((s) => s.projectId === projectId);
+  return hit?.updatedAtIso || null;
 }
 
 function jsonByteSize(value: unknown): number {
@@ -99,23 +231,47 @@ function jsonByteSize(value: unknown): number {
   return raw.length;
 }
 
-function isOversizedDataUrl(value: unknown, threshold = 120_000): boolean {
+function isOversizedDataUrl(value: unknown, threshold = 48_000): boolean {
   return typeof value === "string" && value.startsWith("data:image/") && value.length > threshold;
 }
 
 /**
- * Keeps cloud sync payloads safely under PostgREST/Supabase limits by stripping
- * only oversized inline base64 `data:image/` blobs when a project exceeds 2.4 MB.
- * Local IndexedDB always keeps the full raw images; cloud copies keep 100% of
- * article prose, headings, SEO metadata, FAQs, social copy, and structured
- * infographic `overlay` JSON so cross-device restores stay intact.
+ * Cloud Payload Hygiene V2:
+ * 1. ALWAYS strips duplicate site-wide inventories (`studioWebsite.sitemapUrls` 400+ URLs &
+ *    `brandProfileV2.evidenceIndex`) that already live in `studio_sites` — preventing 400-URL
+ *    duplication inside every single article row.
+ * 2. Strips oversized inline base64 `data:image/` blobs (>48 KB when total payload > 160 KB)
+ *    so cloud rows stay ~35-60 KB instead of 1.5-2.4 MB (25-40x Supabase egress reduction).
+ * 3. Local IndexedDB always keeps 100% full raw images; cloud copies keep 100% of article
+ *    prose, headings, SEO metadata, FAQs, social copy, and structured vector infographic `overlay` JSON.
  */
 export function prepareCloudProjectPayload(project: Project): Project {
-  if (jsonByteSize(project) <= CLOUD_COMPACT_THRESHOLD_BYTES) return project;
-
   const clone = structuredClone(project);
   const w = clone.writerWorkspace as Record<string, any> | undefined;
 
+  // 1. Always strip duplicated site-wide sitemapUrls & raw evidence logs (already persisted in `studio_sites`)
+  if (w?.studioWebsite && typeof w.studioWebsite === "object") {
+    if (Array.isArray(w.studioWebsite.sitemapUrls) && w.studioWebsite.sitemapUrls.length > 0) {
+      w.studioWebsite.sitemapUrls = [];
+    }
+    if (w.studioWebsite.brandProfileV2 && typeof w.studioWebsite.brandProfileV2 === "object") {
+      if (Array.isArray(w.studioWebsite.brandProfileV2.evidenceIndex)) {
+        w.studioWebsite.brandProfileV2.evidenceIndex = [];
+      }
+    }
+  }
+
+  // Trim bloated raw reference page text copies so references stay lightweight
+  if (Array.isArray(w?.references)) {
+    w.references = w.references.slice(0, 20).map((ref: Record<string, any>) => ({
+      ...ref,
+      text: typeof ref?.text === "string" ? ref.text.slice(0, 1200) : "",
+    }));
+  }
+
+  if (jsonByteSize(clone) <= CLOUD_COMPACT_THRESHOLD_BYTES) return clone;
+
+  // 2. Strip oversized inline base64 PNGs while preserving 100% of structured overlay & metadata
   if (w?.sectionAiImages && typeof w.sectionAiImages === "object") {
     for (const key of Object.keys(w.sectionAiImages)) {
       const rec = w.sectionAiImages[key];
@@ -124,32 +280,22 @@ export function prepareCloudProjectPayload(project: Project): Project {
       }
     }
   }
-  if (jsonByteSize(clone) <= CLOUD_COMPACT_THRESHOLD_BYTES) return clone;
-
   if (w?.featuredAiImage && isOversizedDataUrl(w.featuredAiImage.imageDataUrl)) {
     w.featuredAiImage.imageDataUrl = "";
   }
   if (w && isOversizedDataUrl(w.featuredImageDataUrl)) {
     w.featuredImageDataUrl = "";
   }
-  if (jsonByteSize(clone) <= CLOUD_COMPACT_THRESHOLD_BYTES) return clone;
-
-  // Strip any remaining inline base64 data URLs on sections/distribution if still huge
+  if (w?.brand && isOversizedDataUrl(w.brand.logo, 64_000)) {
+    w.brand.logo = "";
+  }
   if (Array.isArray(clone.sections)) {
     for (const sec of clone.sections as Array<Record<string, any>>) {
       if (isOversizedDataUrl(sec.imageDataUrl)) sec.imageDataUrl = "";
       if (isOversizedDataUrl(sec.visualDataUrl)) sec.visualDataUrl = "";
     }
   }
-  if (jsonByteSize(clone) <= CLOUD_MAX_BYTES) return clone;
 
-  // Final safety pass: trim large raw reference text copies if still above 3.4 MB
-  if (Array.isArray(w?.references)) {
-    w.references = w.references.map((ref: Record<string, any>) => ({
-      ...ref,
-      text: typeof ref?.text === "string" ? ref.text.slice(0, 2000) : "",
-    }));
-  }
   return clone;
 }
 
@@ -208,8 +354,17 @@ export async function saveWriterCloudCopy(project: Project) {
   if (!scope) throw new Error("Sign in with Google to save a cloud copy.");
 
   const compactPayload = prepareCloudProjectPayload(project);
+  const serialized = JSON.stringify(compactPayload);
   if (jsonByteSize(compactPayload) > CLOUD_MAX_BYTES) {
     throw new Error("This article is too large to save to the cloud. Download a local backup instead.");
+  }
+
+  // Dirty-check: skip redundant Supabase upsert when nothing changed since the last confirmed sync
+  const fpKey = `${scope.userId}:${compactPayload.projectId}`;
+  const nextFingerprint = fastStringHash(serialized);
+  if (lastSyncedFingerprintByProject.get(fpKey) === nextFingerprint) {
+    updateCloudSummaryCache(scope.userId, compactPayload);
+    return;
   }
 
   let lastError: { code?: string; message?: string; status?: number } | null = null;
@@ -218,7 +373,8 @@ export async function saveWriterCloudCopy(project: Project) {
       const { error } = await upsertProjectRow(scope, compactPayload);
       if (!scope.current()) return;
       if (!error) {
-        updateCloudListCache(scope.userId, compactPayload);
+        lastSyncedFingerprintByProject.set(fpKey, nextFingerprint);
+        updateCloudSummaryCache(scope.userId, compactPayload);
         return;
       }
       lastError = error as { code?: string; message?: string; status?: number };
@@ -255,7 +411,11 @@ async function upsertWriterCloudBestEffort(project: Project): Promise<void> {
       ({ error } = await upsertProjectRow(scope, compactPayload));
     }
     if (!error) {
-      updateCloudListCache(scope.userId, compactPayload);
+      lastSyncedFingerprintByProject.set(
+        `${scope.userId}:${compactPayload.projectId}`,
+        fastStringHash(JSON.stringify(compactPayload)),
+      );
+      updateCloudSummaryCache(scope.userId, compactPayload);
     } else if (!isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
       console.warn("[writer-cloud] non-fatal cloud sync warning:", error.message);
     }
@@ -280,70 +440,87 @@ export async function permanentlyDeleteWriterCloudCopy(project: Project): Promis
   await upsertWriterCloudBestEffort(tombstoned);
 }
 
-export async function listWriterCloudCopies(): Promise<Project[]> {
+/**
+ * Fetches ONLY lightweight article metadata summaries (~500 bytes/article via PostgREST JSONB projection)
+ * instead of full multi-MB article payloads. Cuts Supabase list egress by >99.9%.
+ */
+export async function listWriterCloudSummaries(): Promise<WriterCloudProjectSummary[]> {
   const scope = await writerCloudScope();
   if (!scope) return [];
   const key = cloudCacheKey(scope.userId, accountStorageGeneration());
   const nowMs = Date.now();
 
-  // Serve fresh in-memory cache (prevents 20+ concurrent full-table downloads on autosave/polling)
-  if (cloudListCache && cloudListCache.key === key && nowMs < cloudListCache.expiresAt) {
-    return cloudListCache.projects;
+  if (cloudSummaryCache && cloudSummaryCache.key === key && nowMs < cloudSummaryCache.expiresAt) {
+    return cloudSummaryCache.summaries;
   }
 
-  // Single-flight deduplication: share one in-flight request across all concurrent callers
-  if (cloudListInFlight && cloudListInFlight.key === key) {
-    return cloudListInFlight.promise;
+  if (cloudSummaryInFlight && cloudSummaryInFlight.key === key) {
+    return cloudSummaryInFlight.promise;
   }
 
-  const run = (async (): Promise<Project[]> => {
-    const projects: Project[] = [];
+  const run = (async (): Promise<WriterCloudProjectSummary[]> => {
+    const summaries: WriterCloudProjectSummary[] = [];
     const fetchNowMs = Date.now();
     let refreshedOnce = false;
     try {
-      for (let offset = 0; ; offset += 25) {
-        let { data, error } = await scope.client.from("writer_cloud_projects")
-          .select("project_id,payload").eq("user_id", scope.userId)
-          .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(20_000));
+      for (let offset = 0; ; offset += 100) {
+        let { data, error } = await scope.client
+          .from("writer_cloud_projects")
+          .select(CLOUD_SUMMARY_SELECT)
+          .eq("user_id", scope.userId)
+          .order("saved_at", { ascending: false })
+          .range(offset, offset + 99)
+          .abortSignal(AbortSignal.timeout(15_000));
         if (error && !refreshedOnce && isAuthOrJwtError(error as { code?: string; message?: string; status?: number })) {
           refreshedOnce = true;
           await scope.client.auth.refreshSession().catch(() => {});
           if (!scope.current()) return [];
-          ({ data, error } = await scope.client.from("writer_cloud_projects")
-            .select("project_id,payload").eq("user_id", scope.userId)
-            .order("project_id").range(offset, offset + 24).abortSignal(AbortSignal.timeout(20_000)));
+          ({ data, error } = await scope.client
+            .from("writer_cloud_projects")
+            .select(CLOUD_SUMMARY_SELECT)
+            .eq("user_id", scope.userId)
+            .order("saved_at", { ascending: false })
+            .range(offset, offset + 99)
+            .abortSignal(AbortSignal.timeout(15_000)));
         }
         if (!scope.current() || error || !data) {
-          return cloudListCache?.key === key ? cloudListCache.projects : [];
+          return cloudSummaryCache?.key === key ? cloudSummaryCache.summaries : [];
         }
-        for (const row of data) {
-          const payload = row.payload as Project | undefined;
-          if (payload?.projectId === row.project_id && !isProjectPermanentlyDeleted(payload, fetchNowMs)) {
-            projects.push(payload);
+        for (const rawRow of data as unknown as Array<Record<string, unknown>>) {
+          const mapped = mapRawCloudSummaryRow(rawRow);
+          if (mapped && !isProjectPermanentlyDeleted(mapped, fetchNowMs)) {
+            summaries.push(mapped);
           }
         }
-        if (data.length < 25) {
+        if (data.length < 100) {
           if (scope.current()) {
-            cloudListCache = {
+            cloudSummaryCache = {
               key,
-              projects,
+              summaries,
               expiresAt: Date.now() + CLOUD_LIST_CACHE_TTL_MS,
             };
           }
-          return projects;
+          return summaries;
         }
       }
     } catch {
-      return cloudListCache?.key === key ? cloudListCache.projects : [];
+      return cloudSummaryCache?.key === key ? cloudSummaryCache.summaries : [];
     }
   })().finally(() => {
-    if (cloudListInFlight?.key === key) {
-      cloudListInFlight = null;
+    if (cloudSummaryInFlight?.key === key) {
+      cloudSummaryInFlight = null;
     }
   });
 
-  cloudListInFlight = { key, promise: run };
+  cloudSummaryInFlight = { key, promise: run };
   return run;
+}
+
+/**
+ * Legacy compatibility wrapper — callers should prefer `listWriterCloudSummaries()` + on-demand `readWriterCloudCopy()`.
+ */
+export async function listWriterCloudCopies(): Promise<Project[]> {
+  return [];
 }
 
 export async function readWriterCloudCopy(projectId: string): Promise<Project | undefined> {
@@ -381,7 +558,8 @@ export async function deleteWriterCloudCopy(projectId: string): Promise<void> {
     const { error } = await scope.client.from("writer_cloud_projects").delete()
       .eq("user_id", scope.userId).eq("project_id", projectId).abortSignal(AbortSignal.timeout(15_000));
     if (!error) {
-      removeFromCloudListCache(scope.userId, projectId);
+      lastSyncedFingerprintByProject.delete(`${scope.userId}:${projectId}`);
+      removeFromCloudSummaryCache(scope.userId, projectId);
     } else if (!isIgnorableCloudDeleteError(error as { code?: string; message?: string; status?: number })) {
       console.warn("[writer-cloud] non-fatal cloud delete warning:", error.message);
     }

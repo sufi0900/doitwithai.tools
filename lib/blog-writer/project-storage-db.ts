@@ -3,8 +3,9 @@
 import {
   buildTrashMeta,
   deleteWriterCloudCopy,
+  getCachedCloudSummaryUpdatedAt,
   isProjectPermanentlyDeleted,
-  listWriterCloudCopies,
+  listWriterCloudSummaries,
   permanentlyDeleteWriterCloudCopy,
   readWriterCloudCopy,
   restoreWriterCloudCopy,
@@ -75,12 +76,17 @@ export const BLOG_PROJECT_FILE_VERSION = 1;
 export interface BlogProjectMetaSummary {
   projectId: string;
   projectTitle: string;
+  metaTitle?: string;
+  urlSlug?: string;
   primaryKeyword: string;
+  createdAtIso?: string;
   updatedAtIso: string;
   overallScore: number;
   wordCount: number;
   siteId?: string;
   siteUrl?: string;
+  runStatus?: string;
+  backgroundCheckpoint?: string;
   deletedAtIso?: string;
   trashExpiresAtIso?: string;
 }
@@ -432,16 +438,30 @@ export async function listSavedBlogProjects(
       .sort((a, b) => (b.updatedAtIso || "").localeCompare(a.updatedAtIso || ""));
   };
 
-  const [db, cloud] = await Promise.all([openBlogStudioDb(), listWriterCloudCopies()]);
+  const [db, cloud] = await Promise.all([openBlogStudioDb(), listWriterCloudSummaries()]);
   if (generation !== accountStorageGeneration()) return [];
-  const cloudSummaries = cloud.flatMap((project) => {
+  const cloudSummaries: BlogProjectMetaSummary[] = cloud.flatMap((item) => {
     try {
-      if (isProjectPermanentlyDeleted(project, nowMs)) return [];
-      const normalized = normalizeBlogProjectState(project);
-      // Reuse cloud payloads for the list's subsequent individual project loads.
-      const local = memoryStore.get(normalized.projectId);
-      if (!local || local.updatedAtIso < normalized.updatedAtIso) memoryStore.set(normalized.projectId, normalized);
-      return [buildBlogProjectMetaSummary(normalized)];
+      if (isProjectPermanentlyDeleted(item, nowMs)) return [];
+      return [
+        {
+          projectId: item.projectId,
+          projectTitle: item.projectTitle,
+          metaTitle: item.metaTitle,
+          urlSlug: item.urlSlug,
+          primaryKeyword: item.primaryKeyword,
+          createdAtIso: item.createdAtIso,
+          updatedAtIso: item.updatedAtIso,
+          overallScore: item.overallScore,
+          wordCount: item.wordCount,
+          siteId: item.siteId,
+          siteUrl: item.siteUrl,
+          runStatus: item.runStatus,
+          backgroundCheckpoint: item.backgroundCheckpoint,
+          deletedAtIso: item.trashMeta?.deletedAtIso,
+          trashExpiresAtIso: item.trashMeta?.trashExpiresAtIso,
+        },
+      ];
     } catch {
       return [];
     }
@@ -474,8 +494,34 @@ export async function listSavedBlogProjects(
 }
 
 /**
- * Loads a full project by id. Falls back to DEFAULT_FLAGSHIP_BLOG_PROJECT when the id is the
- * flagship demo id, otherwise rejects with a descriptive error.
+ * Reads a full project strictly from local IndexedDB / memory (0 Supabase network calls).
+ * Used by library/sidebar listing views so they never trigger N cloud payload downloads.
+ */
+export async function loadLocalBlogProjectById(
+  projectId: string,
+): Promise<CanonicalBlogProjectState | null> {
+  const generation = accountStorageGeneration();
+  const db = await openBlogStudioDb();
+  let found: CanonicalBlogProjectState | undefined;
+  if (db) {
+    try {
+      found = await runStoreRequest<CanonicalBlogProjectState | undefined>(db, "readonly", (s) =>
+        s.get(projectId),
+      );
+    } catch {
+      found = undefined;
+    }
+  }
+  if (generation !== accountStorageGeneration()) return null;
+  const cached = memoryStore.get(projectId);
+  if (!found || (cached && found.updatedAtIso < cached.updatedAtIso)) found = cached;
+  return found ? normalizeBlogProjectState(found) : null;
+}
+
+/**
+ * Loads a full project by id. Reads local IndexedDB first; only fetches full `payload` from
+ * Supabase when the article is not local OR the cloud summary reports a newer timestamp.
+ * Immediately caches any cloud-fetched project into IndexedDB so subsequent opens cost 0 egress.
  */
 export async function loadBlogProjectById(projectId: string): Promise<CanonicalBlogProjectState> {
   const generation = accountStorageGeneration();
@@ -493,8 +539,22 @@ export async function loadBlogProjectById(projectId: string): Promise<CanonicalB
   if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
   const cached = memoryStore.get(projectId);
   if (!found || (cached && found.updatedAtIso < cached.updatedAtIso)) found = cached;
-  if (!found && projectId !== DEFAULT_FLAGSHIP_BLOG_PROJECT.projectId) {
-    found = await readWriterCloudCopy(projectId);
+
+  const cloudUpdatedAt = getCachedCloudSummaryUpdatedAt(projectId);
+  const cloudIsNewer = Boolean(
+    found && cloudUpdatedAt && cloudUpdatedAt > (found.updatedAtIso || ""),
+  );
+
+  if ((!found || cloudIsNewer) && projectId !== DEFAULT_FLAGSHIP_BLOG_PROJECT.projectId) {
+    const cloudCopy = await readWriterCloudCopy(projectId);
+    if (cloudCopy) {
+      found = cloudCopy;
+      const normalized = normalizeBlogProjectState(cloudCopy);
+      memoryStore.set(normalized.projectId, deepClone(normalized));
+      if (db) {
+        void runStoreRequest(db, "readwrite", (s) => s.put(normalized)).catch(() => {});
+      }
+    }
   }
   if (generation !== accountStorageGeneration()) throw new Error("The active account changed.");
   if (found) return normalizeBlogProjectState(found);

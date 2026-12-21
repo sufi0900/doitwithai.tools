@@ -5,11 +5,86 @@ import { fetchCloudSites, studioCloudKeywords } from "./cloud-sync-client";
 import { loadStudioState, saveStudioStateOptimistic } from "./store";
 import type { ConnectedStudioSite, SavedKeywordItem } from "./types";
 
-export async function hydrateOwnedStudioSites(): Promise<void> {
+const HYDRATION_COOLDOWN_MS = 5 * 60_000; // 5 minutes
+const HYDRATION_TS_STORAGE_KEY = "doitwithai_studio_cloud_hydrated_at_v1";
+
+let lastHydratedGeneration = -1;
+let lastHydratedAtMs = 0;
+let hydrationInFlight: { generation: number; promise: Promise<void> } | null = null;
+
+export function invalidateStudioHydrationCache(): void {
+  lastHydratedAtMs = 0;
+  lastHydratedGeneration = -1;
+  hydrationInFlight = null;
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(HYDRATION_TS_STORAGE_KEY);
+    } catch {
+      /* ignore sessionStorage restrictions */
+    }
+  }
+}
+
+function isHydrationFresh(generation: number): boolean {
+  const now = Date.now();
+  if (lastHydratedGeneration === generation && now - lastHydratedAtMs < HYDRATION_COOLDOWN_MS) {
+    return true;
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(HYDRATION_TS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { generation?: number; ts?: number };
+        if (
+          parsed.generation === generation &&
+          typeof parsed.ts === "number" &&
+          now - parsed.ts < HYDRATION_COOLDOWN_MS
+        ) {
+          lastHydratedGeneration = generation;
+          lastHydratedAtMs = parsed.ts;
+          return true;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return false;
+}
+
+function markHydrationFresh(generation: number): void {
+  const now = Date.now();
+  lastHydratedGeneration = generation;
+  lastHydratedAtMs = now;
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(
+        HYDRATION_TS_STORAGE_KEY,
+        JSON.stringify({ generation, ts: now }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export async function hydrateOwnedStudioSites(
+  options: { force?: boolean } = {},
+): Promise<void> {
   const generation = accountStorageGeneration();
-  const [rows, keywords] = await Promise.all([fetchCloudSites(), studioCloudKeywords()]);
-  if (generation !== accountStorageGeneration()) return;
-  if (!rows || !keywords) throw new Error("Could not load your synced Studio workspace.");
+  const currentLocal = loadStudioState();
+  // Skip redundant cloud hydration when local state already has sites and was hydrated within 5 minutes
+  if (!options.force && currentLocal.sites.length > 0 && isHydrationFresh(generation)) {
+    return;
+  }
+  if (hydrationInFlight && hydrationInFlight.generation === generation) {
+    return hydrationInFlight.promise;
+  }
+
+  const run = (async () => {
+    const [rows, keywords] = await Promise.all([fetchCloudSites(), studioCloudKeywords()]);
+    if (generation !== accountStorageGeneration()) return;
+    if (!rows || !keywords) throw new Error("Could not load your synced Studio workspace.");
 
   const previous = loadStudioState();
   const oldSitesById = new Map(previous.sites.map((site) => [site.id, site]));
@@ -91,4 +166,13 @@ export async function hydrateOwnedStudioSites(): Promise<void> {
     keywords: saved,
     activeSiteId: sites.find((site) => site.id === state.activeSiteId)?.id ?? sites[0]?.id ?? null,
   }));
+  markHydrationFresh(generation);
+  })().finally(() => {
+    if (hydrationInFlight?.generation === generation) {
+      hydrationInFlight = null;
+    }
+  });
+
+  hydrationInFlight = { generation, promise: run };
+  return run;
 }

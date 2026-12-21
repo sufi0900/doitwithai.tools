@@ -6,7 +6,10 @@ import {
   assertSafePublicUrl,
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
-import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import {
+  enforceEdgeRateLimit,
+  getStudioCacheKv,
+} from "@/lib/studio/cloudflare-bindings.server";
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { STUDIO_PLAN_POLICIES, getNextUpgradeTier } from "@/lib/billing/studio-plans";
@@ -73,6 +76,17 @@ function hashSitemapPath(rawUrl: string): string {
   return createHash("sha256").update(rawUrl.trim().toLowerCase()).digest("hex");
 }
 
+function userSitesKvKey(userId: string): string {
+  const hash = createHash("sha256").update(userId).digest("hex").slice(0, 24);
+  return `studio:cloud-sites:v1:${hash}`;
+}
+
+async function invalidateUserSitesKv(userId: string): Promise<void> {
+  const kv = await getStudioCacheKv().catch(() => null);
+  if (!kv) return;
+  await kv.delete(userSitesKvKey(userId)).catch(() => {});
+}
+
 export async function GET(request: Request) {
   const edgeLimit = await enforceEdgeRateLimit(
     request,
@@ -98,6 +112,21 @@ export async function GET(request: Request) {
     );
   }
 
+  // Read-through Cloudflare KV cache (5 min TTL, strictly scoped by userId, invalidated on every write)
+  const kv = await getStudioCacheKv().catch(() => null);
+  const kvKey = userSitesKvKey(auth.userId);
+  if (kv) {
+    const cached = (await kv.get(kvKey, "json").catch(() => null)) as
+      | { sites?: unknown[] }
+      | null;
+    if (cached && Array.isArray(cached.sites)) {
+      return NextResponse.json(
+        { ok: true, sites: cached.sites, cached: true },
+        { headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
+  }
+
   const { data, error } = await auth.supabase
     .from("studio_sites")
     .select(
@@ -116,8 +145,15 @@ export async function GET(request: Request) {
     );
   }
 
+  const sitesPayload = data ?? [];
+  if (kv) {
+    void kv
+      .put(kvKey, JSON.stringify({ sites: sitesPayload }), { expirationTtl: 300 })
+      .catch(() => {});
+  }
+
   return NextResponse.json(
-    { ok: true, sites: data ?? [] },
+    { ok: true, sites: sitesPayload },
     { headers: STUDIO_SECURITY_HEADERS },
   );
 }
@@ -317,6 +353,8 @@ export async function POST(request: Request) {
       }
     }
 
+    await invalidateUserSitesKv(auth.userId);
+
     return NextResponse.json(
       {
         ok: true,
@@ -356,6 +394,7 @@ export async function DELETE(request: Request) {
       .maybeSingle();
     if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not remove this workspace.", 502);
     if (!data) return studioErrorResponse("FORBIDDEN", "This workspace is unavailable.", 403);
+    await invalidateUserSitesKv(auth.userId);
     return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
   }
 
@@ -369,5 +408,6 @@ export async function DELETE(request: Request) {
     .delete().eq("user_id", auth.userId).eq("url", origin).select("id").maybeSingle();
   if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not disconnect the website.", 502);
   if (!data) return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
+  await invalidateUserSitesKv(auth.userId);
   return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
 }

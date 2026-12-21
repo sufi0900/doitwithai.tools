@@ -2,6 +2,7 @@
 
 import { verifiedAccountAccessToken } from "@/features/tools-workspace/supabase";
 import { studioApiGet, studioApiPost } from "./studio-api-client";
+import { invalidateStudioHydrationCache } from "./cloud-hydration";
 import type { BrandProfileV2 } from "./brand-profile-v2";
 import type {
   AuthorAuthorityProfile,
@@ -166,6 +167,7 @@ export async function syncSiteToCloud(
       status: res.error.status,
     };
   }
+  invalidateStudioHydrationCache();
   return { synced: true, cloudSiteId: res.data.site?.id };
 }
 
@@ -207,6 +209,7 @@ export async function syncKeywordsToCloud(
     }
   }
 
+  if (totalInserted > 0) invalidateStudioHydrationCache();
   return { synced: true, insertedCount: totalInserted };
 }
 

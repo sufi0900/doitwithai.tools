@@ -29,6 +29,10 @@ import { lintSectionMarkdown } from "./markdown-linter";
 import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
 import { resolveImageEngineOrder } from "./ai-images/multi-provider-image.server";
 import { getGenerateWriterImageSchema } from "./ai-images/types";
+import {
+  mapRawCloudSummaryRow,
+  prepareCloudProjectPayload,
+} from "./writer-cloud";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { blankProject } from "./model";
 
@@ -641,4 +645,69 @@ test("Multi-Provider AI Image Engine: enforces Amazon Nova Canvas -> Nano Banana
     brandAccent: "#F16334",
   });
   assert.equal(parsedHero.success, true);
+});
+
+test("Supabase Egress Optimization: prepareCloudProjectPayload strips duplicate 400-URL sitemaps & oversized base64 images while preserving prose & overlay JSON, and mapRawCloudSummaryRow parses lightweight JSONB projections", () => {
+  const proj = blankProject();
+  proj.projectTitle = "AI Search Content Strategy";
+  proj.keywordCluster.primaryKeyword = "ai search content strategy";
+  proj.sections = [
+    {
+      id: "sec-1",
+      orderIndex: 0,
+      h2Text: "How AI Retrieval Works",
+      anchorId: "how-ai-retrieval-works",
+      targetWordCount: 400,
+      actualWordCount: 380,
+      searchIntentRole: "comparison-matrix",
+      bodyMarkdown: "Detailed editorial prose that must remain 100% intact in cloud backup.",
+      subHeadings: [],
+      includeComparisonTable: false,
+      includeKeyTakeawayCallout: false,
+      infographicConfig: undefined as any,
+    },
+  ];
+  const bigBase64 = `data:image/png;base64,${"A".repeat(260_000)}`;
+  (proj.writerWorkspace as Record<string, any>).studioWebsite = {
+    id: "site-123",
+    url: "https://example.com",
+    sitemapUrls: Array.from({ length: 400 }, (_, i) => ({
+      url: `https://example.com/page-${i}`,
+      title: `Page ${i}`,
+    })),
+  };
+  (proj.writerWorkspace as Record<string, any>).sectionAiImages = {
+    "sec-1": {
+      id: "img-1",
+      imageDataUrl: bigBase64,
+      overlay: { headline: "How AI Retrieval Works", points: ["Point 1"] },
+    },
+  };
+
+  const compact = prepareCloudProjectPayload(proj);
+  assert.equal((compact.writerWorkspace as Record<string, any>).studioWebsite.sitemapUrls.length, 0);
+  assert.equal((compact.writerWorkspace as Record<string, any>).sectionAiImages["sec-1"].imageDataUrl, "");
+  assert.equal(
+    (compact.writerWorkspace as Record<string, any>).sectionAiImages["sec-1"].overlay.headline,
+    "How AI Retrieval Works",
+  );
+  assert.ok(compact.sections[0]?.bodyMarkdown.includes("100% intact"));
+
+  const mapped = mapRawCloudSummaryRow({
+    project_id: "proj-abc",
+    saved_at: "2026-12-21T15:00:00Z",
+    h1_title: "AI Search Content Strategy",
+    primary_keyword: "ai search content strategy",
+    brand_site_url: "https://example.com",
+    site_id: "site-123",
+    overall_score: "88",
+    total_word_count: "2150",
+    run_status: "done",
+  });
+  assert.ok(mapped);
+  assert.equal(mapped.projectId, "proj-abc");
+  assert.equal(mapped.projectTitle, "AI Search Content Strategy");
+  assert.equal(mapped.overallScore, 88);
+  assert.equal(mapped.wordCount, 2150);
+  assert.equal(mapped.siteId, "site-123");
 });

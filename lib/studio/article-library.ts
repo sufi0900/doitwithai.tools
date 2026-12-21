@@ -20,7 +20,7 @@ import { accountLocalStorage } from "@/lib/auth/session-isolation";
 
 import {
   listSavedBlogProjects,
-  loadBlogProjectById,
+  loadLocalBlogProjectById,
 } from "@/lib/blog-writer/project-storage-db";
 import { studioSiteKey, studioArticleMatchesSite, studioArticleOwner } from "./site-scope";
 import { readiness, workspace } from "@/features/writer-workspace/model";
@@ -223,7 +223,44 @@ export async function loadStudioArticleLibrary(
   const entries = await Promise.all(
     summaries.filter((article) => studioArticleMatchesSite(article, site, sites)).map(async (summary): Promise<StudioArticleEntry | null> => {
       try {
-        const project = await loadBlogProjectById(summary.projectId);
+        // Local-first: read local IndexedDB if available (0 Supabase calls); for cloud-only
+        // articles not yet opened on this device, render directly from lightweight metadata summary!
+        const project = await loadLocalBlogProjectById(summary.projectId);
+        if (!project) {
+          const title = summary.projectTitle?.trim() || "";
+          const keyword = summary.primaryKeyword?.trim() || "";
+          const wordCount = summary.wordCount || 0;
+          if (!isMeaningfulProject(title, keyword) && wordCount === 0) return null;
+          const runStatus = summary.runStatus;
+          const status: StudioArticleStatus = publishedIds.has(summary.projectId)
+            ? "published"
+            : runStatus && ["planning", "drafting", "paused", "failed"].includes(runStatus)
+              ? "in-progress"
+              : runStatus === "done" || wordCount >= WRITTEN_MIN_WORDS
+                ? "written"
+                : wordCount > 0
+                  ? "in-progress"
+                  : "brief";
+          return {
+            projectId: summary.projectId,
+            title: title || keyword || "Untitled Article",
+            metaTitle: summary.metaTitle || "",
+            urlSlug: summary.urlSlug || "",
+            primaryKeyword: keyword,
+            siteUrl: summary.siteUrl || "",
+            siteId: summary.siteId,
+            createdAtIso: summary.createdAtIso || summary.updatedAtIso,
+            updatedAtIso: summary.updatedAtIso,
+            wordCount,
+            sectionCount: 0,
+            overallScore: summary.overallScore || 0,
+            status,
+            backgroundCheckpoint: summary.backgroundCheckpoint,
+            checkpointStatus: runStatus === "paused" || runStatus === "failed" ? (runStatus as "paused" | "failed") : undefined,
+            deletedAtIso: summary.deletedAtIso,
+            trashExpiresAtIso: summary.trashExpiresAtIso,
+          };
+        }
         const writerState = workspace(project);
         if (!studioArticleMatchesSite({ siteId: writerState.studioWebsite?.id, siteUrl: project.brandSiteUrl }, site, sites)) return null;
         const title =
