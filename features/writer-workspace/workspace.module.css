@@ -4269,9 +4269,17 @@
 }
 .toolbarInlinePopover input {
   flex: 1;
-  min-width: 140px;
+  min-width: 180px;
   padding: 5px 9px !important;
   font-size: 12px !important;
+}
+.toolbarInlinePopover select {
+  width: auto !important;
+  min-width: 112px;
+  max-width: 150px;
+  flex: 0 0 auto;
+  padding: 5px 8px !important;
+  font-size: 11.5px !important;
 }
 .toolbarInlinePopover button {
   min-height: 28px !important;
@@ -4504,6 +4512,56 @@
   padding: 4px 10px !important;
   font-size: 11.5px !important;
   border-radius: 8px !important;
+  flex-shrink: 0;
+}
+.floatingLinkPanel {
+  width: min(400px, calc(100vw - 36px));
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.floatingLinkUrlInput {
+  width: 100% !important;
+  min-width: 0;
+  padding: 8px 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px !important;
+}
+.floatingLinkControlsRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.floatingLinkRelSelect {
+  width: auto !important;
+  min-width: 108px;
+  max-width: 146px;
+  flex: 0 0 auto;
+  min-height: 29px !important;
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+.floatingLinkApplyBtn {
+  margin-left: auto;
+  min-height: 29px !important;
+  padding: 4px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  background: #5271ff !important;
+  border-color: #5271ff !important;
+  color: #ffffff !important;
+  flex-shrink: 0;
+}
+.floatingLinkSecondaryBtn {
+  min-height: 29px !important;
+  padding: 4px 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+  flex-shrink: 0;
 }
 .floatingQuickChips {
   display: flex;

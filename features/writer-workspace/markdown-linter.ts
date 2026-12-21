@@ -5,6 +5,7 @@ export interface MarkdownLintOptions {
   topic?: string;
   isLastSection?: boolean;
   siteHasDownloadables?: boolean;
+  plannedSubheadings?: string[];
 }
 
 export interface MarkdownLintResult {
@@ -489,6 +490,35 @@ export function lintSectionMarkdown(
   const fixes: string[] = [];
   let md = rawMarkdown.replace(/\r\n/g, "\n");
 
+  // 0. Auto-restore planned H3 subheadings accidentally emitted as bare standalone paragraphs without `### `
+  if (!options.isLastSection && options.plannedSubheadings?.length) {
+    const normalizedPlanned = new Set(
+      options.plannedSubheadings
+        .map((h) => h.replace(/^#{1,6}\s+/, "").replace(/\s+/g, " ").trim().toLowerCase())
+        .filter((h) => h.length >= 6),
+    );
+    if (normalizedPlanned.size > 0) {
+      const blocks = md.split(/\n{2,}/);
+      let restored = 0;
+      const fixedBlocks = blocks.map((block) => {
+        const trimmed = block.trim();
+        if (!trimmed || trimmed.includes("\n") || /^#{1,6}\s|^[-*+]\s|^\d+\.\s|^>|^\|/.test(trimmed)) {
+          return block;
+        }
+        const stripped = trimmed.replace(/^\*\*|\*\*$/g, "").replace(/\s+/g, " ").trim();
+        if (normalizedPlanned.has(stripped.toLowerCase())) {
+          restored += 1;
+          return `### ${stripped}`;
+        }
+        return block;
+      });
+      if (restored > 0) {
+        md = fixedBlocks.join("\n\n");
+        fixes.push(`Restored ${restored} bare planned H3 heading${restored === 1 ? "" : "s"}`);
+      }
+    }
+  }
+
   // 1a. Universal fenced CSV-to-table upgrade (runs for ALL niches — keeps genuine code blocks untouched!)
   const GENUINE_CODE_LANG_RE = /^(?:json|jsonld|sql|js|javascript|ts|typescript|py|python|html|css|bash|sh|shell|xml|yaml|yml|toml|go|rust|java|php|ruby|nginx|apache|robots)$/i;
   md = md.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (full, lang: string, body: string) => {
@@ -678,8 +708,13 @@ export function lintSectionMarkdown(
     const h34Match = trimmed.match(/^#{3,4}\s+(.+)$/);
     if (h34Match) {
       const headingBody = h34Match[1]!.trim();
+      // Never treat common abbreviations like `vs. ChatGPT`, `U.S. Tax`, `Dr. Smith`, `No. 1` as a multi-sentence paragraph
+      const headingWithoutAbbrev = headingBody.replace(
+        /\b(?:vs|v|dr|mr|mrs|ms|prof|st|no|fig|inc|ltd|co|u\.s|u\.k|e\.g|i\.e)\.\s+/gi,
+        " ",
+      );
       const looksLikeParagraph =
-        headingBody.length > 110 || /[.!?]\s+[A-Z0-9]/.test(headingBody);
+        headingBody.length > 125 || /[.!?]\s+[A-Z0-9]/.test(headingWithoutAbbrev);
       if (options.isLastSection || looksLikeParagraph) {
         trimmed = headingBody;
         fixes.push(

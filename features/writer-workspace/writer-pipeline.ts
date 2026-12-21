@@ -794,12 +794,14 @@ export function createWriterPipeline(
           topic: `${p.keywordCluster.primaryKeyword} ${p.projectTitle}`,
         });
 
+        // Internal Linking Only: live SERP research stays active for 2026 facts & NLP terms,
+        // while automatic external third-party link injection is disabled by product policy.
         const rawSectionLinks = matchSectionLinksByCapability({
           sectionHeading: section.h2Text,
           subheadings: section.subHeadings.map((h) => h.h3Text),
           topicText: `${p.keywordCluster.primaryKeyword} ${p.rawUserBriefOrSourceText.slice(0, 400)}`,
           internalPool: researchInternal,
-          externalPool: researchExternal,
+          externalPool: [],
           usedInternalUrls,
           usedExternalUrls,
           externalPolicy: sectionExternalPolicy,

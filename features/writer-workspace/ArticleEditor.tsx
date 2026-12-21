@@ -2028,13 +2028,16 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
               type="text"
               value={linkValue}
               onChange={(e) => setLinkValue(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   applyInlineLink();
+                } else if (e.key === "Escape") {
+                  setLinkPopoverOpen(false);
                 }
               }}
-              placeholder="Paste public URL (https://...)"
+              placeholder="Paste or replace URL (https://...)"
               autoFocus
             />
             <select
@@ -2382,24 +2385,30 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
               </button>
             </div>
 
-            {/* Floating inline link input */}
+            {/* Floating inline link input (2-row responsive layout showing full current URL) */}
             {linkPopoverOpen ? (
-              <div className={styles.floatingSubPanel}>
-                <div className={styles.floatingInputRow}>
-                  <input
-                    type="text"
-                    value={linkValue}
-                    onChange={(e) => setLinkValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        applyInlineLink();
-                      }
-                    }}
-                    placeholder="https://example.com"
-                    autoFocus
-                  />
+              <div className={`${styles.floatingSubPanel} ${styles.floatingLinkPanel}`}>
+                <input
+                  type="url"
+                  className={styles.floatingLinkUrlInput}
+                  aria-label="Link destination URL"
+                  value={linkValue}
+                  onChange={(e) => setLinkValue(e.target.value)}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyInlineLink();
+                    } else if (e.key === "Escape") {
+                      setLinkPopoverOpen(false);
+                    }
+                  }}
+                  placeholder="Paste or replace URL (https://...)"
+                  autoFocus
+                />
+                <div className={styles.floatingLinkControlsRow}>
                   <select
+                    className={styles.floatingLinkRelSelect}
                     aria-label="Link rel qualification"
                     value={linkRel}
                     onChange={(e) =>
@@ -2411,10 +2420,36 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                     <option value="ugc">ugc</option>
                     <option value="nofollow">nofollow</option>
                   </select>
-                  <button type="button" onClick={applyInlineLink}>
+                  <button
+                    type="button"
+                    className={styles.floatingLinkApplyBtn}
+                    onClick={applyInlineLink}
+                  >
                     Apply
                   </button>
-                  <button type="button" onClick={() => setLinkPopoverOpen(false)}>
+                  {linkValue.trim() ? (
+                    <button
+                      type="button"
+                      className={styles.floatingLinkSecondaryBtn}
+                      title="Remove link"
+                      onClick={() => {
+                        const range = linkTargetRange || editor?.state.selection;
+                        if (editor && range) {
+                          editor.chain().focus().setTextSelection(range).unsetMark("link").run();
+                        }
+                        setLinkValue("");
+                        setLinkPopoverOpen(false);
+                      }}
+                    >
+                      Unlink
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={styles.floatingLinkSecondaryBtn}
+                    aria-label="Close link editor"
+                    onClick={() => setLinkPopoverOpen(false)}
+                  >
                     <X size={12} />
                   </button>
                 </div>

@@ -777,21 +777,8 @@ export function createGenerationHandler(deps: Deps = {}) {
       const priorLinkLeadIns = data.priorSections.flatMap(
         (ps) => ps.linkLeadIns || [],
       );
-      const sectionExternalEvidence = partitionedExternal
-        ? selectSectionExternalEvidence({
-            approvedSources: partitionedExternal.approvedExternalBucket,
-            sectionHeading: data.section?.heading || "",
-            sectionBrief: data.section?.subheadings?.join(" ") || "",
-            alreadyUsedUrls: alreadyUsedLinks,
-            maxPerSection: 2,
-            isClosingSection: isDraftingLastSection,
-          })
-        : [];
-      const externalLinkHint = buildExternalCitationDirective({
-        sectionEvidence: sectionExternalEvidence,
-        policy: externalPolicy,
-        priorAnchorsUsed,
-      });
+      // Internal Linking Only: live SERP research facts remain active, but automatic
+      // external link injection into prose is intentionally disabled.
       const internalLinkHint =
         data.operation === "section"
           ? buildSectionInternalLinkHint({
@@ -802,8 +789,8 @@ export function createGenerationHandler(deps: Deps = {}) {
             })
           : "";
       const verifiedLinkHint =
-        data.verifiedLinks?.length && data.operation === "section"
-          ? [internalLinkHint, externalLinkHint].filter(Boolean).join("")
+        data.operation === "section"
+          ? `${internalLinkHint}\nSTRICT LINK POLICY: Insert ONLY verified internal links from the user's own website above. Do NOT add external third-party URLs, social media links (LinkedIn, X, Reddit), or competitor links in the prose.`
           : "";
       const antiStuffingHint =
         data.operation === "section" && data.keyword.trim()
@@ -1019,6 +1006,11 @@ export function createGenerationHandler(deps: Deps = {}) {
                   ),
               }
             : baseFormat;
+      const sectionMaxTokens = isDraftingLastSection
+        ? 420
+        : totalPlannedSections >= 8
+          ? Math.min(2600, Math.max(1400, Math.round((data.section?.words || 420) * 3.4)))
+          : 4200;
       const result = await (deps.generate || getGeminiClient)().generate(
         {
           model,
@@ -1027,9 +1019,7 @@ export function createGenerationHandler(deps: Deps = {}) {
             : data.operation === "plan"
               ? 3500
               : data.operation === "section"
-                ? isDraftingLastSection
-                  ? 420
-                  : 4200
+                ? sectionMaxTokens
                 : data.operation === "enrichment"
                   ? 2200
                   : 2600,
@@ -1133,6 +1123,7 @@ export function createGenerationHandler(deps: Deps = {}) {
           topic: `${data.keyword} ${data.section?.heading || ""}`,
           isLastSection,
           siteHasDownloadables: data.siteHasDownloadables,
+          plannedSubheadings: data.section?.subheadings || [],
         });
         // Zero-Hallucination URL Verification Gate (0 LLM credits):
         // Strip any fabricated same-site or external URL not present in verifiedLinks,
@@ -1151,11 +1142,8 @@ export function createGenerationHandler(deps: Deps = {}) {
           ...(data.verifiedLinks || []).filter((l) => l.kind === "internal").map((l) => l.url),
           ...(data.sources || []).map((s) => s.url),
         ];
-        const allowedExternalUrls = [
-          ...briefUrls,
-          ...(data.verifiedLinks || []).filter((l) => l.kind === "external").map((l) => l.url),
-          ...(data.sources || []).map((s) => s.url),
-        ];
+        // Internal Linking Only: allow external links ONLY if the user explicitly supplied them in their brief.
+        const allowedExternalUrls = [...briefUrls];
         const verifiedOut = stripUnverifiedLinksFromSection(linted.markdown, {
           siteOrigin: data.websiteUrl,
           allowedInternalUrls,

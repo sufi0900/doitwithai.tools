@@ -25,6 +25,8 @@ import { runFullDeterministicSeoScorecard } from "@/lib/blog-writer/deterministi
 import { buildDeterministicArtDirection } from "./ai-images/art-director.server";
 import { buildSocialInfographicConfigFromProject } from "@/lib/studio/social-infographic-bridge";
 import { computeSiteResyncDiff } from "@/lib/studio/brand-sync-client";
+import { lintSectionMarkdown } from "./markdown-linter";
+import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { blankProject } from "./model";
 
@@ -566,4 +568,37 @@ test("Unified Resync Diff: reports exact changes when site redesigns and reports
   assert.ok(changedDiff.changes.some((c) => c.includes("Sitemap URLs: 1 → 2")));
   assert.ok(changedDiff.changes.some((c) => c.includes("SEO Health Pulse: 91 → 94")));
   assert.ok(changedDiff.changes.some((c) => c.includes("+3 new")));
+});
+
+test("SEJ Audit Fixes: auto-restores bare planned H3 heading and enforces internal-only linking (strips LinkedIn external link)", () => {
+  const bareH3Input = [
+    "Intro paragraph about GEO.",
+    "",
+    "Platform-specific considerations: Google AI Overviews vs. ChatGPT search vs. Perplexity",
+    "",
+    "Each platform has a different retrieval architecture.",
+  ].join("\n");
+
+  const linted = lintSectionMarkdown(bareH3Input, {
+    topic: "content strategy for ai-generated search results",
+    plannedSubheadings: [
+      "Platform-specific considerations: Google AI Overviews vs. ChatGPT search vs. Perplexity",
+    ],
+  });
+  assert.ok(
+    linted.markdown.includes(
+      "### Platform-specific considerations: Google AI Overviews vs. ChatGPT search vs. Perplexity",
+    ),
+  );
+
+  const mdWithLinkedIn =
+    "See [organic search visibility](https://www.searchenginejournal.com/organic-seo/869/) and per [practitioner guidance](https://www.linkedin.com/top-content/marketing/seo-best-practices/content-strategy/), original studies help.";
+  const stripped = stripUnverifiedLinksFromSection(mdWithLinkedIn, {
+    siteOrigin: "https://www.searchenginejournal.com",
+    allowedInternalUrls: ["https://www.searchenginejournal.com/organic-seo/869/"],
+    allowedExternalUrls: [],
+  });
+  assert.ok(stripped.markdown.includes("https://www.searchenginejournal.com/organic-seo/869/"));
+  assert.ok(!stripped.markdown.includes("linkedin.com"));
+  assert.ok(stripped.markdown.includes("practitioner guidance"));
 });
