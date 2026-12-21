@@ -4,21 +4,18 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowRight,
-  CheckCircle2,
   ExternalLink,
   FilePenLine,
   FileSearch,
   Globe,
+  Layers,
   Loader2,
   Lock,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
-  XCircle,
 } from "lucide-react";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import {
@@ -57,6 +54,19 @@ import type {
   SiteAuditSnapshot,
   StudioWorkspaceState,
 } from "@/lib/studio/types";
+
+function formatBusinessModelBadge(site: ConnectedStudioSite): string | null {
+  const primaryModel = site.brandProfileV2?.identity?.businessModels?.[0]?.type;
+  const candidate = primaryModel || site.businessModel || "";
+  const normalized = candidate.trim().toLowerCase();
+  if (!normalized || normalized === "other" || normalized === "unknown") return null;
+  return candidate
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .replace(/\bSaas\b/g, "SaaS")
+    .replace(/\bB2b\b/g, "B2B")
+    .replace(/\bB2c\b/g, "B2C");
+}
 
 export default function StudioOverviewClient() {
   const router = useRouter();
@@ -115,7 +125,7 @@ export default function StudioOverviewClient() {
     return (
       <StudioPageCanvas>
         <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
-          <Globe size={26} className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]" />
+          <Globe size={26} className="mx-auto text-[#3B5BDB] dark:text-[#5271FF]" />
           <h1 className="mt-3 text-xl font-semibold text-slate-900 dark:text-white">
             No Workspace Connected Yet
           </h1>
@@ -131,7 +141,7 @@ export default function StudioOverviewClient() {
               href="/studio/onboarding?mode=brand-profile"
               className={STUDIO_TOKENS.secondaryBtn}
             >
-              <Sparkles size={14} className="text-amber-500" />
+              <Layers size={14} className="text-[#3B5BDB] dark:text-[#7E96FF]" />
               <span>Create Custom Workspace</span>
             </Link>
           </div>
@@ -362,6 +372,24 @@ export default function StudioOverviewClient() {
   const siteKeywordsCount = studio.keywords.filter(
     (k) => k.siteId === activeSite.id,
   ).length;
+  const resolvedBrandHex =
+    activeSite.brandProfileV2?.visualIdentity?.palette?.primary?.hex ||
+    activeSite.brandColorHex ||
+    "#5271FF";
+  const resolvedModelBadge = formatBusinessModelBadge(activeSite);
+
+  const diagnosticCounts = useMemo(() => {
+    if (!snap?.checks?.length) return { pass: 0, warn: 0, fail: 0, total: 0 };
+    let pass = 0;
+    let warn = 0;
+    let fail = 0;
+    for (const c of snap.checks) {
+      if (c.status === "pass") pass += 1;
+      else if (c.status === "warn") warn += 1;
+      else fail += 1;
+    }
+    return { pass, warn, fail, total: snap.checks.length };
+  }, [snap]);
 
   return (
     <StudioPageCanvas>
@@ -370,8 +398,8 @@ export default function StudioOverviewClient() {
         subtitle={activeSite.coreOfferSummary || activeSite.niche}
         icon={
           <span
-            className="flex h-full w-full items-center justify-center rounded-md text-xs font-semibold text-white"
-            style={{ backgroundColor: activeSite.brandColorHex || "#4F6BFF" }}
+            className="flex h-full w-full items-center justify-center rounded-md text-xs font-semibold text-white ring-1 ring-inset ring-black/10 dark:ring-white/15"
+            style={{ backgroundColor: resolvedBrandHex }}
           >
             {activeSite.name.slice(0, 2).toUpperCase()}
           </span>
@@ -386,14 +414,14 @@ export default function StudioOverviewClient() {
             </>
           ) : (
             <>
-              {activeSite.businessModel && (
-                <StudioStatusBadge label={activeSite.businessModel} tone="info" />
+              {resolvedModelBadge && (
+                <StudioStatusBadge label={resolvedModelBadge} tone="info" />
               )}
               <a
                 href={activeSite.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#4F6BFF]"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#7E96FF]"
               >
                 {activeSite.url}
                 <ExternalLink size={12} />
@@ -439,7 +467,7 @@ export default function StudioOverviewClient() {
       {isProfile && attachOpen && (
         <form
           onSubmit={handleAttachWebsiteToProfile}
-          className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 dark:border-amber-400/25 dark:bg-amber-950/20"
+          className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-5 dark:border-amber-400/25 dark:bg-amber-950/20"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -511,11 +539,14 @@ export default function StudioOverviewClient() {
       {resyncSummary && !resyncing && (
         <div
           data-testid="site-resync-diff-banner"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-100"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] px-4 py-3 text-xs text-emerald-950 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-100"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex items-start gap-2">
-              <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex items-start gap-2.5">
+              <span
+                className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                aria-hidden="true"
+              />
               <div>
                 <p className="font-semibold">{resyncSummary.headline}</p>
                 {resyncSummary.hasChanges ? (
@@ -523,7 +554,7 @@ export default function StudioOverviewClient() {
                     {resyncSummary.changes.map((item) => (
                       <span
                         key={item}
-                        className="rounded-md border border-emerald-500/30 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-emerald-900 dark:border-emerald-400/25 dark:bg-white/[0.06] dark:text-emerald-200"
+                        className="rounded-md border border-emerald-500/30 bg-white/80 px-2 py-0.5 text-[11px] font-medium text-emerald-900 dark:border-emerald-400/25 dark:bg-white/[0.06] dark:text-emerald-200"
                       >
                         {item}
                       </span>
@@ -580,7 +611,7 @@ export default function StudioOverviewClient() {
                 {
                   label: "SEO Health Pulse",
                   value: snap ? `${snap.overallScore}/100` : "Pending",
-                  detail: "Homepage metadata & technical baseline",
+                  detail: "Homepage SEO & technical baseline",
                   tone: snap
                     ? snap.overallScore >= 80
                       ? "success"
@@ -648,59 +679,35 @@ export default function StudioOverviewClient() {
         }}
       />
 
-      {/* Quiet Brand Palette & Topical Pillars Strip */}
-      {((activeSite.detectedContentPillars &&
-        activeSite.detectedContentPillars.length > 0) ||
-        (snap?.brandColors && snap.brandColors.length > 0)) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 text-xs dark:border-white/[0.08]">
-          {activeSite.detectedContentPillars &&
-            activeSite.detectedContentPillars.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 font-medium text-slate-500 dark:text-slate-400">
-                  Topical Pillars:
-                </span>
-                {activeSite.detectedContentPillars.map((pillar) => (
-                  <span
-                    key={pillar}
-                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300"
-                  >
-                    {pillar}
-                  </span>
-                ))}
-              </div>
-            )}
-
-          {snap?.brandColors && snap.brandColors.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <span className="font-medium text-slate-500 dark:text-slate-400">
-                Brand Palette:
-              </span>
-              {snap.brandColors.map((hex) => (
-                <span
-                  key={hex}
-                  title={hex}
-                  className="h-4 w-4 rounded border border-slate-300/60 dark:border-white/20"
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Homepage Baseline Diagnostics — Website workspaces only */}
       {!isProfile && snap && (
         <section aria-labelledby="baseline-diagnostics-heading">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2
-                id="baseline-diagnostics-heading"
-                className="text-sm font-semibold text-slate-900 dark:text-white"
-              >
-                Homepage Baseline Diagnostics
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Checks from your latest crawl. Open any item in its SEO workbench.
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="baseline-diagnostics-heading"
+                  className="text-sm font-semibold tracking-[-0.01em] text-slate-900 dark:text-white"
+                >
+                  Homepage Baseline Diagnostics
+                </h2>
+                {diagnosticCounts.total > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200/90 bg-white px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        diagnosticCounts.fail > 0
+                          ? "bg-rose-500"
+                          : diagnosticCounts.warn > 0
+                            ? "bg-amber-500"
+                            : "bg-emerald-500"
+                      }`}
+                    />
+                    {diagnosticCounts.pass}/{diagnosticCounts.total} passing
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Checks from your latest crawl. Open any item directly in its SEO workbench.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -714,21 +721,27 @@ export default function StudioOverviewClient() {
           </div>
 
           <div
-            className={`divide-y divide-slate-100 dark:divide-white/[0.06] ${STUDIO_TOKENS.card}`}
+            className={`overflow-hidden divide-y divide-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:divide-white/[0.06] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${STUDIO_TOKENS.card}`}
           >
             {snap.checks.map((check) => {
-              const Icon =
+              const statusDot =
                 check.status === "pass"
-                  ? CheckCircle2
+                  ? "bg-emerald-500"
                   : check.status === "warn"
-                    ? AlertTriangle
-                    : XCircle;
-              const iconColor =
+                    ? "bg-amber-500"
+                    : "bg-rose-500";
+              const statusLabel =
                 check.status === "pass"
-                  ? "text-emerald-500"
+                  ? "Pass"
                   : check.status === "warn"
-                    ? "text-amber-500"
-                    : "text-rose-500";
+                    ? "Review"
+                    : "Issue";
+              const statusBadgeClass =
+                check.status === "pass"
+                  ? "border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300"
+                  : check.status === "warn"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300";
               const targetHref = check.fixToolHref.startsWith("/studio/")
                 ? check.fixToolHref
                 : check.category === "schema" || check.category === "technical"
@@ -738,15 +751,20 @@ export default function StudioOverviewClient() {
               return (
                 <div
                   key={check.id}
-                  className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 px-4 py-3.5 transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02] sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Icon size={15} className={`shrink-0 ${iconColor}`} />
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusBadgeClass}`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} aria-hidden="true" />
+                        {statusLabel}
+                      </span>
                       <span className="text-xs font-semibold text-slate-900 dark:text-white">
                         {check.label}
                       </span>
-                      <span className="tabular-nums rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+                      <span className="tabular-nums rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
                         {check.value}
                       </span>
                     </div>
@@ -756,7 +774,7 @@ export default function StudioOverviewClient() {
                   </div>
                   <Link
                     href={targetHref}
-                    className={`${STUDIO_TOKENS.ghostBtn} shrink-0 self-start sm:self-center`}
+                    className={`${STUDIO_TOKENS.ghostBtn} shrink-0 self-start text-[#3B5BDB] hover:text-[#364FC7] dark:text-[#8CA3FF] dark:hover:text-white sm:self-center`}
                   >
                     <span>{check.fixToolLabel}</span>
                     <ArrowRight size={12} />
@@ -797,16 +815,18 @@ export default function StudioOverviewClient() {
         <section aria-labelledby="sitemap-inventory-heading">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2
-                id="sitemap-inventory-heading"
-                className="text-sm font-semibold text-slate-900 dark:text-white"
-              >
-                Synced Sitemap Pages{" "}
-                <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                  ({activeSite.sitemapUrls.length})
+              <div className="flex items-center gap-2">
+                <h2
+                  id="sitemap-inventory-heading"
+                  className="text-sm font-semibold tracking-[-0.01em] text-slate-900 dark:text-white"
+                >
+                  Synced Sitemap Pages
+                </h2>
+                <span className="tabular-nums rounded-md border border-slate-200/90 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                  {activeSite.sitemapUrls.length}
                 </span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Used by Content Writer for verified internal linking and On-Page SEO for 1-click audits.
               </p>
             </div>
@@ -850,7 +870,7 @@ export default function StudioOverviewClient() {
                             <p className="truncate font-medium capitalize text-slate-800 dark:text-slate-200">
                               {entry.title}
                             </p>
-                            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                               {entry.url}
                             </p>
                           </td>

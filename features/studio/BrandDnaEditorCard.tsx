@@ -3,18 +3,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  Check,
-  CheckCircle2,
+  ArrowRight,
   ExternalLink,
+  Feather,
   Layers,
   Loader2,
   Palette,
   Pencil,
-  RefreshCw,
+  Plus,
   Save,
+  ScanSearch,
   ShieldCheck,
-  Sparkles,
   Target,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -45,39 +46,58 @@ type ReportTab =
   | "voice"
   | "visuals";
 
-function StatusBadge({ status }: { status: FieldEvidenceStatus | "verified" | "missing" }) {
+function formatTokenLabel(raw: string): string {
+  return raw
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .replace(/\bCss\b/g, "CSS")
+    .replace(/\bCta\b/g, "CTA")
+    .replace(/\bSeo\b/g, "SEO")
+    .replace(/\bSaas\b/g, "SaaS")
+    .replace(/\bIcp\b/g, "ICP")
+    .replace(/\bB2b\b/g, "B2B")
+    .replace(/\bB2c\b/g, "B2C");
+}
+
+function cleanDimensionLabel(label: string): string {
+  if (label === "Primary Locale Isolation") return "Language Isolation";
+  if (label === "Clean Topical Pillars (Locale-Filtered)") return "Topical Pillars";
+  if (label === "Specific Audience Segments (ICP)") return "Audience Segments";
+  return label;
+}
+
+function QuietStatusPill({ status }: { status: FieldEvidenceStatus | "verified" | "missing" }) {
   if (status === "user_confirmed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
-        Confirmed by you
-      </span>
-    );
-  }
-  if (status === "detected" || status === "verified") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-        Detected
+      <span className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#3B5BDB] dark:bg-[#5271FF]" />
+        Confirmed
       </span>
     );
   }
   if (status === "needs_review" || status === "suggested") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-        Needs review
+      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        Review
       </span>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-slate-300/80 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
-      Not found
-    </span>
-  );
+  if (status === "missing") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+        Not found
+      </span>
+    );
+  }
+  return null;
 }
 
 /**
  * Tabbed Brand Intelligence Report & Editable Knowledge Base mounted inside /studio/overview.
- * Displays field-level evidence, readiness dimensions, multi-model classification,
- * verified offers/CTAs, audience ICPs, locale-filtered pillars, voice samples, and role-based palette.
+ * Displays field-level evidence, readiness coverage, multi-model classification,
+ * verified offers/CTAs, audience segments, locale-filtered pillars, voice samples, and role-based palette.
  */
 export function BrandDnaEditorCard({
   site,
@@ -108,7 +128,7 @@ export function BrandDnaEditorCard({
   const [coreOffer, setCoreOffer] = useState(site.coreOfferSummary || "");
   const [primaryGoal, setPrimaryGoal] = useState(site.primaryGoal || "");
   const [brandColor, setBrandColor] = useState(
-    profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#4F6BFF",
+    profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#5271FF",
   );
   const [pillarsText, setPillarsText] = useState(
     (profile.topicPillars.length > 0
@@ -139,7 +159,7 @@ export function BrandDnaEditorCard({
     setAudience(site.audience || "");
     setCoreOffer(site.coreOfferSummary || "");
     setPrimaryGoal(site.primaryGoal || "");
-    setBrandColor(profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#4F6BFF");
+    setBrandColor(profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#5271FF");
     setPillarsText(
       (profile.topicPillars.length > 0
         ? profile.topicPillars.map((p) => p.label)
@@ -162,7 +182,7 @@ export function BrandDnaEditorCard({
     if (!isExternalWebsite || scanning) return;
     setScanning(true);
     setScanError("");
-    setScanStatusText("Sampling representative pages, first-party CSS palette & offers...");
+    setScanStatusText("Sampling representative pages, CSS palette & conversion offers...");
     try {
       const res = await authorizedWebsiteFetch("/api/studio/brand-profile/analyze", {
         method: "POST",
@@ -273,49 +293,102 @@ export function BrandDnaEditorCard({
     window.setTimeout(() => setSavedNotice(false), 2600);
   };
 
-  const tabs: Array<{ id: ReportTab; label: string; icon: React.ComponentType<{ size?: number | string }> }> = [
+  // Deduplicated unique brand colors for compact palette preview
+  const uniqueSwatches = useMemo(() => {
+    const candidates = [
+      profile.visualIdentity.palette.primary.hex,
+      profile.visualIdentity.palette.accent.hex,
+      profile.visualIdentity.palette.secondary?.hex,
+      ...(site.auditSnapshot?.brandColors || []),
+    ].filter((hex): hex is string => Boolean(hex && /^#[0-9a-f]{6}$/i.test(hex.trim())));
+
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const hex of candidates) {
+      const normalized = hex.trim().toUpperCase();
+      if (!seen.has(normalized)) {
+        seen.add(normalized);
+        out.push(normalized);
+      }
+      if (out.length >= 5) break;
+    }
+    return out;
+  }, [profile, site.auditSnapshot?.brandColors]);
+
+  // Avoid repeating the hero subtitle verbatim in the Overview tab
+  const positioningText =
+    profile.identity.positioning.value || site.coreOfferSummary || site.primaryGoal || "";
+  const heroSubtitleText = (site.coreOfferSummary || site.niche || "").trim().toLowerCase();
+  const showDistinctPositioning =
+    Boolean(positioningText.trim()) &&
+    positioningText.trim().toLowerCase() !== heroSubtitleText;
+
+  const displayPillars = useMemo(() => {
+    if (profile.topicPillars.length > 0) {
+      return profile.topicPillars.map((p) => p.label);
+    }
+    return site.detectedContentPillars || [];
+  }, [profile.topicPillars, site.detectedContentPillars]);
+
+  const primaryHex =
+    (profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#5271FF").toUpperCase();
+
+  const tabs: Array<{
+    id: ReportTab;
+    label: string;
+    count?: number;
+    icon: React.ComponentType<{ size?: number | string; className?: string }>;
+  }> = [
     { id: "overview", label: "Overview", icon: ShieldCheck },
-    { id: "offers", label: `Offers & CTAs (${profile.offers.length})`, icon: Target },
-    { id: "audiences", label: `Audiences (${profile.audienceSegments.length})`, icon: Users },
-    { id: "pillars", label: `Pillars (${profile.topicPillars.length})`, icon: Layers },
-    { id: "voice", label: "Voice", icon: Sparkles },
+    { id: "offers", label: "Offers & CTAs", count: profile.offers.length, icon: Target },
+    { id: "audiences", label: "Audiences", count: profile.audienceSegments.length, icon: Users },
+    { id: "pillars", label: "Pillars", count: profile.topicPillars.length, icon: Layers },
+    { id: "voice", label: "Voice", icon: Feather },
     { id: "visuals", label: "Palette & Evidence", icon: Palette },
   ];
+
+  const allVerified =
+    readiness.totalDimensions > 0 && readiness.verifiedCount === readiness.totalDimensions;
 
   return (
     <section
       data-testid="brand-dna-knowledge-base-card"
-      className={`${STUDIO_TOKENS.card} p-5`}
+      className={`${STUDIO_TOKENS.card} overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]`}
       aria-labelledby="brand-dna-kb-heading"
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-white/[0.08]">
-        <div>
+      {/* Card Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2
               id="brand-dna-kb-heading"
-              className="text-sm font-semibold text-slate-900 dark:text-white"
+              className="text-sm font-semibold tracking-[-0.01em] text-slate-900 dark:text-white"
             >
-              Website Knowledge Base &amp; Brand Intelligence
+              Brand Intelligence &amp; Knowledge Base
             </h2>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-              v{profile.profileVersion} · {readiness.verifiedCount}/{readiness.totalDimensions} verified
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${allVerified ? "bg-emerald-500" : "bg-amber-500"}`}
+                aria-hidden="true"
+              />
+              {readiness.verifiedCount}/{readiness.totalDimensions} Verified
             </span>
             {profile.primaryLocale && (
-              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-700 dark:text-sky-300">
+              <span className="rounded-md border border-slate-200/80 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                 {profile.primaryLocale}
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Evidence-backed Brand DNA shared selectively with Content Writer, Internal Linking, CTAs, and Visual Studio.
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Grounded brand profile synced with Content Writer, Internal Linking, CTAs, and Visual Studio.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {savedNotice && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              <Check size={13} /> Saved
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Saved
             </span>
           )}
           {!editing ? (
@@ -340,19 +413,20 @@ export function BrandDnaEditorCard({
         </div>
       </div>
 
-      {/* Preliminary Upgrade Banner */}
+      {/* Preliminary Upgrade / Scanning / Error Banners */}
       {!editing && isExternalWebsite && profile.analysisStatus === "preliminary" && !scanning && !resyncing && (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-100">
-          <div className="flex items-center gap-2">
-            <Sparkles size={14} className="shrink-0 text-indigo-600 dark:text-indigo-300" />
+        <div className="mx-5 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.06] px-4 py-3 text-xs text-slate-800 dark:border-[#5271FF]/30 dark:bg-[#5271FF]/10 dark:text-slate-100">
+          <div className="flex items-center gap-2.5">
+            <ScanSearch size={15} className="shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]" />
             <span>
-              <strong>Preliminary profile active.</strong> Click <strong>Re-Sync &amp; Analyze Site</strong> to sample key pages, detect real offers/CTAs, filter foreign locales, and extract your true brand color.
+              <strong className="font-semibold">Preliminary profile active.</strong> Click{" "}
+              <strong className="font-semibold">Re-Sync &amp; Analyze Site</strong> to sample key pages, map verified offers and CTAs, and extract your brand palette.
             </span>
           </div>
           <button
             type="button"
             onClick={() => (onRequestResync ? onRequestResync() : void handleDeepScan(true))}
-            className="shrink-0 rounded-lg bg-[#5271FF] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#3f5df0]"
+            className="shrink-0 rounded-lg bg-[#3B5BDB] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#5271FF] dark:hover:bg-[#4361EE]"
           >
             Re-Sync &amp; Analyze Now
           </button>
@@ -360,14 +434,14 @@ export function BrandDnaEditorCard({
       )}
 
       {(scanning || resyncing) && (
-        <div className="mt-3.5 flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs text-indigo-900 dark:text-indigo-100">
-          <Loader2 size={14} className="animate-spin text-indigo-500" />
+        <div className="mx-5 mb-4 flex items-center gap-2.5 rounded-xl border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.06] px-4 py-2.5 text-xs text-slate-800 dark:border-[#5271FF]/30 dark:bg-[#5271FF]/10 dark:text-slate-100">
+          <Loader2 size={14} className="shrink-0 animate-spin text-[#3B5BDB] dark:text-[#7E96FF]" />
           <span>{resyncStageText || scanStatusText || "Analyzing connected website..."}</span>
         </div>
       )}
 
       {scanError && (
-        <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+        <div className="mx-5 mb-4 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
           <AlertTriangle size={14} className="shrink-0" />
           <span>{scanError}</span>
         </div>
@@ -375,8 +449,12 @@ export function BrandDnaEditorCard({
 
       {!editing ? (
         <>
-          {/* Report Navigation Tabs */}
-          <div className="mt-4 flex flex-wrap gap-1.5 border-b border-slate-200/80 pb-3 dark:border-white/[0.08]">
+          {/* Linear/Stripe Hairline Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Brand Intelligence Sections"
+            className="flex items-center gap-1 overflow-x-auto border-y border-slate-200/80 bg-slate-50/60 px-4 dark:border-white/[0.07] dark:bg-white/[0.015]"
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -384,481 +462,637 @@ export function BrandDnaEditorCard({
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition ${
                     active
-                      ? "bg-[#4F6BFF] text-white shadow-xs"
-                      : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                      ? "text-[#3B5BDB] dark:text-white"
+                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
-                  <Icon size={12} />
+                  <Icon
+                    size={13}
+                    className={
+                      active
+                        ? "text-[#3B5BDB] dark:text-[#7E96FF]"
+                        : "text-slate-400 dark:text-slate-500"
+                    }
+                  />
                   <span>{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span
+                      className={`tabular-nums rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        active
+                          ? "bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9DB2FF]"
+                          : "bg-slate-200/70 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                  {active && (
+                    <span
+                      className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#3B5BDB] dark:bg-[#5271FF]"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === "overview" && (
-            <div className="mt-4 space-y-4">
-              <dl className="grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <dt className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
-                    <span>Industry &amp; Niche</span>
-                    <StatusBadge status={profile.identity.subNiche.status} />
-                  </dt>
-                  <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
-                    {profile.identity.primaryIndustry.value &&
-                    profile.identity.subNiche.value &&
-                    profile.identity.primaryIndustry.value.toLowerCase() !==
-                      profile.identity.subNiche.value.toLowerCase()
-                      ? `${profile.identity.primaryIndustry.value} — ${profile.identity.subNiche.value}`
-                      : profile.identity.subNiche.value ||
-                        profile.identity.primaryIndustry.value ||
-                        site.niche ||
-                        "Not classified yet"}
-                  </dd>
-                </div>
+          <div className="p-5">
+            {/* TAB 1: OVERVIEW */}
+            {activeTab === "overview" && (
+              <div className="space-y-5">
+                {/* Unified 3-Column Core Identity Strip */}
+                <dl className="grid divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/40 text-xs dark:divide-white/[0.07] dark:border-white/[0.08] dark:bg-white/[0.015] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="p-3.5">
+                    <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span>Industry &amp; Niche</span>
+                      <QuietStatusPill status={profile.identity.subNiche.status} />
+                    </dt>
+                    <dd className="mt-1.5 text-[13px] font-semibold leading-snug text-slate-900 dark:text-white">
+                      {profile.identity.primaryIndustry.value &&
+                      profile.identity.subNiche.value &&
+                      profile.identity.primaryIndustry.value.toLowerCase() !==
+                        profile.identity.subNiche.value.toLowerCase()
+                        ? `${profile.identity.primaryIndustry.value} — ${profile.identity.subNiche.value}`
+                        : profile.identity.subNiche.value ||
+                          profile.identity.primaryIndustry.value ||
+                          site.niche ||
+                          "Not classified yet"}
+                    </dd>
+                  </div>
 
-                <div>
-                  <dt className="font-medium text-slate-500 dark:text-slate-400">
-                    Business Model Mix
-                  </dt>
-                  <dd className="mt-1 flex flex-wrap gap-1.5">
-                    {profile.identity.businessModels.length > 0 ? (
-                      profile.identity.businessModels.map((bm, i) => (
+                  <div className="p-3.5">
+                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Business Model
+                    </dt>
+                    <dd className="mt-1.5 flex flex-wrap gap-1.5">
+                      {profile.identity.businessModels.length > 0 ? (
+                        profile.identity.businessModels.map((bm, i) => (
+                          <span
+                            key={`${bm.type}-${i}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200/90 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
+                          >
+                            <span>{formatTokenLabel(bm.type)}</span>
+                            <span className="text-slate-400 dark:text-slate-500">·</span>
+                            <span className="text-slate-500 dark:text-slate-400">
+                              {formatTokenLabel(bm.role)}
+                            </span>
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400">Not detected yet</span>
+                      )}
+                    </dd>
+                  </div>
+
+                  <div className="p-3.5">
+                    <dt className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span>Brand Color &amp; Swatches</span>
+                      <QuietStatusPill
+                        status={
+                          profile.visualIdentity.paletteVerified
+                            ? profile.visualIdentity.palette.primary.source === "user-confirmed"
+                              ? "user_confirmed"
+                              : "detected"
+                            : "needs_review"
+                        }
+                      />
+                    </dt>
+                    <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
                         <span
-                          key={`${bm.type}-${i}`}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200"
-                        >
-                          {bm.type.replace("_", " ")} · {bm.role.replace(/_/g, " ")}
+                          className="inline-block h-4 w-4 rounded-sm ring-1 ring-inset ring-black/15 dark:ring-white/20"
+                          style={{ backgroundColor: primaryHex }}
+                        />
+                        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                          {primaryHex}
                         </span>
-                      ))
-                    ) : (
-                      <span className="text-slate-500 dark:text-slate-400">Not detected yet</span>
-                    )}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
-                    <span>Brand Accent</span>
-                    <StatusBadge
-                      status={
-                        profile.visualIdentity.paletteVerified
-                          ? profile.visualIdentity.palette.primary.source === "user-confirmed"
-                            ? "user_confirmed"
-                            : "detected"
-                          : "needs_review"
-                      }
-                    />
-                  </dt>
-                  <dd className="mt-1 flex items-center gap-2 font-mono text-slate-800 dark:text-slate-200">
-                    <span
-                      className="inline-block h-4 w-4 rounded border border-slate-300/60 dark:border-white/20"
-                      style={{
-                        backgroundColor:
-                          profile.visualIdentity.palette.primary.hex || site.brandColorHex || "#4F6BFF",
-                      }}
-                    />
-                    <span>{profile.visualIdentity.palette.primary.hex || site.brandColorHex}</span>
-                    <span className="font-sans text-[10px] text-slate-500">
-                      ({profile.visualIdentity.palette.primary.source})
-                    </span>
-                  </dd>
-                </div>
-
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <dt className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
-                    <span>Positioning &amp; Core Offer Summary</span>
-                    <StatusBadge status={profile.identity.positioning.status} />
-                  </dt>
-                  <dd className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
-                    {profile.identity.positioning.value ||
-                      site.coreOfferSummary ||
-                      site.primaryGoal ||
-                      "Click Re-Sync & Analyze Site or Edit Brand DNA to define your core offer and positioning."}
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Honest Profile Readiness Checklist */}
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Brand Readiness Dimensions ({readiness.verifiedCount}/{readiness.totalDimensions})
-                </p>
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  {readiness.dimensions.map((dim) => (
-                    <div
-                      key={dim.key}
-                      className="rounded-lg border border-slate-200/80 bg-white/80 p-2 text-[11px] dark:border-white/[0.06] dark:bg-slate-900/50"
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                          {dim.label}
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {formatTokenLabel(profile.visualIdentity.palette.primary.source)}
                         </span>
-                        {dim.status === "verified" ? (
-                          <CheckCircle2 size={13} className="shrink-0 text-emerald-500" />
-                        ) : (
-                          <AlertTriangle size={13} className="shrink-0 text-amber-500" />
-                        )}
                       </div>
-                      <p className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-slate-400">
-                        {dim.detail}
-                      </p>
+                      {uniqueSwatches.length > 1 && (
+                        <div className="flex items-center gap-1" title="Detected brand swatches">
+                          {uniqueSwatches.slice(1).map((hex) => (
+                            <span
+                              key={hex}
+                              title={hex}
+                              className="h-3.5 w-3.5 rounded-sm ring-1 ring-inset ring-black/15 dark:ring-white/20"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+
+                {/* Distinct Positioning Summary (only shown when it adds info beyond the page header) */}
+                {showDistinctPositioning && (
+                  <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.015]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Positioning &amp; Core Offer
+                      </span>
+                      <QuietStatusPill status={profile.identity.positioning.status} />
                     </div>
-                  ))}
+                    <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-300">
+                      {positioningText}
+                    </p>
+                  </div>
+                )}
+
+                {/* Flat Hairline Profile Coverage Matrix (Replaces 8 Nested Checkmark Boxes) */}
+                <div>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Profile Coverage
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="flex items-center gap-0.5"
+                        aria-label={`${readiness.verifiedCount} of ${readiness.totalDimensions} dimensions verified`}
+                      >
+                        {readiness.dimensions.map((dim) => (
+                          <span
+                            key={dim.key}
+                            className={`h-1.5 w-3.5 rounded-full ${
+                              dim.status === "verified"
+                                ? "bg-emerald-500"
+                                : "bg-amber-400/80 dark:bg-amber-500/70"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="tabular-nums text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                        {readiness.verifiedCount}/{readiness.totalDimensions} ready
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-px overflow-hidden rounded-xl border border-slate-200/80 bg-slate-200/70 dark:border-white/[0.08] dark:bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-4">
+                    {readiness.dimensions.map((dim) => (
+                      <div
+                        key={dim.key}
+                        className="bg-white px-3.5 py-2.5 transition hover:bg-slate-50/90 dark:bg-[#181C24] dark:hover:bg-[#1D222C]"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              dim.status === "verified" ? "bg-emerald-500" : "bg-amber-500"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                            {cleanDimensionLabel(dim.label)}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate pl-3.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {dim.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Inline Topical Pillars + Author Profile Footer */}
+                <div className="grid gap-3 border-t border-slate-200/80 pt-4 dark:border-white/[0.07] lg:grid-cols-2">
+                  {/* Topical Pillars Summary */}
+                  <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/40 px-3.5 py-3 dark:border-white/[0.07] dark:bg-white/[0.015]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Topical Pillars
+                      </span>
+                      {profile.topicPillars.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("pillars")}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
+                        >
+                          <span>Inspect</span>
+                          <ArrowRight size={11} />
+                        </button>
+                      )}
+                    </div>
+                    {displayPillars.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {displayPillars.map((pillar) => (
+                          <span
+                            key={pillar}
+                            className="rounded-md border border-slate-200/90 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+                          >
+                            {pillar}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        No topical pillars mapped yet.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Author & Editorial Profile */}
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/40 px-3.5 py-3 dark:border-white/[0.07] dark:bg-white/[0.015]">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <UserRound size={12} className="text-slate-400" />
+                        <span>Author &amp; Editorial Profile</span>
+                      </div>
+                      {site.authorAuthorityProfile?.authorName ||
+                      site.authorAuthorityProfile?.experienceAngle ? (
+                        <div className="mt-1 space-y-0.5 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                            <span>
+                              {[
+                                site.authorAuthorityProfile.authorName,
+                                site.authorAuthorityProfile.authorRole,
+                              ]
+                                .filter(Boolean)
+                                .join(" — ")}
+                            </span>
+                            {site.authorAuthorityProfile.voiceStance && (
+                              <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+                                {site.authorAuthorityProfile.voiceStance}
+                              </span>
+                            )}
+                          </div>
+                          {site.authorAuthorityProfile.experienceAngle && (
+                            <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
+                              {site.authorAuthorityProfile.experienceAngle}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          Attach a human byline &amp; first-hand expertise angle for drafted articles.
+                        </p>
+                      )}
+                    </div>
+                    {!(
+                      site.authorAuthorityProfile?.authorName ||
+                      site.authorAuthorityProfile?.experienceAngle
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(true)}
+                        className={`${STUDIO_TOKENS.secondaryBtn} shrink-0`}
+                      >
+                        <Plus size={12} />
+                        <span>Add Author</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
+            )}
 
-              {/* Author Authority Profile */}
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-white/[0.08] dark:bg-white/[0.02]">
-                <p className="font-medium text-slate-500 dark:text-slate-400">
-                  Author Authority Profile (E-E-A-T)
-                </p>
-                <div className="mt-1 text-slate-800 dark:text-slate-200">
-                  {site.authorAuthorityProfile?.authorName ||
-                  site.authorAuthorityProfile?.experienceAngle ? (
-                    <div className="space-y-0.5">
-                      <div className="font-semibold">
-                        {[
-                          site.authorAuthorityProfile.authorName,
-                          site.authorAuthorityProfile.authorRole,
-                        ]
-                          .filter(Boolean)
-                          .join(" — ")}
-                        {site.authorAuthorityProfile.voiceStance ? (
-                          <span className="ml-2 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[10px] font-semibold text-[#4F6BFF] dark:text-[#9aabff]">
-                            {site.authorAuthorityProfile.voiceStance}
-                          </span>
-                        ) : null}
-                      </div>
-                      {site.authorAuthorityProfile.experienceAngle ? (
-                        <p className="text-slate-600 dark:text-slate-400">
-                          {site.authorAuthorityProfile.experienceAngle}
-                        </p>
-                      ) : null}
+            {/* TAB 2: OFFERS & CTAS */}
+            {activeTab === "offers" && (
+              <div className="space-y-5 text-xs">
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Verified Offer Catalogue
+                  </h3>
+                  {profile.offers.length > 0 ? (
+                    <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                      {profile.offers.map((offer) => (
+                        <div
+                          key={offer.id}
+                          className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 transition hover:border-slate-300/90 dark:border-white/[0.08] dark:bg-white/[0.015] dark:hover:border-white/[0.14]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                              {offer.name}
+                            </span>
+                            <span className="rounded-md border border-[#3B5BDB]/20 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#3B5BDB] dark:border-[#5271FF]/25 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+                              {offer.offerType.replace(/_/g, " ")}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 leading-relaxed text-slate-600 dark:text-slate-300">
+                            {offer.description}
+                          </p>
+                          {offer.verifiedUrl && (
+                            <a
+                              href={offer.verifiedUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
+                            >
+                              <span className="max-w-[280px] truncate">{offer.verifiedUrl}</span>
+                              <ExternalLink size={11} />
+                            </a>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   ) : (
-                    <span className="text-slate-500 dark:text-slate-400">
-                      Not set yet — click Edit Brand DNA to attach your author identity &amp; first-hand expertise.
-                    </span>
+                    <p className="mt-1.5 text-slate-500 dark:text-slate-400">
+                      No distinct offers mapped yet — click Re-Sync &amp; Analyze Site to detect your service, product, and free tool pages.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Observed Conversion CTAs
+                  </h3>
+                  {profile.conversionMap.ctas.length > 0 ? (
+                    <div className="mt-2.5 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 dark:divide-white/[0.07] dark:border-white/[0.08]">
+                      {profile.conversionMap.ctas.map((cta) => (
+                        <div
+                          key={cta.id}
+                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 transition hover:bg-slate-50/80 dark:bg-[#181C24] dark:hover:bg-white/[0.02]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="font-semibold text-slate-900 dark:text-white">
+                              {cta.label}
+                            </span>
+                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
+                              {cta.intent}
+                            </span>
+                          </div>
+                          <a
+                            href={cta.targetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
+                          >
+                            <span className="max-w-[260px] truncate">{cta.targetUrl}</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-slate-500 dark:text-slate-400">
+                      No observed CTA destinations yet — click Re-Sync &amp; Analyze Site or set a Preferred CTA URL under Edit Brand DNA.
+                    </p>
                   )}
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 2: OFFERS & CTAS */}
-          {activeTab === "offers" && (
-            <div className="mt-4 space-y-4 text-xs">
-              <div>
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-                  Verified Offer Catalogue
-                </h3>
-                {profile.offers.length > 0 ? (
-                  <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
-                    {profile.offers.map((offer) => (
+            {/* TAB 3: AUDIENCES */}
+            {activeTab === "audiences" && (
+              <div className="text-xs">
+                {profile.audienceSegments.length > 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {profile.audienceSegments.map((seg) => (
                       <div
-                        key={offer.id}
-                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]"
+                        key={seg.id}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-4 dark:border-white/[0.08] dark:bg-white/[0.015]"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {offer.name}
+                          <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                            {seg.label}
                           </span>
-                          <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-indigo-700 dark:text-indigo-300">
-                            {offer.offerType.replace("_", " ")}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">{offer.description}</p>
-                        {offer.verifiedUrl && (
-                          <a
-                            href={offer.verifiedUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#4F6BFF] hover:underline"
-                          >
-                            <span className="truncate max-w-[260px]">{offer.verifiedUrl}</span>
-                            <ExternalLink size={11} />
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No distinct offers mapped yet — click Re-Sync &amp; Analyze Site to detect your service, product, and free tool pages.
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-                  Observed Conversion CTAs
-                </h3>
-                {profile.conversionMap.ctas.length > 0 ? (
-                  <div className="mt-2 space-y-1.5">
-                    {profile.conversionMap.ctas.map((cta) => (
-                      <div
-                        key={cta.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/60 px-3 py-2 dark:border-white/[0.08] dark:bg-white/[0.02]"
-                      >
-                        <div className="min-w-0">
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {cta.label}
-                          </span>
-                          <span className="ml-2 rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] uppercase text-slate-700 dark:bg-white/10 dark:text-slate-300">
-                            {cta.intent}
-                          </span>
-                        </div>
-                        <a
-                          href={cta.targetUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-[#4F6BFF] hover:underline"
-                        >
-                          <span className="truncate max-w-[240px]">{cta.targetUrl}</span>
-                          <ExternalLink size={11} />
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No observed CTA destinations yet — click Re-Sync &amp; Analyze Site or set a Preferred CTA URL under Edit Brand DNA.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: AUDIENCES */}
-          {activeTab === "audiences" && (
-            <div className="mt-4 text-xs">
-              {profile.audienceSegments.length > 0 ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {profile.audienceSegments.map((seg) => (
-                    <div
-                      key={seg.id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          {seg.label}
-                        </span>
-                        {seg.buyingStage && (
-                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
-                            {seg.buyingStage}
-                          </span>
-                        )}
-                      </div>
-                      {seg.desiredOutcome && (
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">
-                          <strong>Outcome:</strong> {seg.desiredOutcome}
-                        </p>
-                      )}
-                      {seg.painPoints.length > 0 && (
-                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-400">
-                          {seg.painPoints.map((pp, idx) => (
-                            <li key={idx}>{pp}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 dark:text-slate-400">
-                  No specific audience segments detected yet. Click Re-Sync &amp; Analyze Site to extract real buyer personas instead of generic catch-all phrases.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 4: PILLARS */}
-          {activeTab === "pillars" && (
-            <div className="mt-4 text-xs">
-              {profile.topicPillars.length > 0 ? (
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {profile.topicPillars.map((pillar) => (
-                    <div
-                      key={pillar.id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.08] dark:bg-white/[0.02]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          {pillar.label}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          {pillar.supportingUrls.length > 0
-                            ? `${pillar.supportingUrls.length} URLs`
-                            : pillar.locale.toUpperCase()}
-                        </span>
-                      </div>
-                      {pillar.description && (
-                        <p className="mt-1 text-slate-600 dark:text-slate-300">{pillar.description}</p>
-                      )}
-                      {pillar.subtopics.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {pillar.subtopics.map((st, idx) => (
-                            <span
-                              key={idx}
-                              className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-white/[0.06] dark:text-slate-300"
-                            >
-                              {st}
+                          {seg.buyingStage && (
+                            <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
+                              {seg.buyingStage}
                             </span>
-                          ))}
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 dark:text-slate-400">
-                  No strategic topical pillars clustered yet.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 5: VOICE */}
-          {activeTab === "voice" && (
-            <div className="mt-4 space-y-3 text-xs">
-              <div className="flex flex-wrap gap-2">
-                <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium dark:border-white/10 dark:bg-white/[0.04]">
-                  POV: <strong>{profile.voice.pov}</strong>
-                </span>
-                <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium dark:border-white/10 dark:bg-white/[0.04]">
-                  Formality: <strong>{profile.voice.formality.replace("_", " ")}</strong>
-                </span>
-                <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium dark:border-white/10 dark:bg-white/[0.04]">
-                  Rhythm: <strong>{profile.voice.sentenceRhythm}</strong>
-                  {profile.voice.avgWordsPerSentence ? ` (~${profile.voice.avgWordsPerSentence}w/sentence)` : ""}
-                </span>
-              </div>
-              {profile.voice.toneTraits.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.voice.toneTraits.map((trait, i) => (
-                    <span
-                      key={i}
-                      className="rounded-full border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300"
-                    >
-                      {trait}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {profile.voice.samples.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="font-semibold text-slate-700 dark:text-slate-200">
-                    Observed Writing Samples from Site
-                  </p>
-                  {profile.voice.samples.map((s, idx) => (
-                    <blockquote
-                      key={idx}
-                      className="rounded-lg border-l-2 border-[#4F6BFF] bg-slate-50/80 px-3 py-2 text-slate-700 dark:bg-white/[0.03] dark:text-slate-300"
-                    >
-                      &ldquo;{s.excerpt}&rdquo;
-                      <span className="mt-1 block text-[10px] text-slate-400 truncate">
-                        Source: {s.sourceUrl}
-                      </span>
-                    </blockquote>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-slate-500 dark:text-slate-400">
-                  Click Re-Sync &amp; Analyze Site to collect authentic voice samples from your published pages.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 6: PALETTE & EVIDENCE */}
-          {activeTab === "visuals" && (
-            <div className="mt-4 space-y-4 text-xs">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-                    Role-Based Brand Palette
-                  </h3>
-                  <StatusBadge
-                    status={profile.visualIdentity.paletteVerified ? "detected" : "needs_review"}
-                  />
-                </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                  {(
-                    [
-                      ["Primary", profile.visualIdentity.palette.primary],
-                      ["Accent", profile.visualIdentity.palette.accent],
-                      ...(profile.visualIdentity.palette.secondary
-                        ? ([["Secondary", profile.visualIdentity.palette.secondary]] as const)
-                        : []),
-                      ["Background", profile.visualIdentity.palette.background],
-                      ["Text", profile.visualIdentity.palette.text],
-                    ] as const
-                  ).map(([label, token]) => (
-                    <div
-                      key={label}
-                      className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.02]"
-                    >
-                      <div
-                        className="h-8 w-full rounded-md border border-slate-300/60 dark:border-white/15"
-                        style={{ backgroundColor: token.hex }}
-                      />
-                      <p className="mt-1.5 font-semibold text-slate-900 dark:text-white">{label}</p>
-                      <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                        {token.hex}
-                      </p>
-                      <p className="text-[10px] text-slate-500">
-                        {token.source} · {Math.round(token.confidence * 100)}%
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">
-                  Source Evidence Log ({profile.evidenceIndex.length} pages sampled)
-                </h3>
-                {profile.evidenceIndex.length > 0 ? (
-                  <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto pr-1">
-                    {profile.evidenceIndex.map((ev) => (
-                      <div
-                        key={ev.id}
-                        className="rounded-lg border border-slate-200/80 bg-slate-50/60 px-2.5 py-2 dark:border-white/[0.06] dark:bg-white/[0.02]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
-                            {ev.id} · {ev.pageRole}
-                          </span>
-                          <a
-                            href={ev.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="truncate text-[10px] text-slate-500 hover:text-[#4F6BFF]"
-                          >
-                            {ev.sourceUrl}
-                          </a>
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-400">
-                          {ev.excerpt}
-                        </p>
+                        {seg.desiredOutcome && (
+                          <p className="mt-1.5 leading-relaxed text-slate-600 dark:text-slate-300">
+                            <span className="font-semibold text-slate-800 dark:text-slate-100">
+                              Outcome:
+                            </span>{" "}
+                            {seg.desiredOutcome}
+                          </p>
+                        )}
+                        {seg.painPoints.length > 0 && (
+                          <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-600 dark:text-slate-400">
+                            {seg.painPoints.map((pp, idx) => (
+                              <li key={idx}>{pp}</li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No multi-page evidence log yet. Click Re-Sync &amp; Analyze Site to capture page-level provenance.
+                  <p className="text-slate-500 dark:text-slate-400">
+                    No specific audience segments detected yet. Click Re-Sync &amp; Analyze Site to extract real buyer personas instead of generic catch-all phrases.
                   </p>
                 )}
               </div>
-            </div>
-          )}
+            )}
+
+            {/* TAB 4: PILLARS */}
+            {activeTab === "pillars" && (
+              <div className="text-xs">
+                {profile.topicPillars.length > 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {profile.topicPillars.map((pillar) => (
+                      <div
+                        key={pillar.id}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.015]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
+                            {pillar.label}
+                          </span>
+                          <span className="tabular-nums rounded border border-slate-200/80 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+                            {pillar.supportingUrls.length > 0
+                              ? `${pillar.supportingUrls.length} URLs`
+                              : pillar.locale.toUpperCase()}
+                          </span>
+                        </div>
+                        {pillar.description && (
+                          <p className="mt-1.5 leading-relaxed text-slate-600 dark:text-slate-300">
+                            {pillar.description}
+                          </p>
+                        )}
+                        {pillar.subtopics.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {pillar.subtopics.map((st, idx) => (
+                              <span
+                                key={idx}
+                                className="rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
+                              >
+                                {st}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-slate-500 dark:text-slate-400">
+                    No strategic topical pillars clustered yet.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* TAB 5: VOICE */}
+            {activeTab === "voice" && (
+              <div className="space-y-4 text-xs">
+                <div className="grid divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/40 dark:divide-white/[0.07] dark:border-white/[0.08] dark:bg-white/[0.015] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  <div className="px-3.5 py-2.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Point of View</span>
+                    <p className="mt-0.5 font-semibold capitalize text-slate-900 dark:text-white">
+                      {profile.voice.pov}
+                    </p>
+                  </div>
+                  <div className="px-3.5 py-2.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Formality</span>
+                    <p className="mt-0.5 font-semibold capitalize text-slate-900 dark:text-white">
+                      {profile.voice.formality.replace(/_/g, " ")}
+                    </p>
+                  </div>
+                  <div className="px-3.5 py-2.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Sentence Rhythm</span>
+                    <p className="mt-0.5 font-semibold capitalize text-slate-900 dark:text-white">
+                      {profile.voice.sentenceRhythm}
+                      {profile.voice.avgWordsPerSentence ? (
+                        <span className="ml-1 font-normal tabular-nums text-slate-500 dark:text-slate-400">
+                          (~{profile.voice.avgWordsPerSentence}w/sentence)
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                </div>
+
+                {profile.voice.toneTraits.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.voice.toneTraits.map((trait, i) => (
+                      <span
+                        key={i}
+                        className="rounded-md border border-[#3B5BDB]/20 bg-[#3B5BDB]/[0.07] px-2.5 py-0.5 text-[11px] font-medium text-[#3B5BDB] dark:border-[#5271FF]/25 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]"
+                      >
+                        {trait}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {profile.voice.samples.length > 0 ? (
+                  <div className="space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Observed Writing Samples
+                    </p>
+                    <div className="space-y-2">
+                      {profile.voice.samples.map((s, idx) => (
+                        <blockquote
+                          key={idx}
+                          className="rounded-xl border border-slate-200/80 bg-slate-50/50 px-4 py-3 text-slate-700 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-slate-300"
+                        >
+                          <p className="leading-relaxed">&ldquo;{s.excerpt}&rdquo;</p>
+                          <a
+                            href={s.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-mono text-[10px] text-slate-500 hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#7E96FF]"
+                          >
+                            <span className="truncate">{s.sourceUrl}</span>
+                            <ExternalLink size={10} className="shrink-0" />
+                          </a>
+                        </blockquote>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 dark:text-slate-400">
+                    Click Re-Sync &amp; Analyze Site to collect authentic voice samples from your published pages.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* TAB 6: PALETTE & EVIDENCE */}
+            {activeTab === "visuals" && (
+              <div className="space-y-5 text-xs">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Role-Based Brand Palette
+                    </h3>
+                    <QuietStatusPill
+                      status={profile.visualIdentity.paletteVerified ? "detected" : "needs_review"}
+                    />
+                  </div>
+                  <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                    {(
+                      [
+                        ["Primary", profile.visualIdentity.palette.primary],
+                        ["Accent", profile.visualIdentity.palette.accent],
+                        ...(profile.visualIdentity.palette.secondary
+                          ? ([["Secondary", profile.visualIdentity.palette.secondary]] as const)
+                          : []),
+                        ["Background", profile.visualIdentity.palette.background],
+                        ["Text", profile.visualIdentity.palette.text],
+                      ] as const
+                    ).map(([label, token]) => (
+                      <div
+                        key={label}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-2.5 dark:border-white/[0.08] dark:bg-white/[0.015]"
+                      >
+                        <div
+                          className="h-9 w-full rounded-lg ring-1 ring-inset ring-black/10 dark:ring-white/15"
+                          style={{ backgroundColor: token.hex }}
+                        />
+                        <p className="mt-2 font-semibold text-slate-900 dark:text-white">{label}</p>
+                        <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                          {token.hex.toUpperCase()}
+                        </p>
+                        <p className="mt-0.5 tabular-nums text-[10px] text-slate-500 dark:text-slate-400">
+                          {formatTokenLabel(token.source)} · {Math.round(token.confidence * 100)}%
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Source Evidence Log ({profile.evidenceIndex.length} pages sampled)
+                  </h3>
+                  {profile.evidenceIndex.length > 0 ? (
+                    <div className="mt-2.5 max-h-52 divide-y divide-slate-200/80 overflow-y-auto rounded-xl border border-slate-200/80 dark:divide-white/[0.07] dark:border-white/[0.08]">
+                      {profile.evidenceIndex.map((ev) => (
+                        <div
+                          key={ev.id}
+                          className="bg-white px-3.5 py-2.5 dark:bg-[#181C24]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] font-semibold text-[#3B5BDB] dark:text-[#7E96FF]">
+                              {ev.id} · {formatTokenLabel(ev.pageRole)}
+                            </span>
+                            <a
+                              href={ev.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="truncate font-mono text-[10px] text-slate-500 hover:text-[#3B5BDB] dark:hover:text-[#7E96FF]"
+                            >
+                              {ev.sourceUrl}
+                            </a>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                            {ev.excerpt}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-slate-500 dark:text-slate-400">
+                      No multi-page evidence log yet. Click Re-Sync &amp; Analyze Site to capture page-level provenance.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </>
       ) : (
-        <form onSubmit={handleSave} className="mt-4 grid gap-3.5 sm:grid-cols-2">
+        <form onSubmit={handleSave} className="grid gap-3.5 border-t border-slate-200/80 p-5 dark:border-white/[0.08] sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Niche / Industry
@@ -902,7 +1136,7 @@ export function BrandDnaEditorCard({
               value={coreOffer}
               onChange={(e) => setCoreOffer(e.target.value)}
               placeholder="Describe your actual products, services, free tools, and markets served..."
-              className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:border-[#4F6BFF] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white"
+              className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#5271FF]"
             />
           </div>
           <div>
@@ -924,7 +1158,7 @@ export function BrandDnaEditorCard({
             <div className="flex items-center gap-2">
               <input
                 type="color"
-                value={/^#[0-9a-f]{6}$/i.test(brandColor) ? brandColor : "#4F6BFF"}
+                value={/^#[0-9a-f]{6}$/i.test(brandColor) ? brandColor : "#5271FF"}
                 onChange={(e) => setBrandColor(e.target.value)}
                 className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-transparent p-0.5 dark:border-white/10"
               />
@@ -961,10 +1195,10 @@ export function BrandDnaEditorCard({
             />
           </div>
 
-          <div className="sm:col-span-2 grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 sm:grid-cols-2 dark:border-white/[0.08] dark:bg-white/[0.02]">
+          <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/[0.08] dark:bg-white/[0.02] sm:col-span-2 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                Author Authority Profile (Optional)
+                Author &amp; Editorial Profile (Optional)
               </p>
               <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 Attaches your human byline and first-hand expertise angle separately from your brand voice.
