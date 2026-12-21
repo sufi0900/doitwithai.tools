@@ -40,6 +40,7 @@ import {
   syncKeywordsToCloud,
   syncSiteToCloud,
 } from "@/lib/studio/cloud-sync-client";
+import { runDeepBrandDnaForSite } from "@/lib/studio/brand-sync-client";
 import { isBrandProfileSite } from "@/lib/studio/site-scope";
 import {
   createDefaultStudioState,
@@ -97,6 +98,7 @@ export default function StudioWorkspaceHubClient() {
   const [niche, setNiche] = useState("");
   const [audience, setAudience] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [connectStage, setConnectStage] = useState("");
   const [connectError, setConnectError] = useState<StudioApiClientError | null>(
     null,
   );
@@ -143,6 +145,7 @@ export default function StudioWorkspaceHubClient() {
     }
 
     setConnecting(true);
+    setConnectStage("1/2 Crawling sitemap & SEO health...");
     try {
       const res = await studioApiPost<{
         error?: string;
@@ -195,7 +198,7 @@ export default function StudioWorkspaceHubClient() {
         audience:
           audience.trim() ||
           payload.detectedAudience ||
-          "Search-driven buyers, readers, and practitioners",
+          "",
         primaryGoal:
           "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
         brandColorHex: payload.brandColorHex || "#5271FF",
@@ -226,9 +229,12 @@ export default function StudioWorkspaceHubClient() {
       const connectedSite = { ...newSite, id: syncRes.cloudSiteId };
       await syncKeywordsToCloud(syncRes.cloudSiteId, payload.seedKeywords || []);
       upsertConnectedSite(connectedSite, payload.seedKeywords || []);
+      setConnectStage("2/2 Deep Brand DNA: colors, offers, audiences & voice...");
+      await runDeepBrandDnaForSite(connectedSite, { forceRefresh: false });
       router.push("/studio/keywords");
     } finally {
       setConnecting(false);
+      setConnectStage("");
     }
   };
 
@@ -490,7 +496,7 @@ export default function StudioWorkspaceHubClient() {
                   {connecting ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
-                      <span>Analyzing Below…</span>
+                      <span>{connectStage || "Analyzing Website…"}</span>
                     </>
                   ) : (
                     <>

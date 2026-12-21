@@ -82,9 +82,15 @@ function StatusBadge({ status }: { status: FieldEvidenceStatus | "verified" | "m
 export function BrandDnaEditorCard({
   site,
   onSaved,
+  resyncing = false,
+  resyncStageText = "",
+  onRequestResync,
 }: {
   site: ConnectedStudioSite;
   onSaved?: (updated: ConnectedStudioSite) => void;
+  resyncing?: boolean;
+  resyncStageText?: string;
+  onRequestResync?: () => void;
 }) {
   const profile = useMemo(() => buildBrandProfileV2FromLegacySite(site), [site]);
   const readiness = useMemo(() => computeBrandProfileReadiness(profile), [profile]);
@@ -312,17 +318,6 @@ export function BrandDnaEditorCard({
               <Check size={13} /> Saved
             </span>
           )}
-          {isExternalWebsite && !editing && (
-            <button
-              type="button"
-              disabled={scanning}
-              onClick={() => void handleDeepScan(true)}
-              className={STUDIO_TOKENS.secondaryBtn}
-            >
-              {scanning ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-              <span>{scanning ? "Scanning..." : "Deep Rescan"}</span>
-            </button>
-          )}
           {!editing ? (
             <button
               type="button"
@@ -346,28 +341,28 @@ export function BrandDnaEditorCard({
       </div>
 
       {/* Preliminary Upgrade Banner */}
-      {!editing && isExternalWebsite && profile.analysisStatus === "preliminary" && !scanning && (
+      {!editing && isExternalWebsite && profile.analysisStatus === "preliminary" && !scanning && !resyncing && (
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-100">
           <div className="flex items-center gap-2">
             <Sparkles size={14} className="shrink-0 text-indigo-600 dark:text-indigo-300" />
             <span>
-              <strong>Preliminary profile active.</strong> Run a 1-click Deep Brand DNA Scan to sample key pages, detect real offers/CTAs, filter foreign locales, and extract your true brand color.
+              <strong>Preliminary profile active.</strong> Click <strong>Re-Sync &amp; Analyze Site</strong> to sample key pages, detect real offers/CTAs, filter foreign locales, and extract your true brand color.
             </span>
           </div>
           <button
             type="button"
-            onClick={() => void handleDeepScan(true)}
+            onClick={() => (onRequestResync ? onRequestResync() : void handleDeepScan(true))}
             className="shrink-0 rounded-lg bg-[#5271FF] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#3f5df0]"
           >
-            Run Deep Brand Scan
+            Re-Sync &amp; Analyze Now
           </button>
         </div>
       )}
 
-      {scanning && (
+      {(scanning || resyncing) && (
         <div className="mt-3.5 flex items-center gap-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-2.5 text-xs text-indigo-900 dark:text-indigo-100">
           <Loader2 size={14} className="animate-spin text-indigo-500" />
-          <span>{scanStatusText || "Analyzing connected website..."}</span>
+          <span>{resyncStageText || scanStatusText || "Analyzing connected website..."}</span>
         </div>
       )}
 
@@ -482,7 +477,7 @@ export function BrandDnaEditorCard({
                     {profile.identity.positioning.value ||
                       site.coreOfferSummary ||
                       site.primaryGoal ||
-                      "Run Deep Rescan or click Edit Brand DNA to define your core offer and positioning."}
+                      "Click Re-Sync & Analyze Site or Edit Brand DNA to define your core offer and positioning."}
                   </dd>
                 </div>
               </dl>
@@ -593,7 +588,7 @@ export function BrandDnaEditorCard({
                   </div>
                 ) : (
                   <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No distinct offers mapped yet — run Deep Rescan to detect your service, product, and free tool pages.
+                    No distinct offers mapped yet — click Re-Sync &amp; Analyze Site to detect your service, product, and free tool pages.
                   </p>
                 )}
               </div>
@@ -631,7 +626,7 @@ export function BrandDnaEditorCard({
                   </div>
                 ) : (
                   <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No observed CTA destinations yet — run Deep Rescan or set a Preferred CTA URL under Edit Brand DNA.
+                    No observed CTA destinations yet — click Re-Sync &amp; Analyze Site or set a Preferred CTA URL under Edit Brand DNA.
                   </p>
                 )}
               </div>
@@ -675,7 +670,7 @@ export function BrandDnaEditorCard({
                 </div>
               ) : (
                 <p className="text-slate-500 dark:text-slate-400">
-                  No specific audience segments detected yet. Run Deep Rescan to extract real buyer personas instead of generic catch-all phrases.
+                  No specific audience segments detected yet. Click Re-Sync &amp; Analyze Site to extract real buyer personas instead of generic catch-all phrases.
                 </p>
               )}
             </div>
@@ -773,7 +768,7 @@ export function BrandDnaEditorCard({
                 </div>
               ) : (
                 <p className="text-slate-500 dark:text-slate-400">
-                  Run Deep Rescan to collect authentic voice samples from your published pages.
+                  Click Re-Sync &amp; Analyze Site to collect authentic voice samples from your published pages.
                 </p>
               )}
             </div>
@@ -855,7 +850,7 @@ export function BrandDnaEditorCard({
                   </div>
                 ) : (
                   <p className="mt-1 text-slate-500 dark:text-slate-400">
-                    No multi-page evidence log yet. Run Deep Rescan to capture page-level provenance.
+                    No multi-page evidence log yet. Click Re-Sync &amp; Analyze Site to capture page-level provenance.
                   </p>
                 )}
               </div>

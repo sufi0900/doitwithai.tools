@@ -24,6 +24,8 @@ import { buildArticleFactLedger, detectYmylCompliance } from "./fact-ledger";
 import { runFullDeterministicSeoScorecard } from "@/lib/blog-writer/deterministic-analyzers";
 import { buildDeterministicArtDirection } from "./ai-images/art-director.server";
 import { buildSocialInfographicConfigFromProject } from "@/lib/studio/social-infographic-bridge";
+import { computeSiteResyncDiff } from "@/lib/studio/brand-sync-client";
+import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { blankProject } from "./model";
 
 test("Phase 1: BrandProfileV2 user overrides take strict precedence and never erase manual edits", () => {
@@ -516,4 +518,52 @@ test("Brand Palette V2: ignores repeated Bing promo banner #4387F4, resolves var
   proj.writerWorkspace.brand.color = visual.palette.primary.hex;
   const socialCfg = buildSocialInfographicConfigFromProject(proj, { channel: "LinkedIn" });
   assert.equal(socialCfg.brand?.customColors?.accent, "#F16334");
+});
+
+test("Unified Resync Diff: reports exact changes when site redesigns and reports 0 changes when up to date", () => {
+  const before: ConnectedStudioSite = {
+    id: "site-diff-1",
+    name: "Neil Patel",
+    url: "https://neilpatel.com",
+    niche: "Digital Marketing",
+    audience: "SMB marketers",
+    primaryGoal: "Grow organic traffic",
+    brandColorHex: "#4387F4",
+    sourceType: "external-url",
+    sitemapUrls: [{ url: "https://neilpatel.com/", title: "Home" }],
+    auditSnapshot: {
+      url: "https://neilpatel.com",
+      fetchedAtIso: "2026-12-20T00:00:00Z",
+      overallScore: 91,
+      schemaTypes: ["WebSite"],
+    } as unknown as ConnectedStudioSite["auditSnapshot"],
+    createdAtIso: "2026-12-20T00:00:00Z",
+    updatedAtIso: "2026-12-20T00:00:00Z",
+  };
+
+  // Same site -> 0 changes
+  const noChangeDiff = computeSiteResyncDiff(before, { ...before }, 0);
+  assert.equal(noChangeDiff.hasChanges, false);
+  assert.equal(noChangeDiff.changes.length, 0);
+  assert.ok(noChangeDiff.headline.includes("0 changes"));
+
+  // Redesigned site -> color, sitemap, SEO pulse, and keywords detected
+  const after: ConnectedStudioSite = {
+    ...before,
+    brandColorHex: "#F16334",
+    sitemapUrls: [
+      { url: "https://neilpatel.com/", title: "Home" },
+      { url: "https://neilpatel.com/consulting/", title: "Consulting" },
+    ],
+    auditSnapshot: {
+      ...before.auditSnapshot!,
+      overallScore: 94,
+    },
+  };
+  const changedDiff = computeSiteResyncDiff(before, after, 3);
+  assert.equal(changedDiff.hasChanges, true);
+  assert.ok(changedDiff.changes.some((c) => c.includes("#4387F4 → #F16334")));
+  assert.ok(changedDiff.changes.some((c) => c.includes("Sitemap URLs: 1 → 2")));
+  assert.ok(changedDiff.changes.some((c) => c.includes("SEO Health Pulse: 91 → 94")));
+  assert.ok(changedDiff.changes.some((c) => c.includes("+3 new")));
 });

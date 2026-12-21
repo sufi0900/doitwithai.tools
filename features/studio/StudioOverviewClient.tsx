@@ -40,6 +40,11 @@ import {
 } from "@/lib/studio/studio-api-client";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import {
+  computeSiteResyncDiff,
+  runDeepBrandDnaForSite,
+  type SiteResyncDiffSummary,
+} from "@/lib/studio/brand-sync-client";
+import {
   loadStudioState,
   subscribeStudioState,
   upsertConnectedSite,
@@ -57,6 +62,8 @@ export default function StudioOverviewClient() {
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
   const [resyncing, setResyncing] = useState(false);
+  const [resyncStageText, setResyncStageText] = useState("");
+  const [resyncSummary, setResyncSummary] = useState<SiteResyncDiffSummary | null>(null);
   const [syncError, setSyncError] = useState<StudioApiClientError | null>(null);
   const [sitemapFilter, setSitemapFilter] = useState("");
   const [sitemapPage, setSitemapPage] = useState(1);
@@ -199,7 +206,7 @@ export default function StudioOverviewClient() {
         sourceType: "external-url",
         name: activeSite.name || payload.siteName || new URL(payload.normalizedUrl).hostname,
         niche: activeSite.niche || payload.topicSeed || "Unclassified online business",
-        audience: activeSite.audience || payload.detectedAudience || "Search-driven buyers and readers",
+        audience: activeSite.audience || payload.detectedAudience || "",
         brandColorHex: activeSite.brandColorHex || payload.brandColorHex || "#5271FF",
         coreOfferSummary: activeSite.coreOfferSummary || payload.coreOfferSummary,
         businessModel: payload.businessModel || "Connected Website",
@@ -227,10 +234,12 @@ export default function StudioOverviewClient() {
       if (refreshedKeywords.length > 0) {
         await syncKeywordsToCloud(cloudSiteId, refreshedKeywords);
       }
-      upsertConnectedSite({ ...upgraded, id: cloudSiteId }, refreshedKeywords, {
+      const attachedSite = { ...upgraded, id: cloudSiteId };
+      upsertConnectedSite(attachedSite, refreshedKeywords, {
         activate: true,
         refreshBrandDna: true,
       });
+      await runDeepBrandDnaForSite(attachedSite, { forceRefresh: false });
       setAttachOpen(false);
       setAttachUrl("");
     } finally {
@@ -239,9 +248,17 @@ export default function StudioOverviewClient() {
   };
 
   const handleResyncSite = async () => {
-    if (isProfile) return;
+    if (isProfile || resyncing) return;
+    const beforeSite = activeSite;
+    const beforeKwSet = new Set(
+      studio.keywords
+        .filter((item) => item.siteId === activeSite.id)
+        .map((item) => item.keyword.trim().toLowerCase()),
+    );
     setSyncError(null);
+    setResyncSummary(null);
     setResyncing(true);
+    setResyncStageText("1/2 Re-crawling sitemap & SEO health...");
     try {
       const res = await studioApiPost<{
         error?: string;
@@ -314,12 +331,30 @@ export default function StudioOverviewClient() {
         updatedAtIso: new Date().toISOString(),
       };
       const refreshedKeywords = payload.seedKeywords || [];
+      const newKeywordsAdded = refreshedKeywords.filter(
+        (k) => !beforeKwSet.has(k.keyword.trim().toLowerCase()),
+      ).length;
+
       upsertConnectedSite(updated, refreshedKeywords, { activate: false, refreshBrandDna: true });
-      void syncSiteToCloud(updated)
-        .then(({ cloudSiteId }) => cloudSiteId ? syncKeywordsToCloud(cloudSiteId, refreshedKeywords) : undefined)
+
+      // Stage 2: Always run fresh Deep Brand Intelligence (forceRefresh: true) so colors, offers,
+      // audiences, pillars, and voice reflect any live redesign or site updates in the exact same click.
+      setResyncStageText("2/2 Analyzing Brand DNA, colors, offers & audiences...");
+      const deepResult = await runDeepBrandDnaForSite(updated, { forceRefresh: true });
+      const finalSite = deepResult.site;
+
+      void syncSiteToCloud(finalSite)
+        .then(({ cloudSiteId }) =>
+          cloudSiteId && refreshedKeywords.length > 0
+            ? syncKeywordsToCloud(cloudSiteId, refreshedKeywords)
+            : undefined,
+        )
         .catch(() => {});
+
+      setResyncSummary(computeSiteResyncDiff(beforeSite, finalSite, newKeywordsAdded));
     } finally {
       setResyncing(false);
+      setResyncStageText("");
     }
   };
 
@@ -389,7 +424,7 @@ export default function StudioOverviewClient() {
                 ) : (
                   <RefreshCw size={14} />
                 )}
-                <span>{resyncing ? "Re-crawling..." : "Re-Sync Site & Ideas"}</span>
+                <span>{resyncing ? resyncStageText || "Analyzing Site..." : "Re-Sync & Analyze Site"}</span>
               </button>
             )}
             <Link href="/studio/writer" className={STUDIO_TOKENS.primaryBtn}>
@@ -471,6 +506,45 @@ export default function StudioOverviewClient() {
           onRetry={() => void handleResyncSite()}
           onDismiss={() => setSyncError(null)}
         />
+      )}
+
+      {resyncSummary && !resyncing && (
+        <div
+          data-testid="site-resync-diff-banner"
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-100"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <p className="font-semibold">{resyncSummary.headline}</p>
+                {resyncSummary.hasChanges ? (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {resyncSummary.changes.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-md border border-emerald-500/30 bg-white/70 px-2 py-0.5 text-[11px] font-medium text-emerald-900 dark:border-emerald-400/25 dark:bg-white/[0.06] dark:text-emerald-200"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-0.5 text-[11px] text-emerald-800/90 dark:text-emerald-200/80">
+                    Verified live sitemap, SEO health, brand colors, offers, audiences, and topic pillars — no changes detected since your last sync.
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setResyncSummary(null)}
+              className="text-[11px] font-medium text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Flat 4-Column KPI Strip */}
@@ -566,6 +640,9 @@ export default function StudioOverviewClient() {
 
       <BrandDnaEditorCard
         site={activeSite}
+        resyncing={resyncing}
+        resyncStageText={resyncStageText}
+        onRequestResync={() => void handleResyncSite()}
         onSaved={(updatedSite) => {
           void syncSiteToCloud(updatedSite).catch(() => {});
         }}

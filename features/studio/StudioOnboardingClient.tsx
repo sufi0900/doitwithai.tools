@@ -14,12 +14,8 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { saveStudioStateOptimistic, upsertConnectedSite } from "@/lib/studio/store";
-import {
-  syncLegacyFieldsFromBrandProfileV2,
-  type BrandProfileV2,
-} from "@/lib/studio/brand-profile-v2";
-import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { upsertConnectedSite } from "@/lib/studio/store";
+import { runDeepBrandDnaForSite } from "@/lib/studio/brand-sync-client";
 import { StudioPipelineProgressCard, type StudioPipelineStep } from "./ui";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
@@ -145,6 +141,7 @@ export default function StudioOnboardingClient() {
   const [voiceStance, setVoiceStance] = useState<AuthorVoiceStance | "">("");
 
   const [runningSnapshot, setRunningSnapshot] = useState(false);
+  const [connectStage, setConnectStage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
@@ -208,6 +205,7 @@ export default function StudioOnboardingClient() {
     }
 
     setRunningSnapshot(true);
+    setConnectStage("1/2 Crawling sitemap, SEO health & seed ideas...");
     let didNavigate = false;
     try {
       const res = await studioApiPost<{
@@ -286,35 +284,10 @@ export default function StudioOnboardingClient() {
       const connectedSite = { ...newSite, id: cloudSiteId };
       await syncKeywordsToCloud(cloudSiteId, payload.seedKeywords || []);
       upsertConnectedSite(connectedSite, payload.seedKeywords || []);
-      // Non-blocking background Deep Brand DNA pass (8-10 representative pages, role-based palette & offers)
-      void authorizedWebsiteFetch("/api/studio/brand-profile/analyze", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          siteId: cloudSiteId,
-          siteUrl: connectedSite.url,
-          siteName: connectedSite.name,
-          sitemapUrls: (connectedSite.sitemapUrls || []).slice(0, 500),
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((deepData: { ok?: boolean; profile?: BrandProfileV2 } | null) => {
-          if (!deepData?.ok || !deepData.profile) return;
-          let upgraded: ConnectedStudioSite | null = null;
-          saveStudioStateOptimistic((prev) => ({
-            ...prev,
-            sites: prev.sites.map((item) => {
-              if (item.id !== cloudSiteId) return item;
-              upgraded = syncLegacyFieldsFromBrandProfileV2(item, deepData.profile!);
-              return upgraded;
-            }),
-          }));
-          if (upgraded) void syncSiteToCloud(upgraded);
-        })
-        .catch(() => {
-          // Non-blocking: user can trigger Deep Rescan anytime in /studio/overview
-        });
+      // Run full Deep Brand Intelligence pass immediately on connect so brand color, offers,
+      // audiences, pillars, and voice are ready the moment the user enters Studio.
+      setConnectStage("2/2 Deep Brand DNA: colors, offers, audiences & voice...");
+      await runDeepBrandDnaForSite(connectedSite, { forceRefresh: false });
       didNavigate = true;
       router.push("/studio/keywords");
     } catch (err) {
@@ -322,7 +295,10 @@ export default function StudioOnboardingClient() {
         err instanceof Error ? err.message : "Could not connect website.",
       );
     } finally {
-      if (!didNavigate) setRunningSnapshot(false);
+      if (!didNavigate) {
+        setRunningSnapshot(false);
+        setConnectStage("");
+      }
     }
   };
 
@@ -341,6 +317,7 @@ export default function StudioOnboardingClient() {
     }
 
     setRunningSnapshot(true);
+    setConnectStage("1/2 Crawling sitemap, SEO health & seed ideas...");
     let didNavigate = false;
     try {
       const pendingSocial: StudioSocialProfile[] = [...socialProfiles];
@@ -852,7 +829,7 @@ export default function StudioOnboardingClient() {
                 <Loader2 size={16} className="animate-spin" />
                 <span>
                   {mode === "website"
-                    ? "Crawling Site, Sitemap & Generating Niche Ideas..."
+                    ? connectStage || "Crawling Site, Sitemap & Deep Brand DNA..."
                     : "Creating Custom Workspace & Opening Studio..."}
                 </span>
               </>
