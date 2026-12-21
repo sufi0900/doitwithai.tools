@@ -1,21 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   Bot,
-  CheckCircle2,
   FilePenLine,
+  Globe,
   KeyRound,
   LayoutDashboard,
+  Pause,
+  Play,
   Share2,
   ShieldCheck,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { STUDIO_EXPLORER_TABS } from "./studio-features-data";
 import s from "./studio-features.module.css";
 
-const TAB_ICONS: Record<string, typeof LayoutDashboard> = {
+const TAB_ICONS: Record<string, LucideIcon> = {
   "brand-dna": LayoutDashboard,
   keywords: KeyRound,
   writer: FilePenLine,
@@ -24,11 +27,192 @@ const TAB_ICONS: Record<string, typeof LayoutDashboard> = {
   "ops-copilot": Bot,
 };
 
+function LiveStagePreview({ activeId }: { activeId: string }) {
+  if (activeId === "brand-dna") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200">
+            <Globe className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
+            northstarops.io
+          </span>
+          <span className="rounded-full bg-[#5271FF]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
+            GSC OAuth + 64 URLs Synced
+          </span>
+        </div>
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
+            <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Brand Voice</p>
+            <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white">Direct B2B Operator</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
+            <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">GSC Top Query</p>
+            <p className="mt-0.5 font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">saas trial churn</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
+            <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Context Scope</p>
+            <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white">Shared Across 11 Apps</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeId === "keywords") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+          <span>Sitemap Diff Check</span>
+          <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">2 Net-New · 1 Overlap Blocked</span>
+        </div>
+        <div className="mt-2.5 space-y-2">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
+            <span className="font-semibold text-slate-900 dark:text-white">day 3 saas activation email</span>
+            <span className="rounded-md bg-[#5271FF]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
+              Net-New · BOFU
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
+            <span className="font-semibold text-slate-900 dark:text-white">b2b onboarding checklist</span>
+            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+              Exists in Sitemap
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeId === "writer") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-slate-900 dark:text-white">
+            Live Editor · Content Score 95/100
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-md bg-[#5271FF] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+              WP Gutenberg Push
+            </span>
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300">
+              25 SVG Templates
+            </span>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Sitemap Links</p>
+            <p className="font-mono font-bold text-[#4361EE] dark:text-[#93B4FF]">5 Verified URLs</p>
+          </div>
+          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Readability</p>
+            <p className="font-mono font-bold text-slate-900 dark:text-white">Grade 8 · Clear</p>
+          </div>
+          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Meta Title Fit</p>
+            <p className="font-mono font-bold text-slate-900 dark:text-white">532 / 580 px</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeId === "social-email") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+          <span>1 Article → Native Channel Formats</span>
+          <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">10 Social + Email</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { name: "LinkedIn", ratio: "4:5 Carousel" },
+            { name: "Pinterest", ratio: "2:3 Tall Pin" },
+            { name: "TikTok", ratio: "9:16 Script" },
+            { name: "Newsletter", ratio: "HTML + Header" },
+          ].map((item) => (
+            <div
+              key={item.name}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center dark:border-slate-800 dark:bg-[#0F172A]"
+            >
+              <p className="text-xs font-extrabold text-slate-900 dark:text-white">{item.name}</p>
+              <p className="mt-0.5 font-mono text-[10px] text-[#4361EE] dark:text-[#93B4FF]">
+                {item.ratio}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (activeId === "seo-workbenches") {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { label: "On-Page & GEO", val: "91 / 100", pct: 91 },
+            { label: "Core Web Vitals", val: "1.6s LCP", pct: 92 },
+            { label: "Linkability", val: "84 / 100", pct: 84 },
+          ].map((m) => (
+            <div
+              key={m.label}
+              className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]"
+            >
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-slate-600 dark:text-slate-400">{m.label}</span>
+                <span className="font-mono text-slate-900 dark:text-white">{m.val}</span>
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <div style={{ width: `${m.pct}%` }} className="h-full rounded-full bg-[#5271FF]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-bold text-slate-900 dark:text-white">DoIt AI Strategist · Prompt Vault</span>
+        <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+          950+ Variable Prompts
+        </span>
+      </div>
+      <div className="mt-2.5 rounded-xl border border-slate-200 bg-white p-3 font-mono text-[11px] leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-300">
+        Audit{" "}
+        <span className="rounded bg-[#5271FF]/15 px-1.5 py-0.5 font-bold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
+          {"{{target_url}}"}
+        </span>{" "}
+        against top 5 competitors for{" "}
+        <span className="rounded bg-[#5271FF]/15 px-1.5 py-0.5 font-bold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
+          {"{{primary_keyword}}"}
+        </span>{" "}
+        and queue calendar brief.
+      </div>
+    </div>
+  );
+}
+
 export function StudioSuiteExplorer() {
   const [activeId, setActiveId] = useState<string>(STUDIO_EXPLORER_TABS[0].id);
+  const [autoPlay, setAutoPlay] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const timer = window.setInterval(() => {
+      setActiveId((prev) => {
+        const idx = STUDIO_EXPLORER_TABS.findIndex((t) => t.id === prev);
+        return STUDIO_EXPLORER_TABS[(idx + 1) % STUDIO_EXPLORER_TABS.length].id;
+      });
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
+
   const activeTab =
-    STUDIO_EXPLORER_TABS.find((t) => t.id === activeId) ||
-    STUDIO_EXPLORER_TABS[0];
+    STUDIO_EXPLORER_TABS.find((t) => t.id === activeId) || STUDIO_EXPLORER_TABS[0];
   const ActiveIcon = TAB_ICONS[activeTab.id] || LayoutDashboard;
 
   return (
@@ -37,23 +221,43 @@ export function StudioSuiteExplorer() {
       className={`${s.sectionAnchor} mt-12 sm:mt-16`}
       aria-labelledby="suite-explorer-heading"
     >
-      <div className="mx-auto max-w-3xl text-center">
-        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#5271FF] dark:text-[#7c9aff]">
-          Interactive Studio Architecture
-        </p>
-        <h2
-          id="suite-explorer-heading"
-          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#5271FF] dark:text-[#7c9aff]">
+            Interactive Studio Architecture
+          </p>
+          <h2
+            id="suite-explorer-heading"
+            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+          >
+            Six Connected Layers—Powered by One Website Profile
+          </h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+            Select any layer below to inspect how your Brand DNA, XML sitemap, and Search Console
+            data flow through every Studio module without repeating prompts.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setAutoPlay((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300"
         >
-          One Connected System—From Brand DNA to Multi-Channel Publishing
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-          Select any workflow layer below to see how your connected website context flows across
-          every Studio module without repeating prompts.
-        </p>
+          {autoPlay ? (
+            <>
+              <Pause className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
+              <span>Auto-Tour Active</span>
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
+              <span>Resume Tour</span>
+            </>
+          )}
+        </button>
       </div>
 
-      <div className={`${s.focalFrame} mt-8`}>
+      <div className={`${s.focalFrame} mt-7`}>
         <div className="grid gap-0 overflow-hidden rounded-[22.5px] bg-white lg:grid-cols-12 dark:bg-[#111827]">
           {/* Left Rail: Interactive Module Selector */}
           <div
@@ -71,10 +275,13 @@ export function StudioSuiteExplorer() {
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    onClick={() => setActiveId(tab.id)}
+                    onClick={() => {
+                      setActiveId(tab.id);
+                      setAutoPlay(false);
+                    }}
                     className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${
                       selected
-                        ? "border-[#5271FF]/40 bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:border-[#7c9aff]/40 dark:bg-[#162035] dark:ring-[#5271FF]/30"
+                        ? "border-[#5271FF]/50 bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:border-[#7c9aff]/40 dark:bg-[#162035] dark:ring-[#5271FF]/30"
                         : "border-transparent bg-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
                     }`}
                   >
@@ -88,16 +295,14 @@ export function StudioSuiteExplorer() {
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                            selected
-                              ? "text-[#5271FF] dark:text-[#93b4ff]"
-                              : "text-slate-400 dark:text-slate-500"
-                          }`}
-                        >
-                          0{idx + 1} · {tab.badge}
-                        </span>
+                      <span
+                        className={`block font-mono text-[10px] font-bold uppercase tracking-wider ${
+                          selected
+                            ? "text-[#5271FF] dark:text-[#93b4ff]"
+                            : "text-slate-400 dark:text-slate-500"
+                        }`}
+                      >
+                        0{idx + 1} · {tab.badge}
                       </span>
                       <span
                         className={`mt-0.5 block text-xs font-bold sm:text-sm ${
@@ -115,7 +320,7 @@ export function StudioSuiteExplorer() {
             </div>
           </div>
 
-          {/* Right Stage: Active Module Deep Preview */}
+          {/* Right Stage: Live Module Preview + Workflow Steps */}
           <div
             role="tabpanel"
             className="flex flex-col justify-between p-5 sm:p-8 lg:col-span-8"
@@ -132,10 +337,8 @@ export function StudioSuiteExplorer() {
                       key={m.label}
                       className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300"
                     >
-                      <span className="text-slate-400 dark:text-slate-500">
-                        {m.label}:{" "}
-                      </span>
-                      <strong className="font-bold text-slate-900 dark:text-white">
+                      <span className="text-slate-400 dark:text-slate-500">{m.label}: </span>
+                      <strong className="font-mono font-bold text-slate-900 dark:text-white">
                         {m.value}
                       </strong>
                     </span>
@@ -149,16 +352,21 @@ export function StudioSuiteExplorer() {
               <p className="mt-1.5 text-sm font-semibold text-[#4361EE] dark:text-[#93b4ff]">
                 {activeTab.tagline}
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {activeTab.description}
               </p>
 
+              {/* Tailored Live Mini-UI Stage */}
+              <div className="mt-5">
+                <LiveStagePreview activeId={activeTab.id} />
+              </div>
+
               {/* 3-Step Workflow Bar */}
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
                 {activeTab.workflowSteps.map((step) => (
                   <div
                     key={step.label}
-                    className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#0F1523]"
+                    className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0F1523]"
                   >
                     <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                       {step.label}
@@ -169,27 +377,11 @@ export function StudioSuiteExplorer() {
                   </div>
                 ))}
               </div>
-
-              {/* Key Highlights */}
-              <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
-                {activeTab.highlights.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm dark:text-slate-200"
-                  >
-                    <CheckCircle2
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#5271FF] dark:text-[#7c9aff]"
-                      aria-hidden="true"
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-5 dark:border-slate-800">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-5 dark:border-slate-800">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Included inside Do It With AI Studio · Works with your connected Brand DNA
+                Included inside Do It With AI Studio · Grounded in your connected Brand DNA
               </p>
               <Link
                 href={activeTab.href}

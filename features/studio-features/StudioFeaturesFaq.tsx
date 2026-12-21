@@ -38,8 +38,8 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
           Common Questions About Do It With AI Studio
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-          Clear answers on how Studio connects Brand DNA, keyword discovery, E-E-A-T article
-          writing, 10-channel distribution, and live SEO audits.
+          Direct answers on how Studio connects Brand DNA, sitemap keyword discovery, AI content
+          writing, WordPress publishing, 10-channel distribution, and live SEO audits.
         </p>
       </div>
 
