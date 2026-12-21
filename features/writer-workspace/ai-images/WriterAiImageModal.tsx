@@ -54,10 +54,18 @@ const MODE_OPTIONS: Array<{
     icon: LayoutTemplate,
   },
   {
+    value: "ai-poster",
+    label: "AI Text Infographic (Pure AI)",
+    badge: "Direct AI · No Overlay",
+    hint: "Independent AI-generated visual infographic/poster with embedded text — zero HTML overlay and zero no-text restrictions.",
+    allowedTargets: ["section"],
+    icon: Wand2,
+  },
+  {
     value: "ai-infographic",
-    label: "AI Visual + Infographic",
-    badge: "AI Art + Crisp Text",
-    hint: "Combines a bespoke AI-generated editorial visual (AWS Bedrock / Cloudflare / Nano Banana) with crisp, typo-free brand infographic cards.",
+    label: "AI Backdrop + Text Overlay",
+    badge: "AI Art + Crisp Cards",
+    hint: "Generates a bespoke AI editorial background and composites crisp, live-editable brand headline & cards on top.",
     allowedTargets: ["section"],
     icon: Sparkles,
   },
@@ -690,7 +698,7 @@ export function WriterAiImageModal({
           heroStylePreset:
             mode === "featured-banner" ? heroStylePreset : undefined,
           useAiBackdrop:
-            mode === "editorial-photo" || mode === "ai-infographic"
+            mode === "editorial-photo" || mode === "ai-infographic" || mode === "ai-poster"
               ? true
               : mode === "featured-banner"
                 ? useAiBackdrop
@@ -739,6 +747,7 @@ export function WriterAiImageModal({
 
   const showAiEnginePicker =
     mode === "editorial-photo" ||
+    mode === "ai-poster" ||
     mode === "ai-infographic" ||
     (mode === "featured-banner" && useAiBackdrop);
 
@@ -789,7 +798,11 @@ export function WriterAiImageModal({
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
           <div
             className={`grid gap-3 ${
-              visibleModeOptions.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
+              visibleModeOptions.length === 2
+                ? "sm:grid-cols-2"
+                : visibleModeOptions.length === 4
+                  ? "sm:grid-cols-2 lg:grid-cols-4"
+                  : "sm:grid-cols-3"
             }`}
           >
             {visibleModeOptions.map((opt) => {
@@ -1084,11 +1097,15 @@ export function WriterAiImageModal({
                 <>
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   <span>
-                    {mode === "ai-infographic"
+                    {mode === "ai-poster"
                       ? previewRecord
-                        ? "Regenerate AI Infographic"
-                        : "Generate AI Infographic"
-                      : mode === "hybrid-infographic"
+                        ? "Regenerate AI Text Infographic"
+                        : "Generate AI Text Infographic"
+                      : mode === "ai-infographic"
+                        ? previewRecord
+                          ? "Regenerate AI Backdrop + Cards"
+                          : "Generate AI Backdrop + Cards"
+                        : mode === "hybrid-infographic"
                         ? previewRecord
                           ? "Regenerate Vector Infographic"
                           : "Generate Vector Infographic"

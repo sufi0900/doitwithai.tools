@@ -24,13 +24,12 @@ const NANO_BANANA_MODELS = [
   "gemini-3.1-flash-image-preview",
 ] as const;
 
+// Stability AI models on AWS Bedrock are hosted primarily in `us-west-2` (Oregon) — NOT `us-east-1`.
+// SD 3.5 Large (8B MMDiT) has the strongest typography/text-in-image rendering on AWS Bedrock.
 const BEDROCK_STABILITY_IMAGE_MODELS = [
-  { id: "us.stability.stable-image-ultra-v1:1", label: "AWS Bedrock — Stable Image Ultra", cost: 0.08 },
-  { id: "us.stability.sd3-5-large-v1:0", label: "AWS Bedrock — Stable Diffusion 3.5 Large", cost: 0.065 },
-  { id: "us.stability.stable-image-core-v1:1", label: "AWS Bedrock — Stable Image Core", cost: 0.04 },
-  { id: "stability.stable-image-ultra-v1:1", label: "AWS Bedrock — Stable Image Ultra", cost: 0.08 },
-  { id: "stability.sd3-5-large-v1:0", label: "AWS Bedrock — Stable Diffusion 3.5 Large", cost: 0.065 },
-  { id: "stability.stable-image-core-v1:1", label: "AWS Bedrock — Stable Image Core", cost: 0.04 },
+  { id: "stability.sd3-5-large-v1:0", region: "us-west-2", label: "AWS Bedrock — Stable Diffusion 3.5 Large", cost: 0.08 },
+  { id: "stability.stable-image-ultra-v1:1", region: "us-west-2", label: "AWS Bedrock — Stable Image Ultra", cost: 0.08 },
+  { id: "stability.stable-image-core-v1:1", region: "us-west-2", label: "AWS Bedrock — Stable Image Core", cost: 0.04 },
 ] as const;
 
 function getGeminiApiKey(): string {
@@ -216,7 +215,8 @@ export async function generateNovaCanvasImage(params: {
 
   for (const modelSpec of BEDROCK_STABILITY_IMAGE_MODELS) {
     const startedAt = Date.now();
-    const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(modelSpec.id)}/invoke`;
+    const targetRegion = modelSpec.region || region;
+    const endpoint = `https://bedrock-runtime.${targetRegion}.amazonaws.com/model/${encodeURIComponent(modelSpec.id)}/invoke`;
     try {
       const res = await fetch(endpoint, {
         method: "POST",

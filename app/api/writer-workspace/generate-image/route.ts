@@ -23,6 +23,44 @@ const PRIVATE_HEADERS = {
 
 const IMAGE_GENERATION_DEADLINE_MS = 28_000;
 
+function buildPureAiTextInfographicPrompt(
+  input: WriterAiImageGenerateRequest,
+  overlay: WriterAiImageOverlay,
+): string {
+  // If the user typed their own custom prompt, honor it directly without forcing template rules!
+  if (input.userPrompt?.trim()) {
+    return input.userPrompt.trim().slice(0, 1000);
+  }
+  const accent = input.brandAccent?.trim() || overlay.brandAccentHex || "#5271FF";
+  const isLight =
+    input.surfacePreset === "editorial-white" || input.surfacePreset === "warm-paper";
+  const bgStyle = isLight
+    ? "clean white editorial paper background with dark crisp typography"
+    : "modern deep slate background with crisp white typography";
+  const headline = (overlay.headline || input.sectionHeading || input.articleTitle)
+    .replace(/"/g, "'")
+    .slice(0, 68);
+  const points = (
+    overlay.stages?.map((s) => s.title) ||
+    overlay.pillarColumns?.map((p) => p.title) ||
+    overlay.statsCards?.map((c) => `${c.heroMetric} ${c.title}`) ||
+    overlay.points ||
+    []
+  )
+    .slice(0, 3)
+    .map((p, i) => `${i + 1}. "${p.replace(/"/g, "'").slice(0, 34)}"`)
+    .join(", ");
+
+  return [
+    `Create a clean, modern 16:9 visual infographic poster titled "${headline}".`,
+    `Style: ${bgStyle}, primary brand accent color ${accent}, minimal vector icons, generous spacing.`,
+    points ? `Show 3 clear visual sections labeled: ${points}.` : "",
+    `Keep text short, bold, and clearly legible. Zero watermarks.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function buildAiInfographicBackdropPrompt(
   input: WriterAiImageGenerateRequest,
   overlay: WriterAiImageOverlay,
@@ -152,7 +190,10 @@ export async function POST(request: Request) {
   // Step 1: Universal V4 Research & Visual Architect compiles structured layout + scene direction
   const artDirection = await directWriterVisualPrompt({
     ...input,
-    mode: input.mode === "ai-infographic" ? "hybrid-infographic" : input.mode,
+    mode:
+      input.mode === "ai-infographic" || input.mode === "ai-poster"
+        ? "hybrid-infographic"
+        : input.mode,
   });
 
   if (input.previewPromptOnly) {
@@ -221,6 +262,7 @@ export async function POST(request: Request) {
 
   const needsAiImageRender =
     input.mode === "editorial-photo" ||
+    input.mode === "ai-poster" ||
     input.mode === "ai-infographic" ||
     (input.mode === "featured-banner" && !isVectorOnlyHero);
 
@@ -236,17 +278,16 @@ export async function POST(request: Request) {
   }
 
   // Craft mode-specific prompt for the 3-Engine Image Cascade
-  // For `ai-infographic`, generate a rich text-free AI visual backdrop (works on AWS Bedrock,
-  // Nano Banana, AND Cloudflare AI with zero garbled text) and composite crisp brand infographic
-  // cards on top!
   const isFullAiHero =
     input.mode === "featured-banner" && heroPreset === "ai-illustrated-hero";
   const finalPrompt =
-    input.mode === "ai-infographic"
-      ? buildAiInfographicBackdropPrompt(input, artDirection.overlay)
-      : isFullAiHero
-        ? buildAiIllustratedHeroPrompt(input, artDirection.overlay)
-        : artDirection.imagePrompt;
+    input.mode === "ai-poster"
+      ? buildPureAiTextInfographicPrompt(input, artDirection.overlay)
+      : input.mode === "ai-infographic"
+        ? buildAiInfographicBackdropPrompt(input, artDirection.overlay)
+        : isFullAiHero
+          ? buildAiIllustratedHeroPrompt(input, artDirection.overlay)
+          : artDirection.imagePrompt;
 
   try {
     const generated = await withHardTimeout(
@@ -271,10 +312,12 @@ export async function POST(request: Request) {
       }).catch(() => null);
     }
 
-    // `ai-infographic` intentionally keeps `overlay` so crisp brand-colored infographic cards
-    // render cleanly over the bespoke AI-generated editorial artwork!
+    // `ai-poster` & `editorial-photo` & `ai-illustrated-hero` render the full standalone AI image
+    // with ZERO HTML overlay on top! `ai-infographic` composites crisp brand cards over the AI backdrop.
     const suppressHtmlOverlay =
-      input.mode === "editorial-photo" || isFullAiHero;
+      input.mode === "editorial-photo" ||
+      input.mode === "ai-poster" ||
+      isFullAiHero;
 
     return NextResponse.json(
       {

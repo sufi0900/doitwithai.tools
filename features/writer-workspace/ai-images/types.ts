@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const WRITER_AI_IMAGE_MODES = [
   "featured-banner",
+  "ai-poster",
   "ai-infographic",
   "hybrid-infographic",
   "editorial-photo",
