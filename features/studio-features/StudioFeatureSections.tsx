@@ -12,6 +12,7 @@ import {
   FileText,
   Filter,
   Globe,
+  Image as ImageIcon,
   Layers,
   LayoutTemplate,
   Library,
@@ -208,25 +209,8 @@ export function KeywordResearchFeatureSection() {
 
             <div className="hidden md:col-span-1 md:flex items-center justify-center">
               <svg viewBox="0 0 64 16" className="h-4 w-full" aria-hidden="true">
-                <line
-                  x1="2"
-                  y1="8"
-                  x2="62"
-                  y2="8"
-                  stroke="#94a3b8"
-                  strokeWidth="1.5"
-                  strokeOpacity="0.35"
-                />
-                <line
-                  x1="2"
-                  y1="8"
-                  x2="62"
-                  y2="8"
-                  stroke="#5271FF"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  className={s.conduitFlow}
-                />
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#94a3b8" strokeWidth="1.5" strokeOpacity="0.35" />
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#5271FF" strokeWidth="2.2" strokeLinecap="round" className={s.conduitFlow} />
               </svg>
             </div>
 
@@ -246,25 +230,8 @@ export function KeywordResearchFeatureSection() {
 
             <div className="hidden md:col-span-1 md:flex items-center justify-center">
               <svg viewBox="0 0 64 16" className="h-4 w-full" aria-hidden="true">
-                <line
-                  x1="2"
-                  y1="8"
-                  x2="62"
-                  y2="8"
-                  stroke="#94a3b8"
-                  strokeWidth="1.5"
-                  strokeOpacity="0.35"
-                />
-                <line
-                  x1="2"
-                  y1="8"
-                  x2="62"
-                  y2="8"
-                  stroke="#10b981"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  className={s.conduitFlow}
-                />
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#94a3b8" strokeWidth="1.5" strokeOpacity="0.35" />
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#10b981" strokeWidth="2.2" strokeLinecap="round" className={s.conduitFlow} />
               </svg>
             </div>
 
@@ -433,48 +400,91 @@ export function KeywordResearchFeatureSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   2. INSIDE AI SEO CONTENT WRITER (INLINE EDITOR + READABILITY + SVG STUDIO)
+   2. INSIDE AI SEO CONTENT WRITER
+      Spacious Left-Control / Right-Live-Article Workspace + AI Photo Studio
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type WriterTabId = "inline-editor" | "readability" | "infographic";
-type InlineActionId = "sharpen" | "data" | "simplify";
-type InfographicKind = "roadmap" | "benchmark" | "kpi";
+type InlineActionId = "sharpen" | "data" | "simplify" | "expand";
+type ReadingLevelId = "executive" | "technical" | "conversational";
+type VisualAssetId = "ai-photo-laptop" | "ai-photo-desk" | "svg-roadmap" | "svg-benchmark" | "svg-kpi" | "svg-funnel";
 
 const INLINE_ORIGINAL =
-  "Many B2B SaaS companies send a generic welcome email after signup, which often fails to get users to activate their first workflow during the trial period.";
+  "Many B2B SaaS companies send a generic welcome email right after signup, which often fails to get trial users to activate their first workflow during the initial evaluation period.";
 
-const INLINE_REWRITES: Record<InlineActionId, { label: string; badge: string; text: string }> = {
+const INLINE_REWRITES: Record<
+  InlineActionId,
+  { label: string; sub: string; badge: string; scoreBoost: number; text: string }
+> = {
   sharpen: {
     label: "Sharpen Hook",
+    sub: "Tighten opening & contrast",
     badge: "+22% Hook Clarity",
-    text: "Generic welcome emails stall trial momentum. High-converting B2B teams trigger a single-goal Day-3 workflow prompt tied to the user's first activation milestone.",
+    scoreBoost: 4,
+    text: "Generic welcome emails stall trial momentum. High-converting B2B teams trigger a single-goal Day-3 workflow prompt tied directly to the user's first activation milestone.",
   },
   data: {
-    label: "Add Data",
+    label: "Add Data & Proof",
+    sub: "Inject cohort benchmark",
     badge: "Cited Benchmark",
-    text: "Across 140+ B2B SaaS onboarding cohorts, behavioral Day-3 activation emails lift first-workflow completion by 31% compared to static feature tours.",
+    scoreBoost: 5,
+    text: "Across 140+ B2B SaaS onboarding cohorts, behavioral Day-3 activation emails lift first-workflow completion by 31% compared to static 7-step product tours.",
   },
   simplify: {
-    label: "Simplify",
+    label: "Simplify & Cut Fluff",
+    sub: "Shorten to Grade 7 active",
     badge: "Grade 7 · Active",
+    scoreBoost: 3,
     text: "Skip generic welcome blasts. Send one clear Day-3 email that guides new trial users to finish their first workflow in under five minutes.",
+  },
+  expand: {
+    label: "Expand Depth",
+    sub: "Add tactical execution step",
+    badge: "+28 Words · Tactical",
+    scoreBoost: 5,
+    text: "Generic welcome blasts rarely move activation. Instead, trigger a Day-3 email whenever workspace setup stalls past 48 hours, deep-linking straight to one pre-configured starter template.",
+  },
+};
+
+const AI_PHOTO_ASSETS: Record<
+  "ai-photo-laptop" | "ai-photo-desk",
+  { title: string; prompt: string; src: string; alt: string; dimensions: string }
+> = {
+  "ai-photo-laptop": {
+    title: "AI Editorial Cover · Laptop Workspace",
+    prompt:
+      "Minimalist B2B SaaS founder laptop on a clean oak desk displaying organic growth charts, soft morning window light, editorial photography",
+    src: "https://assets.doitwithai.tools/images/writer-landing/studio-featured-cover.jpeg",
+    alt: "Open laptop on a clean workspace desk displaying B2B organic SEO growth metrics in natural morning light",
+    dimensions: "1152 × 640 · Auto Alt-Text 98/100",
+  },
+  "ai-photo-desk": {
+    title: "AI Editorial Photo · Content Studio Desk",
+    prompt:
+      "Editorial flat-lay of a modern SaaS strategy workspace with notebook, analytics screen, and crisp natural lighting",
+    src: "https://assets.doitwithai.tools/images/writer-landing/ai-photo-studio-result.jpeg",
+    alt: "Modern editorial content strategy desk setup photographed in crisp studio daylight",
+    dimensions: "1152 × 640 · Auto Alt-Text 96/100",
   },
 };
 
 export function WriterDeepDiveFeatureSection() {
   const [activeTab, setActiveTab] = useState<WriterTabId>("inline-editor");
 
-  // Tab 1: Animated Inline AI Editor state
+  // Tab 1: Inline AI Editor (Left controls -> Right live full article)
   const [inlineAction, setInlineAction] = useState<InlineActionId>("sharpen");
   const [typedCount, setTypedCount] = useState<number>(0);
   const [acceptedText, setAcceptedText] = useState<string | null>(null);
 
-  // Tab 2: Readability Control state
-  const [readingProfile, setReadingProfile] = useState<"executive" | "technical">("executive");
-  const [isTightened, setIsTightened] = useState<boolean>(true);
+  // Tab 2: Readability Control (Left controls -> Right live full article)
+  const [readingLevel, setReadingLevel] = useState<ReadingLevelId>("executive");
+  const [tightenSentences, setTightenSentences] = useState<boolean>(true);
+  const [activeVoiceOn, setActiveVoiceOn] = useState<boolean>(true);
+  const [showDiagnostics, setShowDiagnostics] = useState<boolean>(true);
 
-  // Tab 3: Infographic Studio SVG state
-  const [infographicKind, setInfographicKind] = useState<InfographicKind>("roadmap");
+  // Tab 3: Infographic Studio + AI Photo Generator
+  const [selectedVisual, setSelectedVisual] = useState<VisualAssetId>("ai-photo-laptop");
+  const [isGeneratingPhoto, setIsGeneratingPhoto] = useState<boolean>(false);
 
   const activeRewrite = INLINE_REWRITES[inlineAction];
 
@@ -490,21 +500,36 @@ export function WriterDeepDiveFeatureSection() {
         }
         return prev + 3;
       });
-    }, 24);
+    }, 22);
     return () => window.clearInterval(timer);
   }, [activeTab, inlineAction, acceptedText, activeRewrite.text.length]);
 
-  const clarityScore = isTightened
-    ? readingProfile === "executive"
-      ? 94
-      : 89
-    : 66;
-  const activeVoicePct = isTightened ? 93 : 71;
-  const avgSentenceWords = isTightened
-    ? readingProfile === "executive"
+  const handleSelectVisual = (id: VisualAssetId) => {
+    setSelectedVisual(id);
+    if (id === "ai-photo-laptop" || id === "ai-photo-desk") {
+      setIsGeneratingPhoto(true);
+      window.setTimeout(() => setIsGeneratingPhoto(false), 850);
+    } else {
+      setIsGeneratingPhoto(false);
+    }
+  };
+
+  const baseClarity = readingLevel === "conversational" ? 72 : readingLevel === "executive" ? 68 : 62;
+  const clarityScore = Math.min(
+    98,
+    baseClarity + (tightenSentences ? 16 : 0) + (activeVoiceOn ? 10 : 0)
+  );
+  const activeVoicePct = activeVoiceOn ? 94 : 69;
+  const avgSentenceWords = tightenSentences
+    ? readingLevel === "conversational"
+      ? 11
+      : readingLevel === "executive"
       ? 13
       : 16
-    : 24;
+    : 25;
+
+  const isPhotoSelected =
+    selectedVisual === "ai-photo-laptop" || selectedVisual === "ai-photo-desk";
 
   return (
     <section
@@ -522,12 +547,12 @@ export function WriterDeepDiveFeatureSection() {
             id="writer-deep-dive-heading"
             className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl"
           >
-            Edit Inline, Control Readability, and Generate Editable SVG Infographics
+            Edit Inline, Control Readability, and Generate Visuals Inside One Canvas
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-            Go far beyond raw text generation. Refine any paragraph with live diff controls, tune
-            reading grade and sentence pacing, and drop crisp vector infographics directly into
-            your article.
+            Drive surgical paragraph rewrites, tune reading level and pacing, generate editorial
+            AI photography from article prompts, and insert crisp vector infographics without
+            leaving your draft.
           </p>
         </div>
 
@@ -546,7 +571,7 @@ export function WriterDeepDiveFeatureSection() {
           [
             { id: "inline-editor", label: "Inline AI Editor", icon: Wand2 },
             { id: "readability", label: "Readability Control", icon: Sliders },
-            { id: "infographic", label: "Infographic Studio", icon: LayoutTemplate },
+            { id: "infographic", label: "Infographics & AI Photos", icon: LayoutTemplate },
           ] as Array<{ id: WriterTabId; label: string; icon: LucideIcon }>
         ).map((tab) => {
           const Icon = tab.icon;
@@ -569,503 +594,823 @@ export function WriterDeepDiveFeatureSection() {
         })}
       </div>
 
-      {/* Generous Vertical Stage */}
-      <div className="min-h-[420px] rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      {/* Spacious Full-Width Workspace Stage (Left Controls · Right Live Article / Visual Canvas) */}
+      <div className="min-h-[540px] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {activeTab === "inline-editor" && (
-          <div key="inline-editor" className={`${s.panelReveal} grid grid-cols-1 gap-8 lg:grid-cols-12`}>
-            <div className="lg:col-span-7 flex flex-col justify-between">
+          <div key="inline-editor" className={`${s.panelReveal} grid min-h-[540px] grid-cols-1 lg:grid-cols-12`}>
+            {/* LEFT: Dedicated AI Editor Control Panel */}
+            <div className="lg:col-span-4 flex flex-col justify-between border-b border-slate-200 bg-slate-50/90 p-5 dark:border-slate-800 dark:bg-slate-950/70 lg:border-b-0 lg:border-r sm:p-6">
               <div>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Live Article Canvas · Section 02
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#5271FF]">
+                    Inline AI Controls
                   </span>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
-                    Content Score: 92 / 100
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
+                    Section 02 Active
                   </span>
                 </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  Pick an editorial action below. Watch the proposed rewrite stream inside the
+                  article on the right, then accept or reset.
+                </p>
 
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                  Why Day-3 Activation Emails Outperform Feature Tours
-                </h3>
-
-                {/* Highlighted Selection or Accepted Paragraph */}
-                <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-                  {acceptedText ? (
-                    <div className={s.panelReveal}>
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Applied to Article
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setAcceptedText(null)}
-                          className="text-xs font-semibold text-[#5271FF] hover:underline"
-                        >
-                          Reset Demo
-                        </button>
-                      </div>
-                      <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                        {acceptedText}
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                        <span className="rounded bg-blue-100/90 px-1 py-0.5 text-slate-900 dark:bg-blue-900/60 dark:text-blue-100">
-                          {INLINE_ORIGINAL}
-                        </span>
-                      </p>
-
-                      {/* Floating Studio AI Action Toolbar */}
-                      <div className="mt-4 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                        <span className="px-2 text-[11px] font-bold text-[#5271FF]">
-                          Studio AI:
-                        </span>
-                        {(Object.keys(INLINE_REWRITES) as InlineActionId[]).map((key) => {
-                          const item = INLINE_REWRITES[key];
-                          const active = inlineAction === key;
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              onClick={() => setInlineAction(key)}
-                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                                active
-                                  ? "bg-[#5271FF] text-white"
-                                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                              }`}
-                            >
-                              {item.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Animated Streaming Rewrite Preview */}
-                      <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/80 dark:bg-blue-950/35">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:text-blue-300">
-                            Proposed Rewrite · {activeRewrite.badge}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setAcceptedText(activeRewrite.text)}
-                              className="rounded-lg bg-[#5271FF] px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#3B5BDB]"
-                            >
-                              Accept Diff
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setTypedCount(0)}
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                            >
-                              Replay
-                            </button>
-                          </div>
+                <div className="mt-4 space-y-2">
+                  {(Object.keys(INLINE_REWRITES) as InlineActionId[]).map((key) => {
+                    const item = INLINE_REWRITES[key];
+                    const active = inlineAction === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setAcceptedText(null);
+                          setInlineAction(key);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all ${
+                          active
+                            ? "border-[#5271FF] bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:bg-slate-900"
+                            : "border-slate-200 bg-white/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900/50"
+                        }`}
+                      >
+                        <div>
+                          <p
+                            className={`text-xs font-bold ${
+                              active ? "text-[#5271FF]" : "text-slate-900 dark:text-slate-100"
+                            }`}
+                          >
+                            {item.label}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.sub}
+                          </p>
                         </div>
-                        <p className="min-h-[60px] text-sm font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-                          {activeRewrite.text.slice(0, typedCount)}
-                          {typedCount < activeRewrite.text.length && (
-                            <span
-                              className={`${s.caretBlink} ml-0.5 inline-block h-4 w-0.5 align-middle bg-[#5271FF]`}
-                              aria-hidden="true"
-                            />
-                          )}
-                        </p>
-                      </div>
-                    </>
-                  )}
+                        <span
+                          className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                            active
+                              ? "bg-[#5271FF] text-white"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Diff Apply / Reset Action Bar */}
+              <div className="mt-6 space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setAcceptedText(activeRewrite.text)}
+                  className="w-full rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#3B5BDB]"
+                >
+                  {acceptedText ? "Applied to Live Article" : "Accept & Apply to Article"}
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAcceptedText(null);
+                      setTypedCount(0);
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  >
+                    Replay Stream
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAcceptedText(null)}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  >
+                    Reset Original
+                  </button>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
+            {/* RIGHT: Spacious Live Article Document Canvas */}
+            <div className="lg:col-span-8 flex flex-col justify-between p-6 sm:p-8">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#5271FF]">
-                  Precision Without Re-Rolling
-                </p>
-                <h4 className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100">
-                  Surgical Edits Grounded in Brand DNA
-                </h4>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Highlight any sentence, H2, or FAQ answer to sharpen hooks, inject verified
-                  proof, simplify phrasing, or expand depth while preserving your internal links
-                  and heading structure.
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Side-by-side diff approval keeps full editorial control</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Automatic sitemap internal link preservation on every edit</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Supports 50+ publishing languages including full RTL layouts</span>
-                  </li>
-                </ul>
+                {/* Document Top Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      northstarops.io/guides/b2b-onboarding-emails
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      1,840 words
+                    </span>
+                    <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
+                      Score: {acceptedText ? 92 + activeRewrite.scoreBoost : 92} / 100
+                    </span>
+                  </div>
+                </div>
+
+                {/* Full Article Format */}
+                <article className="mt-5 space-y-4">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#5271FF]">
+                      H1 · Pillar Guide
+                    </span>
+                    <h3 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-2xl">
+                      B2B SaaS Trial Activation: Why Day-3 Emails Outperform Product Tours
+                    </h3>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    Most SaaS teams focus on acquisition traffic while losing over half of their
+                    new trial signups within 72 hours. Fixing that gap starts with replacing
+                    passive onboarding tours with behavior-triggered prompts.
+                  </p>
+
+                  {/* H2 + Live Editable Block */}
+                  <div className="pt-1">
+                    <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      1. Where Standard Welcome Sequences Break Down
+                    </h4>
+
+                    <div
+                      className={`mt-2.5 rounded-2xl border p-4 transition-all duration-300 ${
+                        acceptedText
+                          ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/25"
+                          : "border-blue-200 bg-blue-50/40 dark:border-blue-900/80 dark:bg-blue-950/25"
+                      }`}
+                    >
+                      {acceptedText ? (
+                        <div className={s.panelReveal}>
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              Edit Applied · Brand DNA &amp; Internal Links Preserved
+                            </span>
+                            <span className="font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                              +{activeRewrite.scoreBoost} Score
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-slate-100">
+                            {acceptedText}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Selected Original Paragraph
+                            </span>
+                            <p className="mt-1 text-sm leading-relaxed text-slate-500 line-through decoration-slate-400/70 dark:text-slate-400">
+                              {INLINE_ORIGINAL}
+                            </p>
+                          </div>
+                          <div className="rounded-xl border border-blue-200 bg-white p-3.5 dark:border-blue-900 dark:bg-slate-900">
+                            <div className="mb-1.5 flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5271FF]">
+                                Live Studio AI Proposal · {activeRewrite.label}
+                              </span>
+                              <span className="font-mono text-[10px] font-bold text-[#3B5BDB] dark:text-blue-300">
+                                {activeRewrite.badge}
+                              </span>
+                            </div>
+                            <p className="min-h-[48px] text-sm font-medium leading-relaxed text-slate-900 dark:text-slate-100">
+                              {activeRewrite.text.slice(0, typedCount)}
+                              {typedCount < activeRewrite.text.length && (
+                                <span
+                                  className={`${s.caretBlink} ml-0.5 inline-block h-4 w-0.5 align-middle bg-[#5271FF]`}
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Continuation Paragraph */}
+                  <div className="pt-1">
+                    <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                      2. Pairing Sitemap Internal Links With Next-Step CTAs
+                    </h4>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                      Every section automatically weaves verified links to your{" "}
+                      <span className="font-semibold text-[#5271FF] underline decoration-blue-300 underline-offset-2">
+                        SaaS Onboarding Checklist
+                      </span>{" "}
+                      and{" "}
+                      <span className="font-semibold text-[#5271FF] underline decoration-blue-300 underline-offset-2">
+                        Customer Health Score Guide
+                      </span>{" "}
+                      without leaving the editor.
+                    </p>
+                  </div>
+                </article>
               </div>
             </div>
           </div>
         )}
 
         {activeTab === "readability" && (
-          <div key="readability" className={`${s.panelReveal} grid grid-cols-1 gap-8 lg:grid-cols-12`}>
-            <div className="lg:col-span-7 flex flex-col justify-between gap-5">
-              {/* Interactive Reading Level & Pacing Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setReadingProfile("executive")}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      readingProfile === "executive"
-                        ? "bg-[#5271FF] text-white"
-                        : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
-                  >
-                    Executive · Grade 8
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReadingProfile("technical")}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      readingProfile === "technical"
-                        ? "bg-[#5271FF] text-white"
-                        : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
-                  >
-                    Technical · Grade 11
-                  </button>
+          <div key="readability" className={`${s.panelReveal} grid min-h-[540px] grid-cols-1 lg:grid-cols-12`}>
+            {/* LEFT: All Readability Control Buttons & Live Telemetry */}
+            <div className="lg:col-span-4 flex flex-col justify-between border-b border-slate-200 bg-slate-50/90 p-5 dark:border-slate-800 dark:bg-slate-950/70 lg:border-b-0 lg:border-r sm:p-6">
+              <div className="space-y-5">
+                <div>
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#5271FF]">
+                    Readability Controls
+                  </span>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    Adjust target reading level and pacing switches—watch the live article on the
+                    right rewrite itself immediately.
+                  </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsTightened((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#3B5BDB] transition-colors hover:bg-[#5271FF] hover:text-white dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isTightened ? "Show Before Pacing Fix" : "Tighten Pacing & Clarity"}</span>
-                </button>
+                {/* Reading Level Selector */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Target Audience &amp; Grade
+                  </p>
+                  {(
+                    [
+                      { id: "executive", label: "Executive · Grade 8", sub: "Crisp B2B decision-makers" },
+                      { id: "technical", label: "Technical · Grade 11", sub: "Engineering & RevOps depth" },
+                      { id: "conversational", label: "Conversational · Grade 6", sub: "Fast-scan newsletter cadence" },
+                    ] as Array<{ id: ReadingLevelId; label: string; sub: string }>
+                  ).map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => setReadingLevel(lvl.id)}
+                      className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                        readingLevel === lvl.id
+                          ? "border-[#5271FF] bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:bg-slate-900"
+                          : "border-slate-200 bg-white/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900/50"
+                      }`}
+                    >
+                      <div>
+                        <p className={`text-xs font-bold ${readingLevel === lvl.id ? "text-[#5271FF]" : "text-slate-900 dark:text-slate-100"}`}>
+                          {lvl.label}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{lvl.sub}</p>
+                      </div>
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          readingLevel === lvl.id ? "bg-[#5271FF]" : "bg-slate-300 dark:bg-slate-700"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                {/* Pacing Control Toggles */}
+                <div className="space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Pacing &amp; Clarity Switches
+                  </p>
+                  {[
+                    {
+                      label: "Shorten Dense Sentences",
+                      on: tightenSentences,
+                      toggle: () => setTightenSentences((v) => !v),
+                    },
+                    {
+                      label: "Enforce Active Voice",
+                      on: activeVoiceOn,
+                      toggle: () => setActiveVoiceOn((v) => !v),
+                    },
+                    {
+                      label: "Show Diagnostic Flags",
+                      on: showDiagnostics,
+                      toggle: () => setShowDiagnostics((v) => !v),
+                    },
+                  ].map((ctrl) => (
+                    <button
+                      key={ctrl.label}
+                      type="button"
+                      onClick={ctrl.toggle}
+                      className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      <span>{ctrl.label}</span>
+                      <span
+                        className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
+                          ctrl.on ? "bg-[#5271FF]" : "bg-slate-300 dark:bg-slate-700"
+                        }`}
+                      >
+                        <span
+                          className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                            ctrl.on ? "translate-x-4" : "translate-x-0"
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Animated Live Metrics */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/40">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Clarity Score
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-[#5271FF]">
-                    {clarityScore}
-                    <span className="text-xs font-semibold text-slate-400"> / 100</span>
-                  </p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-[#5271FF] transition-all duration-700 ease-out"
-                      style={{ width: `${clarityScore}%` }}
-                    />
-                  </div>
+              {/* Compact Telemetry Summary */}
+              <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
+                  <p className="text-[10px] font-bold text-slate-500">Clarity</p>
+                  <p className="font-mono text-base font-extrabold text-[#5271FF]">{clarityScore}</p>
                 </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/40">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Active Voice
-                  </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
+                  <p className="text-[10px] font-bold text-slate-500">Active</p>
+                  <p className="font-mono text-base font-extrabold text-emerald-600 dark:text-emerald-400">
                     {activeVoicePct}%
                   </p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-700 ease-out"
-                      style={{ width: `${activeVoicePct}%` }}
-                    />
-                  </div>
                 </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/40">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Avg Sentence
+                <div className="rounded-xl bg-white p-2.5 text-center dark:bg-slate-900">
+                  <p className="text-[10px] font-bold text-slate-500">Avg Len</p>
+                  <p className="font-mono text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {avgSentenceWords}w
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-                    {avgSentenceWords}
-                    <span className="text-xs font-semibold text-slate-400"> words</span>
-                  </p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-sky-500 transition-all duration-700 ease-out"
-                      style={{ width: `${Math.min(100, Math.round((16 / avgSentenceWords) * 80))}%` }}
-                    />
-                  </div>
                 </div>
-              </div>
-
-              {/* Live Paragraph Preview */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {isTightened
-                    ? `Optimized Output (${readingProfile === "executive" ? "Executive Grade 8" : "Technical Grade 11"})`
-                    : "Raw Draft With Passive & Dense Sentence Flags"}
-                </p>
-                {isTightened ? (
-                  <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                    {readingProfile === "executive"
-                      ? "Send your first activation nudge on Day 3. Link directly to one high-value template so new users see results in minutes—not weeks."
-                      : "Trigger a Day-3 webhook email whenever workspace setup stalls past 48 hours. Deep-link the user directly into a pre-configured workflow template to cut time-to-value."}
-                  </p>
-                ) : (
-                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                    <span className="rounded bg-amber-100 px-1 dark:bg-amber-900/50">
-                      An activation nudge should be sent by growth teams on Day 3
-                    </span>{" "}
-                    so that{" "}
-                    <span className="rounded bg-rose-100 px-1 dark:bg-rose-900/50">
-                      complicated multi-step onboarding bottlenecks that frequently cause trial
-                      abandonment across enterprise accounts can effectively be minimized
-                    </span>
-                    .
-                  </p>
-                )}
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
+            {/* RIGHT: Live Updating Article Document */}
+            <div className="lg:col-span-8 flex flex-col justify-between p-6 sm:p-8">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#5271FF]">
-                  Built-In Editorial Control
-                </p>
-                <h4 className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100">
-                  Match Your Reader&apos;s Pace—Not Generic AI Prose
-                </h4>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Calibrate reading grade, eliminate passive voice, and break up dense paragraphs
-                  before publishing so human readers stay engaged and AI search engines extract
-                  clean answers.
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                    <span>Live readability grade, active voice, and sentence-length telemetry</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                    <span>1-click pacing tightening for executive or technical audiences</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                    <span>Inline highlights flag dense clauses and weak phrasing automatically</span>
-                  </li>
-                </ul>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-800">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Live Article Preview ·{" "}
+                    {readingLevel === "executive"
+                      ? "Executive Grade 8"
+                      : readingLevel === "technical"
+                      ? "Technical Grade 11"
+                      : "Conversational Grade 6"}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-semibold text-slate-500">Clarity</span>
+                      <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-[#5271FF] transition-all duration-700 ease-out"
+                          style={{ width: `${clarityScore}%` }}
+                        />
+                      </div>
+                      <span className="font-mono text-xs font-extrabold text-[#5271FF]">
+                        {clarityScore}/100
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <article
+                  key={`${readingLevel}-${tightenSentences}-${activeVoiceOn}`}
+                  className={`${s.panelReveal} mt-5 space-y-5`}
+                >
+                  <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-50 sm:text-2xl">
+                    How to Design a Day-3 Activation Nudge That Converts
+                  </h3>
+
+                  <div className="space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                    {tightenSentences && activeVoiceOn ? (
+                      <>
+                        <p>
+                          {readingLevel === "executive"
+                            ? "Send your first behavioral nudge on Day 3. Link directly to one high-leverage workflow template so trial users hit their first win in under five minutes."
+                            : readingLevel === "technical"
+                            ? "Trigger a Day-3 webhook email whenever workspace provisioning stalls past 48 hours. Deep-link the user into a pre-seeded workflow template to compress time-to-first-value."
+                            : "Send one short email on Day 3. Give new signups a single button that opens a ready-made template—no long setup checklist needed."}
+                        </p>
+                        <p>
+                          {readingLevel === "executive"
+                            ? "Teams that replace multi-step product tours with a single action prompt lift Day-7 retention by 31% and cut onboarding support tickets in half."
+                            : readingLevel === "technical"
+                            ? "Instrumenting event-driven activation milestones (workspace_created → first_export) lets RevOps isolate drop-off cohorts and automate targeted lifecycle interventions."
+                            : "Short, direct nudges work because busy teams want one clear next step, not a 10-minute walkthrough."}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p>
+                          <span
+                            className={
+                              showDiagnostics && !activeVoiceOn
+                                ? "rounded bg-amber-100 px-1 dark:bg-amber-900/50"
+                                : ""
+                            }
+                          >
+                            A behavioral activation email should be sent by your growth team on
+                            Day 3
+                          </span>{" "}
+                          so that{" "}
+                          <span
+                            className={
+                              showDiagnostics && !tightenSentences
+                                ? "rounded bg-rose-100 px-1 dark:bg-rose-900/50"
+                                : ""
+                            }
+                          >
+                            complicated multi-step onboarding bottlenecks that frequently cause
+                            early trial abandonment across mid-market and enterprise SaaS accounts
+                            can effectively be reduced before the evaluation window closes
+                          </span>
+                          .
+                        </p>
+                        <p>
+                          Toggle{" "}
+                          <strong className="text-[#5271FF]">Shorten Dense Sentences</strong> and{" "}
+                          <strong className="text-[#5271FF]">Enforce Active Voice</strong> on the
+                          left to watch Studio tighten this section automatically.
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Direct-Answer Summary Callout */}
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#5271FF]">
+                      AI Overview Direct-Answer Block
+                    </p>
+                    <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-200">
+                      The highest-converting B2B onboarding sequence sends one behavior-triggered
+                      Day-3 email linking straight to a pre-built workflow template, lifting
+                      first-workflow completion by 31%.
+                    </p>
+                  </div>
+                </article>
               </div>
             </div>
           </div>
         )}
 
         {activeTab === "infographic" && (
-          <div key="infographic" className={`${s.panelReveal} grid grid-cols-1 gap-8 lg:grid-cols-12`}>
-            <div className="lg:col-span-7 flex flex-col gap-4">
-              {/* Interactive Vector Infographic Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { id: "roadmap", label: "Process Roadmap SVG" },
-                      { id: "benchmark", label: "Benchmark Bar Chart SVG" },
-                      { id: "kpi", label: "KPI Metric Matrix SVG" },
-                    ] as Array<{ id: InfographicKind; label: string }>
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setInfographicKind(item.id)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        infographicKind === item.id
-                          ? "bg-[#5271FF] text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+          <div key="infographic" className={`${s.panelReveal} grid min-h-[540px] grid-cols-1 lg:grid-cols-12`}>
+            {/* LEFT: AI Photo Prompts + Editable Vector Infographic Controls */}
+            <div className="lg:col-span-4 flex flex-col justify-between border-b border-slate-200 bg-slate-50/90 p-5 dark:border-slate-800 dark:bg-slate-950/70 lg:border-b-0 lg:border-r sm:p-6">
+              <div className="space-y-5">
+                {/* AI Photo Generator Prompts */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#5271FF]">
+                      <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      AI Editorial Photos
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-slate-500">1152×640</span>
+                  </div>
+                  <div className="mt-2.5 space-y-2">
+                    {(["ai-photo-laptop", "ai-photo-desk"] as const).map((id) => {
+                      const asset = AI_PHOTO_ASSETS[id];
+                      const active = selectedVisual === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => handleSelectVisual(id)}
+                          className={`w-full rounded-xl border p-3 text-left transition-all ${
+                            active
+                              ? "border-[#5271FF] bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:bg-slate-900"
+                              : "border-slate-200 bg-white/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900/50"
+                          }`}
+                        >
+                          <p className={`text-xs font-bold ${active ? "text-[#5271FF]" : "text-slate-900 dark:text-slate-100"}`}>
+                            {asset.title}
+                          </p>
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                            Prompt: &ldquo;{asset.prompt}&rdquo;
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  SVG · PNG · Embed
-                </span>
+
+                {/* Growing Editable Vector Infographic Library */}
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#5271FF]">
+                      <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
+                      Editable Vector Infographics
+                    </span>
+                    <span className="font-mono text-[10px] font-bold text-slate-500">SVG + PNG</span>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-1 gap-2">
+                    {(
+                      [
+                        { id: "svg-roadmap", label: "4-Stage Activation Roadmap", tag: "Process Flow" },
+                        { id: "svg-benchmark", label: "Cohort Benchmark Bar Chart", tag: "Data Visual" },
+                        { id: "svg-kpi", label: "Executive KPI Scorecard", tag: "Metric Grid" },
+                        { id: "svg-funnel", label: "Before vs. After Funnel Split", tag: "Comparison" },
+                      ] as Array<{ id: VisualAssetId; label: string; tag: string }>
+                    ).map((item) => {
+                      const active = selectedVisual === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleSelectVisual(item.id)}
+                          className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                            active
+                              ? "border-[#5271FF] bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:bg-slate-900"
+                              : "border-slate-200 bg-white/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900/50"
+                          }`}
+                        >
+                          <span className={`text-xs font-bold ${active ? "text-[#5271FF]" : "text-slate-800 dark:text-slate-200"}`}>
+                            {item.label}
+                          </span>
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {item.tag}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {/* Actual Crisp Editable SVG Infographic Render */}
-              <div
-                key={infographicKind}
-                className={`${s.panelReveal} overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 p-4 text-white shadow-inner dark:border-slate-800`}
-              >
-                {infographicKind === "roadmap" && (
-                  <svg viewBox="0 0 600 250" className="h-auto w-full" role="img" aria-label="B2B Activation Roadmap Infographic">
-                    <rect width="600" height="250" rx="14" fill="#0f172a" />
-                    <text x="28" y="34" fill="#93b4ff" fontSize="10" fontWeight="700" letterSpacing="1.4">
-                      NORTHSTAR OPS · ACTIVATION PLAYBOOK
-                    </text>
-                    <text x="28" y="56" fill="#f8fafc" fontSize="16" fontWeight="800">
-                      4-Stage B2B Trial-to-Paid Activation Flow
-                    </text>
-                    <path
-                      d="M 80 142 L 520 142"
-                      stroke="#5271FF"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      className={s.chartLine}
-                    />
-                    {[
-                      { x: 32, step: "01", title: "Day 0", sub: "1-Goal Setup", val: "84% Start" },
-                      { x: 170, step: "02", title: "Day 2", sub: "Template Pick", val: "67% Reach" },
-                      { x: 308, step: "03", title: "Day 3", sub: "Nudge Email", val: "+31% Lift" },
-                      { x: 446, step: "04", title: "Day 7", sub: "Team Invite", val: "3.4× Conv." },
-                    ].map((node) => (
-                      <g key={node.step}>
-                        <rect
-                          x={node.x}
-                          y="88"
-                          width="122"
-                          height="132"
-                          rx="12"
-                          fill="#1e293b"
-                          stroke="#334155"
-                          strokeWidth="1"
-                        />
-                        <circle cx={node.x + 24} cy="112" r="12" fill="#5271FF" />
-                        <text
-                          x={node.x + 24}
-                          y="116"
-                          textAnchor="middle"
-                          fill="#ffffff"
-                          fontSize="10"
-                          fontWeight="800"
-                        >
-                          {node.step}
-                        </text>
-                        <text x={node.x + 44} y="116" fill="#94a3b8" fontSize="11" fontWeight="700">
-                          {node.title}
-                        </text>
-                        <text x={node.x + 14} y="150" fill="#f8fafc" fontSize="12" fontWeight="700">
-                          {node.sub}
-                        </text>
-                        <rect x={node.x + 14} y="168" width="94" height="24" rx="6" fill="#0f172a" />
-                        <text
-                          x={node.x + 61}
-                          y="184"
-                          textAnchor="middle"
-                          fill="#34d399"
-                          fontSize="11"
-                          fontWeight="700"
-                        >
-                          {node.val}
-                        </text>
-                      </g>
-                    ))}
-                  </svg>
-                )}
-
-                {infographicKind === "benchmark" && (
-                  <svg viewBox="0 0 600 250" className="h-auto w-full" role="img" aria-label="Onboarding Benchmark Bar Chart Infographic">
-                    <rect width="600" height="250" rx="14" fill="#0f172a" />
-                    <text x="28" y="34" fill="#93b4ff" fontSize="10" fontWeight="700" letterSpacing="1.4">
-                      BENCHMARK DATA · 140+ SAAS COHORTS
-                    </text>
-                    <text x="28" y="56" fill="#f8fafc" fontSize="16" fontWeight="800">
-                      First-Workflow Completion Rate by Trigger Type
-                    </text>
-                    {[
-                      { y: 84, label: "Behavioral Day-3 Email", pct: "68%", w: 340, color: "#5271FF" },
-                      { y: 124, label: "In-App Guided Checklist", pct: "54%", w: 270, color: "#38bdf8" },
-                      { y: 164, label: "Interactive Product Tour", pct: "41%", w: 205, color: "#10b981" },
-                      { y: 204, label: "Generic Welcome Blast", pct: "23%", w: 115, color: "#64748b" },
-                    ].map((bar) => (
-                      <g key={bar.label}>
-                        <text x="28" y={bar.y + 14} fill="#cbd5e1" fontSize="11.5" fontWeight="600">
-                          {bar.label}
-                        </text>
-                        <rect x="196" y={bar.y} width="350" height="22" rx="6" fill="#1e293b" />
-                        <rect x="196" y={bar.y} width={bar.w} height="22" rx="6" fill={bar.color} />
-                        <text x={204 + bar.w} y={bar.y + 15} fill="#f8fafc" fontSize="11.5" fontWeight="800">
-                          {bar.pct}
-                        </text>
-                      </g>
-                    ))}
-                  </svg>
-                )}
-
-                {infographicKind === "kpi" && (
-                  <svg viewBox="0 0 600 250" className="h-auto w-full" role="img" aria-label="KPI Metric Matrix Infographic">
-                    <rect width="600" height="250" rx="14" fill="#0f172a" />
-                    <text x="28" y="34" fill="#93b4ff" fontSize="10" fontWeight="700" letterSpacing="1.4">
-                      EXECUTIVE SUMMARY · ORGANIC &amp; ACTIVATION IMPACT
-                    </text>
-                    <text x="28" y="56" fill="#f8fafc" fontSize="16" fontWeight="800">
-                      90-Day Content + Onboarding Impact Matrix
-                    </text>
-                    {[
-                      { x: 28, y: 78, kpi: "+31%", label: "Trial Activation Lift", sub: "Day-3 behavioral nudge", accent: "#5271FF" },
-                      { x: 308, y: 78, kpi: "4.5%", label: "Avg Search CTR", sub: "Up from 2.9% baseline", accent: "#10b981" },
-                      { x: 28, y: 158, kpi: "1.6s", label: "Mobile LCP Speed", sub: "Lightweight inline SVG", accent: "#38bdf8" },
-                      { x: 308, y: 158, kpi: "3.4×", label: "Team Expansion", sub: "Multi-seat workspaces", accent: "#f59e0b" },
-                    ].map((card) => (
-                      <g key={card.label}>
-                        <rect
-                          x={card.x}
-                          y={card.y}
-                          width="264"
-                          height="66"
-                          rx="12"
-                          fill="#1e293b"
-                          stroke="#334155"
-                          strokeWidth="1"
-                        />
-                        <rect x={card.x + 12} y={card.y + 14} width="4" height="38" rx="2" fill={card.accent} />
-                        <text x={card.x + 28} y={card.y + 39} fill="#f8fafc" fontSize="22" fontWeight="800">
-                          {card.kpi}
-                        </text>
-                        <text x={card.x + 104} y={card.y + 29} fill="#f8fafc" fontSize="12" fontWeight="700">
-                          {card.label}
-                        </text>
-                        <text x={card.x + 104} y={card.y + 47} fill="#94a3b8" fontSize="10.5">
-                          {card.sub}
-                        </text>
-                      </g>
-                    ))}
-                  </svg>
-                )}
+              <div className="mt-5 border-t border-slate-200 pt-4 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                Every photo and vector graphic exports with auto-scored WCAG alt text and embeds
+                straight into WordPress Media Library.
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#5271FF]">
-                  Growing Editable Vector Library
-                </p>
-                <h4 className="mt-2 text-lg font-bold text-slate-900 dark:text-slate-100">
-                  Real Publication-Ready Graphics—Not Blurry AI Text
-                </h4>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Generate roadmaps, comparison tables, benchmark charts, and KPI cards directly
-                  from your article data. Every template is an editable vector SVG with crisp
-                  typography that adapts to your brand palette.
-                </p>
-                <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Zero garbled text—every label, number, and color is live-editable</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Export clean SVG/PNG or embed automatically in WordPress posts</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5271FF]" />
-                    <span>Reuse visuals across Instagram, LinkedIn, Pinterest, and Email</span>
-                  </li>
-                </ul>
+            {/* RIGHT: Spacious High-Craft Visual Canvas */}
+            <div className="lg:col-span-8 flex flex-col justify-between p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5 dark:border-slate-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  {isPhotoSelected
+                    ? "Article AI Photo Studio · Live Generation"
+                    : "Infographic Studio · Live Vector Preview"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#3B5BDB] dark:bg-blue-950 dark:text-blue-300">
+                    {isPhotoSelected ? "1152 × 640 JPEG/WebP" : "Editable SVG · 2× PNG"}
+                  </span>
+                  {isPhotoSelected && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVisual(selectedVisual)}
+                      className="inline-flex items-center gap-1 rounded-md bg-[#5271FF] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-[#3B5BDB]"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      Regenerate
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Visual Render Stage */}
+              <div className="mt-5 flex flex-1 flex-col justify-center">
+                {isPhotoSelected ? (
+                  <div className="space-y-3.5">
+                    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 aspect-[16/9] dark:border-slate-800">
+                      {isGeneratingPhoto ? (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 via-[#132044] to-slate-950 p-6 text-center text-white">
+                          <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />
+                          <p className="text-sm font-bold">
+                            Generating 1152×640 Editorial Photo from Article Prompt...
+                          </p>
+                          <p className="max-w-md text-xs text-slate-400">
+                            &ldquo;{AI_PHOTO_ASSETS[selectedVisual].prompt}&rdquo;
+                          </p>
+                        </div>
+                      ) : (
+                        <div key={selectedVisual} className={`${s.panelReveal} relative h-full w-full`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={AI_PHOTO_ASSETS[selectedVisual].src}
+                            alt={AI_PHOTO_ASSETS[selectedVisual].alt}
+                            className="h-full w-full object-cover"
+                          />
+                          <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-950/80 px-3.5 py-2 text-white backdrop-blur-sm">
+                            <span className="text-xs font-semibold">
+                              {AI_PHOTO_ASSETS[selectedVisual].title}
+                            </span>
+                            <span className="font-mono text-[10px] font-bold text-emerald-400">
+                              {AI_PHOTO_ASSETS[selectedVisual].dimensions}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                      <span className="font-bold text-[#5271FF]">Auto-Generated WCAG Alt Text: </span>
+                      <span className="text-slate-700 dark:text-slate-300">
+                        {AI_PHOTO_ASSETS[selectedVisual].alt}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    key={selectedVisual}
+                    className={`${s.panelReveal} overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1222] p-3 shadow-lg dark:border-slate-700`}
+                  >
+                    {selectedVisual === "svg-roadmap" && (
+                      <svg viewBox="0 0 720 380" className="h-auto w-full" role="img" aria-label="4-Stage Activation Roadmap Infographic">
+                        <defs>
+                          <linearGradient id="rmBg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#0f172a" />
+                            <stop offset="60%" stopColor="#111c38" />
+                            <stop offset="100%" stopColor="#0b1020" />
+                          </linearGradient>
+                          <linearGradient id="rmAccent" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#5271FF" />
+                            <stop offset="100%" stopColor="#38bdf8" />
+                          </linearGradient>
+                        </defs>
+                        <rect width="720" height="380" rx="16" fill="url(#rmBg)" />
+                        <circle cx="640" cy="40" r="110" fill="#5271FF" fillOpacity="0.14" />
+                        <rect x="32" y="28" width="210" height="24" rx="12" fill="#5271FF" fillOpacity="0.2" />
+                        <text x="46" y="44" fill="#93b4ff" fontSize="10.5" fontWeight="800" letterSpacing="1.2">
+                          NORTHSTAR OPS · PLAYBOOK 2026
+                        </text>
+                        <text x="32" y="84" fill="#ffffff" fontSize="24" fontWeight="800">
+                          4-Stage B2B Trial-to-Paid Activation Flow
+                        </text>
+                        <text x="32" y="106" fill="#94a3b8" fontSize="12.5">
+                          Benchmark lift across 140+ product-led SaaS workspaces using behavioral nudges
+                        </text>
+
+                        <path d="M 96 226 L 624 226" stroke="url(#rmAccent)" strokeWidth="4" strokeLinecap="round" className={s.chartLine} />
+
+                        {[
+                          { x: 32, step: "01", day: "DAY 0", title: "1-Goal Setup", desc: "Skip 7-step tours", stat: "84% Start", c: "#5271FF" },
+                          { x: 198, step: "02", day: "DAY 2", title: "Starter Kit", desc: "Pre-filled template", stat: "67% Active", c: "#38bdf8" },
+                          { x: 364, step: "03", day: "DAY 3", title: "Smart Nudge", desc: "Behavioral trigger", stat: "+31% Lift", c: "#10b981" },
+                          { x: 530, step: "04", day: "DAY 7", title: "Team Invite", desc: "Shared workspace", stat: "3.4× Conv.", c: "#f59e0b" },
+                        ].map((n) => (
+                          <g key={n.step}>
+                            <rect x={n.x} y="140" width="154" height="186" rx="16" fill="#16213a" stroke="#28375a" strokeWidth="1.2" />
+                            <rect x={n.x} y="140" width="154" height="5" rx="2.5" fill={n.c} />
+                            <circle cx={n.x + 28} cy="172" r="14" fill={n.c} />
+                            <text x={n.x + 28} y="176" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">
+                              {n.step}
+                            </text>
+                            <text x={n.x + 50} y="176" fill="#94a3b8" fontSize="11" fontWeight="700" letterSpacing="1">
+                              {n.day}
+                            </text>
+                            <text x={n.x + 16} y="218" fill="#ffffff" fontSize="15" fontWeight="800">
+                              {n.title}
+                            </text>
+                            <text x={n.x + 16} y="238" fill="#cbd5e1" fontSize="11.5">
+                              {n.desc}
+                            </text>
+                            <rect x={n.x + 16} y="274" width="122" height="32" rx="8" fill="#0b1222" />
+                            <text x={n.x + 77} y="294" textAnchor="middle" fill={n.c} fontSize="13" fontWeight="800">
+                              {n.stat}
+                            </text>
+                          </g>
+                        ))}
+                        <text x="32" y="356" fill="#64748b" fontSize="10.5" fontWeight="600">
+                          Generated with Do It With AI Infographic Studio · Editable Vector SVG
+                        </text>
+                        <text x="688" y="356" textAnchor="end" fill="#93b4ff" fontSize="10.5" fontWeight="700">
+                          northstarops.io
+                        </text>
+                      </svg>
+                    )}
+
+                    {selectedVisual === "svg-benchmark" && (
+                      <svg viewBox="0 0 720 380" className="h-auto w-full" role="img" aria-label="Cohort Benchmark Bar Chart Infographic">
+                        <defs>
+                          <linearGradient id="bmBg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#0f172a" />
+                            <stop offset="100%" stopColor="#101b36" />
+                          </linearGradient>
+                          <linearGradient id="barBlue" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#5271FF" />
+                            <stop offset="100%" stopColor="#38bdf8" />
+                          </linearGradient>
+                        </defs>
+                        <rect width="720" height="380" rx="16" fill="url(#bmBg)" />
+                        <text x="32" y="42" fill="#93b4ff" fontSize="11" fontWeight="800" letterSpacing="1.3">
+                          BENCHMARK STUDY · 140+ SAAS COHORTS
+                        </text>
+                        <text x="32" y="72" fill="#ffffff" fontSize="22" fontWeight="800">
+                          First-Workflow Completion Rate by Onboarding Trigger
+                        </text>
+                        <rect x="536" y="34" width="152" height="34" rx="10" fill="#10b981" fillOpacity="0.18" stroke="#10b981" strokeOpacity="0.45" />
+                        <text x="612" y="55" textAnchor="middle" fill="#34d399" fontSize="12" fontWeight="800">
+                          +195% vs. Baseline
+                        </text>
+
+                        {[220, 330, 440, 550, 660].map((x, idx) => (
+                          <g key={x}>
+                            <line x1={x} y1="108" x2={x} y2="318" stroke="#334155" strokeDasharray="3 4" />
+                            <text x={x} y="336" textAnchor="middle" fill="#64748b" fontSize="10.5" fontWeight="700">
+                              {idx * 20}%
+                            </text>
+                          </g>
+                        ))}
+
+                        {[
+                          { y: 120, label: "Behavioral Day-3 Email", w: 374, pct: "68%", fill: "url(#barBlue)" },
+                          { y: 172, label: "In-App Guided Checklist", w: 297, pct: "54%", fill: "#38bdf8" },
+                          { y: 224, label: "Interactive Product Tour", w: 225, pct: "41%", fill: "#10b981" },
+                          { y: 276, label: "Generic Welcome Blast", w: 126, pct: "23%", fill: "#64748b" },
+                        ].map((row) => (
+                          <g key={row.label}>
+                            <text x="32" y={row.y + 21} fill="#e2e8f0" fontSize="13" fontWeight="700">
+                              {row.label}
+                            </text>
+                            <rect x="220" y={row.y} width="440" height="32" rx="8" fill="#1e293b" />
+                            <rect x="220" y={row.y} width={row.w} height="32" rx="8" fill={row.fill} />
+                            <text x={232 + row.w} y={row.y + 21} fill="#ffffff" fontSize="13" fontWeight="800">
+                              {row.pct}
+                            </text>
+                          </g>
+                        ))}
+                        <text x="32" y="362" fill="#64748b" fontSize="10.5">
+                          Source: Northstar Ops Onboarding Benchmark · Editable Vector Infographic
+                        </text>
+                      </svg>
+                    )}
+
+                    {selectedVisual === "svg-kpi" && (
+                      <svg viewBox="0 0 720 380" className="h-auto w-full" role="img" aria-label="Executive KPI Scorecard Infographic">
+                        <rect width="720" height="380" rx="16" fill="#0f172a" />
+                        <text x="32" y="42" fill="#93b4ff" fontSize="11" fontWeight="800" letterSpacing="1.3">
+                          90-DAY EXECUTIVE SCORECARD · ORGANIC + ACTIVATION
+                        </text>
+                        <text x="32" y="72" fill="#ffffff" fontSize="22" fontWeight="800">
+                          Verified Growth Impact After Studio Rollout
+                        </text>
+                        {[
+                          { x: 32, y: 100, val: "+31%", title: "Trial Activation Lift", sub: "Day-3 behavioral prompt", c: "#5271FF", spark: "M 204 56 L 228 50 L 250 52 L 274 36 L 298 22" },
+                          { x: 372, y: 100, val: "4.5%", title: "Average Search CTR", sub: "Up from 2.9% baseline", c: "#10b981", spark: "M 204 54 L 228 48 L 250 44 L 274 34 L 298 24" },
+                          { x: 32, y: 230, val: "1.6s", title: "Mobile LCP Speed", sub: "Inline vector SVG embeds", c: "#38bdf8", spark: "M 204 28 L 228 34 L 250 40 L 274 48 L 298 52" },
+                          { x: 372, y: 230, val: "3.4×", title: "Team Seat Expansion", sub: "Shared workspace invites", c: "#f59e0b", spark: "M 204 58 L 228 52 L 250 42 L 274 32 L 298 18" },
+                        ].map((k) => (
+                          <g key={k.title} transform={`translate(${k.x}, ${k.y})`}>
+                            <rect width="316" height="112" rx="16" fill="#16213a" stroke="#28375a" strokeWidth="1.2" />
+                            <rect x="16" y="20" width="5" height="72" rx="2.5" fill={k.c} />
+                            <text x="34" y="54" fill="#ffffff" fontSize="30" fontWeight="800">
+                              {k.val}
+                            </text>
+                            <text x="34" y="78" fill="#e2e8f0" fontSize="13" fontWeight="700">
+                              {k.title}
+                            </text>
+                            <text x="34" y="96" fill="#94a3b8" fontSize="11">
+                              {k.sub}
+                            </text>
+                            <path d={k.spark} fill="none" stroke={k.c} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                          </g>
+                        ))}
+                        <text x="32" y="364" fill="#64748b" fontSize="10.5">
+                          northstarops.io · Exported as Crisp Vector SVG
+                        </text>
+                      </svg>
+                    )}
+
+                    {selectedVisual === "svg-funnel" && (
+                      <svg viewBox="0 0 720 380" className="h-auto w-full" role="img" aria-label="Before vs After Funnel Split Infographic">
+                        <rect width="720" height="380" rx="16" fill="#0f172a" />
+                        <text x="32" y="42" fill="#93b4ff" fontSize="11" fontWeight="800" letterSpacing="1.3">
+                          FUNNEL COMPARISON · STATIC TOURS VS. DAY-3 PLAYBOOK
+                        </text>
+                        <text x="32" y="72" fill="#ffffff" fontSize="22" fontWeight="800">
+                          Trial-to-Paid Conversion Lift Across 1,000 Signups
+                        </text>
+
+                        <rect x="32" y="100" width="312" height="242" rx="16" fill="#16213a" stroke="#334155" />
+                        <text x="52" y="130" fill="#94a3b8" fontSize="12" fontWeight="800">
+                          BEFORE · GENERIC WELCOME TOUR
+                        </text>
+                        {[
+                          { y: 152, w: 268, label: "1,000 Signups", val: "100%" },
+                          { y: 204, w: 145, label: "410 Day-3 Active", val: "41%" },
+                          { y: 256, w: 72, label: "92 Paid Teams", val: "9.2%" },
+                        ].map((b) => (
+                          <g key={b.label}>
+                            <rect x="52" y={b.y} width={b.w} height="34" rx="8" fill="#475569" />
+                            <text x="64" y={b.y + 21} fill="#ffffff" fontSize="12" fontWeight="700">
+                              {b.label}
+                            </text>
+                            <text x="322" y={b.y + 21} textAnchor="end" fill="#94a3b8" fontSize="12" fontWeight="700">
+                              {b.val}
+                            </text>
+                          </g>
+                        ))}
+
+                        <rect x="376" y="100" width="312" height="242" rx="16" fill="#132245" stroke="#5271FF" strokeWidth="1.5" />
+                        <text x="396" y="130" fill="#93b4ff" fontSize="12" fontWeight="800">
+                          AFTER · BEHAVIORAL DAY-3 SEQUENCE
+                        </text>
+                        {[
+                          { y: 152, w: 268, label: "1,000 Signups", val: "100%", c: "#5271FF" },
+                          { y: 204, w: 210, label: "680 Day-3 Active", val: "68%", c: "#38bdf8" },
+                          { y: 256, w: 148, label: "184 Paid Teams", val: "18.4%", c: "#10b981" },
+                        ].map((b) => (
+                          <g key={b.label}>
+                            <rect x="396" y={b.y} width={b.w} height="34" rx="8" fill={b.c} />
+                            <text x="408" y={b.y + 21} fill="#ffffff" fontSize="12" fontWeight="700">
+                              {b.label}
+                            </text>
+                            <text x="668" y={b.y + 21} textAnchor="end" fill="#34d399" fontSize="12" fontWeight="800">
+                              {b.val}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1076,7 +1421,7 @@ export function WriterDeepDiveFeatureSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. GOOGLE SEARCH CONSOLE PERFORMANCE UI + WORDPRESS GUTENBERG PUBLISHER
+   3. GOOGLE SEARCH CONSOLE PERFORMANCE UI (ORGANIC WAVE GRAPH) + WP PUBLISHER
    ═══════════════════════════════════════════════════════════════════════════ */
 
 type GscMetricKey = "clicks" | "impressions" | "ctr" | "position";
@@ -1084,35 +1429,55 @@ type WpSeoPlugin = "Yoast" | "Rank Math" | "AIOSEO";
 
 const GSC_METRICS: Record<
   GscMetricKey,
-  { label: string; value: string; delta: string; color: string; path: string }
+  {
+    label: string;
+    value: string;
+    delta: string;
+    color: string;
+    path: string;
+    areaPath: string;
+    peakDot: { cx: number; cy: number };
+  }
 > = {
   clicks: {
     label: "Total Clicks",
     value: "18.4K",
     delta: "+28%",
     color: "#4285F4",
-    path: "M 16 112 C 66 106, 108 92, 160 80 C 212 68, 256 54, 308 38 C 352 26, 382 22, 412 16",
+    path: "M 16 108 L 38 96 L 60 102 L 82 88 L 104 94 L 126 112 L 148 106 L 170 78 L 192 70 L 214 84 L 236 92 L 258 64 L 280 56 L 302 68 L 324 76 L 346 42 L 368 34 L 390 48 L 412 24",
+    areaPath:
+      "M 16 108 L 38 96 L 60 102 L 82 88 L 104 94 L 126 112 L 148 106 L 170 78 L 192 70 L 214 84 L 236 92 L 258 64 L 280 56 L 302 68 L 324 76 L 346 42 L 368 34 L 390 48 L 412 24 L 412 126 L 16 126 Z",
+    peakDot: { cx: 412, cy: 24 },
   },
   impressions: {
     label: "Total Impressions",
     value: "412K",
     delta: "+41%",
     color: "#0284C7",
-    path: "M 16 122 C 74 114, 126 98, 178 86 C 232 74, 282 62, 332 46 C 368 35, 392 30, 412 24",
+    path: "M 16 116 L 38 104 L 60 110 L 82 98 L 104 86 L 126 102 L 148 96 L 170 72 L 192 64 L 214 76 L 236 82 L 258 54 L 280 48 L 302 60 L 324 64 L 346 38 L 368 28 L 390 40 L 412 18",
+    areaPath:
+      "M 16 116 L 38 104 L 60 110 L 82 98 L 104 86 L 126 102 L 148 96 L 170 72 L 192 64 L 214 76 L 236 82 L 258 54 L 280 48 L 302 60 L 324 64 L 346 38 L 368 28 L 390 40 L 412 18 L 412 126 L 16 126 Z",
+    peakDot: { cx: 412, cy: 18 },
   },
   ctr: {
     label: "Average CTR",
     value: "4.5%",
     delta: "+1.1%",
     color: "#0F9D58",
-    path: "M 16 96 C 72 94, 122 86, 174 78 C 228 70, 278 66, 330 56 C 368 50, 394 46, 412 42",
+    path: "M 16 94 L 38 88 L 60 96 L 82 82 L 104 90 L 126 98 L 148 86 L 170 74 L 192 80 L 214 72 L 236 78 L 258 62 L 280 68 L 302 58 L 324 64 L 346 52 L 368 56 L 390 46 L 412 42",
+    areaPath:
+      "M 16 94 L 38 88 L 60 96 L 82 82 L 104 90 L 126 98 L 148 86 L 170 74 L 192 80 L 214 72 L 236 78 L 258 62 L 280 68 L 302 58 L 324 64 L 346 52 L 368 56 L 390 46 L 412 42 L 412 126 L 16 126 Z",
+    peakDot: { cx: 412, cy: 42 },
   },
   position: {
     label: "Average Position",
     value: "7.2",
     delta: "+3.4",
     color: "#F4B400",
-    path: "M 16 104 C 76 96, 128 84, 182 72 C 234 62, 286 52, 336 44 C 372 38, 394 34, 412 30",
+    path: "M 16 102 L 38 92 L 60 98 L 82 86 L 104 80 L 126 92 L 148 84 L 170 76 L 192 66 L 214 74 L 236 68 L 258 58 L 280 62 L 302 52 L 324 58 L 346 46 L 368 42 L 390 48 L 412 34",
+    areaPath:
+      "M 16 102 L 38 92 L 60 98 L 82 86 L 104 80 L 126 92 L 148 84 L 170 76 L 192 66 L 214 74 L 236 68 L 258 58 L 280 62 L 302 52 L 324 58 L 346 46 L 368 42 L 390 48 L 412 34 L 412 126 L 16 126 Z",
+    peakDot: { cx: 412, cy: 34 },
   },
 };
 
@@ -1184,7 +1549,7 @@ export function IntegrationsSyncFeatureSection() {
                   Google Search Console · Performance
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  OAuth Connected · Last 28 Days
+                  OAuth Connected · Daily Search Traffic (28d)
                 </p>
               </div>
             </div>
@@ -1224,15 +1589,23 @@ export function IntegrationsSyncFeatureSection() {
             })}
           </div>
 
-          {/* Animated SVG Multi-Line Performance Chart */}
+          {/* Realistic Organic Multi-Line Wave Chart (Weekday Peaks + Weekend Dips) */}
           <div className="border-b border-slate-200 bg-slate-50/50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
             <svg
               key={activeMetrics.join("-")}
-              viewBox="0 0 430 144"
+              viewBox="0 0 430 148"
               className="h-auto w-full"
               role="img"
-              aria-label="Google Search Console performance trend chart"
+              aria-label="Google Search Console daily performance wave chart"
             >
+              <defs>
+                {activeMetrics.map((key) => (
+                  <linearGradient key={key} id={`gscArea-${key}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={GSC_METRICS[key].color} stopOpacity="0.16" />
+                    <stop offset="100%" stopColor={GSC_METRICS[key].color} stopOpacity="0.0" />
+                  </linearGradient>
+                ))}
+              </defs>
               {[24, 56, 88, 120].map((y) => (
                 <line
                   key={y}
@@ -1245,24 +1618,43 @@ export function IntegrationsSyncFeatureSection() {
                   strokeDasharray="3 4"
                 />
               ))}
-              {activeMetrics.map((key) => (
+              {activeMetrics[0] && (
                 <path
-                  key={key}
-                  d={GSC_METRICS[key].path}
-                  fill="none"
-                  stroke={GSC_METRICS[key].color}
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  className={s.chartLine}
+                  d={GSC_METRICS[activeMetrics[0]].areaPath}
+                  fill={`url(#gscArea-${activeMetrics[0]})`}
                 />
+              )}
+              {activeMetrics.map((key) => (
+                <g key={key}>
+                  <path
+                    d={GSC_METRICS[key].path}
+                    fill="none"
+                    stroke={GSC_METRICS[key].color}
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={s.chartLine}
+                  />
+                  <circle
+                    cx={GSC_METRICS[key].peakDot.cx}
+                    cy={GSC_METRICS[key].peakDot.cy}
+                    r="3.8"
+                    fill={GSC_METRICS[key].color}
+                    stroke="#ffffff"
+                    strokeWidth="1.5"
+                  />
+                </g>
               ))}
-              <text x="16" y="138" fill="#64748b" fontSize="9.5" fontWeight="600">
+              <text x="16" y="142" fill="#64748b" fontSize="9.5" fontWeight="600">
                 Nov 22
               </text>
-              <text x="196" y="138" fill="#64748b" fontSize="9.5" fontWeight="600">
-                Dec 06
+              <text x="132" y="142" fill="#64748b" fontSize="9.5" fontWeight="600">
+                Nov 30
               </text>
-              <text x="382" y="138" fill="#64748b" fontSize="9.5" fontWeight="600">
+              <text x="254" y="142" fill="#64748b" fontSize="9.5" fontWeight="600">
+                Dec 10
+              </text>
+              <text x="382" y="142" fill="#64748b" fontSize="9.5" fontWeight="600">
                 Dec 21
               </text>
             </svg>
@@ -1333,7 +1725,6 @@ export function IntegrationsSyncFeatureSection() {
                 </div>
               </div>
 
-              {/* Draft vs Live Toggle */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
                 {(["Draft", "Live"] as const).map((mode) => (
                   <button
@@ -1354,7 +1745,6 @@ export function IntegrationsSyncFeatureSection() {
               </div>
             </div>
 
-            {/* Gutenberg Block Outline */}
             <div className="space-y-2.5 p-5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Gutenberg Block Payload
@@ -1384,7 +1774,6 @@ export function IntegrationsSyncFeatureSection() {
             </div>
           </div>
 
-          {/* SEO Plugin Meta Box Sync */}
           <div className="border-t border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1494,7 +1883,6 @@ export function SeoWorkbenchesFeatureSection() {
         key={active.id}
         className={`${s.panelReveal} grid grid-cols-1 gap-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:grid-cols-12`}
       >
-        {/* Left Info & Sub-Views */}
         <div className="lg:col-span-5 flex flex-col justify-between gap-6">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#5271FF]">
@@ -1537,7 +1925,6 @@ export function SeoWorkbenchesFeatureSection() {
           </Link>
         </div>
 
-        {/* Right Live Diagnostic Panel with Circular SVG Score Gauge */}
         <div className="lg:col-span-7 flex flex-col gap-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-950/60">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
             <span className="truncate font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1548,7 +1935,6 @@ export function SeoWorkbenchesFeatureSection() {
             </span>
           </div>
 
-          {/* Animated SVG Score Gauge + Diagnostic Metric Bars */}
           <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
             <div className="sm:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <svg viewBox="0 0 112 112" className="h-28 w-28" role="img" aria-label={`Overall score ${active.overallScore} out of 100`}>
@@ -1615,7 +2001,6 @@ export function SeoWorkbenchesFeatureSection() {
             </div>
           </div>
 
-          {/* Cascading Live Audit Check Feed */}
           <div className="space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Live Audit Check Feed
