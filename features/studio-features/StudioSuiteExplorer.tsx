@@ -100,15 +100,15 @@ function LiveStagePreview({ activeId }: { activeId: string }) {
           </div>
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
             <p className="text-[10px] text-slate-500 dark:text-slate-400">Sitemap Links</p>
             <p className="font-mono font-bold text-[#4361EE] dark:text-[#93B4FF]">5 Verified URLs</p>
           </div>
-          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
             <p className="text-[10px] text-slate-500 dark:text-slate-400">Readability</p>
             <p className="font-mono font-bold text-slate-900 dark:text-white">Grade 8 · Clear</p>
           </div>
-          <div className="rounded-xl bg-white p-2.5 text-xs dark:bg-[#0F172A]">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-2.5 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
             <p className="text-[10px] text-slate-500 dark:text-slate-400">Meta Title Fit</p>
             <p className="font-mono font-bold text-slate-900 dark:text-white">532 / 580 px</p>
           </div>
@@ -161,7 +161,7 @@ function LiveStagePreview({ activeId }: { activeId: string }) {
             >
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-slate-600 dark:text-slate-400">{m.label}</span>
-                <span className="font-mono text-slate-900 dark:text-white">{m.val}</span>
+                <span className="font-mono text-slate-900 tabular-nums dark:text-white">{m.val}</span>
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div style={{ width: `${m.pct}%` }} className="h-full rounded-full bg-[#5271FF] transition-all duration-700 ease-out" />
@@ -218,18 +218,16 @@ export function StudioSuiteExplorer() {
   return (
     <section
       id="suite-explorer"
-      className={`${s.sectionAnchor} mt-12 sm:mt-16`}
+      className={`${s.sectionAnchor} pt-14 pb-10 sm:pt-20 sm:pb-12`}
       aria-labelledby="suite-explorer-heading"
     >
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#5271FF] dark:text-[#7c9aff]">
-            Interactive Studio Architecture
-          </p>
-          <h2
-            id="suite-explorer-heading"
-            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
-          >
+          <div className={s.eyebrowPill}>
+            <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Interactive Studio Architecture</span>
+          </div>
+          <h2 id="suite-explorer-heading" className={`${s.sectionHeading} mt-3`}>
             Six Connected Layers—Powered by One Website Profile
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
@@ -241,7 +239,7 @@ export function StudioSuiteExplorer() {
         <button
           type="button"
           onClick={() => setAutoPlay((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300"
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#111827] dark:text-slate-300"
         >
           {autoPlay ? (
             <>
@@ -257,8 +255,8 @@ export function StudioSuiteExplorer() {
         </button>
       </div>
 
-      <div className={`${s.focalFrame} mt-7`}>
-        <div className="grid gap-0 overflow-hidden rounded-[22.5px] bg-white lg:grid-cols-12 dark:bg-[#111827]">
+      <div className={`${s.focalFrame} mt-8`}>
+        <div className="grid gap-0 overflow-hidden rounded-[23.5px] bg-white lg:grid-cols-12 dark:bg-[#111827]">
           {/* Left Rail */}
           <div
             role="tablist"
@@ -279,10 +277,10 @@ export function StudioSuiteExplorer() {
                       setActiveId(tab.id);
                       setAutoPlay(false);
                     }}
-                    className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
+                    className={`relative flex w-full items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
                       selected
-                        ? "border-[#5271FF]/50 bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:border-[#7c9aff]/40 dark:bg-[#162035] dark:ring-[#5271FF]/30"
-                        : "border-transparent bg-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
+                        ? "border-[#5271FF]/50 bg-white shadow-sm ring-1 ring-[#5271FF]/15 dark:border-[#7c9aff]/40 dark:bg-[#162035] dark:ring-[#5271FF]/30"
+                        : "border-transparent bg-transparent text-slate-600 hover:bg-white/75 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
                     }`}
                   >
                     <span
@@ -314,6 +312,15 @@ export function StudioSuiteExplorer() {
                         {tab.title}
                       </span>
                     </span>
+
+                    {/* Auto-Tour 5.2s visual progress hairline */}
+                    {selected && autoPlay && (
+                      <span
+                        key={`${tab.id}-progress`}
+                        aria-hidden="true"
+                        className={`${s.tourProgress} absolute inset-x-0 bottom-0 h-[2px] bg-[#5271FF]`}
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -339,7 +346,7 @@ export function StudioSuiteExplorer() {
                       className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300"
                     >
                       <span className="text-slate-400 dark:text-slate-500">{m.label}: </span>
-                      <strong className="font-mono font-bold text-slate-900 dark:text-white">
+                      <strong className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
                         {m.value}
                       </strong>
                     </span>
@@ -386,10 +393,13 @@ export function StudioSuiteExplorer() {
               <Link
                 href={activeTab.href}
                 prefetch={false}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#3B5BE8]"
+                className="group inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#3B5BE8]"
               >
                 <span>{activeTab.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </div>

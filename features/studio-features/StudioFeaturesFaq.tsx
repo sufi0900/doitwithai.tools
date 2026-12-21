@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { HelpCircle, Plus } from "lucide-react";
 import type { FeatureFaqItem } from "./studio-features-data";
 import s from "./studio-features.module.css";
 
@@ -24,17 +24,15 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
   return (
     <section
       id="studio-faq"
-      className={`${s.sectionAnchor} mt-16 sm:mt-24`}
+      className={`${s.sectionAnchor} py-14 md:py-20`}
       aria-labelledby="studio-faq-heading"
     >
       <div className="mx-auto max-w-3xl text-center">
-        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#5271FF] dark:text-[#7c9aff]">
-          Frequently Asked Questions
-        </p>
-        <h2
-          id="studio-faq-heading"
-          className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
-        >
+        <div className={s.eyebrowPill}>
+          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Frequently Asked Questions</span>
+        </div>
+        <h2 id="studio-faq-heading" className={`${s.sectionHeading} mt-3`}>
           Common Questions About Do It With AI Studio
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
@@ -54,8 +52,8 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
               key={item.question}
               className={`flex flex-col rounded-2xl border transition-all duration-300 ease-out ${
                 isOpen
-                  ? "border-[#5271FF]/60 bg-white shadow-[0_12px_28px_-14px_rgba(82,113,255,0.28)] dark:border-[#5271FF]/50 dark:bg-[#11192D] dark:shadow-black/30"
-                  : "border-slate-300/95 bg-white shadow-[0_6px_16px_-10px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:shadow-md dark:border-slate-800 dark:bg-[#0D1424] dark:shadow-none dark:hover:border-[#5271FF]/40 dark:hover:bg-[#10182B]"
+                  ? "border-[#5271FF]/55 bg-white shadow-[0_14px_34px_-16px_rgba(82,113,255,0.28)] dark:border-[#5271FF]/50 dark:bg-[#11192D] dark:shadow-[0_18px_40px_-20px_rgba(0,0,0,0.55)]"
+                  : "border-slate-200/95 bg-white shadow-[0_6px_18px_-12px_rgba(15,23,42,0.14)] hover:-translate-y-0.5 hover:border-[#5271FF]/45 hover:shadow-md dark:border-slate-800 dark:bg-[#0D1424] dark:shadow-none dark:hover:border-[#5271FF]/40 dark:hover:bg-[#10182B]"
               }`}
             >
               <button
@@ -89,7 +87,7 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
               >
                 <div className="overflow-hidden">
                   <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-                    <div className="border-t border-slate-200 pt-4 dark:border-slate-800/90">
+                    <div className="border-t border-slate-200/90 pt-4 dark:border-slate-800/90">
                       <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px]">
                         {item.answer}
                       </p>
