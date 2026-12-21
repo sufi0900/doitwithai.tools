@@ -143,7 +143,7 @@
   scroll-margin-top: 136px;
 }
 
-/* ── 60fps GPU-Composited Conduit & Flow Animations ────────────────────── */
+/* ── 60fps GPU-Composited Motion Library ───────────────────────────────── */
 @keyframes conduitDashForward {
   from {
     stroke-dashoffset: 64;
@@ -162,16 +162,77 @@
   }
 }
 
+@keyframes panelEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rowCascade {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes chartDraw {
+  from {
+    stroke-dashoffset: 480;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes caretPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
 .conduitFlow {
   stroke-dasharray: 8 24;
-  animation: conduitDashForward 1.25s linear infinite;
+  animation: conduitDashForward 1.35s linear infinite;
   will-change: stroke-dashoffset;
 }
 
 .conduitFlowReverse {
   stroke-dasharray: 8 24;
-  animation: conduitDashReverse 1.25s linear infinite;
+  animation: conduitDashReverse 1.35s linear infinite;
   will-change: stroke-dashoffset;
+}
+
+.panelReveal {
+  animation: panelEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.rowReveal {
+  animation: rowCascade 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.chartLine {
+  stroke-dasharray: 480;
+  stroke-dashoffset: 0;
+  animation: chartDraw 1.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: stroke-dashoffset;
+}
+
+.caretBlink {
+  animation: caretPulse 0.9s steps(2, start) infinite;
 }
 
 .focalFrame {
@@ -202,7 +263,11 @@
 @media (prefers-reduced-motion: reduce) {
   .focalFrame,
   .conduitFlow,
-  .conduitFlowReverse {
+  .conduitFlowReverse,
+  .panelReveal,
+  .rowReveal,
+  .chartLine,
+  .caretBlink {
     animation: none;
   }
 }

@@ -41,7 +41,9 @@ export interface SeoWorkbenchCard {
   ctaLabel: string;
   capabilities: string[];
   subViews: string[];
+  overallScore: number;
   metrics: Array<{ label: string; value: string; score: number }>;
+  auditChecks: Array<{ label: string; status: "pass" | "action"; note: string }>;
   sampleUrl: string;
 }
 
@@ -74,7 +76,7 @@ export const STUDIO_JUMP_ITEMS: FeatureJumpItem[] = [
 export const STUDIO_PROOF_STATS = [
   { value: "11", label: "Connected Studio Modules" },
   { value: "10", label: "Native Social & Video Channels" },
-  { value: "25", label: "Editable Infographic Templates" },
+  { value: "SVG", label: "Editable Infographic Studio" },
   { value: "36+", label: "Live On-Page SEO & GEO Signals" },
   { value: "50+", label: "Publishing & Directive Languages" },
 ];
@@ -138,13 +140,13 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "AI SEO Content Writer & Infographic Studio",
     tagline: "Research-backed long-form articles built for Google Search, AI Overviews, and leads.",
     description:
-      "Draft complete, publication-ready articles grounded in your Brand DNA and synced XML sitemap—with automatic internal links, Live Google SERP competitor gap research on Pro & Agency, inline AI diff edits, a 4-color Readability Inspector, 25 editable SVG infographic templates, and 1-Click WordPress Gutenberg publishing.",
+      "Draft complete, publication-ready articles grounded in your Brand DNA and synced XML sitemap—with automatic internal links, Live Google SERP competitor gap research on Pro & Agency, inline AI diff edits, built-in readability control, an expanding library of editable SVG infographic templates, and 1-Click WordPress Gutenberg publishing.",
     href: "/studio/writer",
     ctaLabel: "Open Content Writer",
     highlights: [
       "Brand DNA & automatic sitemap internal links on all plans + Live Google SERP on Pro & Agency",
-      "Live 0–100 Content Score with NLP topic coverage, meta pixel checks & 4-color Readability",
-      "Built-in Infographic Studio (25 vector templates) + AI editorial photos + 1200×630 covers",
+      "Live 0–100 Content Score with NLP topic coverage, meta pixel checks & readability control",
+      "Built-in Infographic Studio (growing editable vector library) + AI editorial photos + covers",
       "1-Click WordPress Gutenberg Publishing (Draft or Live) + HTML/MD/DOCX/PDF exports",
     ],
     workflowSteps: [
@@ -418,10 +420,16 @@ export const SEO_WORKBENCHES: SeoWorkbenchCard[] = [
     href: "/studio/on-page",
     ctaLabel: "Open On-Page SEO",
     sampleUrl: "northstarops.io/guides/b2b-onboarding-emails",
+    overallScore: 91,
     metrics: [
       { label: "On-Page Signal Score", value: "91 / 100", score: 91 },
       { label: "AI Citation Readiness", value: "88 / 100", score: 88 },
       { label: "Semantic Topic Coverage", value: "94%", score: 94 },
+    ],
+    auditChecks: [
+      { label: "H1–H3 Hierarchy & Intent Match", status: "pass", note: "1 H1, 6 H2s cleanly nested" },
+      { label: "40-Word Direct Answer Lead", status: "pass", note: "Structured for AI Overviews" },
+      { label: "Missing NLP Entity Coverage", status: "action", note: "Add 2 high-signal terms" },
     ],
     capabilities: [
       "36+ live webpage & HTML checks with prioritized fixes",
@@ -440,10 +448,16 @@ export const SEO_WORKBENCHES: SeoWorkbenchCard[] = [
     href: "/studio/technical",
     ctaLabel: "Open Technical SEO",
     sampleUrl: "northstarops.io/sitemap.xml · Mobile & Desktop",
+    overallScore: 94,
     metrics: [
       { label: "Largest Contentful Paint (LCP)", value: "1.6s · Good", score: 92 },
       { label: "Interaction to Next Paint (INP)", value: "84ms · Good", score: 95 },
       { label: "AI Crawler Access (robots.txt)", value: "4 / 4 Allowed", score: 100 },
+    ],
+    auditChecks: [
+      { label: "GPTBot, ClaudeBot & PerplexityBot", status: "pass", note: "Explicitly allowed in robots.txt" },
+      { label: "JSON-LD Article & Breadcrumb Schema", status: "pass", note: "Zero syntax or missing fields" },
+      { label: "Hero Image Preload Hint", status: "action", note: "Shave ~180ms on mobile LCP" },
     ],
     capabilities: [
       "Mobile & Desktop Core Web Vitals (LCP, INP, CLS, FCP, TBT) + affected resources",
@@ -462,10 +476,16 @@ export const SEO_WORKBENCHES: SeoWorkbenchCard[] = [
     href: "/studio/off-page",
     ctaLabel: "Open Off-Page SEO",
     sampleUrl: "northstarops.io vs. 3 Page-One Competitors",
+    overallScore: 84,
     metrics: [
       { label: "Linkable Asset Readiness", value: "84 / 100", score: 84 },
       { label: "Anchor Text Diversity", value: "Healthy · 78%", score: 78 },
       { label: "Active PR Prospects", value: "14 Queued", score: 70 },
+    ],
+    auditChecks: [
+      { label: "Branded vs. Exact-Match Anchors", status: "pass", note: "Balanced natural ratio" },
+      { label: "Original Data / Calculator Hook", status: "pass", note: "High editorial citation fit" },
+      { label: "Unlinked Brand Mentions Found", status: "action", note: "6 outreach drafts ready in CRM" },
     ],
     capabilities: [
       "Domain Authority gap benchmarks and page-level linkability audits",
@@ -564,7 +584,7 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "How does Studio help content rank in Google Search and AI Overviews?",
     answer:
-      "Studio combines sitemap-aware cannibalization checks, direct-answer section framing, automatic internal links, verified external citations, a 4-color Readability Inspector, and 36+ On-Page & AI Citation Readiness checks—alongside robots.txt AI crawler audits in Technical SEO.",
+      "Studio combines sitemap-aware cannibalization checks, direct-answer section framing, automatic internal links, verified external citations, built-in readability control, and 36+ On-Page & AI Citation Readiness checks—alongside robots.txt AI crawler audits in Technical SEO.",
   },
   {
     question: "Do I have to connect a website to start using Do It With AI Studio?",

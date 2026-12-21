@@ -63,13 +63,13 @@ function LiveStagePreview({ activeId }: { activeId: string }) {
       <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0B1222]">
         <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
           <span>Sitemap Diff Check</span>
-          <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">2 Net-New · 1 Overlap Blocked</span>
+          <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">6 Net-New · 2 Overlaps Guarded</span>
         </div>
         <div className="mt-2.5 space-y-2">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
             <span className="font-semibold text-slate-900 dark:text-white">day 3 saas activation email</span>
             <span className="rounded-md bg-[#5271FF]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#3B5BDB] dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]">
-              Net-New · BOFU
+              Net-New · 4.8K/mo
             </span>
           </div>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0F172A]">
@@ -95,7 +95,7 @@ function LiveStagePreview({ activeId }: { activeId: string }) {
               WP Gutenberg Push
             </span>
             <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-300">
-              25 SVG Templates
+              Editable SVG Studio
             </span>
           </div>
         </div>
@@ -164,7 +164,7 @@ function LiveStagePreview({ activeId }: { activeId: string }) {
                 <span className="font-mono text-slate-900 dark:text-white">{m.val}</span>
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                <div style={{ width: `${m.pct}%` }} className="h-full rounded-full bg-[#5271FF]" />
+                <div style={{ width: `${m.pct}%` }} className="h-full rounded-full bg-[#5271FF] transition-all duration-700 ease-out" />
               </div>
             </div>
           ))}
@@ -259,7 +259,7 @@ export function StudioSuiteExplorer() {
 
       <div className={`${s.focalFrame} mt-7`}>
         <div className="grid gap-0 overflow-hidden rounded-[22.5px] bg-white lg:grid-cols-12 dark:bg-[#111827]">
-          {/* Left Rail: Interactive Module Selector */}
+          {/* Left Rail */}
           <div
             role="tablist"
             aria-label="Studio workflow layers"
@@ -279,7 +279,7 @@ export function StudioSuiteExplorer() {
                       setActiveId(tab.id);
                       setAutoPlay(false);
                     }}
-                    className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${
+                    className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
                       selected
                         ? "border-[#5271FF]/50 bg-white shadow-sm ring-1 ring-[#5271FF]/20 dark:border-[#7c9aff]/40 dark:bg-[#162035] dark:ring-[#5271FF]/30"
                         : "border-transparent bg-transparent text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
@@ -320,10 +320,11 @@ export function StudioSuiteExplorer() {
             </div>
           </div>
 
-          {/* Right Stage: Live Module Preview + Workflow Steps */}
+          {/* Right Stage with Smooth Keyed Panel Reveal */}
           <div
+            key={activeTab.id}
             role="tabpanel"
-            className="flex flex-col justify-between p-5 sm:p-8 lg:col-span-8"
+            className={`${s.panelReveal} flex flex-col justify-between p-5 sm:p-8 lg:col-span-8`}
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -356,17 +357,16 @@ export function StudioSuiteExplorer() {
                 {activeTab.description}
               </p>
 
-              {/* Tailored Live Mini-UI Stage */}
               <div className="mt-5">
                 <LiveStagePreview activeId={activeTab.id} />
               </div>
 
-              {/* 3-Step Workflow Bar */}
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                {activeTab.workflowSteps.map((step) => (
+                {activeTab.workflowSteps.map((step, i) => (
                   <div
                     key={step.label}
-                    className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0F1523]"
+                    style={{ animationDelay: `${i * 70}ms` }}
+                    className={`${s.rowReveal} rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#0F1523]`}
                   >
                     <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                       {step.label}
