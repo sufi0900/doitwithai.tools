@@ -23,7 +23,7 @@ const PRIVATE_HEADERS = {
 
 const IMAGE_GENERATION_DEADLINE_MS = 28_000;
 
-function buildAiInfographicPrompt(
+function buildAiInfographicBackdropPrompt(
   input: WriterAiImageGenerateRequest,
   overlay: WriterAiImageOverlay,
 ): string {
@@ -31,39 +31,22 @@ function buildAiInfographicPrompt(
   const isLight =
     input.surfacePreset === "editorial-white" || input.surfacePreset === "warm-paper";
   const surfaceTone = isLight
-    ? "clean crisp white/ivory editorial paper background with dark charcoal typography"
-    : "modern deep obsidian slate background with crisp white typography";
-  const headline = (overlay.headline || input.sectionHeading || input.articleTitle)
-    .replace(/"/g, "'")
-    .slice(0, 72);
-  const items = (
-    overlay.stages?.map((s) => `${s.title}: ${s.detail.slice(0, 52)}`) ||
-    overlay.pillarColumns?.map((p) => `${p.title}: ${p.summary.slice(0, 52)}`) ||
-    overlay.statsCards?.map((c) => `${c.heroMetric} — ${c.title}`) ||
-    overlay.checklistItems?.slice(0, 4).map((c) => c.title) ||
-    overlay.points ||
-    []
+    ? "bright minimal architectural studio lighting with soft ivory and pale stone depth"
+    : "cinematic deep obsidian studio lighting with subtle depth of field and dark moody negative space";
+  const subject = (
+    input.userPrompt?.trim() ||
+    input.sectionHeading?.trim() ||
+    overlay.headline ||
+    input.articleTitle
   )
-    .slice(0, 4)
-    .map((item, idx) => `${idx + 1}. "${item.replace(/"/g, "'")}"`)
-    .join("; ");
-
-  const userExtra = input.userPrompt?.trim()
-    ? ` Specific focus: ${input.userPrompt.trim().slice(0, 220)}.`
-    : "";
+    .replace(/"/g, "'")
+    .slice(0, 180);
 
   return [
-    `Create a modern, publication-grade 16:9 editorial infographic poster for "${headline}".`,
-    `Style: Notion/Linear/Stripe editorial design system, ${surfaceTone}, primary brand accent color ${accent}, generous whitespace, crisp modular cards with clean minimal vector icons and clear visual hierarchy.`,
-    items
-      ? `Include ONLY these exact concise callout points with crisp, perfectly spelled sans-serif typography: ${items}.`
-      : `Focus visually on the topic "${headline}" with 3–4 concise numbered callout cards.`,
-    `Keep total visible text under 55 words. Zero gibberish, zero watermarks, zero distorted letters, zero cluttered stock photos.`,
-    userExtra,
-  ]
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+    `High-craft 16:9 editorial visual backdrop illustrating "${subject}".`,
+    `Aesthetic: ${surfaceTone}, refined accent glow in brand color ${accent}, clean geometric depth, uncluttered composition designed to sit behind sleek glassmorphic infographic cards.`,
+    `STRICTLY ZERO TEXT, ZERO LETTERS, ZERO NUMBERS, ZERO LOGOS, ZERO WATERMARKS, ZERO UI SCREENSHOTS.`,
+  ].join(" ");
 }
 
 function buildAiIllustratedHeroPrompt(
@@ -253,22 +236,19 @@ export async function POST(request: Request) {
   }
 
   // Craft mode-specific prompt for the 3-Engine Image Cascade
+  // For `ai-infographic`, generate a rich text-free AI visual backdrop (works on AWS Bedrock,
+  // Nano Banana, AND Cloudflare AI with zero garbled text) and composite crisp brand infographic
+  // cards on top!
   const isFullAiHero =
     input.mode === "featured-banner" && heroPreset === "ai-illustrated-hero";
   const finalPrompt =
     input.mode === "ai-infographic"
-      ? buildAiInfographicPrompt(input, artDirection.overlay)
+      ? buildAiInfographicBackdropPrompt(input, artDirection.overlay)
       : isFullAiHero
         ? buildAiIllustratedHeroPrompt(input, artDirection.overlay)
         : artDirection.imagePrompt;
 
   try {
-    // Never fall back to Cloudflare diffusion (`lucid-origin`/`flux`) for dense text-heavy AI Infographics
-    // unless the user explicitly selected Cloudflare AI — fall back to Clean Editable Vector Infographic instead
-    // so users never receive garbled gibberish text.
-    const excludeCloudflareForTextInfographic =
-      input.mode === "ai-infographic" && input.preferredEngine !== "cloudflare-ai";
-
     const generated = await withHardTimeout(
       generateMultiProviderWriterImage({
         prompt: finalPrompt,
@@ -278,9 +258,6 @@ export async function POST(request: Request) {
         width: 1280,
         height: 720,
         allowFallback: true,
-        ...(excludeCloudflareForTextInfographic
-          ? { excludeEngines: ["cloudflare-ai"] }
-          : {}),
       }),
       IMAGE_GENERATION_DEADLINE_MS,
       "Multi-provider AI image generation",
@@ -294,11 +271,10 @@ export async function POST(request: Request) {
       }).catch(() => null);
     }
 
-    // Modes where the generated AI image IS the complete visual (no HTML text overlay on top)
+    // `ai-infographic` intentionally keeps `overlay` so crisp brand-colored infographic cards
+    // render cleanly over the bespoke AI-generated editorial artwork!
     const suppressHtmlOverlay =
-      input.mode === "editorial-photo" ||
-      input.mode === "ai-infographic" ||
-      isFullAiHero;
+      input.mode === "editorial-photo" || isFullAiHero;
 
     return NextResponse.json(
       {

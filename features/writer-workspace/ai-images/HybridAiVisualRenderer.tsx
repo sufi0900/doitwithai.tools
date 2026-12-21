@@ -1891,36 +1891,38 @@ export function HybridAiVisualRenderer({
   const layout = overlay?.layout || "pillar-anatomy";
   const stages = overlay?.stages || [];
 
+  const isStructuredInfographicMode =
+    record.mode === "hybrid-infographic" || record.mode === "ai-infographic";
   const isStatsDashboard =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "stats-dashboard" &&
     Boolean(overlay?.statsCards && overlay.statsCards.length >= 2);
   const isPillarAnatomy =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "pillar-anatomy" &&
     Boolean(overlay?.pillarColumns && overlay.pillarColumns.length >= 2);
   const isChecklist =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "checklist" &&
     Boolean(overlay?.checklistItems && overlay.checklistItems.length >= 2);
   const isProcessFlow =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     (layout === "process-flow" || layout === "steps") &&
     stages.length >= 3;
   const isCustomSvg =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "custom-svg" &&
     Boolean(overlay?.customSvg);
   const isFunnel =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "funnel" &&
     stages.length >= 3;
   const isTimeline =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "timeline" &&
     stages.length >= 3;
   const isComparison =
-    record.mode === "hybrid-infographic" &&
+    isStructuredInfographicMode &&
     layout === "comparison" &&
     Boolean(overlay?.comparison);
 
@@ -1960,15 +1962,29 @@ export function HybridAiVisualRenderer({
         ) : null}
 
         {showPhotoBackground ? (
-          <img
-            src={record.imageDataUrl}
-            alt={overlay?.altText || record.artDirectionSummary}
-            className={
-              isStandaloneFullImage
-                ? "block h-auto w-full object-contain"
-                : "absolute inset-0 h-full w-full object-cover"
-            }
-          />
+          <>
+            <img
+              src={record.imageDataUrl}
+              alt={overlay?.altText || record.artDirectionSummary}
+              className={
+                isStandaloneFullImage
+                  ? "block h-auto w-full object-contain"
+                  : "absolute inset-0 h-full w-full object-cover"
+              }
+            />
+            {!isStandaloneFullImage ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    overlay?.theme === "light"
+                      ? "linear-gradient(135deg, rgba(255,255,255,0.84) 0%, rgba(248,250,252,0.74) 100%)"
+                      : "linear-gradient(135deg, rgba(9,13,22,0.76) 0%, rgba(15,23,42,0.64) 100%)",
+                }}
+              />
+            ) : null}
+          </>
         ) : null}
 
         {record.mode !== "editorial-photo" && overlay ? (

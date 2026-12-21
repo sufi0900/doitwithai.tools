@@ -24,7 +24,14 @@ const NANO_BANANA_MODELS = [
   "gemini-3.1-flash-image-preview",
 ] as const;
 
-const NOVA_CANVAS_MODEL_ID = "amazon.nova-canvas-v1:0";
+const BEDROCK_STABILITY_IMAGE_MODELS = [
+  { id: "us.stability.stable-image-ultra-v1:1", label: "AWS Bedrock — Stable Image Ultra", cost: 0.08 },
+  { id: "us.stability.sd3-5-large-v1:0", label: "AWS Bedrock — Stable Diffusion 3.5 Large", cost: 0.065 },
+  { id: "us.stability.stable-image-core-v1:1", label: "AWS Bedrock — Stable Image Core", cost: 0.04 },
+  { id: "stability.stable-image-ultra-v1:1", label: "AWS Bedrock — Stable Image Ultra", cost: 0.08 },
+  { id: "stability.sd3-5-large-v1:0", label: "AWS Bedrock — Stable Diffusion 3.5 Large", cost: 0.065 },
+  { id: "stability.stable-image-core-v1:1", label: "AWS Bedrock — Stable Image Core", cost: 0.04 },
+] as const;
 
 function getGeminiApiKey(): string {
   return readCloudflareRuntimeEnv(["GEMINI_API_KEY", "GOOGLE_API_KEY"]);
@@ -170,8 +177,8 @@ export async function generateNanoBananaImage(params: {
 }
 
 /**
- * Engine 2: Amazon Nova Canvas (`amazon.nova-canvas-v1:0` on AWS Bedrock)
- * High-craft photorealistic photography and editorial visuals with native brand hex palette conditioning.
+ * Engine 2: AWS Bedrock Stability AI Image Suite (Stable Image Ultra -> SD 3.5 Large -> Stable Image Core)
+ * Replaces EOL `amazon.nova-canvas-v1:0` (retired Sept 30, 2026) using your existing AWS_BEARER_TOKEN_BEDROCK.
  */
 export async function generateNovaCanvasImage(params: {
   prompt: string;
@@ -189,103 +196,107 @@ export async function generateNovaCanvasImage(params: {
 }> {
   const { token, region } = getBedrockImageConfig();
   if (!token) {
-    throw new Error("Amazon Nova Canvas (AWS_BEARER_TOKEN_BEDROCK) is not configured.");
+    throw new Error("AWS Bedrock Image (AWS_BEARER_TOKEN_BEDROCK) is not configured.");
   }
 
-  // Nova Canvas requires dimensions divisible by 16 (1280x720 is clean 16:9)
   const width = params.width ?? 1280;
   const height = params.height ?? 720;
-  const timeoutMs = params.timeoutMs ?? 15_000;
-  const safePrompt = params.prompt.replace(/\s+/g, " ").trim().slice(0, 1000);
+  const timeoutMs = params.timeoutMs ?? 12_000;
+  const safePrompt = params.prompt.replace(/\s+/g, " ").trim().slice(0, 1200);
   const validHex =
     params.brandAccentHex && /^#[0-9a-f]{6}$/i.test(params.brandAccentHex.trim())
       ? params.brandAccentHex.trim().toUpperCase()
       : null;
 
-  const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(NOVA_CANVAS_MODEL_ID)}/invoke`;
-
-  // Use TEXT_IMAGE directly (single fast round-trip, never wastes 15s on a failed COLOR_GUIDED_GENERATION retry).
-  // Brand hex is woven cleanly into the visual direction prompt.
   const promptWithBrand = validHex
-    ? `${safePrompt} Subtle primary brand accent color ${validHex}.`.slice(0, 1000)
+    ? `${safePrompt} Subtle editorial accent lighting in ${validHex}.`.slice(0, 1200)
     : safePrompt;
 
-  const tryInvoke = async () => {
+  let lastError = "AWS Bedrock image generation failed.";
+
+  for (const modelSpec of BEDROCK_STABILITY_IMAGE_MODELS) {
     const startedAt = Date.now();
-    const payload = {
-      taskType: "TEXT_IMAGE",
-      textToImageParams: {
-        text: promptWithBrand,
-        negativeText: "blurry, low quality, distorted faces, watermark, garbled text",
-      },
-      imageGenerationConfig: {
-        numberOfImages: 1,
-        width,
-        height,
-        quality: "standard",
-        cfgScale: 7.5,
-      },
-    };
+    const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(modelSpec.id)}/invoke`;
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          prompt: promptWithBrand,
+          aspect_ratio: "16:9",
+          output_format: "png",
+          negative_prompt: "blurry, low quality, distorted faces, watermark, garbled text, misspelled letters",
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    const rawText = await res.text();
-    if (!res.ok) {
-      let errMsg = `HTTP ${res.status}`;
-      try {
-        const parsed = JSON.parse(rawText) as { message?: string; error?: string };
-        errMsg = (parsed.message || parsed.error || errMsg).slice(0, 180);
-      } catch {
-        if (rawText) errMsg = rawText.slice(0, 180);
+      const rawText = await res.text();
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const parsed = JSON.parse(rawText) as { message?: string; error?: string };
+          errMsg = (parsed.message || parsed.error || errMsg).slice(0, 160);
+        } catch {
+          if (rawText) errMsg = rawText.slice(0, 160);
+        }
+        lastError = `${modelSpec.id}: ${errMsg}`;
+        recordLlmTelemetry({
+          provider: "bedrock",
+          model: modelSpec.id,
+          durationMs: Date.now() - startedAt,
+          ok: false,
+          action: "image-bedrock-stability",
+          category: "image-gen",
+          eventType: "image",
+        });
+        continue;
       }
+
+      const json = JSON.parse(rawText) as { images?: string[]; error?: string };
+      const b64 = json.images?.[0]?.trim();
+      if (!b64) {
+        lastError = `${modelSpec.id}: empty image response`;
+        continue;
+      }
+
       recordLlmTelemetry({
         provider: "bedrock",
-        model: NOVA_CANVAS_MODEL_ID,
+        model: modelSpec.id,
         durationMs: Date.now() - startedAt,
-        ok: false,
-        action: "image-nova-canvas",
+        ok: true,
+        action: "image-bedrock-stability",
         category: "image-gen",
         eventType: "image",
       });
-      throw new Error(`Amazon Nova Canvas: ${errMsg}`);
+
+      return {
+        imageDataUrl: `data:image/png;base64,${b64}`,
+        modelUsed: modelSpec.id,
+        engineLabel: modelSpec.label,
+        width,
+        height,
+        costUsdEstimate: modelSpec.cost,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      lastError = `${modelSpec.id}: ${msg.slice(0, 140)}`;
+      recordLlmTelemetry({
+        provider: "bedrock",
+        model: modelSpec.id,
+        durationMs: Date.now() - startedAt,
+        ok: false,
+        action: "image-bedrock-stability",
+        category: "image-gen",
+        eventType: "image",
+      });
     }
+  }
 
-    const json = JSON.parse(rawText) as { images?: string[]; error?: string };
-    const b64 = json.images?.[0]?.trim();
-    if (!b64) {
-      throw new Error(json.error || "Amazon Nova Canvas returned an empty image.");
-    }
-
-    recordLlmTelemetry({
-      provider: "bedrock",
-      model: NOVA_CANVAS_MODEL_ID,
-      durationMs: Date.now() - startedAt,
-      ok: true,
-      action: "image-nova-canvas",
-      category: "image-gen",
-      eventType: "image",
-    });
-
-    return {
-      imageDataUrl: `data:image/png;base64,${b64}`,
-      modelUsed: NOVA_CANVAS_MODEL_ID,
-      engineLabel: "Amazon Nova Canvas (AWS Bedrock)",
-      width,
-      height,
-      costUsdEstimate: 0.04,
-    };
-  };
-
-  return tryInvoke();
+  throw new Error(lastError);
 }
 
 /**
