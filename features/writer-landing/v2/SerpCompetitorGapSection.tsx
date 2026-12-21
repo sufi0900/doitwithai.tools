@@ -8,6 +8,8 @@ type ExtractionTab = "gaps" | "entities";
 interface SerpResult {
   rank: number;
   domain: string;
+  brand: string;
+  initials: string;
   url: string;
   title: string;
   snippet: string;
@@ -16,12 +18,15 @@ interface SerpResult {
   extractedGap: string;
   extractedSource: string;
   addedOutlineSection: string;
+  outlinePreview: string;
 }
 
 const SERP_RESULTS: SerpResult[] = [
   {
     rank: 1,
     domain: "revopsweekly.com",
+    brand: "RevOps Weekly",
+    initials: "RW",
     url: "https://revopsweekly.com › guides › agency-crm",
     title: "11 Best CRMs for Small Agencies in 2026 (Reviewed)",
     snippet:
@@ -31,10 +36,14 @@ const SERP_RESULTS: SerpResult[] = [
     extractedGap: "No transparent seat-pricing comparison table",
     extractedSource: "2026 SaaS Agency Benchmark Report",
     addedOutlineSection: "H2: Seat Pricing & Retainer Margin Matrix",
+    outlinePreview:
+      "Adds a 5-column breakdown comparing per-seat tiers, guest portal fees, and annual billing caps.",
   },
   {
     rank: 2,
     domain: "agencyplaybook.io",
+    brand: "Agency Playbook",
+    initials: "AP",
     url: "https://agencyplaybook.io › tools › best-crm",
     title: "Small Agency CRM Guide: Setup, Pipelines & Client Portals",
     snippet:
@@ -44,10 +53,14 @@ const SERP_RESULTS: SerpResult[] = [
     extractedGap: "Skips client-portal permission limits & guest seats",
     extractedSource: "HubSpot & Pipedrive Public API Docs",
     addedOutlineSection: "H2: Client Portal Access & Multi-Brand Limits",
+    outlinePreview:
+      "Details role-based client permissions so agencies avoid leaking internal margin notes.",
   },
   {
     rank: 3,
     domain: "stackcompare.co",
+    brand: "StackCompare",
+    initials: "SC",
     url: "https://stackcompare.co › crm › small-teams",
     title: "Agency CRM Software Compared: Pros, Cons & Integrations",
     snippet:
@@ -57,36 +70,121 @@ const SERP_RESULTS: SerpResult[] = [
     extractedGap: "No step-by-step CRM data migration checklist",
     extractedSource: "G2 Q1 2026 Agency Software Dataset",
     addedOutlineSection: "H2: Zero-Downtime CRM Migration Checklist",
+    outlinePreview:
+      "Maps field exports, deal-stage mapping, and webhook cutover steps for a 48-hour switch.",
   },
 ];
 
-const NLP_ENTITIES = [
-  { term: "pipeline automation", draftCount: "4×", status: "covered" },
-  { term: "client portal", draftCount: "3×", status: "covered" },
-  { term: "seat-based pricing", draftCount: "3×", status: "covered" },
-  { term: "retainer tracking", draftCount: "2×", status: "covered" },
-  { term: "email sequences", draftCount: "4×", status: "covered" },
-  { term: "reporting dashboard", draftCount: "2×", status: "covered" },
-  { term: "CRM data migration", draftCount: "3×", status: "covered" },
-  { term: "onboarding SLA", draftCount: "2×", status: "covered" },
-  { term: "webhook & Zapier sync", draftCount: "2×", status: "covered" },
-  { term: "multi-brand permissions", draftCount: "Added", status: "boost" },
+interface NlpEntity {
+  term: string;
+  competitorPresence: string;
+  draftCount: string;
+  contextSentence: string;
+  included: boolean;
+}
+
+const INITIAL_ENTITIES: NlpEntity[] = [
+  {
+    term: "pipeline automation",
+    competitorPresence: "9 of 10 top pages",
+    draftCount: "4×",
+    contextSentence:
+      "Automate deal-stage handoffs from proposal signed to project kickoff with zero manual copy-pasting.",
+    included: true,
+  },
+  {
+    term: "client portal",
+    competitorPresence: "8 of 10 top pages",
+    draftCount: "3×",
+    contextSentence:
+      "Give each retainer client a branded portal for approvals, deliverables, and invoice history.",
+    included: true,
+  },
+  {
+    term: "seat-based pricing",
+    competitorPresence: "8 of 10 top pages",
+    draftCount: "3×",
+    contextSentence:
+      "Watch for per-seat jumps once your agency crosses 10 active users or adds external collaborators.",
+    included: true,
+  },
+  {
+    term: "retainer tracking",
+    competitorPresence: "7 of 10 top pages",
+    draftCount: "2×",
+    contextSentence:
+      "Tie recurring monthly retainers directly to deal records so renewal dates never slip.",
+    included: true,
+  },
+  {
+    term: "CRM data migration",
+    competitorPresence: "6 of 10 top pages",
+    draftCount: "3×",
+    contextSentence:
+      "Clean duplicate contacts and map custom deal fields before importing historical pipelines.",
+    included: true,
+  },
+  {
+    term: "onboarding SLA",
+    competitorPresence: "5 of 10 top pages",
+    draftCount: "2×",
+    contextSentence:
+      "Trigger automated alerts whenever a newly closed account sits idle past your 48-hour SLA.",
+    included: true,
+  },
+  {
+    term: "webhook & Zapier sync",
+    competitorPresence: "7 of 10 top pages",
+    draftCount: "2×",
+    contextSentence:
+      "Sync closed-won deals straight to Slack, Stripe, and ClickUp without brittle custom scripts.",
+    included: true,
+  },
+  {
+    term: "multi-brand permissions",
+    competitorPresence: "4 of 10 top pages",
+    draftCount: "Optional",
+    contextSentence:
+      "Isolate workspace views per client brand so account managers only see assigned pipelines.",
+    included: false,
+  },
 ];
 
 export function SerpCompetitorGapSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [autoScan, setAutoScan] = useState(true);
   const [tab, setTab] = useState<ExtractionTab>("gaps");
+  const [entities, setEntities] = useState<NlpEntity[]>(INITIAL_ENTITIES);
+  const [selectedEntityTerm, setSelectedEntityTerm] = useState<string>(INITIAL_ENTITIES[0].term);
 
   useEffect(() => {
     if (!autoScan) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % SERP_RESULTS.length);
-    }, 3200);
+    }, 3400);
     return () => window.clearInterval(timer);
   }, [autoScan]);
 
   const activeResult = SERP_RESULTS[activeIndex];
+  const selectedEntity =
+    entities.find((e) => e.term === selectedEntityTerm) ?? entities[0];
+
+  const coveredCount = entities.filter((e) => e.included).length;
+  const coveragePct = Math.round((coveredCount / entities.length) * 100);
+
+  const toggleEntityInclusion = (term: string) => {
+    setEntities((prev) =>
+      prev.map((item) =>
+        item.term === term
+          ? {
+              ...item,
+              included: !item.included,
+              draftCount: !item.included ? "2×" : "Optional",
+            }
+          : item
+      )
+    );
+  };
 
   return (
     <section
@@ -94,14 +192,15 @@ export function SerpCompetitorGapSection() {
       className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
     >
       <style>{`
-        @keyframes serpScanSweep {
-          0% { transform: translateY(-100%); opacity: 0; }
-          20% { opacity: 1; }
-          80% { opacity: 1; }
-          100% { transform: translateY(420%); opacity: 0; }
+        @keyframes serpLaserGlide {
+          0% { transform: translate3d(0, -100%, 0); opacity: 0; }
+          15% { opacity: 1; }
+          85% { opacity: 1; }
+          100% { transform: translate3d(0, 520%, 0); opacity: 0; }
         }
-        .serp-scan-beam {
-          animation: serpScanSweep 2.6s ease-in-out infinite;
+        .serp-laser-bar {
+          animation: serpLaserGlide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+          will-change: transform, opacity;
         }
       `}</style>
 
@@ -115,14 +214,15 @@ export function SerpCompetitorGapSection() {
             id="serp-gap-heading"
             className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
           >
-            Watch Studio scan live Google results to{" "}
+            Live Google SERP research that{" "}
             <span className="text-[#5271FF] dark:text-[#93B4FF]">
-              extract competitor gaps &amp; NLP entities
+              uncovers competitor gaps &amp; NLP entities
             </span>
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
-            Before drafting, Studio crawls current page-one competitors, gathers verifiable external
-            sources, and maps missing subtopics and NLP entities directly into your outline.
+            Before writing, Studio inspects current page-one results to collect verified external
+            sources, flag missing competitor sections, and map semantic entities straight into your
+            draft outline.
           </p>
         </div>
 
@@ -154,12 +254,12 @@ export function SerpCompetitorGapSection() {
         </div>
       </div>
 
-      {/* Main Google SERP Scanner + Live Extraction Split */}
+      {/* Main Split: Authentic Google SERP Browser + Live Extraction Drawer */}
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
-        {/* Left: Authentic Google Search Browser Frame with Animated Scan */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0B1120] lg:col-span-7">
-          {/* Google Search Header */}
-          <div className="border-b border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-slate-800 dark:bg-[#0F172A] sm:px-5">
+        {/* Left: Authentic Google Search Browser */}
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0B1120] lg:col-span-7">
+          {/* Google Search Chrome */}
+          <div className="border-b border-slate-200 bg-slate-50 px-4 pt-3.5 pb-2.5 dark:border-slate-800 dark:bg-[#0F172A] sm:px-5">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-lg font-extrabold tracking-tight" aria-label="Google">
                 <span className="text-[#4285F4]">G</span>
@@ -180,21 +280,31 @@ export function SerpCompetitorGapSection() {
               >
                 {autoScan ? (
                   <>
-                    <Pause className="h-3 w-3" aria-hidden="true" />
-                    <span>Live Scan</span>
+                    <Pause className="h-3 w-3 text-[#5271FF]" aria-hidden="true" />
+                    <span>Scanning</span>
                   </>
                 ) : (
                   <>
-                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <Play className="h-3 w-3 text-[#5271FF]" aria-hidden="true" />
                     <span>Resume</span>
                   </>
                 )}
               </button>
             </div>
+            <div className="mt-2.5 flex items-center gap-4 pl-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="border-b-2 border-[#5271FF] pb-1 text-[#4361EE] dark:text-[#93B4FF]">
+                All
+              </span>
+              <span>Guides</span>
+              <span>News</span>
+              <span className="ml-auto font-mono text-[10px] text-slate-400">
+                US Desktop · Top 10 Parsed
+              </span>
+            </div>
           </div>
 
-          {/* Scanned SERP Results List */}
-          <div className="divide-y divide-slate-200 p-4 dark:divide-slate-800 sm:p-5">
+          {/* Scanned Google Results */}
+          <div className="flex-1 space-y-2.5 p-4 sm:p-5">
             {SERP_RESULTS.map((result, idx) => {
               const isScanning = idx === activeIndex;
               return (
@@ -205,36 +315,54 @@ export function SerpCompetitorGapSection() {
                     setActiveIndex(idx);
                     setAutoScan(false);
                   }}
-                  className={`relative block w-full overflow-hidden rounded-xl p-3.5 text-left transition duration-200 ${
+                  className={`relative block w-full overflow-hidden rounded-2xl border p-4 text-left transition duration-200 will-change-transform ${
                     isScanning
-                      ? "bg-[#5271FF]/5 ring-1 ring-[#5271FF]/40 dark:bg-[#5271FF]/15"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-900/60"
+                      ? "border-[#5271FF] bg-[#5271FF]/5 shadow-sm dark:bg-[#5271FF]/15"
+                      : "border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]/60 dark:hover:border-slate-700"
                   }`}
                 >
+                  {/* Smooth 60fps GPU Scan Laser */}
                   {isScanning && autoScan && (
                     <div
                       aria-hidden="true"
-                      className="serp-scan-beam pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-[#5271FF]/15 to-transparent"
-                    />
+                      className="serp-laser-bar pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-transparent via-[#5271FF]/20 to-transparent"
+                    >
+                      <div className="h-0.5 w-full bg-[#5271FF]/70" />
+                    </div>
                   )}
+
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                        #{result.rank}
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-extrabold ${
+                          isScanning
+                            ? "bg-[#5271FF] text-white"
+                            : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        {result.initials}
                       </span>
-                      <span className="truncate">{result.url}</span>
+                      <div className="min-w-0 leading-tight">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                          {result.brand}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          {result.url}
+                        </p>
+                      </div>
                     </div>
                     <span
-                      className={`shrink-0 font-mono text-[10px] font-bold ${
+                      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
                         isScanning
-                          ? "text-[#4361EE] dark:text-[#93B4FF]"
-                          : "text-slate-400 dark:text-slate-500"
+                          ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
+                          : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                       }`}
                     >
-                      {isScanning ? "Extracting..." : `${result.words} · ${result.headings} H2s`}
+                      #{result.rank} · {result.headings} H2s
                     </span>
                   </div>
-                  <p className="mt-1 text-sm font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
+
+                  <p className="mt-2 text-sm font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
                     {result.title}
                   </p>
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -246,30 +374,27 @@ export function SerpCompetitorGapSection() {
           </div>
         </div>
 
-        {/* Right: Live Research Extraction Drawer */}
+        {/* Right: Interactive Research Extraction Drawer */}
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0B1222] lg:col-span-5">
           {tab === "gaps" ? (
             <>
               <div>
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
                   <span className="text-xs font-bold text-slate-900 dark:text-white">
-                    Live Extraction · Result #{activeResult.rank}
+                    Extracted from Result #{activeResult.rank}
                   </span>
                   <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
-                    {activeResult.domain}
+                    {activeResult.words}
                   </span>
                 </div>
 
-                <div className="mt-4 space-y-4">
+                <div className="mt-4 space-y-3.5">
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]">
                     <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-                      Competitor Gap Detected
+                      Missing Competitor Angle
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
                       {activeResult.extractedGap}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      Benchmark: {activeResult.words} across {activeResult.headings} H2 sections
                     </p>
                   </div>
 
@@ -280,12 +405,15 @@ export function SerpCompetitorGapSection() {
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
                       {activeResult.addedOutlineSection}
                     </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {activeResult.outlinePreview}
+                    </p>
                   </div>
 
                   <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]">
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       <Globe className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
-                      <span>Verified External Source Queued</span>
+                      <span>External Citation Queued</span>
                     </div>
                     <p className="mt-1 text-xs font-bold text-slate-900 dark:text-white">
                       {activeResult.extractedSource}
@@ -296,7 +424,7 @@ export function SerpCompetitorGapSection() {
 
               <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-3.5 text-xs dark:border-slate-800">
                 <span className="text-slate-500 dark:text-slate-400">
-                  Click any Google result to inspect
+                  Select any Google result to inspect
                 </span>
                 <span className="font-mono font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                   {activeIndex + 1} / {SERP_RESULTS.length}
@@ -308,40 +436,88 @@ export function SerpCompetitorGapSection() {
               <div>
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
                   <span className="text-xs font-bold text-slate-900 dark:text-white">
-                    NLP Semantic Entities Mapped
+                    Click Any Entity to Inspect
                   </span>
                   <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                    10 / 10
+                    {coveredCount} / {entities.length} Covered
                   </span>
                 </div>
 
+                {/* Clickable Entity Tags */}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {NLP_ENTITIES.map((entity) => (
-                    <span
-                      key={entity.term}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
-                        entity.status === "boost"
-                          ? "border-[#5271FF] bg-[#5271FF]/10 text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#BFD4FF]"
-                          : "border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+                  {entities.map((entity) => {
+                    const isSelected = entity.term === selectedEntity.term;
+                    return (
+                      <button
+                        key={entity.term}
+                        type="button"
+                        onClick={() => setSelectedEntityTerm(entity.term)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                          isSelected
+                            ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
+                            : entity.included
+                              ? "border-slate-200 bg-white text-slate-800 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200"
+                              : "border-dashed border-amber-500/60 bg-amber-500/10 text-amber-800 hover:border-amber-500 dark:text-amber-300"
+                        }`}
+                      >
+                        <span>{entity.term}</span>
+                        <span
+                          className={`font-mono text-[10px] ${
+                            isSelected
+                              ? "text-white/80"
+                              : entity.included
+                                ? "text-[#4361EE] dark:text-[#93B4FF]"
+                                : "text-amber-700 dark:text-amber-300"
+                          }`}
+                        >
+                          {entity.draftCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live Selected Entity Context Card */}
+                <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      {selectedEntity.term}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleEntityInclusion(selectedEntity.term)}
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition ${
+                        selectedEntity.included
+                          ? "bg-[#5271FF]/15 text-[#3B5BDB] hover:bg-[#5271FF]/25 dark:bg-[#5271FF]/25 dark:text-[#BFD4FF]"
+                          : "bg-[#5271FF] text-white hover:bg-[#4361EE]"
                       }`}
                     >
-                      <span>{entity.term}</span>
-                      <span className="font-mono text-[10px] text-[#4361EE] dark:text-[#93B4FF]">
-                        {entity.draftCount}
-                      </span>
-                    </span>
-                  ))}
+                      {selectedEntity.included ? "Included in Draft" : "+ Include in Draft"}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Found in {selectedEntity.competitorPresence}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                    &ldquo;{selectedEntity.contextSentence}&rdquo;
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-6 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+              {/* Dynamic Topical Depth Bar */}
+              <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
                 <div>
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span className="text-slate-900 dark:text-white">Your Studio Draft</span>
-                    <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">92%</span>
+                    <span className="font-mono text-[#4361EE] tabular-nums dark:text-[#93B4FF]">
+                      {coveragePct}%
+                    </span>
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                    <div className="h-full w-[92%] rounded-full bg-[#5271FF] transition-all duration-500" />
+                    <div
+                      style={{ width: `${coveragePct}%` }}
+                      className="h-full rounded-full bg-[#5271FF] transition-all duration-500 ease-out"
+                    />
                   </div>
                 </div>
                 <div>
