@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const WRITER_AI_IMAGE_MODES = [
   "featured-banner",
+  "ai-infographic",
   "hybrid-infographic",
   "editorial-photo",
 ] as const;
@@ -11,7 +12,29 @@ export type WriterAiImageMode = (typeof WRITER_AI_IMAGE_MODES)[number];
 export const WRITER_AI_IMAGE_TARGETS = ["featured", "section"] as const;
 export type WriterAiImageTarget = (typeof WRITER_AI_IMAGE_TARGETS)[number];
 
-export type WriterAiImageProvider = "cloudflare-free" | "gemini-paid-hold";
+export const WRITER_AI_IMAGE_ENGINES = [
+  "auto",
+  "nano-banana",
+  "nova-canvas",
+  "cloudflare-ai",
+] as const;
+export type WriterAiImageEngine = (typeof WRITER_AI_IMAGE_ENGINES)[number];
+
+export const HERO_STYLE_PRESETS = [
+  "ai-illustrated-hero",
+  "editorial-photo-overlay",
+  "brand-gradient-typography",
+  "executive-split",
+  "minimal-accent-banner",
+] as const;
+export type HeroStylePreset = (typeof HERO_STYLE_PRESETS)[number];
+
+export type WriterAiImageProvider =
+  | "nano-banana"
+  | "nova-canvas"
+  | "cloudflare-free"
+  | "vector-brand-surface"
+  | "gemini-paid-hold";
 
 export const WRITER_AI_OVERLAY_LAYOUTS = [
   "auto",
@@ -191,6 +214,9 @@ export interface WriterAiImageRecord {
   mode: WriterAiImageMode;
   provider: WriterAiImageProvider;
   modelUsed: string;
+  engineLabel?: string;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
   imageDataUrl: string; // Empty string "" for clean brand-surface infographics (zero muddy AI diffusion)
   promptUsed: string;
   artDirectionSummary: string;
@@ -206,6 +232,7 @@ export interface WriterAiImageGenerateRequest {
   sectionSummary?: string;
   brandAccent?: string;
   surfacePreset?: InfographicSurfacePreset;
+  heroStylePreset?: HeroStylePreset;
   useAiBackdrop?: boolean;
   target: WriterAiImageTarget;
   sectionKey?: string;
@@ -213,6 +240,7 @@ export interface WriterAiImageGenerateRequest {
   requestedLayout?: RequestedOverlayLayout;
   userPrompt?: string;
   previewPromptOnly?: boolean;
+  preferredEngine?: WriterAiImageEngine;
   preferredModel?: "lucid-origin" | "flux-1-schnell";
 }
 
@@ -232,6 +260,10 @@ export interface WriterAiImageGenerateResponse {
   meta: {
     provider: WriterAiImageProvider;
     modelUsed?: string;
+    engineLabel?: string;
+    attemptedEngines?: string[];
+    fallbackUsed?: boolean;
+    fallbackReason?: string;
     costUsdEstimate: number;
     generatedAt: string;
   };
@@ -251,6 +283,7 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     sectionSummary: z.string().trim().max(1200).optional(),
     brandAccent: z.string().trim().max(40).optional(),
     surfacePreset: z.enum(INFOGRAPHIC_SURFACE_PRESETS).optional(),
+    heroStylePreset: z.enum(HERO_STYLE_PRESETS).optional(),
     useAiBackdrop: z.boolean().optional(),
     target: z.enum(WRITER_AI_IMAGE_TARGETS).default("featured"),
     sectionKey: z.string().trim().max(120).optional(),
@@ -258,6 +291,7 @@ export function getGenerateWriterImageSchema(): z.ZodType<WriterAiImageGenerateR
     requestedLayout: z.enum(WRITER_AI_OVERLAY_LAYOUTS).optional(),
     userPrompt: z.string().trim().max(800).optional(),
     previewPromptOnly: z.boolean().optional(),
+    preferredEngine: z.enum(WRITER_AI_IMAGE_ENGINES).optional(),
     preferredModel: z.enum(["lucid-origin", "flux-1-schnell"]).optional(),
   });
   return cachedGenerateRequestSchema;

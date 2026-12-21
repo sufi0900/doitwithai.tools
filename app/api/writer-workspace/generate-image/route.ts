@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
-import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
-import { getGenerateWriterImageSchema } from "@/features/writer-workspace/ai-images/types";
+import {
+  checkStudioQuotaAvailable,
+  consumeStudioQuotaOrReject,
+  isStudioBillingEnforcementActive,
+} from "@/lib/billing/studio-entitlements.server";
+import {
+  getGenerateWriterImageSchema,
+  type WriterAiImageGenerateRequest,
+  type WriterAiImageOverlay,
+} from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
-import { generateCloudflareWorkersImage } from "@/features/writer-workspace/ai-images/cloudflare-image.server";
+import { generateMultiProviderWriterImage } from "@/features/writer-workspace/ai-images/multi-provider-image.server";
 import { withHardTimeout } from "@/lib/studio/writer-kv-resilience.server";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +21,79 @@ const PRIVATE_HEADERS = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
-const IMAGE_GENERATION_DEADLINE_MS = 12_000;
+const IMAGE_GENERATION_DEADLINE_MS = 28_000;
+
+function buildAiInfographicPrompt(
+  input: WriterAiImageGenerateRequest,
+  overlay: WriterAiImageOverlay,
+): string {
+  const accent = input.brandAccent?.trim() || overlay.brandAccentHex || "#5271FF";
+  const isLight =
+    input.surfacePreset === "editorial-white" || input.surfacePreset === "warm-paper";
+  const surfaceTone = isLight
+    ? "clean crisp white/ivory editorial paper background with dark charcoal typography"
+    : "modern deep obsidian slate background with crisp white typography";
+  const headline = (overlay.headline || input.sectionHeading || input.articleTitle)
+    .replace(/"/g, "'")
+    .slice(0, 72);
+  const items = (
+    overlay.stages?.map((s) => `${s.title}: ${s.detail.slice(0, 52)}`) ||
+    overlay.pillarColumns?.map((p) => `${p.title}: ${p.summary.slice(0, 52)}`) ||
+    overlay.statsCards?.map((c) => `${c.heroMetric} — ${c.title}`) ||
+    overlay.checklistItems?.slice(0, 4).map((c) => c.title) ||
+    overlay.points ||
+    []
+  )
+    .slice(0, 4)
+    .map((item, idx) => `${idx + 1}. "${item.replace(/"/g, "'")}"`)
+    .join("; ");
+
+  const userExtra = input.userPrompt?.trim()
+    ? ` Specific focus: ${input.userPrompt.trim().slice(0, 220)}.`
+    : "";
+
+  return [
+    `Create a modern, publication-grade 16:9 editorial infographic poster for "${headline}".`,
+    `Style: Notion/Linear/Stripe editorial design system, ${surfaceTone}, primary brand accent color ${accent}, generous whitespace, crisp modular cards with clean minimal vector icons and clear visual hierarchy.`,
+    items
+      ? `Include ONLY these exact concise callout points with crisp, perfectly spelled sans-serif typography: ${items}.`
+      : `Focus visually on the topic "${headline}" with 3–4 concise numbered callout cards.`,
+    `Keep total visible text under 55 words. Zero gibberish, zero watermarks, zero distorted letters, zero cluttered stock photos.`,
+    userExtra,
+  ]
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildAiIllustratedHeroPrompt(
+  input: WriterAiImageGenerateRequest,
+  overlay: WriterAiImageOverlay,
+): string {
+  const accent = input.brandAccent?.trim() || overlay.brandAccentHex || "#5271FF";
+  const headline = (overlay.headline || input.articleTitle)
+    .replace(/"/g, "'")
+    .slice(0, 56);
+  const isLight =
+    input.surfacePreset === "editorial-white" || input.surfacePreset === "warm-paper";
+  const surfaceDesc = isLight
+    ? "bright clean editorial studio background"
+    : "sleek deep modern slate editorial background";
+  const userExtra = input.userPrompt?.trim()
+    ? ` Visual direction: ${input.userPrompt.trim().slice(0, 220)}.`
+    : "";
+
+  return [
+    `Create a high-craft 16:9 blog hero banner image about "${headline}".`,
+    `Composition: Asymmetric modern tech/editorial magazine cover with an expressive, topic-relevant visual centerpiece on the right and a clean, high-contrast title area on the left displaying the exact short title "${headline}" in bold geometric sans-serif typography.`,
+    `Color palette: ${surfaceDesc} accented with brand color ${accent}.`,
+    `Sharp lighting, studio polish, zero watermarks, zero small unreadable body text, zero typos.`,
+    userExtra,
+  ]
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
@@ -42,8 +122,7 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
 
-  // Read-only pre-flight visual quota check (6 Free / 30 Starter / 75 Pro / 225 Agency) before render;
-  // actual credit consumption happens strictly after a visual succeeds.
+  // Read-only pre-flight visual quota check before render; actual consumption happens strictly on success.
   let visualAuthUserId: string | null = null;
   const visualDomain =
     (input as { brandSiteUrl?: string; siteUrl?: string }).brandSiteUrl ||
@@ -54,7 +133,11 @@ export async function POST(request: Request) {
     if ("reason" in auth) {
       if (isStudioBillingEnforcementActive()) {
         return NextResponse.json(
-          { ok: false, code: "UNAUTHORIZED", error: auth.reason || "Sign in to generate AI visuals." },
+          {
+            ok: false,
+            code: "UNAUTHORIZED",
+            error: auth.reason || "Sign in to generate AI visuals.",
+          },
           { status: auth.status, headers: PRIVATE_HEADERS },
         );
       }
@@ -83,8 +166,11 @@ export async function POST(request: Request) {
     }
   }
 
-  // Step 1: Universal V4 Research & Visual Architect compiles structured vector layout
-  const artDirection = await directWriterVisualPrompt(input);
+  // Step 1: Universal V4 Research & Visual Architect compiles structured layout + scene direction
+  const artDirection = await directWriterVisualPrompt({
+    ...input,
+    mode: input.mode === "ai-infographic" ? "hybrid-infographic" : input.mode,
+  });
 
   if (input.previewPromptOnly) {
     return NextResponse.json(
@@ -93,7 +179,7 @@ export async function POST(request: Request) {
         previewOnly: true,
         artDirection,
         meta: {
-          provider: "cloudflare-free",
+          provider: "vector-brand-surface",
           modelUsed: "art-director-preview",
           costUsdEstimate: 0,
           generatedAt: new Date().toISOString(),
@@ -113,9 +199,12 @@ export async function POST(request: Request) {
           id: `ai-infog-${Date.now().toString(36)}`,
           target: input.target,
           sectionKey: input.sectionKey,
-          mode: input.mode,
-          provider: "cloudflare-free",
+          mode: input.mode === "ai-infographic" ? "hybrid-infographic" : input.mode,
+          provider: "vector-brand-surface",
           modelUsed: "vector-brand-surface",
+          engineLabel: "Clean Vector Brand Surface",
+          fallbackUsed: Boolean(fallbackReason),
+          ...(fallbackReason ? { fallbackReason } : {}),
           imageDataUrl: "",
           promptUsed: artDirection.imagePrompt,
           artDirectionSummary: artDirection.artDirectionSummary,
@@ -125,8 +214,9 @@ export async function POST(request: Request) {
           createdAt: new Date().toISOString(),
         },
         meta: {
-          provider: "cloudflare-free",
+          provider: "vector-brand-surface",
           modelUsed: "vector-brand-surface",
+          engineLabel: "Clean Vector Brand Surface",
           costUsdEstimate: 0,
           fallbackUsed: Boolean(fallbackReason),
           ...(fallbackReason ? { fallbackReason } : {}),
@@ -137,15 +227,21 @@ export async function POST(request: Request) {
       { status: 200, headers: PRIVATE_HEADERS },
     );
 
-  // Step 2 (V4 Clean Engine Separation):
-  // - Infographics (`hybrid-infographic`) & brand-surface banners skip diffusion completely
-  //   (zero muddy backgrounds, zero wasted Cloudflare Neurons, 3x faster, 100% brand-editable).
-  // - Cloudflare Workers AI diffusion runs ONLY for `editorial-photo` or photo-backed `featured-banner`.
-  const needsDiffusionPhoto =
-    input.mode === "editorial-photo" ||
-    (input.mode === "featured-banner" && input.useAiBackdrop !== false);
+  // Determine whether this mode/preset renders via the 3-Engine AI Image Cascade
+  // (`Nano Banana` -> `Amazon Nova Canvas` -> `Cloudflare Workers AI`) or instant Vector Brand Surface.
+  const heroPreset = input.heroStylePreset || (input.useAiBackdrop === false ? "brand-gradient-typography" : "editorial-photo-overlay");
+  const isVectorOnlyHero =
+    input.mode === "featured-banner" &&
+    (heroPreset === "brand-gradient-typography" ||
+      heroPreset === "minimal-accent-banner" ||
+      input.useAiBackdrop === false);
 
-  if (!needsDiffusionPhoto) {
+  const needsAiImageRender =
+    input.mode === "editorial-photo" ||
+    input.mode === "ai-infographic" ||
+    (input.mode === "featured-banner" && !isVectorOnlyHero);
+
+  if (!needsAiImageRender) {
     if (visualAuthUserId) {
       await consumeStudioQuotaOrReject({
         userId: visualAuthUserId,
@@ -156,18 +252,29 @@ export async function POST(request: Request) {
     return buildVectorFallbackResponse();
   }
 
-  // Step 2B: Cloudflare Workers AI generates photorealistic text-free photography
-  // Bounded by a strict 12s deadline so featured banner generation can NEVER stall the writer.
+  // Craft mode-specific prompt for the 3-Engine Image Cascade
+  const isFullAiHero =
+    input.mode === "featured-banner" && heroPreset === "ai-illustrated-hero";
+  const finalPrompt =
+    input.mode === "ai-infographic"
+      ? buildAiInfographicPrompt(input, artDirection.overlay)
+      : isFullAiHero
+        ? buildAiIllustratedHeroPrompt(input, artDirection.overlay)
+        : artDirection.imagePrompt;
+
   try {
     const generated = await withHardTimeout(
-      generateCloudflareWorkersImage({
-        prompt: artDirection.imagePrompt,
-        preferredModel: input.preferredModel || "lucid-origin",
-        width: 1152,
-        height: 640,
+      generateMultiProviderWriterImage({
+        prompt: finalPrompt,
+        preferredEngine: input.preferredEngine || "auto",
+        cloudflareModel: input.preferredModel || "lucid-origin",
+        brandAccentHex: input.brandAccent || artDirection.overlay.brandAccentHex,
+        width: 1280,
+        height: 720,
+        allowFallback: true,
       }),
       IMAGE_GENERATION_DEADLINE_MS,
-      "Cloudflare Workers AI image generation",
+      "Multi-provider AI image generation",
     );
 
     if (visualAuthUserId) {
@@ -177,6 +284,12 @@ export async function POST(request: Request) {
         domain: visualDomain,
       }).catch(() => null);
     }
+
+    // Modes where the generated AI image IS the complete visual (no HTML text overlay on top)
+    const suppressHtmlOverlay =
+      input.mode === "editorial-photo" ||
+      input.mode === "ai-infographic" ||
+      isFullAiHero;
 
     return NextResponse.json(
       {
@@ -189,11 +302,18 @@ export async function POST(request: Request) {
           mode: input.mode,
           provider: generated.provider,
           modelUsed: generated.modelUsed,
+          engineLabel: generated.engineLabel,
+          fallbackUsed: generated.fallbackUsed,
+          ...(generated.fallbackReason ? { fallbackReason: generated.fallbackReason } : {}),
           imageDataUrl: generated.imageDataUrl,
-          promptUsed: artDirection.imagePrompt,
+          promptUsed: finalPrompt,
           artDirectionSummary: artDirection.artDirectionSummary,
-          overlay:
-            input.mode === "editorial-photo" ? undefined : artDirection.overlay,
+          overlay: suppressHtmlOverlay
+            ? undefined
+            : {
+                ...artDirection.overlay,
+                ...(heroPreset === "executive-split" ? { layout: "split-left" as const } : {}),
+              },
           width: generated.width,
           height: generated.height,
           createdAt: new Date().toISOString(),
@@ -201,8 +321,11 @@ export async function POST(request: Request) {
         meta: {
           provider: generated.provider,
           modelUsed: generated.modelUsed,
-          costUsdEstimate: 0,
-          fallbackUsed: false,
+          engineLabel: generated.engineLabel,
+          attemptedEngines: generated.attemptedEngines,
+          costUsdEstimate: generated.costUsdEstimate,
+          fallbackUsed: generated.fallbackUsed,
+          ...(generated.fallbackReason ? { fallbackReason: generated.fallbackReason } : {}),
           generatedAt: new Date().toISOString(),
           latencyMs: Date.now() - startedAt,
         },
@@ -211,12 +334,10 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     const message =
-      err instanceof Error
-        ? err.message
-        : "Cloudflare Workers AI image generation failed.";
-    if (input.mode === "featured-banner") {
+      err instanceof Error ? err.message : "AI image generation failed.";
+    if (input.mode === "featured-banner" || input.mode === "ai-infographic") {
       console.warn(
-        "[writer-workspace/generate-image] falling back to vector-brand-surface:",
+        "[writer-workspace/generate-image] all AI image engines failed, falling back to vector-brand-surface:",
         message,
       );
       if (visualAuthUserId) {
@@ -226,7 +347,7 @@ export async function POST(request: Request) {
           domain: visualDomain,
         }).catch(() => null);
       }
-      return buildVectorFallbackResponse(message.slice(0, 160));
+      return buildVectorFallbackResponse(message.slice(0, 180));
     }
     return NextResponse.json(
       { ok: false, error: message, artDirection },

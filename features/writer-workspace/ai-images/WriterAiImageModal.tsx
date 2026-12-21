@@ -27,8 +27,10 @@ import {
 } from "lucide-react";
 import { HybridAiVisualRenderer, SURFACE_THEMES } from "./HybridAiVisualRenderer";
 import type {
+  HeroStylePreset,
   InfographicSurfacePreset,
   RequestedOverlayLayout,
+  WriterAiImageEngine,
   WriterAiImageGenerateResponse,
   WriterAiImageMode,
   WriterAiImageRecord,
@@ -40,28 +42,116 @@ const MODE_OPTIONS: Array<{
   label: string;
   badge: string;
   hint: string;
+  allowedTargets: WriterAiImageTarget[];
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
-    value: "hybrid-infographic",
-    label: "Clean Vector Infographic",
-    badge: "Brand Surface · $0 Neurons",
-    hint: "Crisp, brand-editable vector charts, pillar breakdowns, checklists, roadmaps, or SVG diagrams — zero muddy AI backgrounds.",
-    icon: Network,
-  },
-  {
     value: "featured-banner",
     label: "Blog Hero Banner",
-    badge: "Brand Surface or AI Photo",
-    hint: "High-contrast headline banner on either a clean brand surface or an optional Cloudflare AI photo backdrop.",
+    badge: "5 Styles · Brand Palette",
+    hint: "High-impact featured hero with 5 flexible styles — AI illustrated, photo + headline, split magazine, or clean brand gradient.",
+    allowedTargets: ["featured"],
     icon: LayoutTemplate,
+  },
+  {
+    value: "ai-infographic",
+    label: "AI Visual Infographic",
+    badge: "Nano Banana · Nova · CF",
+    hint: "AI-designed publication infographic poster grounded in section facts & your brand color with automatic 3-engine fallback.",
+    allowedTargets: ["section"],
+    icon: Sparkles,
+  },
+  {
+    value: "hybrid-infographic",
+    label: "Clean Vector Infographic",
+    badge: "Editable Vector · $0",
+    hint: "Crisp, live-editable brand vector charts, 3-pillar guides, checklists, roadmaps, or SVG diagrams.",
+    allowedTargets: ["section"],
+    icon: Network,
   },
   {
     value: "editorial-photo",
     label: "Realistic AI Photo (No Text)",
-    badge: "Cloudflare Workers AI",
-    hint: "Dedicated photorealistic studio or real-world photography with zero text or graphic overlays.",
+    badge: "Nano Banana · Nova · CF",
+    hint: "Dedicated photorealistic editorial or studio photography with zero text overlays.",
+    allowedTargets: ["featured", "section"],
     icon: Camera,
+  },
+];
+
+const HERO_STYLE_OPTIONS: Array<{
+  value: HeroStylePreset;
+  label: string;
+  sublabel: string;
+  usesAiEngine: boolean;
+}> = [
+  {
+    value: "ai-illustrated-hero",
+    label: "AI Illustrated Hero",
+    sublabel: "Full AI art + title",
+    usesAiEngine: true,
+  },
+  {
+    value: "editorial-photo-overlay",
+    label: "Editorial Photo + Title",
+    sublabel: "AI photo + brand overlay",
+    usesAiEngine: true,
+  },
+  {
+    value: "executive-split",
+    label: "Executive Split",
+    sublabel: "Magazine 2-column hero",
+    usesAiEngine: true,
+  },
+  {
+    value: "brand-gradient-typography",
+    label: "Brand Gradient",
+    sublabel: "Instant vector · $0",
+    usesAiEngine: false,
+  },
+  {
+    value: "minimal-accent-banner",
+    label: "Minimal Accent",
+    sublabel: "Clean editorial · $0",
+    usesAiEngine: false,
+  },
+];
+
+const ENGINE_OPTIONS: Array<{
+  value: string;
+  engine: WriterAiImageEngine;
+  cfModel?: "lucid-origin" | "flux-1-schnell";
+  label: string;
+}> = [
+  {
+    value: "auto",
+    engine: "auto",
+    cfModel: "lucid-origin",
+    label: "Auto Best (Nano Banana → Amazon Nova Canvas → Cloudflare)",
+  },
+  {
+    value: "nano-banana",
+    engine: "nano-banana",
+    cfModel: "lucid-origin",
+    label: "Nano Banana (Google Gemini Image)",
+  },
+  {
+    value: "nova-canvas",
+    engine: "nova-canvas",
+    cfModel: "lucid-origin",
+    label: "Amazon Nova Canvas (AWS Bedrock)",
+  },
+  {
+    value: "cloudflare-lucid",
+    engine: "cloudflare-ai",
+    cfModel: "lucid-origin",
+    label: "Cloudflare AI — Leonardo Lucid Origin",
+  },
+  {
+    value: "cloudflare-flux",
+    engine: "cloudflare-ai",
+    cfModel: "flux-1-schnell",
+    label: "Cloudflare AI — FLUX.1 Schnell",
   },
 ];
 
@@ -288,7 +378,7 @@ function VisualGenerationShimmerStage({
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
             style={{ backgroundColor: `${accentHex}22` }}
           >
-            {mode === "hybrid-infographic" ? (
+            {mode === "hybrid-infographic" || mode === "ai-infographic" ? (
               <Globe
                 className="h-3 w-3 animate-spin"
                 style={{ color: accentHex, animationDuration: "2.4s" }}
@@ -486,23 +576,47 @@ export function WriterAiImageModal({
     initialBrandAccent && /^#[0-9a-f]{6}$/i.test(initialBrandAccent.trim())
       ? initialBrandAccent.trim().toUpperCase()
       : "#38BDF8";
-  const [mode, setMode] = useState<WriterAiImageMode>(initialMode);
+  const visibleModeOptions = MODE_OPTIONS.filter((opt) =>
+    opt.allowedTargets.includes(target),
+  );
+  const resolvedInitialMode: WriterAiImageMode = visibleModeOptions.some(
+    (opt) => opt.value === initialMode,
+  )
+    ? initialMode
+    : target === "featured"
+      ? "featured-banner"
+      : "ai-infographic";
+  const [mode, setMode] = useState<WriterAiImageMode>(resolvedInitialMode);
+  const [heroStylePreset, setHeroStylePreset] = useState<HeroStylePreset>(
+    "ai-illustrated-hero",
+  );
   const [requestedLayout, setRequestedLayout] =
     useState<RequestedOverlayLayout>("auto");
   const [surfacePreset, setSurfacePreset] =
     useState<InfographicSurfacePreset>("obsidian-dark");
   const [brandAccent, setBrandAccent] = useState<string>(resolvedDefaultAccent);
 
-  // Keep modal accent synchronized when connected website changes or after Deep Brand Rescan
+  // Keep modal accent & context-allowed mode synchronized when target/site changes
   useEffect(() => {
     setBrandAccent(resolvedDefaultAccent);
   }, [resolvedDefaultAccent]);
-  const [useAiBackdrop, setUseAiBackdrop] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (!visibleModeOptions.some((opt) => opt.value === mode)) {
+      setMode(target === "featured" ? "featured-banner" : "ai-infographic");
+    }
+  }, [target, mode, visibleModeOptions]);
+
+  const [engineChoice, setEngineChoice] = useState<string>("auto");
+  const selectedEngineMeta =
+    ENGINE_OPTIONS.find((e) => e.value === engineChoice) || ENGINE_OPTIONS[0];
+  const activeHeroStyleMeta =
+    HERO_STYLE_OPTIONS.find((h) => h.value === heroStylePreset) ||
+    HERO_STYLE_OPTIONS[0];
+  const useAiBackdrop =
+    mode === "featured-banner" ? activeHeroStyleMeta.usesAiEngine : true;
   const [inlineEditMode, setInlineEditMode] = useState<boolean>(false);
   const [userPrompt, setUserPrompt] = useState("");
-  const [model, setModel] = useState<"lucid-origin" | "flux-1-schnell">(
-    "lucid-origin",
-  );
   const [loading, setLoading] = useState(false);
   const [directing, setDirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -573,8 +687,10 @@ export function WriterAiImageModal({
           sectionSummary,
           brandAccent,
           surfacePreset,
+          heroStylePreset:
+            mode === "featured-banner" ? heroStylePreset : undefined,
           useAiBackdrop:
-            mode === "editorial-photo"
+            mode === "editorial-photo" || mode === "ai-infographic"
               ? true
               : mode === "featured-banner"
                 ? useAiBackdrop
@@ -583,10 +699,13 @@ export function WriterAiImageModal({
           sectionKey,
           mode,
           requestedLayout:
-            mode === "hybrid-infographic" ? requestedLayout : undefined,
+            mode === "hybrid-infographic" || mode === "ai-infographic"
+              ? requestedLayout
+              : undefined,
           userPrompt: userPrompt.trim() || undefined,
           previewPromptOnly,
-          preferredModel: model,
+          preferredEngine: selectedEngineMeta.engine,
+          preferredModel: selectedEngineMeta.cfModel || "lucid-origin",
         }),
       });
 
@@ -618,8 +737,10 @@ export function WriterAiImageModal({
     }
   };
 
-  const showPhotoModelPicker =
-    mode === "editorial-photo" || (mode === "featured-banner" && useAiBackdrop);
+  const showAiEnginePicker =
+    mode === "editorial-photo" ||
+    mode === "ai-infographic" ||
+    (mode === "featured-banner" && useAiBackdrop);
 
   return (
     <div
@@ -648,7 +769,9 @@ export function WriterAiImageModal({
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Brand-editable vector infographics (instant, $0 Neurons) + dedicated Cloudflare Workers AI for realistic photography.
+              {target === "featured"
+                ? "Generate a brand-aligned Featured Hero Banner (5 styles) or Realistic Photo powered by Nano Banana → Amazon Nova Canvas → Cloudflare AI."
+                : "Create an AI Visual Infographic, Editable Vector Infographic, or Realistic Photo for this section using Nano Banana → Amazon Nova Canvas → Cloudflare AI."}
             </p>
           </div>
 
@@ -664,8 +787,12 @@ export function WriterAiImageModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {MODE_OPTIONS.map((opt) => {
+          <div
+            className={`grid gap-3 ${
+              visibleModeOptions.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
+            }`}
+          >
+            {visibleModeOptions.map((opt) => {
               const active = mode === opt.value;
               const Icon = opt.icon;
               return (
@@ -720,7 +847,44 @@ export function WriterAiImageModal({
             })}
           </div>
 
-          {mode === "hybrid-infographic" ? (
+          {mode === "featured-banner" && target === "featured" ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Featured Hero Style (5 Flexible Options)
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Adapts automatically to your article topic &amp; brand color
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {HERO_STYLE_OPTIONS.map((opt) => {
+                  const active = heroStylePreset === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setHeroStylePreset(opt.value)}
+                      className={`rounded-lg border px-2.5 py-2 text-left transition ${
+                        active
+                          ? "border-[#3B5BDB] bg-[#3B5BDB]/15 text-slate-900 dark:border-[#7892FF] dark:text-white"
+                          : "border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                      }`}
+                    >
+                      <div className="truncate text-[11px] font-bold">
+                        {opt.label}
+                      </div>
+                      <div className="truncate text-[9.5px] text-slate-500 dark:text-slate-400">
+                        {opt.sublabel}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {mode === "hybrid-infographic" || mode === "ai-infographic" ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -878,45 +1042,29 @@ export function WriterAiImageModal({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              {mode === "featured-banner" ? (
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={useAiBackdrop}
-                    onChange={(e) => setUseAiBackdrop(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded accent-[#3B5BDB]"
-                  />
-                  <span>Use Cloudflare AI Photo Backdrop</span>
-                </label>
-              ) : null}
-
-              {showPhotoModelPicker ? (
-                <div className="flex items-center gap-2">
+              {showAiEnginePicker ? (
+                <div className="flex flex-wrap items-center gap-2">
                   <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
                   <span className="font-medium text-slate-600 dark:text-slate-300">
-                    Photo Engine:
+                    AI Image Engine:
                   </span>
                   <select
-                    value={model}
-                    onChange={(e) =>
-                      setModel(
-                        e.target.value as "lucid-origin" | "flux-1-schnell",
-                      )
-                    }
+                    aria-label="AI image generation engine"
+                    value={engineChoice}
+                    onChange={(e) => setEngineChoice(e.target.value)}
                     className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
                   >
-                    <option value="lucid-origin">
-                      Leonardo Lucid Origin (1152×640 Widescreen)
-                    </option>
-                    <option value="flux-1-schnell">
-                      FLUX.1 Schnell (1024×1024 High-Detail)
-                    </option>
+                    {ENGINE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                  <span>Instant Vector Brand Surface · Zero Diffusion Noise</span>
+                  <span>Instant Vector Brand Surface · Editable &amp; Zero Diffusion Cost</span>
                 </span>
               )}
             </div>
@@ -936,17 +1084,21 @@ export function WriterAiImageModal({
                 <>
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   <span>
-                    {mode === "hybrid-infographic"
+                    {mode === "ai-infographic"
                       ? previewRecord
-                        ? "Regenerate Vector Infographic"
-                        : "Generate Vector Infographic"
-                      : mode === "editorial-photo"
+                        ? "Regenerate AI Infographic"
+                        : "Generate AI Infographic"
+                      : mode === "hybrid-infographic"
                         ? previewRecord
-                          ? "Regenerate Realistic Photo"
-                          : "Generate Realistic Photo"
-                        : previewRecord
-                          ? "Regenerate Hero Banner"
-                          : "Generate Hero Banner"}
+                          ? "Regenerate Vector Infographic"
+                          : "Generate Vector Infographic"
+                        : mode === "editorial-photo"
+                          ? previewRecord
+                            ? "Regenerate Realistic Photo"
+                            : "Generate Realistic Photo"
+                          : previewRecord
+                            ? "Regenerate Hero Banner"
+                            : "Generate Hero Banner"}
                   </span>
                 </>
               )}
@@ -973,11 +1125,21 @@ export function WriterAiImageModal({
               />
             ) : previewRecord ? (
               <div className="space-y-3 transition-all duration-300">
-                {mode !== "editorial-photo" ? (
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Tip: Switch Surface or Brand color above anytime without regenerating.
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-indigo-700 dark:text-indigo-300">
+                      <Cpu className="h-3 w-3" aria-hidden />
+                      <span>
+                        Rendered by {previewRecord.engineLabel || previewRecord.modelUsed}
+                      </span>
                     </span>
+                    {previewRecord.fallbackUsed ? (
+                      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                        Fallback used
+                      </span>
+                    ) : null}
+                  </div>
+                  {previewRecord.overlay ? (
                     <button
                       type="button"
                       onClick={() => setInlineEditMode((v) => !v)}
@@ -994,8 +1156,8 @@ export function WriterAiImageModal({
                           : "Edit Headline Inline"}
                       </span>
                     </button>
-                  </div>
-                ) : null}
+                  ) : null}
+                </div>
 
                 <HybridAiVisualRenderer
                   record={previewRecord}

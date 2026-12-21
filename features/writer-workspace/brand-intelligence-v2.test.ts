@@ -27,6 +27,8 @@ import { buildSocialInfographicConfigFromProject } from "@/lib/studio/social-inf
 import { computeSiteResyncDiff } from "@/lib/studio/brand-sync-client";
 import { lintSectionMarkdown } from "./markdown-linter";
 import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
+import { resolveImageEngineOrder } from "./ai-images/multi-provider-image.server";
+import { getGenerateWriterImageSchema } from "./ai-images/types";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
 import { blankProject } from "./model";
 
@@ -601,4 +603,42 @@ test("SEJ Audit Fixes: auto-restores bare planned H3 heading and enforces intern
   assert.ok(stripped.markdown.includes("https://www.searchenginejournal.com/organic-seo/869/"));
   assert.ok(!stripped.markdown.includes("linkedin.com"));
   assert.ok(stripped.markdown.includes("practitioner guidance"));
+});
+
+test("Multi-Provider AI Image Engine: enforces Nano Banana -> Amazon Nova Canvas -> Cloudflare cascade and validates new modes/presets", () => {
+  assert.deepEqual(resolveImageEngineOrder("auto"), [
+    "nano-banana",
+    "nova-canvas",
+    "cloudflare-ai",
+  ]);
+  assert.deepEqual(resolveImageEngineOrder("nova-canvas"), [
+    "nova-canvas",
+    "nano-banana",
+    "cloudflare-ai",
+  ]);
+  assert.deepEqual(resolveImageEngineOrder("cloudflare-ai"), [
+    "cloudflare-ai",
+    "nano-banana",
+    "nova-canvas",
+  ]);
+
+  const parsedInfographic = getGenerateWriterImageSchema().safeParse({
+    articleTitle: "AI Search Content Strategy",
+    sectionHeading: "RAG Retrieval Gates",
+    target: "section",
+    mode: "ai-infographic",
+    preferredEngine: "nano-banana",
+    brandAccent: "#5EC92A",
+  });
+  assert.equal(parsedInfographic.success, true);
+
+  const parsedHero = getGenerateWriterImageSchema().safeParse({
+    articleTitle: "AI Search Content Strategy",
+    target: "featured",
+    mode: "featured-banner",
+    heroStylePreset: "ai-illustrated-hero",
+    preferredEngine: "nova-canvas",
+    brandAccent: "#F16334",
+  });
+  assert.equal(parsedHero.success, true);
 });
