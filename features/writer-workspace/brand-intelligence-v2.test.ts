@@ -609,21 +609,14 @@ test("SEJ Audit Fixes: auto-restores bare planned H3 heading and enforces intern
   assert.ok(stripped.markdown.includes("practitioner guidance"));
 });
 
-test("Multi-Provider AI Image Engine: enforces Amazon Nova Canvas -> Nano Banana -> Cloudflare cascade and validates new modes/presets", () => {
-  assert.deepEqual(resolveImageEngineOrder("auto"), [
-    "nova-canvas",
-    "nano-banana",
-    "cloudflare-ai",
-  ]);
+test("Multi-Provider AI Image Engine: routes auto directly to Cloudflare AI by default and preserves explicit engine overrides & modes", () => {
+  assert.deepEqual(resolveImageEngineOrder("auto"), ["cloudflare-ai"]);
   assert.deepEqual(resolveImageEngineOrder("nano-banana"), [
     "nano-banana",
-    "nova-canvas",
     "cloudflare-ai",
   ]);
   assert.deepEqual(resolveImageEngineOrder("cloudflare-ai"), [
     "cloudflare-ai",
-    "nova-canvas",
-    "nano-banana",
   ]);
 
   const parsedInfographic = getGenerateWriterImageSchema().safeParse({

@@ -301,17 +301,18 @@ export async function generateNovaCanvasImage(params: {
 
 /**
  * Resolves the ordered engine cascade:
- * - `auto`: Amazon Nova Canvas (AWS Bedrock credits) -> Nano Banana (Gemini paid tier) -> Cloudflare Workers AI
- * - Explicit user choice: puts the selected engine first, then falls back cleanly to remaining engines on failure.
+ * - `auto`: Uses `nano-banana` first only when explicitly enabled via `ENABLE_NANO_BANANA_IMAGES=true`,
+ *   otherwise routes straight to `cloudflare-ai` with zero failed hops or fallback latency.
+ * - Explicit user choice: puts the selected engine first, then falls back cleanly to Cloudflare AI on failure.
  */
 export function resolveImageEngineOrder(
   preferredEngine: WriterAiImageEngine = "auto",
 ): Array<Exclude<WriterAiImageEngine, "auto">> {
-  const defaultOrder: Array<Exclude<WriterAiImageEngine, "auto">> = [
-    "nova-canvas",
-    "nano-banana",
-    "cloudflare-ai",
-  ];
+  const nanoBananaEnabled =
+    readCloudflareRuntimeEnv(["ENABLE_NANO_BANANA_IMAGES"]).toLowerCase() === "true";
+  const defaultOrder: Array<Exclude<WriterAiImageEngine, "auto">> = nanoBananaEnabled
+    ? ["nano-banana", "cloudflare-ai"]
+    : ["cloudflare-ai"];
   if (preferredEngine === "auto") return defaultOrder;
   return [preferredEngine, ...defaultOrder.filter((e) => e !== preferredEngine)];
 }

@@ -8,18 +8,16 @@ import {
   BarChart3,
   Camera,
   Check,
-  CheckCircle2,
   Columns3,
-  Cpu,
   Edit3,
   GitCompare,
-  Globe,
   LayoutTemplate,
   ListChecks,
   Loader2,
   Milestone,
   Network,
   Palette,
+  RefreshCw,
   Shapes,
   Sparkles,
   Wand2,
@@ -30,7 +28,6 @@ import type {
   HeroStylePreset,
   InfographicSurfacePreset,
   RequestedOverlayLayout,
-  WriterAiImageEngine,
   WriterAiImageGenerateResponse,
   WriterAiImageMode,
   WriterAiImageRecord,
@@ -40,48 +37,42 @@ import type {
 const MODE_OPTIONS: Array<{
   value: WriterAiImageMode;
   label: string;
-  badge: string;
   hint: string;
   allowedTargets: WriterAiImageTarget[];
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
     value: "featured-banner",
-    label: "Blog Hero Banner",
-    badge: "5 Styles · Brand Palette",
-    hint: "High-impact featured hero with 5 flexible styles — AI illustrated, photo + headline, split magazine, or clean brand gradient.",
+    label: "Featured Banner",
+    hint: "Editorial header banner styled with your brand colors.",
     allowedTargets: ["featured"],
     icon: LayoutTemplate,
   },
   {
     value: "ai-poster",
-    label: "AI Text Infographic (Pure AI)",
-    badge: "Direct AI · No Overlay",
-    hint: "Independent AI-generated visual infographic/poster with embedded text — zero HTML overlay and zero no-text restrictions.",
+    label: "AI Infographic",
+    hint: "Standalone AI-designed visual with embedded typography.",
     allowedTargets: ["section"],
     icon: Wand2,
   },
   {
     value: "ai-infographic",
-    label: "AI Backdrop + Text Overlay",
-    badge: "AI Art + Crisp Cards",
-    hint: "Generates a bespoke AI editorial background and composites crisp, live-editable brand headline & cards on top.",
+    label: "AI Backdrop + Cards",
+    hint: "Custom editorial artwork paired with editable text cards.",
     allowedTargets: ["section"],
     icon: Sparkles,
   },
   {
     value: "hybrid-infographic",
-    label: "Clean Vector Infographic",
-    badge: "Editable Vector · $0",
-    hint: "Crisp, live-editable brand vector charts, 3-pillar guides, checklists, roadmaps, or SVG diagrams.",
+    label: "Vector Diagram",
+    hint: "Crisp, editable charts, workflows, and structured frameworks.",
     allowedTargets: ["section"],
     icon: Network,
   },
   {
     value: "editorial-photo",
-    label: "Realistic AI Photo (No Text)",
-    badge: "Nano Banana · Nova · CF",
-    hint: "Dedicated photorealistic editorial or studio photography with zero text overlays.",
+    label: "Editorial Photo",
+    hint: "Clean, photorealistic photography with no text.",
     allowedTargets: ["featured", "section"],
     icon: Camera,
   },
@@ -95,71 +86,33 @@ const HERO_STYLE_OPTIONS: Array<{
 }> = [
   {
     value: "ai-illustrated-hero",
-    label: "AI Illustrated Hero",
-    sublabel: "Full AI art + title",
+    label: "Illustrated",
+    sublabel: "Full artwork + title",
     usesAiEngine: true,
   },
   {
     value: "editorial-photo-overlay",
-    label: "Editorial Photo + Title",
-    sublabel: "AI photo + brand overlay",
+    label: "Photo + Title",
+    sublabel: "Photo with brand card",
     usesAiEngine: true,
   },
   {
     value: "executive-split",
-    label: "Executive Split",
-    sublabel: "Magazine 2-column hero",
+    label: "Split Magazine",
+    sublabel: "2-column editorial",
     usesAiEngine: true,
   },
   {
     value: "brand-gradient-typography",
     label: "Brand Gradient",
-    sublabel: "Instant vector · $0",
+    sublabel: "Clean typography",
     usesAiEngine: false,
   },
   {
     value: "minimal-accent-banner",
     label: "Minimal Accent",
-    sublabel: "Clean editorial · $0",
+    sublabel: "Subtle editorial",
     usesAiEngine: false,
-  },
-];
-
-const ENGINE_OPTIONS: Array<{
-  value: string;
-  engine: WriterAiImageEngine;
-  cfModel?: "lucid-origin" | "flux-1-schnell";
-  label: string;
-}> = [
-  {
-    value: "auto",
-    engine: "auto",
-    cfModel: "lucid-origin",
-    label: "Auto Best (AWS Bedrock Stability AI → Nano Banana → Cloudflare)",
-  },
-  {
-    value: "nano-banana",
-    engine: "nano-banana",
-    cfModel: "lucid-origin",
-    label: "Nano Banana (Google Gemini Image — Paid Key)",
-  },
-  {
-    value: "nova-canvas",
-    engine: "nova-canvas",
-    cfModel: "lucid-origin",
-    label: "AWS Bedrock — Stability AI (Ultra / SD 3.5 / Core)",
-  },
-  {
-    value: "cloudflare-lucid",
-    engine: "cloudflare-ai",
-    cfModel: "lucid-origin",
-    label: "Cloudflare AI — Leonardo Lucid Origin",
-  },
-  {
-    value: "cloudflare-flux",
-    engine: "cloudflare-ai",
-    cfModel: "flux-1-schnell",
-    label: "Cloudflare AI — FLUX.1 Schnell",
   },
 ];
 
@@ -171,50 +124,50 @@ const INFOGRAPHIC_LAYOUT_OPTIONS: Array<{
 }> = [
   {
     value: "auto",
-    label: "Auto-Decide",
-    sublabel: "Best form",
+    label: "Auto",
+    sublabel: "Best fit",
     icon: Sparkles,
   },
   {
     value: "stats-dashboard",
     label: "Stats & Charts",
-    sublabel: "2×2 Data Grid",
+    sublabel: "2×2 grid",
     icon: BarChart3,
   },
   {
     value: "pillar-anatomy",
     label: "3-Pillar Guide",
-    sublabel: "Deep Anatomy",
+    sublabel: "Core breakdown",
     icon: Columns3,
   },
   {
     value: "process-flow",
     label: "Process Flow",
-    sublabel: "4 Connected",
+    sublabel: "4 steps",
     icon: ArrowRight,
   },
   {
     value: "checklist",
     label: "Checklist",
-    sublabel: "6 Action Items",
+    sublabel: "Action items",
     icon: ListChecks,
   },
   {
     value: "comparison",
     label: "Comparison",
-    sublabel: "Side-by-Side",
+    sublabel: "Side-by-side",
     icon: GitCompare,
   },
   {
     value: "timeline",
     label: "Roadmap",
-    sublabel: "5 Milestones",
+    sublabel: "Milestones",
     icon: Milestone,
   },
   {
     value: "custom-svg",
-    label: "Custom SVG",
-    sublabel: "Venn / SWOT",
+    label: "Custom Diagram",
+    sublabel: "Venn / matrix",
     icon: Shapes,
   },
 ];
@@ -241,24 +194,44 @@ function getPipelineStepsForMode(
 ): GenerationProgressStep[] {
   const shortTopic = topicPreview.trim()
     ? `"${topicPreview.trim().slice(0, 44)}${topicPreview.trim().length > 44 ? "…" : ""}"`
-    : "your article topic";
+    : "this section";
 
   if (mode === "editorial-photo") {
     return [
       {
         id: "direct",
-        label: "Directing photorealistic scene",
-        detail: `Framing camera lens, lighting & zero-text composition for ${shortTopic}`,
+        label: "Composing scene",
+        detail: `Framing lighting and editorial composition for ${shortTopic}`,
       },
       {
         id: "render",
-        label: "Generating high-resolution photo",
-        detail: "Running Cloudflare Workers AI diffusion model",
+        label: "Rendering photograph",
+        detail: "Generating high-resolution, text-free imagery",
       },
       {
         id: "polish",
-        label: "Finalizing editorial frame",
-        detail: "Optimizing resolution and color balance for your article",
+        label: "Finalizing preview",
+        detail: "Balancing color tone and sharpness for your article",
+      },
+    ];
+  }
+
+  if (mode === "ai-poster") {
+    return [
+      {
+        id: "plan",
+        label: "Structuring visual hierarchy",
+        detail: `Organizing key points and typography for ${shortTopic}`,
+      },
+      {
+        id: "render",
+        label: "Generating visual infographic",
+        detail: "Designing layout, icons, and brand accents",
+      },
+      {
+        id: "polish",
+        label: "Finalizing preview",
+        detail: "Preparing full-resolution canvas",
       },
     ];
   }
@@ -267,18 +240,18 @@ function getPipelineStepsForMode(
     return [
       {
         id: "copy",
-        label: "Structuring banner typography",
-        detail: `Crafting eyebrow & headline hierarchy for ${shortTopic}`,
+        label: "Structuring headline hierarchy",
+        detail: `Aligning title and contrast for ${shortTopic}`,
       },
       {
         id: "backdrop",
-        label: "Generating AI photo backdrop",
-        detail: "Rendering uncluttered negative-space scene via Cloudflare Workers AI",
+        label: "Creating editorial artwork",
+        detail: "Generating brand-matched background composition",
       },
       {
         id: "compose",
-        label: "Compositing 1200×675 banner",
-        detail: "Aligning brand contrast and typography layers",
+        label: "Assembling featured banner",
+        detail: "Preparing final 16:9 preview",
       },
     ];
   }
@@ -286,32 +259,22 @@ function getPipelineStepsForMode(
   return [
     {
       id: "classify",
-      label: "Analyzing prompt & selecting visual form",
-      detail: `Choosing the optimal chart, pillar, checklist, or diagram structure for ${shortTopic}`,
+      label: "Selecting visual structure",
+      detail: `Matching layout and hierarchy to ${shortTopic}`,
     },
     {
       id: "research",
-      label: "Researching live web data & insights",
-      detail: "Querying Gemini search grounding for accurate figures and domain facts",
-    },
-    {
-      id: "validate",
-      label: "Validating layout & chart math",
-      detail: "Checking metric lengths, donut rings, and 100% stacked-bar balance",
+      label: "Refining key takeaways",
+      detail: "Organizing concise points and structured data",
     },
     {
       id: "render",
-      label: "Building crisp brand-surface canvas",
-      detail: "Preparing editable 1200×675 vector infographic preview",
+      label: "Building editable canvas",
+      detail: "Applying your brand palette and typography",
     },
   ];
 }
 
-/**
- * Gemini-grade Full-Size 16:9 Shimmer Canvas + Live Backend Pipeline Progress Stage.
- * Renders directly in the visual preview slot whenever generation is running (both on
- * first run and immediately replacing any previous preview when regenerating).
- */
 function VisualGenerationShimmerStage({
   mode,
   useAiBackdrop,
@@ -328,7 +291,6 @@ function VisualGenerationShimmerStage({
   const steps = getPipelineStepsForMode(mode, useAiBackdrop, topicPreview);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [dotCount, setDotCount] = useState(1);
 
   useEffect(() => {
     setActiveStepIndex(0);
@@ -338,9 +300,8 @@ function VisualGenerationShimmerStage({
     const timer = window.setInterval(() => {
       const elapsed = Date.now() - start;
       setElapsedMs(elapsed);
-      setDotCount((d) => (d % 3) + 1);
 
-      const stepDuration = mode === "hybrid-infographic" ? 1900 : 2400;
+      const stepDuration = mode === "hybrid-infographic" ? 1800 : 2400;
       const nextIdx = Math.min(
         steps.length - 1,
         Math.floor(elapsed / stepDuration),
@@ -353,7 +314,6 @@ function VisualGenerationShimmerStage({
 
   const tokens = SURFACE_THEMES[surfacePreset] || SURFACE_THEMES["obsidian-dark"];
   const currentStep = steps[activeStepIndex] || steps[0];
-  const dots = ".".repeat(dotCount);
   const secondsLabel = `${(elapsedMs / 1000).toFixed(1)}s`;
 
   return (
@@ -361,69 +321,21 @@ function VisualGenerationShimmerStage({
       data-testid="visual-generation-shimmer-stage"
       aria-live="polite"
       aria-busy="true"
-      className="relative overflow-hidden rounded-2xl border shadow-sm"
+      className="relative overflow-hidden rounded-xl border"
       style={{
         borderColor: tokens.cardBorder,
         backgroundColor: tokens.bgHex,
       }}
     >
       <style>{`
-        @keyframes v4ShimmerSweep {
+        @keyframes visualStageSweep {
           0% { transform: translateX(-100%); }
           100% { transform: translateX(100%); }
         }
       `}</style>
 
       <div
-        className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5"
-        style={{
-          borderColor: tokens.cardBorder,
-          backgroundColor: tokens.footerBg,
-        }}
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: `${accentHex}22` }}
-          >
-            {mode === "hybrid-infographic" || mode === "ai-infographic" ? (
-              <Globe
-                className="h-3 w-3 animate-spin"
-                style={{ color: accentHex, animationDuration: "2.4s" }}
-                aria-hidden
-              />
-            ) : (
-              <Loader2
-                className="h-3 w-3 animate-spin"
-                style={{ color: accentHex }}
-                aria-hidden
-              />
-            )}
-          </span>
-          <span
-            className="truncate text-xs font-bold"
-            style={{ color: tokens.titleColor }}
-          >
-            {currentStep.label}
-            <span className="inline-block w-4 text-left" style={{ color: accentHex }}>
-              {dots}
-            </span>
-          </span>
-        </div>
-
-        <span
-          className="shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
-          style={{
-            backgroundColor: tokens.pillBg,
-            color: tokens.pillText,
-          }}
-        >
-          Step {activeStepIndex + 1}/{steps.length} · {secondsLabel}
-        </span>
-      </div>
-
-      <div
-        className="relative flex min-h-[360px] flex-col justify-between p-5 sm:min-h-[400px] sm:p-6"
+        className="relative flex min-h-[290px] flex-col items-center justify-center p-6 sm:min-h-[330px]"
         style={{
           backgroundImage: `radial-gradient(${tokens.dotColor} 1px, transparent 1px), linear-gradient(135deg, ${tokens.bgHex} 0%, ${tokens.bgGradEndHex} 100%)`,
           backgroundSize: "24px 24px, 100% 100%",
@@ -431,55 +343,55 @@ function VisualGenerationShimmerStage({
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 z-10"
+          className="pointer-events-none absolute inset-0"
           style={{
             background: tokens.isLight
-              ? "linear-gradient(105deg, transparent 25%, rgba(56,189,248,0.12) 48%, rgba(255,255,255,0.65) 52%, transparent 75%)"
-              : "linear-gradient(105deg, transparent 25%, rgba(56,189,248,0.08) 46%, rgba(255,255,255,0.09) 50%, rgba(56,189,248,0.06) 54%, transparent 75%)",
-            animation: "v4ShimmerSweep 1.85s ease-in-out infinite",
+              ? "linear-gradient(105deg, transparent 28%, rgba(56,189,248,0.08) 48%, rgba(255,255,255,0.55) 52%, transparent 72%)"
+              : "linear-gradient(105deg, transparent 28%, rgba(56,189,248,0.06) 46%, rgba(255,255,255,0.07) 50%, transparent 72%)",
+            animation: "visualStageSweep 2s ease-in-out infinite",
           }}
         />
 
-        <div className="relative z-10 space-y-2.5">
-          <div
-            className="h-4 w-36 animate-pulse rounded-full"
-            style={{ backgroundColor: `${accentHex}33` }}
-          />
-          <div
-            className="h-7 w-2/3 animate-pulse rounded-lg"
-            style={{ backgroundColor: tokens.barTrackBg }}
-          />
-          <div
-            className="h-3.5 w-1/2 animate-pulse rounded-md opacity-75"
-            style={{ backgroundColor: tokens.barTrackBg }}
-          />
-        </div>
-
         <div
-          className="relative z-20 mx-auto my-5 w-full max-w-lg rounded-2xl border p-4 shadow-md backdrop-blur-md"
+          className="relative z-10 w-full max-w-md rounded-xl border p-4 shadow-sm backdrop-blur-md"
           style={{
             backgroundColor: tokens.isLight
-              ? "rgba(255,255,255,0.92)"
+              ? "rgba(255,255,255,0.94)"
               : "rgba(15,23,42,0.88)",
-            borderColor: `${accentHex}44`,
+            borderColor: tokens.cardBorder,
           }}
         >
-          <div className="flex items-center justify-between gap-2 pb-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin"
+                style={{ color: accentHex }}
+                aria-hidden
+              />
+              <span
+                className="truncate text-xs font-semibold"
+                style={{ color: tokens.titleColor }}
+              >
+                {currentStep.label}…
+              </span>
+            </div>
             <span
-              className="text-[11px] font-extrabold uppercase tracking-wider"
-              style={{ color: accentHex }}
+              className="shrink-0 font-mono text-[11px]"
+              style={{ color: tokens.mutedColor }}
             >
-              {mode === "editorial-photo"
-                ? "Generating Photorealistic Image"
-                : "Designing Your Visual"}
-            </span>
-            <span className="text-[11px]" style={{ color: tokens.mutedColor }}>
-              {currentStep.detail}
+              {secondsLabel}
             </span>
           </div>
 
+          <p
+            className="mt-1.5 text-[11px] leading-relaxed"
+            style={{ color: tokens.mutedColor }}
+          >
+            {currentStep.detail}
+          </p>
+
           <div
-            className="space-y-2 border-t pt-2.5"
+            className="mt-3 space-y-1.5 border-t pt-3"
             style={{ borderColor: tokens.cardBorder }}
           >
             {steps.map((step, idx) => {
@@ -488,66 +400,36 @@ function VisualGenerationShimmerStage({
               return (
                 <div
                   key={step.id}
-                  className="flex items-center gap-2.5 text-xs transition-opacity"
-                  style={{
-                    opacity: isDone ? 0.72 : isActive ? 1 : 0.4,
-                  }}
+                  className="flex items-center gap-2 text-[11.5px] transition-opacity"
+                  style={{ opacity: isDone ? 0.65 : isActive ? 1 : 0.35 }}
                 >
                   {isDone ? (
-                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500">
+                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
                       <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
                   ) : isActive ? (
-                    <Loader2
-                      className="h-4 w-4 shrink-0 animate-spin"
-                      style={{ color: accentHex }}
+                    <span
+                      className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: accentHex, marginLeft: 4, marginRight: 4 }}
                     />
                   ) : (
                     <span
-                      className="inline-block h-4 w-4 shrink-0 rounded-full border"
-                      style={{ borderColor: tokens.cardBorder }}
+                      className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: tokens.cardBorder, marginLeft: 5, marginRight: 5 }}
                     />
                   )}
                   <span
-                    className={isActive ? "font-bold" : "font-medium"}
+                    className={isActive ? "font-semibold" : "font-normal"}
                     style={{
                       color: isActive ? tokens.titleColor : tokens.bodyColor,
                     }}
                   >
                     {step.label}
-                    {isActive ? dots : ""}
                   </span>
                 </div>
               );
             })}
           </div>
-        </div>
-
-        <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={`skel-card-${i}`}
-              className={`h-20 animate-pulse rounded-xl border p-3 ${i === 2 ? "hidden sm:block" : ""}`}
-              style={{
-                backgroundColor: tokens.cardBg,
-                borderColor: tokens.cardBorder,
-                opacity: 0.65,
-              }}
-            >
-              <div
-                className="h-2.5 w-1/2 rounded"
-                style={{ backgroundColor: tokens.barTrackBg }}
-              />
-              <div
-                className="mt-2.5 h-2 w-5/6 rounded"
-                style={{ backgroundColor: tokens.barTrackBg }}
-              />
-              <div
-                className="mt-1.5 h-2 w-2/3 rounded"
-                style={{ backgroundColor: tokens.barTrackBg }}
-              />
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -593,7 +475,7 @@ export function WriterAiImageModal({
     ? initialMode
     : target === "featured"
       ? "featured-banner"
-      : "ai-infographic";
+      : "ai-poster";
   const [mode, setMode] = useState<WriterAiImageMode>(resolvedInitialMode);
   const [heroStylePreset, setHeroStylePreset] = useState<HeroStylePreset>(
     "ai-illustrated-hero",
@@ -604,20 +486,16 @@ export function WriterAiImageModal({
     useState<InfographicSurfacePreset>("obsidian-dark");
   const [brandAccent, setBrandAccent] = useState<string>(resolvedDefaultAccent);
 
-  // Keep modal accent & context-allowed mode synchronized when target/site changes
   useEffect(() => {
     setBrandAccent(resolvedDefaultAccent);
   }, [resolvedDefaultAccent]);
 
   useEffect(() => {
     if (!visibleModeOptions.some((opt) => opt.value === mode)) {
-      setMode(target === "featured" ? "featured-banner" : "ai-infographic");
+      setMode(target === "featured" ? "featured-banner" : "ai-poster");
     }
   }, [target, mode, visibleModeOptions]);
 
-  const [engineChoice, setEngineChoice] = useState<string>("auto");
-  const selectedEngineMeta =
-    ENGINE_OPTIONS.find((e) => e.value === engineChoice) || ENGINE_OPTIONS[0];
   const activeHeroStyleMeta =
     HERO_STYLE_OPTIONS.find((h) => h.value === heroStylePreset) ||
     HERO_STYLE_OPTIONS[0];
@@ -672,8 +550,6 @@ export function WriterAiImageModal({
     if (previewPromptOnly) {
       setDirecting(true);
     } else {
-      // Permanent UX Rule: Immediately remove any previous preview so the user clearly
-      // sees the old visual is gone and the fresh 16:9 shimmer stage is actively building.
       setPreviewRecord(null);
       setInlineEditMode(false);
       setLoading(true);
@@ -686,36 +562,41 @@ export function WriterAiImageModal({
     }
 
     try {
-      const response = await authorizedWebsiteFetch("/api/writer-workspace/generate-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          articleTitle,
-          sectionHeading,
-          sectionSummary,
-          brandAccent,
-          surfacePreset,
-          heroStylePreset:
-            mode === "featured-banner" ? heroStylePreset : undefined,
-          useAiBackdrop:
-            mode === "editorial-photo" || mode === "ai-infographic" || mode === "ai-poster"
-              ? true
-              : mode === "featured-banner"
-                ? useAiBackdrop
-                : false,
-          target,
-          sectionKey,
-          mode,
-          requestedLayout:
-            mode === "hybrid-infographic" || mode === "ai-infographic"
-              ? requestedLayout
-              : undefined,
-          userPrompt: userPrompt.trim() || undefined,
-          previewPromptOnly,
-          preferredEngine: selectedEngineMeta.engine,
-          preferredModel: selectedEngineMeta.cfModel || "lucid-origin",
-        }),
-      });
+      const response = await authorizedWebsiteFetch(
+        "/api/writer-workspace/generate-image",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            articleTitle,
+            sectionHeading,
+            sectionSummary,
+            brandAccent,
+            surfacePreset,
+            heroStylePreset:
+              mode === "featured-banner" ? heroStylePreset : undefined,
+            useAiBackdrop:
+              mode === "editorial-photo" ||
+              mode === "ai-infographic" ||
+              mode === "ai-poster"
+                ? true
+                : mode === "featured-banner"
+                  ? useAiBackdrop
+                  : false,
+            target,
+            sectionKey,
+            mode,
+            requestedLayout:
+              mode === "hybrid-infographic" || mode === "ai-infographic"
+                ? requestedLayout
+                : undefined,
+            userPrompt: userPrompt.trim() || undefined,
+            previewPromptOnly,
+            preferredEngine: "auto",
+            preferredModel: "lucid-origin",
+          }),
+        },
+      );
 
       const payload =
         (await response.json()) as Partial<WriterAiImageGenerateResponse> & {
@@ -723,7 +604,7 @@ export function WriterAiImageModal({
         };
 
       if (!response.ok || !payload.ok) {
-        setError(payload.error || "Visual generation failed.");
+        setError(payload.error || "Could not generate visual. Please try again.");
         return;
       }
       if (!previewPromptOnly) invalidateStudioQuotaCache();
@@ -737,7 +618,7 @@ export function WriterAiImageModal({
       setError(
         err instanceof Error
           ? err.message
-          : "Network error generating AI visual.",
+          : "Network error while generating visual.",
       );
     } finally {
       setDirecting(false);
@@ -745,15 +626,37 @@ export function WriterAiImageModal({
     }
   };
 
-  const showAiEnginePicker =
-    mode === "editorial-photo" ||
-    mode === "ai-poster" ||
-    mode === "ai-infographic" ||
-    (mode === "featured-banner" && useAiBackdrop);
+  const primaryCtaLabel = previewRecord ? "Regenerate" : "Generate Visual";
+
+  const brandSwatches = [
+    ...(initialBrandAccent && /^#[0-9a-f]{6}$/i.test(initialBrandAccent.trim())
+      ? [
+          {
+            name: `Site Brand (${initialBrandAccent.toUpperCase()})`,
+            hex: initialBrandAccent.toUpperCase(),
+          },
+        ]
+      : []),
+    ...(brandSecondaryAccent &&
+    /^#[0-9a-f]{6}$/i.test(brandSecondaryAccent.trim()) &&
+    brandSecondaryAccent.toUpperCase() !== initialBrandAccent?.toUpperCase()
+      ? [
+          {
+            name: `Site Secondary (${brandSecondaryAccent.toUpperCase()})`,
+            hex: brandSecondaryAccent.toUpperCase(),
+          },
+        ]
+      : []),
+    ...BRAND_ACCENT_SWATCHES.filter(
+      (sw) =>
+        sw.hex.toUpperCase() !== initialBrandAccent?.toUpperCase() &&
+        sw.hex.toUpperCase() !== brandSecondaryAccent?.toUpperCase(),
+    ),
+  ];
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/75 px-4 pb-8 pt-12 backdrop-blur-xs sm:pt-14"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
@@ -761,116 +664,101 @@ export function WriterAiImageModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Clean Vector Infographic & AI Photo Studio"
-        className="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#121620] dark:text-slate-100"
+        aria-label={target === "featured" ? "Featured Visual" : "Section Visual"}
+        className="relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#0E1117] dark:text-slate-100"
       >
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-md dark:border-white/10 dark:bg-[#121620]/95">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200/80 px-6 py-4 dark:border-white/[0.08]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B5BDB]/15 text-[#3B5BDB] dark:bg-[#7892FF]/15 dark:text-[#7892FF]">
-                <Sparkles className="h-4 w-4" aria-hidden />
-              </span>
-              <h2 className="text-base font-extrabold tracking-tight">
-                AI Visual &amp; Infographic Studio
-              </h2>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-300">
-                Infographic Studio
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {target === "featured"
-                ? "Generate a brand-aligned Featured Hero Banner (5 styles) or Realistic Photo powered by Nano Banana → Amazon Nova Canvas → Cloudflare AI."
-                : "Create an AI Visual Infographic, Editable Vector Infographic, or Realistic Photo for this section using Nano Banana → Amazon Nova Canvas → Cloudflare AI."}
+            <h2 className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">
+              {target === "featured" ? "Featured Visual" : "Section Visual"}
+            </h2>
+            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+              {sectionHeading
+                ? sectionHeading
+                : target === "featured"
+                  ? "Choose a banner style or editorial photo for your article header."
+                  : "Pick a visual format tailored to this section."}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close AI image modal"
-            title="Close modal (Esc)"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-slate-700 shadow-xs transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:border-rose-400/60 dark:hover:bg-rose-500/20 dark:hover:text-rose-200"
+            disabled={loading}
+            aria-label="Close visual studio"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
-            <X className="h-4 w-4 stroke-[2.5]" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          <div
-            className={`grid gap-3 ${
-              visibleModeOptions.length === 2
-                ? "sm:grid-cols-2"
-                : visibleModeOptions.length === 4
-                  ? "sm:grid-cols-2 lg:grid-cols-4"
-                  : "sm:grid-cols-3"
-            }`}
-          >
-            {visibleModeOptions.map((opt) => {
-              const active = mode === opt.value;
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setMode(opt.value)}
-                  className={`group relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
-                    active
-                      ? "border-[#3B5BDB] bg-[#3B5BDB]/12 shadow-sm ring-1 ring-[#3B5BDB]/40 dark:border-[#7892FF] dark:bg-[#3B5BDB]/20"
-                      : "border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/20 dark:hover:bg-white/[0.05]"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* Format Selector */}
+          <div className="space-y-2">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Format
+            </div>
+            <div
+              className={`grid gap-2.5 ${
+                visibleModeOptions.length === 2
+                  ? "sm:grid-cols-2"
+                  : visibleModeOptions.length === 4
+                    ? "sm:grid-cols-2 lg:grid-cols-4"
+                    : "sm:grid-cols-3"
+              }`}
+            >
+              {visibleModeOptions.map((opt) => {
+                const active = mode === opt.value;
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setMode(opt.value)}
+                    className={`group flex flex-col items-start rounded-xl border p-3 text-left transition ${
+                      active
+                        ? "border-indigo-500/80 bg-indigo-50/70 ring-1 ring-indigo-500/25 dark:border-indigo-400/70 dark:bg-indigo-500/[0.12] dark:ring-indigo-400/20"
+                        : "border-slate-200/80 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.02] dark:hover:border-white/15 dark:hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
                       <span
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${
+                        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg transition ${
                           active
-                            ? "border-[#3B5BDB]/40 bg-[#3B5BDB] text-white dark:border-[#7892FF]/50"
-                            : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                            ? "bg-indigo-600 text-white dark:bg-indigo-500"
+                            : "bg-white text-slate-500 shadow-2xs ring-1 ring-slate-200/80 dark:bg-white/[0.06] dark:text-slate-300 dark:ring-white/10"
                         }`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-3.5 w-3.5" />
                       </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          active
-                            ? "bg-[#3B5BDB]/20 text-[#3B5BDB] dark:bg-[#7892FF]/20 dark:text-[#93C5FD]"
-                            : "bg-slate-200/70 text-slate-600 dark:bg-white/10 dark:text-slate-400"
-                        }`}
-                      >
-                        {opt.badge}
-                      </span>
-                    </div>
-
-                    <div className="mt-2.5 flex items-center gap-1.5 text-xs font-extrabold">
-                      <span>{opt.label}</span>
                       {active ? (
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0 text-[#3B5BDB] dark:text-[#7892FF]"
-                          aria-hidden
-                        />
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-indigo-500">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
                       ) : null}
                     </div>
 
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    <div className="mt-2.5 text-xs font-semibold text-slate-900 dark:text-white">
+                      {opt.label}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                       {opt.hint}
                     </p>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Featured Banner Style Picker */}
           {mode === "featured-banner" && target === "featured" ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Featured Hero Style (5 Flexible Options)
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Adapts automatically to your article topic &amp; brand color
-                </span>
+            <div className="space-y-2">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Banner Style
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {HERO_STYLE_OPTIONS.map((opt) => {
                   const active = heroStylePreset === opt.value;
                   return (
@@ -880,14 +768,14 @@ export function WriterAiImageModal({
                       onClick={() => setHeroStylePreset(opt.value)}
                       className={`rounded-lg border px-2.5 py-2 text-left transition ${
                         active
-                          ? "border-[#3B5BDB] bg-[#3B5BDB]/15 text-slate-900 dark:border-[#7892FF] dark:text-white"
-                          : "border-slate-200 bg-white/70 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                          ? "border-indigo-500/80 bg-indigo-50/70 text-slate-900 dark:border-indigo-400/70 dark:bg-indigo-500/[0.14] dark:text-white"
+                          : "border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300 dark:hover:border-white/15"
                       }`}
                     >
-                      <div className="truncate text-[11px] font-bold">
+                      <div className="truncate text-[11.5px] font-semibold">
                         {opt.label}
                       </div>
-                      <div className="truncate text-[9.5px] text-slate-500 dark:text-slate-400">
+                      <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
                         {opt.sublabel}
                       </div>
                     </button>
@@ -897,17 +785,18 @@ export function WriterAiImageModal({
             </div>
           ) : null}
 
+          {/* Layout Picker (Vector & Backdrop+Cards) */}
           {mode === "hybrid-infographic" || mode === "ai-infographic" ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/10 dark:bg-[#0D111A]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Infographic Archetype (8 Pixel-Perfect Layouts)
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Layout
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Auto-Decide picks the best format for your prompt
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                  Auto selects the best structure for your content
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {INFOGRAPHIC_LAYOUT_OPTIONS.map((lay) => {
                   const isSelected = requestedLayout === lay.value;
                   const LayIcon = lay.icon;
@@ -918,20 +807,22 @@ export function WriterAiImageModal({
                       onClick={() => setRequestedLayout(lay.value)}
                       className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
                         isSelected
-                          ? "border-sky-400 bg-sky-500/15 text-sky-900 dark:text-white"
-                          : "border-slate-200 bg-white/60 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.07]"
+                          ? "border-indigo-500/80 bg-indigo-50/70 text-slate-900 dark:border-indigo-400/70 dark:bg-indigo-500/[0.14] dark:text-white"
+                          : "border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300 dark:hover:border-white/15"
                       }`}
                     >
                       <LayIcon
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          isSelected ? "text-sky-400" : "text-slate-400"
+                          isSelected
+                            ? "text-indigo-600 dark:text-indigo-400"
+                            : "text-slate-400"
                         }`}
                       />
                       <div className="min-w-0">
-                        <div className="truncate text-[11px] font-bold">
+                        <div className="truncate text-[11.5px] font-medium">
                           {lay.label}
                         </div>
-                        <div className="truncate text-[9px] text-slate-500 dark:text-slate-400">
+                        <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
                           {lay.sublabel}
                         </div>
                       </div>
@@ -942,12 +833,16 @@ export function WriterAiImageModal({
             </div>
           ) : null}
 
+          {/* Theme & Brand Accent Bar */}
           {mode !== "editorial-photo" ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#0D111A]">
-              <div className="flex flex-wrap items-center gap-2">
-                <Palette className="h-3.5 w-3.5 text-sky-400" aria-hidden />
-                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Surface:
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Palette
+                  className="mr-0.5 h-3.5 w-3.5 text-slate-400"
+                  aria-hidden
+                />
+                <span className="mr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Theme
                 </span>
                 {(
                   Object.keys(SURFACE_THEMES) as InfographicSurfacePreset[]
@@ -959,14 +854,14 @@ export function WriterAiImageModal({
                       key={presetKey}
                       type="button"
                       onClick={() => handleSurfaceChange(presetKey)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
                         active
-                          ? "border-sky-400 bg-sky-500/15 text-sky-900 dark:text-white"
-                          : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                          ? "border-indigo-500/70 bg-white text-slate-900 shadow-2xs dark:border-indigo-400/70 dark:bg-white/10 dark:text-white"
+                          : "border-transparent bg-transparent text-slate-600 hover:bg-white/80 dark:text-slate-400 dark:hover:bg-white/[0.05]"
                       }`}
                     >
                       <span
-                        className="h-2.5 w-2.5 rounded-full border border-slate-400/50"
+                        className="h-2.5 w-2.5 rounded-full border border-slate-400/40"
                         style={{ backgroundColor: t.bgHex }}
                       />
                       <span>{t.label}</span>
@@ -976,162 +871,116 @@ export function WriterAiImageModal({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                  Brand:
+                <span className="mr-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Accent
                 </span>
-                {(() => {
-                  const swatches = [
-                    ...(initialBrandAccent && /^#[0-9a-f]{6}$/i.test(initialBrandAccent.trim())
-                      ? [{ name: `Site Brand (${initialBrandAccent.toUpperCase()})`, hex: initialBrandAccent.toUpperCase() }]
-                      : []),
-                    ...(brandSecondaryAccent &&
-                    /^#[0-9a-f]{6}$/i.test(brandSecondaryAccent.trim()) &&
-                    brandSecondaryAccent.toUpperCase() !== initialBrandAccent?.toUpperCase()
-                      ? [{ name: `Site Secondary (${brandSecondaryAccent.toUpperCase()})`, hex: brandSecondaryAccent.toUpperCase() }]
-                      : []),
-                    ...BRAND_ACCENT_SWATCHES.filter(
-                      (sw) =>
-                        sw.hex.toUpperCase() !== initialBrandAccent?.toUpperCase() &&
-                        sw.hex.toUpperCase() !== brandSecondaryAccent?.toUpperCase(),
-                    ),
-                  ];
-                  return swatches.map((sw) => (
-                    <button
-                      key={sw.hex}
-                      type="button"
-                      title={sw.name}
-                      aria-label={`Set brand accent to ${sw.name}`}
-                      onClick={() => handleAccentChange(sw.hex)}
-                      className={`h-5 w-5 rounded-full border-2 transition ${
-                        brandAccent.toLowerCase() === sw.hex.toLowerCase()
-                          ? "scale-110 border-white ring-2 ring-sky-400"
-                          : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: sw.hex }}
-                    />
-                  ));
-                })()}
+                {brandSwatches.map((sw) => (
+                  <button
+                    key={sw.hex}
+                    type="button"
+                    title={sw.name}
+                    aria-label={`Set brand accent to ${sw.name}`}
+                    onClick={() => handleAccentChange(sw.hex)}
+                    className={`h-4.5 w-4.5 rounded-full transition ${
+                      brandAccent.toLowerCase() === sw.hex.toLowerCase()
+                        ? "scale-110 ring-2 ring-indigo-500 ring-offset-2 ring-offset-white dark:ring-indigo-400 dark:ring-offset-[#0E1117]"
+                        : "opacity-85 hover:scale-105 hover:opacity-100"
+                    }`}
+                    style={{ backgroundColor: sw.hex }}
+                  />
+                ))}
               </div>
             </div>
           ) : null}
 
+          {/* Prompt Composer */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold">
-                {mode === "hybrid-infographic"
-                  ? "Infographic Topic or Prompt (AI researches live web facts & designs a clean vector layout)"
-                  : mode === "editorial-photo"
-                    ? "Realistic Photo Scene Description (Cloudflare Workers AI generates 100% text-free photo)"
-                    : "Banner Topic or Visual Direction"}
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="writer-visual-prompt"
+                className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              >
+                {mode === "editorial-photo"
+                  ? "Scene Description"
+                  : "Custom Direction (Optional)"}
               </label>
               {mode === "editorial-photo" ? (
                 <button
                   type="button"
                   disabled={directing || loading}
                   onClick={() => void callApi(true)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2.5 py-1 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-40 dark:border-[#7892FF]/30 dark:text-[#93C5FD]"
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:opacity-40 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
                 >
                   <Wand2 className="h-3 w-3" aria-hidden />
-                  <span>
-                    {directing ? "Directing..." : "Auto-Write Photo Prompt"}
-                  </span>
+                  <span>{directing ? "Writing…" : "Suggest prompt"}</span>
                 </button>
               ) : null}
             </div>
+
             <textarea
-              rows={3}
+              id="writer-visual-prompt"
+              rows={2}
               value={userPrompt}
               onChange={(e) => setUserPrompt(e.target.value)}
               placeholder={
-                mode === "hybrid-infographic"
-                  ? "e.g. Statistical data about AI impact on Google rankings, informational guide explaining AI on-page SEO, or SEO audit checklist..."
-                  : mode === "editorial-photo"
-                    ? "e.g. Editorial photograph of a content strategist analyzing search analytics on a modern studio desk with natural morning light..."
-                    : `e.g. Modern editorial workspace representing "${sectionHeading || articleTitle}"...`
+                mode === "ai-poster"
+                  ? "Leave blank to design automatically from this section, or describe the exact infographic you want…"
+                  : mode === "hybrid-infographic" || mode === "ai-infographic"
+                    ? "Leave blank to pull key points from this section, or specify a focus (e.g. 3-step workflow, comparison)…"
+                    : mode === "editorial-photo"
+                      ? "Describe the scene, lighting, and subject (e.g. sunlit modern workspace, clean editorial photography)…"
+                      : `Optional visual direction for "${sectionHeading || articleTitle}"…`
               }
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 outline-none focus:border-[#3B5BDB] dark:border-white/15 dark:bg-[#0D1017] dark:text-white"
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-indigo-400 dark:focus:bg-white/[0.05] dark:focus:ring-indigo-400/15"
             />
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.02]">
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              {showAiEnginePicker ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Cpu className="h-3.5 w-3.5 text-sky-400" aria-hidden />
-                  <span className="font-medium text-slate-600 dark:text-slate-300">
-                    AI Image Engine:
-                  </span>
-                  <select
-                    aria-label="AI image generation engine"
-                    value={engineChoice}
-                    onChange={(e) => setEngineChoice(e.target.value)}
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs leading-normal text-slate-900 dark:border-white/15 dark:bg-[#11141B] dark:text-slate-100"
-                  >
-                    {ENGINE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                  <span>Instant Vector Brand Surface · Editable &amp; Zero Diffusion Cost</span>
-                </span>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {mode === "hybrid-infographic"
+                  ? "Text and colors remain editable after generation."
+                  : mode === "ai-infographic"
+                    ? "Generates custom artwork with editable text cards on top."
+                    : mode === "editorial-photo"
+                      ? "Generates a clean, text-free photograph."
+                      : "Leave the prompt blank to auto-design from this section."}
+              </span>
+
+              <button
+                type="button"
+                disabled={loading || directing}
+                onClick={() => void callApi(false)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                    <span>Generating…</span>
+                  </>
+                ) : (
+                  <>
+                    {previewRecord ? (
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                    )}
+                    <span>{primaryCtaLabel}</span>
+                  </>
+                )}
+              </button>
             </div>
-
-            <button
-              type="button"
-              disabled={loading || directing}
-              onClick={() => void callApi(false)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#324EC2] disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  <span>Building Below…</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                  <span>
-                    {mode === "ai-poster"
-                      ? previewRecord
-                        ? "Regenerate AI Text Infographic"
-                        : "Generate AI Text Infographic"
-                      : mode === "ai-infographic"
-                        ? previewRecord
-                          ? "Regenerate AI Backdrop + Cards"
-                          : "Generate AI Backdrop + Cards"
-                        : mode === "hybrid-infographic"
-                        ? previewRecord
-                          ? "Regenerate Vector Infographic"
-                          : "Generate Vector Infographic"
-                        : mode === "editorial-photo"
-                          ? previewRecord
-                            ? "Regenerate Realistic Photo"
-                            : "Generate Realistic Photo"
-                          : previewRecord
-                            ? "Regenerate Hero Banner"
-                            : "Generate Hero Banner"}
-                  </span>
-                </>
-              )}
-            </button>
           </div>
 
           {error ? (
             <p
               role="alert"
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-300"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-600 dark:text-rose-300"
             >
               {error}
             </p>
           ) : null}
 
-          <div ref={previewStageRef} className="pt-1">
+          {/* Preview Stage */}
+          <div ref={previewStageRef}>
             {loading ? (
               <VisualGenerationShimmerStage
                 mode={mode}
@@ -1141,80 +990,68 @@ export function WriterAiImageModal({
                 topicPreview={userPrompt || sectionHeading || articleTitle}
               />
             ) : previewRecord ? (
-              <div className="space-y-3 transition-all duration-300">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-indigo-700 dark:text-indigo-300">
-                      <Cpu className="h-3 w-3" aria-hidden />
-                      <span>
-                        Rendered by {previewRecord.engineLabel || previewRecord.modelUsed}
-                      </span>
-                    </span>
-                    {previewRecord.fallbackUsed ? (
-                      <span
-                        title={previewRecord.fallbackReason || "Primary engine fell back"}
-                        className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
-                      >
-                        Fallback used
-                        {previewRecord.fallbackReason
-                          ? `: ${previewRecord.fallbackReason.slice(0, 120)}`
-                          : ""}
-                      </span>
-                    ) : null}
-                  </div>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Preview
+                  </span>
                   {previewRecord.overlay ? (
                     <button
                       type="button"
                       onClick={() => setInlineEditMode((v) => !v)}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition ${
                         inlineEditMode
-                          ? "border-sky-400 bg-sky-500/15 text-sky-500"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:text-slate-300 dark:hover:bg-white/5"
+                          ? "border-indigo-500/70 bg-indigo-50 text-indigo-700 dark:border-indigo-400/70 dark:bg-indigo-500/15 dark:text-indigo-300"
+                          : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.05]"
                       }`}
                     >
                       <Edit3 className="h-3 w-3" aria-hidden />
                       <span>
-                        {inlineEditMode
-                          ? "Done Editing Headline"
-                          : "Edit Headline Inline"}
+                        {inlineEditMode ? "Done editing" : "Edit headline"}
                       </span>
                     </button>
                   ) : null}
                 </div>
 
-                <HybridAiVisualRenderer
-                  record={previewRecord}
-                  editable={inlineEditMode}
-                  onHeadlineEdit={(newHeadline) => {
-                    if (newHeadline.trim()) {
-                      updatePreviewOverlay({ headline: newHeadline.trim() });
-                    }
-                  }}
-                  showToolbar={false}
-                />
-
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="inline-flex h-9 items-center rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onApply(previewRecord);
-                      onClose();
+                <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-slate-950/5 dark:border-white/10 dark:bg-black/20">
+                  <HybridAiVisualRenderer
+                    record={previewRecord}
+                    editable={inlineEditMode}
+                    onHeadlineEdit={(newHeadline) => {
+                      if (newHeadline.trim()) {
+                        updatePreviewOverlay({ headline: newHeadline.trim() });
+                      }
                     }}
-                    className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white transition hover:bg-emerald-700"
-                  >
-                    Apply to Article
-                  </button>
+                    showToolbar={false}
+                  />
                 </div>
               </div>
             ) : null}
           </div>
+        </div>
+
+        {/* Sticky Footer */}
+        <div className="flex items-center justify-end gap-2 border-t border-slate-200/80 bg-slate-50/70 px-6 py-3.5 dark:border-white/[0.08] dark:bg-[#0B0E14]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!previewRecord || loading}
+            onClick={() => {
+              if (!previewRecord) return;
+              onApply(previewRecord);
+              onClose();
+            }}
+            className="inline-flex h-9 items-center rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Apply to Article
+          </button>
         </div>
       </div>
     </div>
