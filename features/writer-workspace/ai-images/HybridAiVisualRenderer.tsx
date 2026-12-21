@@ -477,6 +477,12 @@ export async function exportHybridVisualToPngDataUrl(
       img.onerror = () => reject(new Error("Failed to load base AI image."));
       img.src = record.imageDataUrl;
     });
+    if (record.mode === "editorial-photo" || !overlay) {
+      canvas.width = baseImg.naturalWidth || width;
+      canvas.height = baseImg.naturalHeight || height;
+      ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png");
+    }
     const scale = Math.max(width / baseImg.width, height / baseImg.height);
     const drawW = baseImg.width * scale;
     const drawH = baseImg.height * scale;
@@ -1940,11 +1946,7 @@ export function HybridAiVisualRenderer({
       }}
     >
       <div
-        className={
-          isStandaloneFullImage
-            ? "relative w-full overflow-hidden"
-            : "relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden"
-        }
+        className="relative w-full overflow-hidden"
         style={
           showPhotoBackground
             ? undefined
@@ -2042,7 +2044,7 @@ export function HybridAiVisualRenderer({
               accentHex={accentHex}
             />
           ) : isComparison && overlay.comparison ? (
-            <div className="relative z-10 flex min-h-[340px] flex-col justify-center p-5 sm:p-7">
+            <div className="relative z-10 flex flex-col justify-center p-5 sm:p-7">
               {overlay.eyebrow ? (
                 <span
                   className="inline-block text-[10px] font-bold uppercase tracking-[0.14em]"
@@ -2118,7 +2120,7 @@ export function HybridAiVisualRenderer({
             </div>
           ) : (
             <div
-              className="relative z-10 flex min-h-[280px] sm:min-h-[360px] flex-col justify-center p-6 sm:p-10"
+              className="relative z-10 flex min-h-[240px] sm:min-h-[300px] flex-col justify-center p-6 sm:p-10"
               style={
                 showPhotoBackground
                   ? {
@@ -2158,8 +2160,8 @@ export function HybridAiVisualRenderer({
               </div>
             </div>
           )
-        ) : (
-          <div className="min-h-[280px] sm:min-h-[360px]" aria-hidden />
+        ) : isStandaloneFullImage ? null : (
+          <div className="min-h-[240px]" aria-hidden />
         )}
       </div>
 
@@ -2193,7 +2195,7 @@ export function HybridAiVisualRenderer({
             {overlay.messengerTrace.researchStatus === "live-web-grounded"
               ? `Live Web Research (${overlay.messengerTrace.researchSourceCount || 1}+ sources)`
               : overlay.messengerTrace.researchStatus === "ai-synthesis"
-                ? `AI Synthesis (${overlay.messengerTrace.textStrategistSource})`
+                ? "Editorial Synthesis"
                 : "Structured Framework"}
           </span>
         </div>
@@ -2213,17 +2215,15 @@ export function HybridAiVisualRenderer({
               <Sparkles className="h-3 w-3" aria-hidden />
               <span>
                 {record.mode === "hybrid-infographic"
-                  ? "Vector Infographic"
-                  : record.mode === "editorial-photo"
-                    ? "AI Photo"
-                    : "Hero Banner"}
+                  ? "Vector Diagram"
+                  : record.mode === "ai-poster"
+                    ? "AI Infographic"
+                    : record.mode === "ai-infographic"
+                      ? "AI Backdrop + Cards"
+                      : record.mode === "editorial-photo"
+                        ? "Editorial Photo"
+                        : "Featured Banner"}
               </span>
-            </span>
-            <span
-              className="hidden text-[11px] sm:inline"
-              style={{ color: tokens.mutedColor }}
-            >
-              {record.modelUsed.replace("@cf/", "")}
             </span>
           </div>
 
