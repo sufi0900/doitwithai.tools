@@ -263,6 +263,12 @@ export async function POST(request: Request) {
         : artDirection.imagePrompt;
 
   try {
+    // Never fall back to Cloudflare diffusion (`lucid-origin`/`flux`) for dense text-heavy AI Infographics
+    // unless the user explicitly selected Cloudflare AI — fall back to Clean Editable Vector Infographic instead
+    // so users never receive garbled gibberish text.
+    const excludeCloudflareForTextInfographic =
+      input.mode === "ai-infographic" && input.preferredEngine !== "cloudflare-ai";
+
     const generated = await withHardTimeout(
       generateMultiProviderWriterImage({
         prompt: finalPrompt,
@@ -272,6 +278,9 @@ export async function POST(request: Request) {
         width: 1280,
         height: 720,
         allowFallback: true,
+        ...(excludeCloudflareForTextInfographic
+          ? { excludeEngines: ["cloudflare-ai"] }
+          : {}),
       }),
       IMAGE_GENERATION_DEADLINE_MS,
       "Multi-provider AI image generation",

@@ -21,7 +21,7 @@ export interface MultiProviderImageOutput {
 
 const NANO_BANANA_MODELS = [
   "gemini-2.5-flash-image",
-  "gemini-2.0-flash-exp-image-generation",
+  "gemini-3.1-flash-image-preview",
 ] as const;
 
 const NOVA_CANVAS_MODEL_ID = "amazon.nova-canvas-v1:0";
@@ -316,10 +316,14 @@ export async function generateMultiProviderWriterImage(params: {
   width?: number;
   height?: number;
   allowFallback?: boolean;
+  excludeEngines?: Array<Exclude<WriterAiImageEngine, "auto">>;
 }): Promise<MultiProviderImageOutput> {
-  const order = resolveImageEngineOrder(params.preferredEngine || "auto");
+  const excludeSet = new Set(params.excludeEngines || []);
+  const order = resolveImageEngineOrder(params.preferredEngine || "auto").filter(
+    (e) => !excludeSet.has(e),
+  );
   const allowFallback = params.allowFallback !== false;
-  const enginesToTry = allowFallback ? order : [order[0]!];
+  const enginesToTry = allowFallback ? order : order.slice(0, 1);
 
   const attemptedEngines: string[] = [];
   const errors: string[] = [];

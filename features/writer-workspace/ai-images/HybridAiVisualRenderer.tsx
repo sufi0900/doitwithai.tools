@@ -1926,6 +1926,8 @@ export function HybridAiVisualRenderer({
 
   const showPhotoBackground =
     Boolean(record.imageDataUrl) && record.mode !== "hybrid-infographic";
+  const isStandaloneFullImage =
+    showPhotoBackground && (record.mode === "editorial-photo" || !overlay);
 
   return (
     <figure
@@ -1936,7 +1938,11 @@ export function HybridAiVisualRenderer({
       }}
     >
       <div
-        className="relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden"
+        className={
+          isStandaloneFullImage
+            ? "relative w-full overflow-hidden"
+            : "relative min-h-[280px] sm:min-h-[380px] w-full overflow-hidden"
+        }
         style={
           showPhotoBackground
             ? undefined
@@ -1957,7 +1963,11 @@ export function HybridAiVisualRenderer({
           <img
             src={record.imageDataUrl}
             alt={overlay?.altText || record.artDirectionSummary}
-            className="absolute inset-0 h-full w-full object-cover"
+            className={
+              isStandaloneFullImage
+                ? "block h-auto w-full object-contain"
+                : "absolute inset-0 h-full w-full object-cover"
+            }
           />
         ) : null}
 
