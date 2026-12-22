@@ -7,14 +7,41 @@ export const measuredToolIds = new Set(tools.map((tool) => tool.id));
 export const TOOL_RUN_RECORDED = "doitwithai:tool-run-recorded";
 
 const DEDUPE_WINDOW_MS = 3_000;
+const ENTRY_REFERRER_KEY = "doitwithai:entry-referrer";
 const recentRunTimestamps = new Map<string, number>();
 
 let userInteracted = false;
 let interactionListenersAttached = false;
 
+function captureEntryReferrer() {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = document.referrer || "";
+    if (!raw) return;
+    const parsed = new URL(raw);
+    if (parsed.hostname && parsed.hostname !== window.location.hostname) {
+      window.sessionStorage.setItem(ENTRY_REFERRER_KEY, raw.slice(0, 300));
+    }
+  } catch {
+    // ignore storage/URL errors
+  }
+}
+
+function getEffectiveReferrer(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const stored = window.sessionStorage.getItem(ENTRY_REFERRER_KEY);
+    if (stored) return stored;
+  } catch {
+    // ignore storage errors
+  }
+  return document.referrer || "";
+}
+
 function ensureInteractionTracking() {
   if (typeof window === "undefined" || interactionListenersAttached) return;
   interactionListenersAttached = true;
+  captureEntryReferrer();
   const mark = () => {
     userInteracted = true;
   };
@@ -57,17 +84,37 @@ export function recordCompletedToolRun(slug?: string) {
   recentRunTimestamps.set(toolId, now);
 
   // A telemetry failure never changes the tool's result or delays its rendering.
-  void fetch("/api/tools/usage", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ toolId, runId: crypto.randomUUID() }),
-    credentials: "omit",
-    keepalive: true,
-  }).then(async (response) => {
-    if (!response.ok) return;
-    const { count } = await response.json();
-    if (Number.isSafeInteger(count) && count >= 0) {
-      window.dispatchEvent(new CustomEvent(TOOL_RUN_RECORDED, { detail: { toolId, count } }));
+  const runId = crypto.randomUUID();
+  const toolPathname = location.pathname;
+  const referrer = getEffectiveReferrer().slice(0, 300);
+
+  void (async () => {
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      try {
+        const { browserAccounts } = await import("./supabase");
+        const client = await browserAccounts();
+        const { data } = (await client?.auth.getSession()) ?? {};
+        const token = data?.session?.access_token;
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch {
+        // anonymous guest run
+      }
+
+      const response = await fetch("/api/tools/usage", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ toolId, runId, toolPath: toolPathname, referrer }),
+        credentials: "omit",
+        keepalive: true,
+      });
+      if (!response.ok) return;
+      const { count } = await response.json();
+      if (Number.isSafeInteger(count) && count >= 0) {
+        window.dispatchEvent(new CustomEvent(TOOL_RUN_RECORDED, { detail: { toolId, count } }));
+      }
+    } catch {
+      // non-blocking telemetry
     }
-  }).catch(() => {});
+  })();
 }

@@ -135,6 +135,7 @@ export function SocialMediaVideoThumbnailGrabberClient() {
   );
   const [loading, setLoading] = useState(false);
   const [zipLoading, setZipLoading] = useState(false);
+  const [overlayRecordRun, setOverlayRecordRun] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [result, setResult] = useState<VideoInspectResult>(DEFAULT_DEMO_RESULT);
@@ -172,6 +173,7 @@ export function SocialMediaVideoThumbnailGrabberClient() {
       );
       return;
     }
+    setOverlayRecordRun(true);
     setLoading(true);
     setError(null);
     try {
@@ -234,6 +236,7 @@ export function SocialMediaVideoThumbnailGrabberClient() {
       );
       return;
     }
+    setOverlayRecordRun(false);
     setZipLoading(true);
     setError(null);
     try {
@@ -292,6 +295,7 @@ export function SocialMediaVideoThumbnailGrabberClient() {
     <section className="mx-auto max-w-6xl space-y-6 overflow-x-clip px-4 py-10 sm:px-6">
       <ToolRunOverlay
         active={loading || zipLoading}
+        recordRun={overlayRecordRun}
         title={
           zipLoading
             ? "Packaging 4K Thumbnails & Storyboard into .ZIP"
