@@ -851,3 +851,49 @@ test("On-Page SEO V4: SERP NLP coverage extraction, PAA gap classification & par
   assert.equal(links.length, 1);
   assert.ok(links[0]?.contextSnippet?.includes("schema markup"));
 });
+
+test("Technical SEO V4: Mixed-content scanner, DNS/Protocol checker, Sitemap Health sampler & Developer Fix configs", async () => {
+  const {
+    detectMixedContentAssets,
+    buildTechnicalDeveloperFixes,
+    runSitemapHealthSample,
+  } = await import("@/lib/studio/technical-v4-checks.server");
+
+  // 1. Mixed content ignores schema.org namespaces but catches insecure http:// assets
+  const mixed = detectMixedContentAssets(
+    `<html xmlns="http://www.w3.org/1999/xhtml"><img src="http://cdn.example.com/hero.jpg" /><script src="https://cdn.example.com/app.js"></script></html>`,
+    true,
+  );
+  assert.deepEqual(mixed, ["http://cdn.example.com/hero.jpg"]);
+
+  // 2. Copy-paste developer fix generators
+  const fixes = buildTechnicalDeveloperFixes({
+    origin: "https://example.com",
+    sitemapUrl: "https://example.com/sitemap.xml",
+  });
+  assert.ok(fixes.robotsTxtDraft.includes("OAI-SearchBot"));
+  assert.ok(fixes.robotsTxtDraft.includes("Sitemap: https://example.com/sitemap.xml"));
+  assert.ok(fixes.cloudflareHeadersSnippet.includes("Strict-Transport-Security"));
+  assert.ok(fixes.nginxHeadersSnippet.includes("add_header X-Content-Type-Options"));
+
+  // 3. Sitemap Health Sampler detects 200 healthy, 301 redirect pollution & 404 broken
+  const mockFetch: typeof fetch = async (input) => {
+    const u = String(input);
+    if (u.includes("/broken")) return new Response(null, { status: 404 });
+    if (u.includes("/old")) return new Response(null, { status: 301, headers: { location: "https://example.com/new" } });
+    return new Response(null, { status: 200 });
+  };
+  const sample = await runSitemapHealthSample({
+    sitemapUrls: [
+      "https://example.com/",
+      "https://example.com/old",
+      "https://example.com/broken",
+    ],
+    fetcher: mockFetch,
+  });
+  assert.ok(sample);
+  assert.equal(sample.sampledCount, 3);
+  assert.equal(sample.healthyCount, 1);
+  assert.equal(sample.redirectCount, 1);
+  assert.equal(sample.brokenCount, 1);
+});

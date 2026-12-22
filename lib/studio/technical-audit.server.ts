@@ -3,6 +3,14 @@ import {
   assertSafePublicUrl,
   safePublicFetch,
 } from "./security-guard.server";
+import {
+  buildTechnicalDeveloperFixes,
+  runDnsAndProtocolChecks,
+  runSitemapHealthSample,
+  type DnsAndProtocolAudit,
+  type SitemapHealthSampleReport,
+  type TechnicalDeveloperFixes,
+} from "./technical-v4-checks.server";
 
 /**
  * Technical SEO & AI Crawlability Engine V3.3.
@@ -126,6 +134,9 @@ export interface TechnicalAuditReportV2 {
     generatedGraphJsonLd: string;
   };
   linkChecks: TechnicalLinkCheckRow[];
+  dnsAndProtocol?: DnsAndProtocolAudit;
+  sitemapHealthSample?: SitemapHealthSampleReport | null;
+  developerFixes?: TechnicalDeveloperFixes;
   prioritizedIssues: Array<{
     severity: "high" | "medium" | "low";
     title: string;
@@ -622,13 +633,14 @@ export function buildSyntheticCoreWebVitals(params: {
     },
     opportunities: opportunities.sort((a, b) => (b.savingsMs ?? 0) - (a.savingsMs ?? 0)),
     diagnosticMs: Math.max(1, Date.now() - started),
-    note: "High-speed synthetic DOM diagnostic (add PAGESPEED_API_KEY in Cloudflare Workers env for cloud Google Lighthouse + CrUX runs).",
+    note: "Calibrated browser DOM & network diagnostic (upgrade to Pro for live cloud Google Lighthouse & 28-day CrUX field metrics).",
   };
 }
 
 export async function fetchCoreWebVitalsMetrics(
   pageUrl: string,
   strategy: "mobile" | "desktop" = "mobile",
+  timeoutMs = 20_000,
 ): Promise<CoreWebVitalsSnapshot> {
   const apiKey =
     process.env.PAGESPEED_API_KEY?.trim() ||
@@ -636,26 +648,25 @@ export async function fetchCoreWebVitalsMetrics(
     process.env.GOOGLE_CRUX_API_KEY?.trim() ||
     "";
 
-  if (apiKey) {
-    const psiController = new AbortController();
-    const psiTimer = setTimeout(() => psiController.abort(), 9500);
-    try {
-      const psiParams = new URLSearchParams({
-        url: pageUrl,
-        strategy,
-        key: apiKey,
-      });
-      psiParams.append("category", "performance");
-      psiParams.append("category", "accessibility");
-      psiParams.append("category", "best-practices");
-      psiParams.append("category", "seo");
+  const psiController = new AbortController();
+  const psiTimer = setTimeout(() => psiController.abort(), timeoutMs);
+  try {
+    const psiParams = new URLSearchParams({
+      url: pageUrl,
+      strategy,
+      ...(apiKey ? { key: apiKey } : {}),
+    });
+    psiParams.append("category", "performance");
+    psiParams.append("category", "accessibility");
+    psiParams.append("category", "best-practices");
+    psiParams.append("category", "seo");
 
-      const psiRes = await fetch(
-        `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${psiParams.toString()}`,
-        { signal: psiController.signal },
-      );
+    const psiRes = await fetch(
+      `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${psiParams.toString()}`,
+      { signal: psiController.signal },
+    );
 
-      if (psiRes.ok) {
+    if (psiRes.ok) {
         const data = (await psiRes.json()) as {
           loadingExperience?: {
             metrics?: {
@@ -744,7 +755,6 @@ export async function fetchCoreWebVitalsMetrics(
     } finally {
       clearTimeout(psiTimer);
     }
-  }
 
   return {
     source: "unavailable",
@@ -766,14 +776,17 @@ export async function fetchCoreWebVitalsMetrics(
 export async function runDeepTechnicalAudit(params: {
   url: string;
   syncedSitemapCount?: number;
+  sitemapSampleUrls?: string[];
   linkSampleLimit?: number;
   includeCwv?: boolean;
+  /** Strictly Pro, Agency & Unlimited: enables 15-URL sitemap health sampler & developer fix configs */
+  allowProTechnicalChecks?: boolean;
   strategy?: "mobile" | "desktop";
 }): Promise<TechnicalAuditReportV2> {
   const target = assertSafePublicUrl(params.url);
   const linkLimit = Math.min(Math.max(params.linkSampleLimit ?? 15, 5), 25);
 
-  const [pageTrace, robotsRes, llmsRes, rawCwv] = await Promise.all([
+  const [pageTrace, robotsRes, llmsRes, rawCwv, sitemapHealthSample] = await Promise.all([
     traceHttpHeadersAndBody(target.href, 9000),
     safePublicFetch(`${target.origin}/robots.txt`, {
       timeoutMs: 4500,
@@ -783,7 +796,7 @@ export async function runDeepTechnicalAudit(params: {
       timeoutMs: 3500,
       maxBytes: 64_000,
     }),
-    params.includeCwv !== false
+    params.includeCwv === true
       ? fetchCoreWebVitalsMetrics(target.href, params.strategy ?? "mobile")
       : Promise.resolve<CoreWebVitalsSnapshot>({
           source: "unavailable",
@@ -795,8 +808,16 @@ export async function runDeepTechnicalAudit(params: {
           accessibilityScore: null,
           bestPracticesScore: null,
           opportunities: [],
-          note: "Skipped CWV check.",
+          note: "Fast core audit — live Google Lighthouse & CrUX loads asynchronously on Pro+.",
         }),
+    params.allowProTechnicalChecks === true &&
+    Array.isArray(params.sitemapSampleUrls) &&
+    params.sitemapSampleUrls.length > 0
+      ? runSitemapHealthSample({
+          sitemapUrls: params.sitemapSampleUrls,
+          limit: 15,
+        }).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const robotsFound =
@@ -962,17 +983,23 @@ export async function runDeepTechnicalAudit(params: {
     }
   });
 
-  const linkChecks: TechnicalLinkCheckRow[] = await Promise.all(
-    sampleLinks.map(async (item) => {
-      const status = await probeLinkHttpStatus(item.url, 4000);
-      return {
-        url: item.url,
-        status,
-        ok: status >= 200 && status < 400,
-        isInternal: item.isInternal,
-      };
+  const [linkChecks, dnsAndProtocol] = await Promise.all([
+    Promise.all(
+      sampleLinks.map(async (item) => {
+        const status = await probeLinkHttpStatus(item.url, 4000);
+        return {
+          url: item.url,
+          status,
+          ok: status >= 200 && status < 400,
+          isInternal: item.isInternal,
+        };
+      }),
+    ),
+    runDnsAndProtocolChecks({
+      pageUrl: pageTrace.finalUrl || target.href,
+      html: pageTrace.html,
     }),
-  );
+  ]);
 
   const aiBotPolicies = parseRobotsAiPolicyMatrix(
     robotsFound ? robotsRes.text : "",
@@ -1044,6 +1071,35 @@ export async function runDeepTechnicalAudit(params: {
     });
   }
 
+  if (dnsAndProtocol.mixedContentUrls.length > 0) {
+    prioritizedIssues.push({
+      severity: "medium",
+      title: `${dnsAndProtocol.mixedContentUrls.length} insecure HTTP mixed-content asset(s)`,
+      detail: "Update http:// image/script URLs to https:// so browsers don't block assets or show security warnings.",
+    });
+  }
+  if (dnsAndProtocol.httpRedirectsToHttps === false) {
+    prioritizedIssues.push({
+      severity: "high",
+      title: "HTTP does not redirect cleanly to HTTPS",
+      detail: "Configure a 301 permanent redirect from http:// to https:// at your CDN or server.",
+    });
+  }
+  if (sitemapHealthSample && sitemapHealthSample.brokenCount > 0) {
+    prioritizedIssues.push({
+      severity: "high",
+      title: `${sitemapHealthSample.brokenCount} broken URL(s) detected in sitemap sample`,
+      detail: "Remove 4xx/5xx URLs from sitemap.xml or restore them to preserve crawl budget.",
+    });
+  }
+  if (sitemapHealthSample && sitemapHealthSample.redirectCount > 0) {
+    prioritizedIssues.push({
+      severity: "medium",
+      title: `${sitemapHealthSample.redirectCount} redirecting URL(s) inside sitemap.xml`,
+      detail: "Replace 3xx redirecting URLs in sitemap.xml with their final 200 canonical URLs.",
+    });
+  }
+
   let score = 100;
   for (const issue of prioritizedIssues) {
     score -= issue.severity === "high" ? 18 : issue.severity === "medium" ? 9 : 4;
@@ -1083,6 +1139,14 @@ export async function runDeepTechnicalAudit(params: {
   );
 
   const suggestedLlmsTxt = `# ${siteName}\n\n> Official site summary and authoritative resources for ${siteName} (${target.origin}).\n\n## Key Pages\n- [Home](${target.origin}/)\n- [Inspected Page](${pageTrace.finalUrl})\n${detectedSitemapUrl ? `- [XML Sitemap](${detectedSitemapUrl})\n` : ""}`;
+
+  const developerFixes =
+    params.allowProTechnicalChecks === true
+      ? buildTechnicalDeveloperFixes({
+          origin: target.origin,
+          sitemapUrl: detectedSitemapUrl,
+        })
+      : undefined;
 
   return {
     inspectedUrl: target.href,
@@ -1128,6 +1192,9 @@ export async function runDeepTechnicalAudit(params: {
       generatedGraphJsonLd,
     },
     linkChecks,
+    dnsAndProtocol,
+    sitemapHealthSample,
+    developerFixes,
     prioritizedIssues,
     auditedAtIso: new Date().toISOString(),
   };

@@ -4,7 +4,11 @@ import {
   consumeStudioQuotaOrReject,
   getStudioQuotaSnapshotForUser,
 } from "@/lib/billing/studio-entitlements.server";
-import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
+import {
+  STUDIO_PLAN_POLICIES,
+  canUseLiveWebSerpResearch,
+  type StudioPlanTier,
+} from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -31,14 +35,16 @@ const requestSchema = z.object({
   url: z.string().min(1).max(800),
   connectedSiteUrl: z.string().min(3).max(500),
   syncedSitemapCount: z.number().int().min(0).max(50_000).default(0),
+  sitemapSampleUrls: z.array(z.string().max(800)).max(20).default([]),
   linkSampleLimit: z.number().int().min(5).max(25).default(20),
-  includeCwv: z.boolean().default(true),
+  includeCwv: z.boolean().default(false),
   forceRefresh: z.boolean().default(false),
 });
 
 interface CachedTechnicalPayload {
   ok: true;
   cached: boolean;
+  auditedPlanTier: StudioPlanTier;
   technical: TechnicalAuditReportV2;
 }
 
@@ -119,14 +125,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // V3 KV cache prefix bypasses stale V2 "unavailable" CWV snapshots automatically
+    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
+    // Strict Pro+ gating: NEVER run 15-URL sitemap crawler or live PSI for Free or Starter!
+    const allowProTechnical =
+      !preSnap.enforcementEnabled || canUseLiveWebSerpResearch(preSnap.planTier);
+    const tierBucket = allowProTechnical
+      ? "pro"
+      : preSnap.planTier === "starter"
+        ? "starter"
+        : "free";
+
     const cacheHash = createHash("sha256")
-      .update(`${safeUrl.href}|${body.includeCwv ? "cwv" : "nocwv"}`)
+      .update(`${safeUrl.href}|v4`)
       .digest("hex")
       .slice(0, 24);
-    const kvKey = `studio:technical:v3:${auth.userId}:${cacheHash}`;
+    const kvKey = `studio:technical:v4:${auth.userId}:${tierBucket}:${cacheHash}`;
 
-    const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
     if (!body.forceRefresh) {
       const cached = await readStudioKvJson<CachedTechnicalPayload>(kvKey);
       if (cached) {
@@ -138,7 +152,15 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             ...cached,
-            technical: safeTech,
+            technical: allowProTechnical
+              ? safeTech
+              : {
+                  ...safeTech,
+                  sitemapHealthSample: null,
+                  developerFixes: undefined,
+                },
+            auditedPlanTier: cached.auditedPlanTier || preSnap.planTier,
+            proTechnicalLocked: !allowProTechnical,
             cached: true,
             planTier: preSnap.planTier,
             lockedIssueCount,
@@ -172,8 +194,10 @@ export async function POST(request: Request) {
     const technical = await runDeepTechnicalAudit({
       url: safeUrl.href,
       syncedSitemapCount: body.syncedSitemapCount,
+      sitemapSampleUrls: allowProTechnical ? body.sitemapSampleUrls : [],
       linkSampleLimit: body.linkSampleLimit,
-      includeCwv: body.includeCwv,
+      includeCwv: false, // Async /pagespeed endpoint handles live Lighthouse/CrUX without blocking core audit
+      allowProTechnicalChecks: allowProTechnical,
     });
 
     const techConsume = await consumeStudioQuotaOrReject({
@@ -200,6 +224,7 @@ export async function POST(request: Request) {
     const payload: CachedTechnicalPayload = {
       ok: true,
       cached: false,
+      auditedPlanTier: preSnap.planTier,
       technical,
     };
 
@@ -213,7 +238,14 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ...payload,
-        technical: safeTech,
+        technical: allowProTechnical
+          ? safeTech
+          : {
+              ...safeTech,
+              sitemapHealthSample: null,
+              developerFixes: undefined,
+            },
+        proTechnicalLocked: !allowProTechnical,
         planTier: preSnap.planTier,
         lockedIssueCount,
       },

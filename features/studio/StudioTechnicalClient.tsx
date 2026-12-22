@@ -1,6 +1,7 @@
 "use client";
 
 import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -30,11 +31,21 @@ const TECHNICAL_DRAWER_TOOLS = [
 export default function StudioTechnicalClient() {
   const liveQuota = useStudioQuota();
   const seoAiFixesLocked = !liveQuota.loading && liveQuota.isModuleLocked("seo_ai_fixes");
+  const proTechnicalLocked =
+    !liveQuota.loading &&
+    liveQuota.enforcementEnabled &&
+    !canUseLiveWebSerpResearch(liveQuota.planTier);
   const resolvedSeoTier = seoAiFixesLocked ? "free" : liveQuota.planTier === "agency" ? "agency" : "pro_creator";
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
+  const [initialAuditUrl, setInitialAuditUrl] = useState<string>("");
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlParam = (params.get("url") || "").trim();
+      if (urlParam) setInitialAuditUrl(urlParam);
+    }
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
@@ -75,10 +86,13 @@ export default function StudioTechnicalClient() {
       >
         <StudioTechnicalV3Workspace
           userTier={resolvedSeoTier}
+          currentPlanTier={liveQuota.planTier}
+          proTechnicalLocked={proTechnicalLocked}
           billingEnforced={seoAiFixesLocked}
           connectedSiteUrl={activeSite?.url || ""}
           siteId={activeSite?.id}
           sitemapUrls={activeSite?.sitemapUrls || []}
+          initialAuditUrl={initialAuditUrl}
         />
       </StudioWebsiteRequiredGate>
     </StudioPageCanvas>

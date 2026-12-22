@@ -50,7 +50,10 @@ import {
   saveLocalAuditSnapshot,
   type StudioAuditHistoryEntry,
 } from "@/lib/studio/seo-audit-history";
-import type { TechnicalAuditReportV2 } from "@/lib/studio/technical-audit.server";
+import type {
+  CoreWebVitalsSnapshot,
+  TechnicalAuditReportV2,
+} from "@/lib/studio/technical-audit.server";
 import {
   StudioErrorAlert,
   StudioPipelineProgressCard,
@@ -67,7 +70,12 @@ export interface StudioTechnicalV3WorkspaceProps {
   connectedSiteUrl: string;
   siteId?: string;
   sitemapUrls: TechnicalSitemapUrlOption[];
+  initialAuditUrl?: string;
   userTier?: StudioTierKey;
+  /** Exact live plan tier (free | starter | pro | agency | unlimited) */
+  currentPlanTier?: string;
+  /** Strictly true on Free & Starter: locks Pro+ async Google PSI, 15-URL sitemap health & fix snippets */
+  proTechnicalLocked?: boolean;
   billingEnforced?: boolean;
 }
 
@@ -191,7 +199,10 @@ export function StudioTechnicalV3Workspace({
   connectedSiteUrl,
   siteId,
   sitemapUrls,
+  initialAuditUrl = "",
   userTier = "free",
+  currentPlanTier = "free",
+  proTechnicalLocked = false,
   billingEnforced = false,
 }: StudioTechnicalV3WorkspaceProps) {
   const apexHost = useMemo(
@@ -218,6 +229,9 @@ export function StudioTechnicalV3Workspace({
   const [viewMode, setViewMode] = useState<"list" | "detail">("list");
   const [activeView, setActiveView] = useState<TechnicalSubView>("overview");
   const [selectedUrl, setSelectedUrl] = useState<string>("");
+  const [psiLoading, setPsiLoading] = useState<boolean>(false);
+  const [copiedFixKey, setCopiedFixKey] = useState<string | null>(null);
+  const handledDeepLinkRef = useRef<string>("");
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [pickerSearch, setPickerSearch] = useState<string>("");
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -342,8 +356,11 @@ export function StudioTechnicalV3Workspace({
             url: check.normalizedUrl,
             connectedSiteUrl,
             syncedSitemapCount: sitemapUrls.length,
+            sitemapSampleUrls: proTechnicalLocked
+              ? []
+              : sitemapUrls.slice(0, 15).map((s) => s.url),
             linkSampleLimit: isFreeGated ? 10 : 25,
-            includeCwv: true,
+            includeCwv: false,
             forceRefresh: Boolean(opts?.forceRefresh),
           }),
         });
@@ -351,6 +368,8 @@ export function StudioTechnicalV3Workspace({
         const data = (await res.json()) as {
           ok?: boolean;
           cached?: boolean;
+          auditedPlanTier?: string;
+          planTier?: string;
           technical?: TechnicalAuditReportV2;
           error?: string | { message?: string };
         };
@@ -367,6 +386,7 @@ export function StudioTechnicalV3Workspace({
         }
         invalidateStudioQuotaCache();
 
+        const resolvedTier = data.auditedPlanTier || data.planTier || currentPlanTier;
         setReport(data.technical);
         setCachedFlag(Boolean(data.cached));
         setSelectedUrl(check.normalizedUrl);
@@ -382,17 +402,89 @@ export function StudioTechnicalV3Workspace({
           schemaCount: data.technical.schema.types.length,
           pageType: `HTTP ${data.technical.httpStatus || "Err"}`,
           summaryLabel: `${data.technical.prioritizedIssues.length} issue(s)`,
+          auditedPlanTier: resolvedTier,
           payload: data.technical,
         });
         setHistory(saved.history);
+
+        // Pro, Agency & Unlimited ONLY: Stream live Google Lighthouse + 28-Day CrUX asynchronously
+        if (!proTechnicalLocked) {
+          setPsiLoading(true);
+          void authorizedWebsiteFetch("/api/studio/technical-v2/pagespeed", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url: check.normalizedUrl,
+              connectedSiteUrl,
+              forceRefresh: Boolean(opts?.forceRefresh),
+            }),
+          })
+            .then((r) => r.json())
+            .then((psiData: { ok?: boolean; coreWebVitals?: CoreWebVitalsSnapshot | null }) => {
+              if (psiData?.ok && psiData.coreWebVitals) {
+                setReport((prev) => {
+                  if (!prev || normalizeHistoryUrl(prev.inspectedUrl) !== normalizeHistoryUrl(check.normalizedUrl)) {
+                    return prev;
+                  }
+                  const updated = { ...prev, coreWebVitals: psiData.coreWebVitals! };
+                  const resaved = saveLocalAuditSnapshot<TechnicalAuditReportV2>({
+                    pillar: "technical",
+                    connectedSiteUrl,
+                    siteId,
+                    pageUrl: check.normalizedUrl,
+                    pageTitle: updated.pageTitle || formatShortUrlPath(check.normalizedUrl),
+                    overallScore: updated.overallScore,
+                    schemaCount: updated.schema.types.length,
+                    pageType: `HTTP ${updated.httpStatus || "Err"}`,
+                    summaryLabel: `${updated.prioritizedIssues.length} issue(s)`,
+                    auditedPlanTier: resolvedTier,
+                    payload: updated,
+                  });
+                  setHistory(resaved.history);
+                  return updated;
+                });
+              }
+            })
+            .catch(() => {})
+            .finally(() => setPsiLoading(false));
+        }
       } catch {
         setApiError("Network error while running Technical SEO inspection.");
       } finally {
         setLoading(false);
       }
     },
-    [selectedUrl, connectedSiteUrl, sitemapUrls.length, isFreeGated],
+    [
+      selectedUrl,
+      connectedSiteUrl,
+      sitemapUrls,
+      isFreeGated,
+      proTechnicalLocked,
+      currentPlanTier,
+      siteId,
+    ],
   );
+
+  // Support deep-linking from /studio/on-page?url=... -> /studio/technical?url=...
+  useEffect(() => {
+    if (!connectedSiteUrl || !initialAuditUrl) return;
+    const key = `${connectedSiteUrl}|${initialAuditUrl}`;
+    if (handledDeepLinkRef.current === key) return;
+    const check = assertUrlMatchesConnectedSite(initialAuditUrl, connectedSiteUrl);
+    if ("reason" in check) return;
+    handledDeepLinkRef.current = key;
+    setSelectedUrl(check.normalizedUrl);
+    const existing = history.find(
+      (h) => normalizeHistoryUrl(h.pageUrl) === normalizeHistoryUrl(check.normalizedUrl),
+    );
+    if (existing) {
+      setReport(existing.payload);
+      setCachedFlag(true);
+      setViewMode("detail");
+    } else {
+      void runTechnicalInspection({ urlOverride: check.normalizedUrl, forceRefresh: false });
+    }
+  }, [connectedSiteUrl, initialAuditUrl, history, runTechnicalInspection]);
 
   const handleOpenHistoryCard = (
     entry: StudioAuditHistoryEntry<TechnicalAuditReportV2>,
@@ -1024,6 +1116,46 @@ export function StudioTechnicalV3Workspace({
             </div>
           </div>
 
+          {(() => {
+            const activeHist = history.find(
+              (h) => normalizeHistoryUrl(h.pageUrl) === normalizeHistoryUrl(selectedUrl),
+            );
+            const snapTier = activeHist?.auditedPlanTier;
+            const isOutdatedLowerTier =
+              !proTechnicalLocked &&
+              Boolean(report) &&
+              !loading &&
+              (snapTier === "free" ||
+                snapTier === "starter" ||
+                !report?.developerFixes);
+            if (!isOutdatedLowerTier) return null;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-400/35 bg-indigo-500/[0.08] px-4 py-3 text-xs text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200">
+                <span>
+                  This technical snapshot was saved on{" "}
+                  <strong className="capitalize">{snapTier || "a previous"} plan</strong>{" "}
+                  and does not include Pro Live Google Lighthouse/CrUX, the 15-URL Sitemap Health Sampler, or copy-paste developer fix configs.
+                </span>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void runTechnicalInspection({ forceRefresh: true })}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+                  <span>Re-Analyze with Pro</span>
+                </button>
+              </div>
+            );
+          })()}
+
+          {psiLoading ? (
+            <div className="flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500/[0.07] px-4 py-2.5 text-xs text-sky-700 dark:text-sky-300">
+              <Loader2 size={13} className="animate-spin" />
+              <span>Fetching live Google Lighthouse &amp; 28-day CrUX Core Web Vitals in background…</span>
+            </div>
+          ) : null}
+
           {apiError ? (
             <StudioErrorAlert
               code="UPSTREAM_UNAVAILABLE"
@@ -1139,6 +1271,238 @@ export function StudioTechnicalV3Workspace({
                         </p>
                       </div>
                     </div>
+
+                    {/* V4: DNS, Email Auth & Protocol Integrity ($0 All Plans) */}
+                    {report.dnsAndProtocol ? (
+                      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            DNS, Email Trust &amp; Protocol Integrity
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Live DNS-over-HTTPS (SPF, DMARC, CAA), HTTP→HTTPS canonical redirect, www normalization &amp; mixed-content asset scan.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 p-5 text-xs sm:grid-cols-3 lg:grid-cols-6">
+                          {[
+                            {
+                              label: "HTTP → HTTPS",
+                              ok: report.dnsAndProtocol.httpRedirectsToHttps === true,
+                              val:
+                                report.dnsAndProtocol.httpRedirectsToHttps === true
+                                  ? "301 OK"
+                                  : report.dnsAndProtocol.httpRedirectsToHttps === false
+                                    ? "Not enforced"
+                                    : "Checked",
+                            },
+                            {
+                              label: "WWW Canonical",
+                              ok: report.dnsAndProtocol.wwwCanonicalized !== false,
+                              val:
+                                report.dnsAndProtocol.wwwCanonicalized === true
+                                  ? "Unified"
+                                  : report.dnsAndProtocol.wwwCanonicalized === false
+                                    ? "Duplicate risk"
+                                    : "Checked",
+                            },
+                            {
+                              label: "Mixed Content",
+                              ok: report.dnsAndProtocol.mixedContentUrls.length === 0,
+                              val:
+                                report.dnsAndProtocol.mixedContentUrls.length === 0
+                                  ? "Clean"
+                                  : `${report.dnsAndProtocol.mixedContentUrls.length} HTTP asset(s)`,
+                            },
+                            {
+                              label: "SPF Record",
+                              ok: report.dnsAndProtocol.dns.spfFound,
+                              val: report.dnsAndProtocol.dns.spfFound ? "Present" : "Missing",
+                            },
+                            {
+                              label: "DMARC Policy",
+                              ok: report.dnsAndProtocol.dns.dmarcFound,
+                              val: report.dnsAndProtocol.dns.dmarcFound ? "Present" : "Missing",
+                            },
+                            {
+                              label: "CAA SSL Lock",
+                              ok: report.dnsAndProtocol.dns.caaFound,
+                              val: report.dnsAndProtocol.dns.caaFound ? "Configured" : "Not set",
+                            },
+                          ].map((cell) => (
+                            <div
+                              key={cell.label}
+                              className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]"
+                            >
+                              <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                                {cell.label}
+                              </p>
+                              <p
+                                className={`mt-1 text-xs font-bold ${
+                                  cell.ok
+                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    : "text-amber-600 dark:text-amber-400"
+                                }`}
+                              >
+                                {cell.val}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+
+                    {/* V4: Pro+ 15-URL Sitemap Health Sampler */}
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                              Multi-Page Sitemap Health Sampler
+                            </h3>
+                            <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+                              Pro+
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Samples up to 15 sitemap URLs in parallel to catch broken 404s, 301 redirect pollution, accidental noindex &amp; slow TTFB outliers.
+                          </p>
+                        </div>
+                      </div>
+                      {proTechnicalLocked ? (
+                        <div className="p-5">
+                          <StudioUpgradeBlurOverlay
+                            title="Unlock Multi-Page Sitemap Health & Live Cloud Lighthouse"
+                            description="Upgrade to Pro to sample up to 15 sitemap URLs for 404s/301s/noindex, run live cloud Google Lighthouse + 28-day CrUX, and copy ready-to-deploy security headers & robots.txt."
+                            badgeText="Pro"
+                          />
+                        </div>
+                      ) : report.sitemapHealthSample ? (
+                        <div className="space-y-3 p-5 text-xs">
+                          <div className="flex flex-wrap gap-2">
+                            <span className="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300">
+                              {report.sitemapHealthSample.healthyCount}/{report.sitemapHealthSample.sampledCount} Healthy (200 OK)
+                            </span>
+                            {report.sitemapHealthSample.brokenCount > 0 ? (
+                              <span className="rounded-md border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 font-semibold text-rose-700 dark:text-rose-300">
+                                {report.sitemapHealthSample.brokenCount} Broken (4xx/5xx)
+                              </span>
+                            ) : null}
+                            {report.sitemapHealthSample.redirectCount > 0 ? (
+                              <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-700 dark:text-amber-300">
+                                {report.sitemapHealthSample.redirectCount} Redirecting (3xx)
+                              </span>
+                            ) : null}
+                            {report.sitemapHealthSample.slowCount > 0 ? (
+                              <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-semibold text-amber-700 dark:text-amber-300">
+                                {report.sitemapHealthSample.slowCount} Slow (&gt;1.2s TTFB)
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="max-h-56 divide-y divide-slate-100 overflow-auto rounded-lg border border-slate-200/80 dark:divide-white/[0.06] dark:border-white/[0.08]">
+                            {report.sitemapHealthSample.rows.map((row) => (
+                              <div
+                                key={row.url}
+                                className="flex items-center justify-between gap-3 px-3 py-2"
+                              >
+                                <span className="truncate font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                                  {formatShortUrlPath(row.url)}
+                                </span>
+                                <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                                  <span className="text-[11px] text-slate-500">
+                                    {row.ttfbMs}ms
+                                  </span>
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                      row.healthy
+                                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                        : row.isRedirect
+                                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                          : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                    }`}
+                                  >
+                                    {row.status || "ERR"}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="px-5 py-4 text-xs text-slate-500">
+                          Click Re-Audit Live to sample up to 15 URLs from your connected sitemap.
+                        </p>
+                      )}
+                    </section>
+
+                    {/* V4: Pro+ 1-Click Copy-Paste Developer Fix Snippets */}
+                    {!proTechnicalLocked && report.developerFixes ? (
+                      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                        <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            1-Click Copy-Paste Developer Fix Configs
+                          </h3>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Ready-to-deploy AI-search robots.txt &amp; HTTP security header blocks for Cloudflare Pages, Netlify, or Nginx.
+                          </p>
+                        </div>
+                        <div className="grid gap-3 p-5 md:grid-cols-3">
+                          {[
+                            {
+                              key: "robots",
+                              title: "AI-Ready robots.txt",
+                              code: report.developerFixes.robotsTxtDraft,
+                            },
+                            {
+                              key: "cf-headers",
+                              title: "Cloudflare / Netlify _headers",
+                              code: report.developerFixes.cloudflareHeadersSnippet,
+                            },
+                            {
+                              key: "nginx-headers",
+                              title: "Nginx Security Headers",
+                              code: report.developerFixes.nginxHeadersSnippet,
+                            },
+                          ].map((fix) => (
+                            <div
+                              key={fix.key}
+                              className="flex flex-col overflow-hidden rounded-lg border border-slate-200/80 dark:border-white/[0.08]"
+                            >
+                              <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-50 px-3 py-2 dark:border-white/[0.08] dark:bg-[#11151E]">
+                                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                                  {fix.title}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (typeof navigator !== "undefined" && navigator.clipboard) {
+                                      void navigator.clipboard.writeText(fix.code);
+                                      setCopiedFixKey(fix.key);
+                                      window.setTimeout(() => setCopiedFixKey(null), 1600);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200"
+                                >
+                                  {copiedFixKey === fix.key ? (
+                                    <>
+                                      <Check size={10} className="text-emerald-500" />
+                                      Copied
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy size={10} />
+                                      Copy
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                              <pre className="max-h-36 flex-1 overflow-auto bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-slate-200">
+                                {fix.code}
+                              </pre>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
 
                     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
                       <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
