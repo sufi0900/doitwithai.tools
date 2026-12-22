@@ -65,6 +65,12 @@ import type {
   PageBacklinkOpportunity,
   PageLinkabilityAudit,
 } from "@/app/api/studio/off-page-v2/route";
+import type {
+  BrandEntityFootprintReport,
+  LiveRoundupAndCommunityReport,
+  UnlinkedMentionsReport,
+  WikidataEntityResult,
+} from "@/lib/studio/off-page-intelligence.server";
 import {
   StudioErrorAlert,
   StudioPipelineProgressCard,
@@ -89,6 +95,7 @@ export interface OffPageCrmRow {
 }
 
 export interface StudioOffPageSnapshotPayload {
+  auditedPlanTier?: string;
   authorityRows: DomainAuthorityBenchmarkRow[];
   linkability?: PageLinkabilityAudit | null;
   opportunities?: PageBacklinkOpportunity[];
@@ -98,6 +105,10 @@ export interface StudioOffPageSnapshotPayload {
   anchorSummary: AnchorDiversitySummary | null;
   prPack: OffPagePrOutreachPack | null;
   competitors?: string[];
+  wikidataEntity?: WikidataEntityResult | null;
+  unlinkedMentions?: UnlinkedMentionsReport | null;
+  entityFootprint?: BrandEntityFootprintReport | null;
+  liveRoundupAndCommunity?: LiveRoundupAndCommunityReport | null;
 }
 
 export interface StudioOffPageV3WorkspaceProps {
@@ -108,6 +119,8 @@ export interface StudioOffPageV3WorkspaceProps {
   sitemapUrls: OffPageSitemapOption[];
   userTier?: StudioTierKey;
   billingEnforced?: boolean;
+  currentPlanTier?: string;
+  proOffPageLocked?: boolean;
   onDraftAssetInWriter?: (title: string, angle: string) => void;
 }
 
@@ -190,6 +203,8 @@ export function StudioOffPageV3Workspace({
   sitemapUrls,
   userTier = "free",
   billingEnforced = false,
+  currentPlanTier = "free",
+  proOffPageLocked = false,
   onDraftAssetInWriter,
 }: StudioOffPageV3WorkspaceProps) {
   const apexHost = useMemo(
@@ -226,6 +241,12 @@ export function StudioOffPageV3Workspace({
   const [verifiedBacklinks, setVerifiedBacklinks] = useState<VerifiedBacklinkV2[]>([]);
   const [anchorSummary, setAnchorSummary] = useState<AnchorDiversitySummary | null>(null);
   const [prPack, setPrPack] = useState<OffPagePrOutreachPack | null>(null);
+  const [auditedPlanTier, setAuditedPlanTier] = useState<string>("");
+  const [wikidataEntity, setWikidataEntity] = useState<WikidataEntityResult | null>(null);
+  const [unlinkedMentions, setUnlinkedMentions] = useState<UnlinkedMentionsReport | null>(null);
+  const [entityFootprint, setEntityFootprint] = useState<BrandEntityFootprintReport | null>(null);
+  const [liveRoundupAndCommunity, setLiveRoundupAndCommunity] =
+    useState<LiveRoundupAndCommunityReport | null>(null);
   const [history, setHistory] = useState<
     StudioAuditHistoryEntry<StudioOffPageSnapshotPayload>[]
   >(() => readLocalAuditHistory("off-page", connectedSiteUrl, siteId));
@@ -328,6 +349,7 @@ export function StudioOffPageV3Workspace({
   const persistSnapshot = useCallback(
     (next: Partial<StudioOffPageSnapshotPayload>, label: string) => {
       const mergedPayload: StudioOffPageSnapshotPayload = {
+        auditedPlanTier: next.auditedPlanTier ?? (auditedPlanTier || currentPlanTier),
         authorityRows: next.authorityRows ?? authorityRows,
         linkability: next.linkability !== undefined ? next.linkability : linkability,
         opportunities: next.opportunities ?? opportunities,
@@ -338,6 +360,16 @@ export function StudioOffPageV3Workspace({
           next.anchorSummary !== undefined ? next.anchorSummary : anchorSummary,
         prPack: next.prPack !== undefined ? next.prPack : prPack,
         competitors: next.competitors,
+        wikidataEntity:
+          next.wikidataEntity !== undefined ? next.wikidataEntity : wikidataEntity,
+        unlinkedMentions:
+          next.unlinkedMentions !== undefined ? next.unlinkedMentions : unlinkedMentions,
+        entityFootprint:
+          next.entityFootprint !== undefined ? next.entityFootprint : entityFootprint,
+        liveRoundupAndCommunity:
+          next.liveRoundupAndCommunity !== undefined
+            ? next.liveRoundupAndCommunity
+            : liveRoundupAndCommunity,
       };
       const computedScore =
         mergedPayload.linkability?.linkabilityScore ??
@@ -360,11 +392,14 @@ export function StudioOffPageV3Workspace({
         pageTitle: selectedTitle,
         overallScore: computedScore,
         pageType: label,
+        auditedPlanTier: mergedPayload.auditedPlanTier,
         payload: mergedPayload,
       });
       setHistory(saved.history);
     },
     [
+      auditedPlanTier,
+      currentPlanTier,
       authorityRows,
       linkability,
       opportunities,
@@ -373,7 +408,12 @@ export function StudioOffPageV3Workspace({
       verifiedBacklinks,
       anchorSummary,
       prPack,
+      wikidataEntity,
+      unlinkedMentions,
+      entityFootprint,
+      liveRoundupAndCommunity,
       connectedSiteUrl,
+      siteId,
       targetPageUrl,
       selectableUrls,
     ],
@@ -407,11 +447,16 @@ export function StudioOffPageV3Workspace({
       });
       const json = (await res.json()) as {
         ok?: boolean;
+        auditedPlanTier?: string;
         authority?: { rows?: DomainAuthorityBenchmarkRow[] };
         linkability?: PageLinkabilityAudit;
         opportunities?: PageBacklinkOpportunity[];
         egoBaitTargets?: EgoBaitCitationTarget[];
         prospectingQueries?: ProspectingOperatorItem[];
+        wikidataEntity?: WikidataEntityResult | null;
+        unlinkedMentions?: UnlinkedMentionsReport | null;
+        entityFootprint?: BrandEntityFootprintReport | null;
+        liveRoundupAndCommunity?: LiveRoundupAndCommunityReport | null;
         error?: string | { message?: string };
       };
       if (!res.ok || !json.ok) {
@@ -426,19 +471,30 @@ export function StudioOffPageV3Workspace({
       const opps = json.opportunities ?? [];
       const ego = json.egoBaitTargets ?? [];
       const queries = json.prospectingQueries ?? [];
+      const nextTier = json.auditedPlanTier || currentPlanTier;
+      setAuditedPlanTier(nextTier);
       setAuthorityRows(rows);
       setLinkability(json.linkability ?? null);
       setOpportunities(opps);
       setEgoBaitTargets(ego);
       setProspectingQueries(queries);
+      setWikidataEntity(json.wikidataEntity ?? null);
+      setUnlinkedMentions(json.unlinkedMentions ?? null);
+      setEntityFootprint(json.entityFootprint ?? null);
+      setLiveRoundupAndCommunity(json.liveRoundupAndCommunity ?? null);
       persistSnapshot(
         {
+          auditedPlanTier: nextTier,
           authorityRows: rows,
           linkability: json.linkability ?? null,
           opportunities: opps,
           egoBaitTargets: ego,
           prospectingQueries: queries,
           competitors,
+          wikidataEntity: json.wikidataEntity ?? null,
+          unlinkedMentions: json.unlinkedMentions ?? null,
+          entityFootprint: json.entityFootprint ?? null,
+          liveRoundupAndCommunity: json.liveRoundupAndCommunity ?? null,
         },
         `${opps.length} Backlink Plays`,
       );
@@ -631,6 +687,7 @@ export function StudioOffPageV3Workspace({
   ) => {
     setApiError("");
     setTargetPageUrl(entry.pageUrl || connectedSiteUrl);
+    setAuditedPlanTier(entry.auditedPlanTier || entry.payload.auditedPlanTier || "free");
     setAuthorityRows(entry.payload.authorityRows || []);
     setLinkability(entry.payload.linkability ?? null);
     setOpportunities(entry.payload.opportunities || []);
@@ -639,6 +696,10 @@ export function StudioOffPageV3Workspace({
     setVerifiedBacklinks(entry.payload.verifiedBacklinks || []);
     setAnchorSummary(entry.payload.anchorSummary || null);
     setPrPack(entry.payload.prPack || null);
+    setWikidataEntity(entry.payload.wikidataEntity ?? null);
+    setUnlinkedMentions(entry.payload.unlinkedMentions ?? null);
+    setEntityFootprint(entry.payload.entityFootprint ?? null);
+    setLiveRoundupAndCommunity(entry.payload.liveRoundupAndCommunity ?? null);
     if (entry.payload.competitors?.length) {
       setCompetitorInput(entry.payload.competitors.join(", "));
     }
@@ -1262,6 +1323,32 @@ export function StudioOffPageV3Workspace({
             />
           ) : null}
 
+          {!proOffPageLocked &&
+          !loadingMode &&
+          auditedPlanTier &&
+          (auditedPlanTier === "free" || auditedPlanTier === "starter") ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/[0.08] px-4 py-3 text-xs">
+              <div className="flex items-center gap-2.5 text-indigo-900 dark:text-indigo-200">
+                <Sparkles size={15} className="shrink-0 text-indigo-500" />
+                <span>
+                  This snapshot was audited on your previous{" "}
+                  <strong className="uppercase">{auditedPlanTier}</strong> plan. Re-run live to unlock{" "}
+                  <strong>Unlinked Brand Mentions</strong>,{" "}
+                  <strong>AI Entity Trust Score</strong>, and{" "}
+                  <strong>Live Roundup &amp; Reddit Prospects</strong>.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void runOffPageCampaign(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                <RefreshCw size={12} />
+                <span>Re-Analyze with Pro</span>
+              </button>
+            </div>
+          ) : null}
+
           {/* RICH SHIMMER & STEP-BY-STEP PIPELINE LOADING STATE */}
           {loadingMode ? (
             <StudioPipelineProgressCard
@@ -1547,6 +1634,469 @@ export function StudioOffPageV3Workspace({
                         </div>
                       </section>
                     ) : null}
+
+                    {/* V4 CARD 1: 2026 AI BRAND ENTITY & CITATION FOOTPRINT + SAMEAS JSON-LD */}
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                              2026 AI Brand Entity &amp; Citation Footprint
+                            </h3>
+                            {entityFootprint ? (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                  semanticStyles(
+                                    entityFootprint.entityTrustScore >= 70
+                                      ? "good"
+                                      : entityFootprint.entityTrustScore >= 40
+                                        ? "warn"
+                                        : "poor",
+                                  ).badge
+                                }`}
+                              >
+                                Entity Trust: {entityFootprint.entityTrustScore}/100 ({entityFootprint.foundCount}/{entityFootprint.totalSurfaces})
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            Corroborated third-party profiles that Google Knowledge Graph, ChatGPT &amp; Perplexity use to verify brand authority.
+                          </p>
+                        </div>
+                        {entityFootprint?.sameAsJsonLd ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopy("entity-sameas-jsonld", entityFootprint.sameAsJsonLd)
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-500/15 dark:text-indigo-300"
+                          >
+                            {copiedKey === "entity-sameas-jsonld" ? (
+                              <Check size={12} className="text-emerald-500" />
+                            ) : (
+                              <Copy size={12} />
+                            )}
+                            <span>
+                              {copiedKey === "entity-sameas-jsonld"
+                                ? "Copied sameAs JSON-LD"
+                                : "Copy Organization sameAs JSON-LD"}
+                            </span>
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <div className="p-5 space-y-3">
+                        {/* Always-visible $0 Wikidata Knowledge Graph row (All Plans) */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs dark:border-white/[0.08] dark:bg-[#14171D]">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 dark:text-white">
+                              Wikidata Knowledge Graph (Free Live Check)
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {wikidataEntity?.found
+                                ? `Verified Entity ${wikidataEntity.qid}${wikidataEntity.description ? ` — ${wikidataEntity.description}` : ""}`
+                                : "No canonical Wikidata Q-ID detected yet for this brand name."}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                wikidataEntity?.found
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                              }`}
+                            >
+                              {wikidataEntity?.found ? `Found (${wikidataEntity.qid})` : "Not Found"}
+                            </span>
+                            {wikidataEntity?.url ? (
+                              <a
+                                href={wikidataEntity.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+                              >
+                                View <ExternalLink size={11} />
+                              </a>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {proOffPageLocked ? (
+                          <StudioUpgradeBlurOverlay
+                            title="Unlock Full 6-Surface AI Entity Audit & sameAs Schema"
+                            description="Pro plans scan LinkedIn, YouTube, Trustpilot/G2, GitHub/Crunchbase, and Reddit live to score your AI Entity Trust (0-100) and auto-generate copy-paste Organization sameAs JSON-LD."
+                            ctaLabel="Upgrade to Pro"
+                          >
+                            <div className="grid gap-2.5 sm:grid-cols-2">
+                              {[
+                                "LinkedIn Company Profile",
+                                "YouTube Brand Channel",
+                                "Trustpilot / G2 Reviews",
+                                "GitHub / Crunchbase Entity",
+                              ].map((label) => (
+                                <div
+                                  key={label}
+                                  className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/10"
+                                >
+                                  <p className="font-semibold">{label}</p>
+                                  <p className="mt-1 text-[11px] text-slate-500">
+                                    Live profile verification &amp; AI citation signal
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </StudioUpgradeBlurOverlay>
+                        ) : entityFootprint ? (
+                          <div className="grid gap-2.5 sm:grid-cols-2">
+                            {entityFootprint.surfaces
+                              .filter((s) => s.id !== "wikidata")
+                              .map((surface) => (
+                                <div
+                                  key={surface.id}
+                                  className={`rounded-lg border p-3 text-xs ${
+                                    surface.found
+                                      ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+                                      : "border-slate-200 bg-slate-50/50 dark:border-white/[0.08] dark:bg-[#14171D]"
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-semibold text-slate-900 dark:text-white">
+                                      {surface.label}
+                                    </span>
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                        surface.found
+                                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                          : "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                                      }`}
+                                    >
+                                      {surface.found ? "Verified" : "Missing"}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 text-[11px] text-slate-500">
+                                    {surface.found
+                                      ? surface.snippet || surface.category
+                                      : surface.actionTip}
+                                  </p>
+                                  {surface.profileUrl ? (
+                                    <a
+                                      href={surface.profileUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="mt-1.5 inline-flex items-center gap-1 truncate font-mono text-[10px] text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+                                    >
+                                      <span className="truncate max-w-[240px]">
+                                        {surface.profileUrl}
+                                      </span>
+                                      <ExternalLink size={10} />
+                                    </a>
+                                  ) : null}
+                                </div>
+                              ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-500">
+                            Click <strong>Re-Audit Live</strong> above to scan corroborated entity profiles across LinkedIn, YouTube, Trustpilot/G2, GitHub/Crunchbase, and Reddit.
+                          </p>
+                        )}
+                      </div>
+                    </section>
+
+                    {/* V4 CARD 2: LIVE UNLINKED BRAND MENTIONS SCANNER */}
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                              Live Unlinked Brand Mentions
+                            </h3>
+                            {unlinkedMentions ? (
+                              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {unlinkedMentions.unlinkedCount} Confirmed Unlinked
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            Highest-ROI white-hat backlinks: live third-party pages mentioning your brand without linking back yet.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-5">
+                        {proOffPageLocked ? (
+                          <StudioUpgradeBlurOverlay
+                            title="Unlock Live Unlinked Brand Mention Reclamation"
+                            description="Pro plans scan Google for external pages mentioning your brand, verify live HTML to confirm missing links, and write 1-click reclamation emails."
+                            ctaLabel="Upgrade to Pro"
+                          >
+                            <div className="space-y-2.5">
+                              {[1, 2].map((n) => (
+                                <div
+                                  key={n}
+                                  className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/10"
+                                >
+                                  <p className="font-semibold">
+                                    External Publisher Mention #{n} — No backlink detected
+                                  </p>
+                                  <p className="mt-1 text-[11px] text-slate-500">
+                                    1-click personalized link reclamation email &amp; CRM handoff
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </StudioUpgradeBlurOverlay>
+                        ) : unlinkedMentions && unlinkedMentions.items.length > 0 ? (
+                          <div className="space-y-3">
+                            {unlinkedMentions.items.map((item, idx) => (
+                              <div
+                                key={item.url}
+                                className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs dark:border-white/[0.08] dark:bg-[#14171D]"
+                              >
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <a
+                                        href={item.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-semibold text-slate-900 hover:text-[#3B5BDB] dark:text-white dark:hover:text-[#8BA3FF]"
+                                      >
+                                        {item.title}
+                                      </a>
+                                      <span
+                                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                          item.verificationStatus === "unlinked-confirmed"
+                                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                            : item.verificationStatus === "already-linked"
+                                              ? "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                        }`}
+                                      >
+                                        {item.verificationStatus === "unlinked-confirmed"
+                                          ? "No Link Detected"
+                                          : item.verificationStatus === "already-linked"
+                                            ? `Already Linked (${item.existingRelType || "live"})`
+                                            : "Verify Manually"}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1 truncate font-mono text-[10px] text-slate-500">
+                                      {item.url}
+                                    </p>
+                                    {item.snippet ? (
+                                      <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                                        {item.snippet}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCopy(
+                                          `mention-email-${idx}`,
+                                          `Subject: ${item.outreachSubject}\n\n${item.outreachEmail}`,
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                                    >
+                                      {copiedKey === `mention-email-${idx}` ? (
+                                        <Check size={11} className="text-emerald-500" />
+                                      ) : (
+                                        <Copy size={11} />
+                                      )}
+                                      <span>
+                                        {copiedKey === `mention-email-${idx}`
+                                          ? "Copied"
+                                          : "Copy Reclamation Email"}
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        void handleAddCrmRow({
+                                          domain: item.domain,
+                                          url: item.url,
+                                          pitchType: "unlinked-mention",
+                                        });
+                                        setActiveView("outreach-crm");
+                                      }}
+                                      className="rounded-md bg-[#3B5BDB]/10 px-2.5 py-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#8BA3FF]"
+                                    >
+                                      + CRM
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-500">
+                            No external brand mentions found yet for <strong>{brandLabel}</strong>, or click <strong>Re-Audit Live</strong> to run a fresh scan.
+                          </p>
+                        )}
+                      </div>
+                    </section>
+
+                    {/* V4 CARD 3: LIVE COMPETITOR ROUNDUP & REDDIT OPPORTUNITIES */}
+                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+                      <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                          Live Competitor Roundups &amp; Reddit Opportunities
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Real live &quot;Best Of&quot; listicles to pitch and active Reddit threads where authentic participation builds AI search citations.
+                        </p>
+                      </div>
+
+                      <div className="p-5">
+                        {proOffPageLocked ? (
+                          <StudioUpgradeBlurOverlay
+                            title="Unlock Live Roundup & Reddit Discovery"
+                            description="Pro plans surface real live competitor roundups and active Reddit threads in your niche with ready-to-copy pitch and contribution templates."
+                            ctaLabel="Upgrade to Pro"
+                          >
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <div className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/10">
+                                <p className="font-semibold">Live &quot;Best Of&quot; Listicles (5)</p>
+                                <p className="mt-1 text-[11px] text-slate-500">
+                                  Direct editorial URLs + tailored inclusion pitch
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-slate-200 p-3 text-xs dark:border-white/10">
+                                <p className="font-semibold">Active Reddit Discussions (5)</p>
+                                <p className="mt-1 text-[11px] text-slate-500">
+                                  High-intent threads + non-spammy value-first reply
+                                </p>
+                              </div>
+                            </div>
+                          </StudioUpgradeBlurOverlay>
+                        ) : liveRoundupAndCommunity &&
+                          (liveRoundupAndCommunity.roundups.length > 0 ||
+                            liveRoundupAndCommunity.communityThreads.length > 0) ? (
+                          <div className="grid gap-4 lg:grid-cols-2">
+                            {/* Roundups column */}
+                            <div className="space-y-2.5">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Live Roundup &amp; Listicle Targets ({liveRoundupAndCommunity.roundups.length})
+                              </p>
+                              {liveRoundupAndCommunity.roundups.length === 0 ? (
+                                <p className="text-xs text-slate-500">No live roundups found for this query.</p>
+                              ) : (
+                                liveRoundupAndCommunity.roundups.map((r, idx) => (
+                                  <div
+                                    key={r.url}
+                                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-white/[0.08] dark:bg-[#14171D]"
+                                  >
+                                    <a
+                                      href={r.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="font-semibold text-slate-900 hover:text-[#3B5BDB] dark:text-white dark:hover:text-[#8BA3FF]"
+                                    >
+                                      {r.title}
+                                    </a>
+                                    <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                                      {r.domain}
+                                    </p>
+                                    <div className="mt-2 flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleCopy(
+                                            `roundup-pitch-${idx}`,
+                                            `Subject: ${r.pitchSubject}\n\n${r.pitchEmail}`,
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                                      >
+                                        {copiedKey === `roundup-pitch-${idx}` ? (
+                                          <Check size={11} className="text-emerald-500" />
+                                        ) : (
+                                          <Copy size={11} />
+                                        )}
+                                        <span>
+                                          {copiedKey === `roundup-pitch-${idx}`
+                                            ? "Copied"
+                                            : "Copy Pitch"}
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          void handleAddCrmRow({
+                                            domain: r.domain,
+                                            url: r.url,
+                                            pitchType: "roundup-listicle",
+                                          });
+                                          setActiveView("outreach-crm");
+                                        }}
+                                        className="rounded-md bg-[#3B5BDB]/10 px-2 py-1 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#8BA3FF]"
+                                      >
+                                        + CRM
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+
+                            {/* Reddit column */}
+                            <div className="space-y-2.5">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Active Reddit &amp; Community Threads ({liveRoundupAndCommunity.communityThreads.length})
+                              </p>
+                              {liveRoundupAndCommunity.communityThreads.length === 0 ? (
+                                <p className="text-xs text-slate-500">No active Reddit threads found for this niche.</p>
+                              ) : (
+                                liveRoundupAndCommunity.communityThreads.map((t, idx) => (
+                                  <div
+                                    key={t.url}
+                                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-white/[0.08] dark:bg-[#14171D]"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                                        {t.community}
+                                      </span>
+                                      <a
+                                        href={t.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+                                      >
+                                        Open Thread <ExternalLink size={10} />
+                                      </a>
+                                    </div>
+                                    <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                                      {t.title}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopy(`reddit-reply-${idx}`, t.replyTemplate)}
+                                      className="mt-2 inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold hover:border-[#3B5BDB] dark:border-white/10 dark:bg-[#181C24]"
+                                    >
+                                      {copiedKey === `reddit-reply-${idx}` ? (
+                                        <Check size={11} className="text-emerald-500" />
+                                      ) : (
+                                        <Copy size={11} />
+                                      )}
+                                      <span>
+                                        {copiedKey === `reddit-reply-${idx}`
+                                          ? "Copied"
+                                          : "Copy Value-First Reply"}
+                                      </span>
+                                    </button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-500">
+                            Click <strong>Re-Audit Live</strong> above to discover live competitor roundups and active Reddit threads for your niche.
+                          </p>
+                        )}
+                      </div>
+                    </section>
                   </div>
                 ) : null}
 

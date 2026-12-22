@@ -1,6 +1,10 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { checkStudioModuleAccess, checkStudioQuotaAvailable, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
-import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
+import {
+  STUDIO_PLAN_POLICIES,
+  canUseLiveWebSerpResearch,
+  type StudioPlanTier,
+} from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { load } from "cheerio";
 import { NextResponse } from "next/server";
@@ -27,6 +31,12 @@ import {
   parseGscBacklinksCsv,
   verifyBacklinksBatch,
 } from "@/lib/studio/off-page-audit.server";
+import {
+  auditBrandEntityFootprint,
+  checkWikidataEntity,
+  findLiveRoundupAndCommunityProspects,
+  scanUnlinkedBrandMentions,
+} from "@/lib/studio/off-page-intelligence.server";
 import {
   generateStudioStructured,
   isStudioAiConfigured,
@@ -365,23 +375,38 @@ function redactOffPagePayloadForPlan<T extends { opportunities?: PageBacklinkOpp
   payload: T,
   planTier: StudioPlanTier,
   enforcementEnabled: boolean,
-): T & { planTier: StudioPlanTier; lockedIssueCount: number } {
+): T & { planTier: StudioPlanTier; lockedIssueCount: number; proOffPageLocked: boolean } {
+  const proAllowed = !enforcementEnabled || canUseLiveWebSerpResearch(planTier);
   const visibleLimit = enforcementEnabled
     ? STUDIO_PLAN_POLICIES[planTier].limits.seoIssuesVisibleCount
     : -1;
+  const baseStripped = proAllowed
+    ? payload
+    : {
+        ...payload,
+        unlinkedMentions: null,
+        entityFootprint: null,
+        liveRoundupAndCommunity: null,
+      };
   if (visibleLimit < 0) {
-    return { ...payload, planTier, lockedIssueCount: 0 };
+    return {
+      ...baseStripped,
+      planTier,
+      lockedIssueCount: 0,
+      proOffPageLocked: !proAllowed,
+    };
   }
-  const opps = Array.isArray(payload.opportunities) ? payload.opportunities : [];
+  const opps = Array.isArray(baseStripped.opportunities) ? baseStripped.opportunities : [];
   const lockedIssueCount = Math.max(0, opps.length - visibleLimit);
   return {
-    ...payload,
+    ...baseStripped,
     opportunities: opps.slice(0, visibleLimit),
-    ...(Array.isArray(payload.prospectingQueries)
-      ? { prospectingQueries: payload.prospectingQueries.slice(0, visibleLimit) }
+    ...(Array.isArray(baseStripped.prospectingQueries)
+      ? { prospectingQueries: baseStripped.prospectingQueries.slice(0, visibleLimit) }
       : {}),
     planTier,
     lockedIssueCount,
+    proOffPageLocked: !proAllowed,
   };
 }
 
@@ -462,13 +487,20 @@ export async function POST(request: Request) {
         targetUrl = check.normalizedUrl;
       }
 
+      const allowProOffPage =
+        !preSnap.enforcementEnabled || canUseLiveWebSerpResearch(preSnap.planTier);
+      const tierBucket = allowProOffPage
+        ? "pro"
+        : preSnap.planTier === "starter"
+          ? "starter"
+          : "free";
       const hash = createHash("sha256")
         .update(
           `${targetUrl}|${body.competitorDomains.join(",")}|${body.niche}`,
         )
         .digest("hex")
         .slice(0, 24);
-      const kvKey = `studio:offpage:v35:${auth.userId}:${hash}`;
+      const kvKey = `studio:offpage:v4:${auth.userId}:${tierBucket}:${hash}`;
 
       if (!body.forceRefresh) {
         const cached = await readStudioKvJson<Record<string, unknown>>(kvKey);
@@ -487,24 +519,57 @@ export async function POST(request: Request) {
         }
       }
 
-      const [authority, pageIntel, prospectingQueries] = await Promise.all([
-        fetchOpenPageRankScores({
-          ownDomain: body.connectedSiteUrl,
-          competitorDomains: body.competitorDomains,
-        }),
-        analyzeTargetPageForOutreach({
-          targetUrl,
-          connectedSiteUrl: body.connectedSiteUrl,
-          brandName,
-        }),
-        Promise.resolve(
-          buildSmartProspectingQueries({
-            brandName,
-            connectedSiteUrl: body.connectedSiteUrl,
-            niche: body.niche,
+      const [authority, pageIntel, prospectingQueries, wikidataEntity] =
+        await Promise.all([
+          fetchOpenPageRankScores({
+            ownDomain: body.connectedSiteUrl,
+            competitorDomains: body.competitorDomains,
           }),
-        ),
-      ]);
+          analyzeTargetPageForOutreach({
+            targetUrl,
+            connectedSiteUrl: body.connectedSiteUrl,
+            brandName,
+          }),
+          Promise.resolve(
+            buildSmartProspectingQueries({
+              brandName,
+              connectedSiteUrl: body.connectedSiteUrl,
+              niche: body.niche,
+            }),
+          ),
+          checkWikidataEntity({
+            brandName,
+            apexHost,
+          }),
+        ]);
+
+      // Strictly Pro+ live Serper brand intelligence — ZERO calls on Free or Starter!
+      const [unlinkedMentions, entityFootprint, liveRoundupAndCommunity] =
+        allowProOffPage
+          ? await Promise.all([
+              scanUnlinkedBrandMentions({
+                brandName,
+                apexHost,
+                siteUrl: body.connectedSiteUrl,
+                forceRefresh: body.forceRefresh,
+              }).catch(() => null),
+              auditBrandEntityFootprint({
+                brandName,
+                apexHost,
+                siteUrl: body.connectedSiteUrl,
+                wikidata: wikidataEntity,
+                forceRefresh: body.forceRefresh,
+              }).catch(() => null),
+              findLiveRoundupAndCommunityProspects({
+                niche: body.niche,
+                brandName,
+                apexHost,
+                targetPageUrl: targetUrl,
+                competitorDomains: body.competitorDomains,
+                forceRefresh: body.forceRefresh,
+              }).catch(() => null),
+            ])
+          : [null, null, null];
 
       // Generate tailored Page-Specific Backlink & Outreach Opportunities
       let opportunities: PageBacklinkOpportunity[] = [];
@@ -565,12 +630,18 @@ RULES:
       const payload = {
         ok: true,
         cached: false,
+        auditedPlanTier: preSnap.planTier,
+        proOffPageLocked: !allowProOffPage,
         targetPageUrl: targetUrl,
         authority,
         linkability: pageIntel.linkability,
         egoBaitTargets: pageIntel.egoBaitTargets,
         opportunities,
         prospectingQueries,
+        wikidataEntity,
+        unlinkedMentions,
+        entityFootprint,
+        liveRoundupAndCommunity,
       };
       await writeStudioKvJson(kvKey, payload, 43_200); // 12h cache
       return NextResponse.json(

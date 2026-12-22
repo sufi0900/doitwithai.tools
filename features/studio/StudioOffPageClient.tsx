@@ -1,6 +1,7 @@
 "use client";
 
 import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,6 +33,10 @@ export default function StudioOffPageClient() {
   const liveQuota = useStudioQuota();
   const seoAiFixesLocked = !liveQuota.loading && liveQuota.isModuleLocked("seo_ai_fixes");
   const resolvedSeoTier = seoAiFixesLocked ? "free" : liveQuota.planTier === "agency" ? "agency" : "pro_creator";
+  const proOffPageLocked =
+    !liveQuota.loading &&
+    liveQuota.enforcementEnabled &&
+    !canUseLiveWebSerpResearch(liveQuota.planTier);
 
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
@@ -78,6 +83,8 @@ export default function StudioOffPageClient() {
         <StudioOffPageV3Workspace
           userTier={resolvedSeoTier}
           billingEnforced={seoAiFixesLocked}
+          currentPlanTier={liveQuota.planTier}
+          proOffPageLocked={proOffPageLocked}
           connectedSiteUrl={activeSite?.url || ""}
           siteId={activeSite?.id}
           siteName={activeSite?.name}
@@ -88,7 +95,7 @@ export default function StudioOffPageClient() {
               keyword: title,
               outline: angle,
             });
-            router.push(`/studio/content-writer?${params.toString()}`);
+            router.push(`/studio/writer?${params.toString()}`);
           }}
         />
       </StudioWebsiteRequiredGate>

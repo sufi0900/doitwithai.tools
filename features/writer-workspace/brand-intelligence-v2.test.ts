@@ -897,3 +897,77 @@ test("Technical SEO V4: Mixed-content scanner, DNS/Protocol checker, Sitemap Hea
   assert.equal(sample.redirectCount, 1);
   assert.equal(sample.brokenCount, 1);
 });
+
+test("Off-Page SEO V4: Unlinked mention HTML verifier, Wikidata checker, Entity Trust Score & sameAs JSON-LD", async () => {
+  const {
+    detectLinkToApexHostInHtml,
+    buildOrganizationSameAsJsonLd,
+    computeEntityTrustScore,
+    checkWikidataEntity,
+  } = await import("@/lib/studio/off-page-intelligence.server");
+
+  // 1. HTML link detector distinguishes unlinked mentions, dofollow, and nofollow
+  const unlinkedHtml = `<html><body><p>We love DoItWithAI Tools for SEO workflows.</p><a href="https://other.com">Other</a></body></html>`;
+  assert.deepEqual(
+    detectLinkToApexHostInHtml(unlinkedHtml, "https://blog.example.com/post", "doitwithai.tools"),
+    { hasLink: false, relType: "none" },
+  );
+
+  const dofollowHtml = `<html><body><a href="https://www.doitwithai.tools/studio">DoItWithAI</a></body></html>`;
+  assert.deepEqual(
+    detectLinkToApexHostInHtml(dofollowHtml, "https://blog.example.com/post", "doitwithai.tools"),
+    { hasLink: true, relType: "dofollow" },
+  );
+
+  const nofollowHtml = `<html><body><a href="https://doitwithai.tools" rel="nofollow ugc">DoItWithAI</a></body></html>`;
+  assert.deepEqual(
+    detectLinkToApexHostInHtml(nofollowHtml, "https://blog.example.com/post", "doitwithai.tools"),
+    { hasLink: true, relType: "nofollow" },
+  );
+
+  // 2. Organization sameAs JSON-LD deduplicates and embeds Wikidata + social profiles
+  const jsonLd = buildOrganizationSameAsJsonLd({
+    brandName: "DoItWithAI Tools",
+    siteUrl: "https://doitwithai.tools",
+    profileUrls: [
+      "https://www.linkedin.com/company/doitwithai",
+      "https://www.linkedin.com/company/doitwithai",
+      "https://www.trustpilot.com/review/doitwithai.tools",
+    ],
+    wikidataUrl: "https://www.wikidata.org/wiki/Q999999",
+  });
+  assert.ok(jsonLd.includes('"@type": "Organization"'));
+  assert.ok(jsonLd.includes("https://www.wikidata.org/wiki/Q999999"));
+  assert.ok(jsonLd.includes("https://www.trustpilot.com/review/doitwithai.tools"));
+
+  // 3. Entity Trust Score computes weighted 0-100 score accurately
+  const score = computeEntityTrustScore([
+    { id: "linkedin", label: "LI", category: "", found: true, profileUrl: "https://li.com", snippet: null, weight: 20, actionTip: "" },
+    { id: "youtube", label: "YT", category: "", found: false, profileUrl: null, snippet: null, weight: 20, actionTip: "" },
+    { id: "reviews", label: "TP", category: "", found: true, profileUrl: "https://tp.com", snippet: null, weight: 60, actionTip: "" },
+  ]);
+  assert.equal(score, 80);
+
+  // 4. Wikidata checker parses wbsearchentities response cleanly
+  const mockWikidataFetch: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        search: [
+          {
+            id: "Q12345",
+            label: "Acme SEO",
+            description: "software company and digital marketing platform",
+          },
+        ],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  const wd = await checkWikidataEntity({
+    brandName: "Acme SEO",
+    apexHost: "acmeseo.com",
+    fetcher: mockWikidataFetch,
+  });
+  assert.equal(wd.found, true);
+  assert.equal(wd.qid, "Q12345");
+  assert.equal(wd.url, "https://www.wikidata.org/wiki/Q12345");
+});
