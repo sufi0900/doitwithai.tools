@@ -971,3 +971,86 @@ test("Off-Page SEO V4: Unlinked mention HTML verifier, Wikidata checker, Entity 
   assert.equal(wd.qid, "Q12345");
   assert.equal(wd.url, "https://www.wikidata.org/wiki/Q12345");
 });
+
+test("Universal Structural Integrity Guard: rescues H3/HTML/bold headings, missing table separators, glued lists, Unicode bullets, broken links & proofreader regressions", async () => {
+  const { lintSectionMarkdown, rescueMalformedHeadings } = await import("./markdown-linter");
+  const { normalizeAndValidateSectionMarkdown } = await import("./generation.server");
+  const { applyProofreaderPatchesSafely } = await import("./final-proofreader.server");
+
+  // 1. Pre-validation heading rescue: ###NoSpace, <h3>HTML</h3>, **Bold Planned H3**, bare planned H3
+  const messyDraft = [
+    "Intro paragraph explaining the workflow in full detail with concrete examples for readers.",
+    "###Missing Space Heading",
+    "This paragraph explains the first subtopic in sufficient length so validation passes cleanly.",
+    "<h3>HTML Heading Tag</h3>",
+    "This paragraph explains the second subtopic with clear practitioner steps and metrics.",
+    "**Bold Planned Subheading:**",
+    "This paragraph explains the third subtopic cleanly without losing semantic structure.",
+  ].join("\n");
+
+  const validated = normalizeAndValidateSectionMarkdown(messyDraft, [
+    "Missing Space Heading",
+    "HTML Heading Tag",
+    "Bold Planned Subheading",
+  ]);
+  assert.ok(validated.includes("### Missing Space Heading"));
+  assert.ok(validated.includes("### HTML Heading Tag"));
+  assert.ok(validated.includes("### Bold Planned Subheading"));
+
+  // 2. Planned H3 immunity (even >125 chars or with Next.js / vs. punctuation)
+  const longPlanned =
+    "Platform-specific Next.js vs. ChatGPT and Perplexity retrieval architecture considerations for enterprise technical SEO teams in 2026";
+  const lintedLong = lintSectionMarkdown(`### ${longPlanned}\n\nClear explanation body.`, {
+    plannedSubheadings: [longPlanned],
+  });
+  assert.ok(lintedLong.markdown.includes(`### ${longPlanned}`));
+
+  // 3. Table missing separator row + glued to prose + Unicode bullets + glued list + broken link + unclosed fence
+  const brokenFormatting = [
+    "Here is the comparison:",
+    "| Platform | Speed |",
+    "| Cloudflare | Fast |",
+    "| Legacy | Slow |",
+    "Next paragraph right after table.",
+    "",
+    "Key takeaways: • First point • Second point • Third point",
+    "",
+    "Follow these steps:",
+    "1. Audit your pages",
+    "2. Fix broken links like [SEO Guide] (https://example.com/seo)",
+    "",
+    "```json",
+    '{"ok": true}',
+  ].join("\n");
+
+  const repaired = lintSectionMarkdown(brokenFormatting, { niche: "seo-marketing" });
+  assert.ok(repaired.markdown.includes("| Platform | Speed |\n| --- | --- |\n| Cloudflare | Fast |"));
+  assert.ok(repaired.markdown.includes("\n\n| Platform | Speed |"));
+  assert.ok(repaired.markdown.includes("- First point\n- Second point\n- Third point"));
+  assert.ok(repaired.markdown.includes("Follow these steps:\n\n1. Audit your pages"));
+  assert.ok(repaired.markdown.includes("[SEO Guide](https://example.com/seo)"));
+  assert.equal((repaired.markdown.match(/^\s*```/gm) || []).length, 2);
+
+  // 4. Proofreader Guard: rejects patch that breaks a table separator & preserves long headings
+  const tableSec = {
+    heading: "Comparison",
+    bodyMarkdown: `### ${longPlanned}\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\nNormal prose paragraph with enough words to test a small surgical patch safely here.`,
+  };
+  const prReport = applyProofreaderPatchesSafely({
+    sections: [tableSec],
+    response: {
+      status: "patched",
+      edits: [
+        {
+          sectionIndex: 0,
+          find: "| --- | --- |",
+          replace: "broken divider",
+          reason: "bad edit",
+        },
+      ],
+    },
+  });
+  assert.equal(prReport.appliedEdits.length, 0);
+  assert.equal(prReport.rejectedEdits[0]?.rejectionReason, "structure_broken");
+  assert.ok(rescueMalformedHeadings("###Test").markdown.includes("### Test"));
+});

@@ -127,6 +127,16 @@ export function applyProofreaderPatchesSafely(params: {
       continue;
     }
 
+    // Guard 1b: Never allow a proofreader patch to break a Markdown table separator or unclose a code fence
+    const tableSepRe = /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/gm;
+    const beforeTableSeps = (target.bodyMarkdown.match(tableSepRe) || []).length;
+    const afterTableSeps = (candidateBody.match(tableSepRe) || []).length;
+    const afterFenceCount = (candidateBody.match(/^\s*```/gm) || []).length;
+    if (afterTableSeps < beforeTableSeps || afterFenceCount % 2 === 1) {
+      rejectedEdits.push({ edit, rejectionReason: "structure_broken" });
+      continue;
+    }
+
     // Guard 2: Patch must alter < 15% of the section's word count
     const afterWords = countWords(candidateBody);
     const netDeltaRatio = Math.abs(afterWords - beforeWords) / beforeWords;
@@ -145,14 +155,17 @@ export function applyProofreaderPatchesSafely(params: {
     touchedIndices.add(edit.sectionIndex);
   }
 
-  // Run 0-LLM-credit deterministic linter once on each patched section
+  // Run 0-LLM-credit deterministic linter once on each patched section,
+  // explicitly protecting all existing headings from ever being unwrapped!
   for (const idx of touchedIndices) {
     const sec = nextSections[idx]!;
+    const preservedHeadings = extractHeadings(sec.bodyMarkdown);
     sec.bodyMarkdown = lintSectionMarkdown(sec.bodyMarkdown, {
       niche: params.niche,
       topic: params.topic,
       isLastSection: nextSections.length >= 2 && idx === nextSections.length - 1,
       siteHasDownloadables: params.siteHasDownloadables,
+      plannedSubheadings: preservedHeadings,
     }).markdown;
   }
 

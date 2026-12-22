@@ -19,6 +19,7 @@ import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
 import {
   lintSectionMarkdown,
   normalizeClosingHeading,
+  rescueMalformedHeadings,
 } from "./markdown-linter";
 import {
   stripAiClichesAndPolishRhythm,
@@ -479,8 +480,11 @@ export function normalizeAndValidateSectionMarkdown(
   expectedSubheadings: string[],
 ): string {
   // Validate rather than invent filler, relabel paragraphs, or attach unrelated citations.
-  const unwrapped = stripOuterMarkdownFence(rawMarkdown);
   const expected = expectedSubheadings.map((s) => s.trim()).filter(Boolean);
+  const unwrapped = rescueMalformedHeadings(
+    stripOuterMarkdownFence(rawMarkdown),
+    expected,
+  ).markdown;
   const leadingH12 = unwrapped.match(/^ {0,3}#{1,2}[ \t]+([^\n]+)\r?\n+/);
   const keepLeadingAsSubheading =
     Boolean(leadingH12 && expected.length && headingsMatch(leadingH12[1], expected[0]));

@@ -177,45 +177,71 @@ export function rescueRawCsvParagraph(para: string): string | null {
 }
 
 /**
- * Repairs or drops malformed / empty-cell Markdown table rows.
+ * Repairs or drops malformed / empty-cell Markdown table rows, injects missing
+ * separator rows (`| --- | --- |`) when a model emits 2+ consecutive pipe rows
+ * without a header divider, and enforces blank lines around every table so
+ * TipTap / GFM / WordPress always parse it as a real HTML `<table>`.
  */
 function lintMarkdownTables(md: string, fixes: string[]): string {
   const lines = md.split("\n");
   const out: string[] = [];
   let i = 0;
+  let inCodeFence = false;
+
+  const isPipeRow = (l: string) => /^\s*\|.+\|\s*$/.test(l);
+  const isSepRow = (l: string) => /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(l);
+  const splitCells = (row: string) =>
+    row
+      .trim()
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((c) => c.trim());
 
   while (i < lines.length) {
     const line = lines[i]!;
-    const nextLine = lines[i + 1] || "";
-    const isTableStart =
-      /^\s*\|.+\|\s*$/.test(line) &&
-      /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(nextLine);
-
-    if (!isTableStart) {
+    if (/^\s*```/.test(line)) {
+      inCodeFence = !inCodeFence;
+      out.push(line);
+      i++;
+      continue;
+    }
+    if (inCodeFence) {
       out.push(line);
       i++;
       continue;
     }
 
-    const splitCells = (row: string) =>
-      row
-        .trim()
-        .replace(/^\|/, "")
-        .replace(/\|$/, "")
-        .split("|")
-        .map((c) => c.trim());
+    const nextLine = lines[i + 1] || "";
+    const hasStandardSep = isPipeRow(line) && isSepRow(nextLine);
+    const hasMissingSep =
+      !hasStandardSep &&
+      isPipeRow(line) &&
+      isPipeRow(nextLine) &&
+      !isSepRow(line) &&
+      splitCells(line).length >= 2 &&
+      splitCells(line).length <= 8 &&
+      splitCells(line).length === splitCells(nextLine).length;
+
+    if (!hasStandardSep && !hasMissingSep) {
+      out.push(line);
+      i++;
+      continue;
+    }
 
     const headerCells = splitCells(line);
     const colCount = headerCells.length;
     const rawBodyRows: string[][] = [];
-    let j = i + 2;
-    while (j < lines.length && /^\s*\|.+\|\s*$/.test(lines[j]!)) {
-      rawBodyRows.push(splitCells(lines[j]!));
+    let j = hasStandardSep ? i + 2 : i + 1;
+    let tableMutated = hasMissingSep;
+    while (j < lines.length && isPipeRow(lines[j]!)) {
+      if (!isSepRow(lines[j]!)) {
+        rawBodyRows.push(splitCells(lines[j]!));
+      }
       j++;
     }
 
     const cleanBodyRows: string[][] = [];
-    let tableMutated = false;
 
     for (const row of rawBodyRows) {
       const normalized = Array.from({ length: colCount }, (_, idx) => {
@@ -270,10 +296,20 @@ function lintMarkdownTables(md: string, fixes: string[]): string {
           ? keepColIndices
           : headerCells.map((_, idx) => idx);
 
+      // Enforce blank line before table if glued to preceding text
+      if (out.length > 0 && out[out.length - 1]!.trim() !== "") {
+        out.push("");
+        tableMutated = true;
+      }
       out.push(`| ${activeCols.map((idx) => headerCells[idx] || "Item").join(" | ")} |`);
       out.push(`| ${activeCols.map(() => "---").join(" | ")} |`);
       for (const r of cleanBodyRows) {
         out.push(`| ${activeCols.map((idx) => r[idx] || "—").join(" | ")} |`);
+      }
+      // Enforce blank line after table if glued to following text
+      if (j < lines.length && lines[j]!.trim() !== "") {
+        out.push("");
+        tableMutated = true;
       }
       if (tableMutated) fixes.push("Repaired malformed/empty-cell Markdown table");
     } else {
@@ -473,11 +509,104 @@ export function sanitizeInlineLinkFormatting(markdown: string): string {
 }
 
 /**
+ * Universal 0-LLM-credit Heading Rescue (runs pre-validation AND inside linter):
+ * 1. Fixes missing space after hashes (`###Heading` -> `### Heading`) outside code fences.
+ * 2. Converts leaked HTML headings (`<h3>Title</h3>`) into Markdown (`### Title`).
+ * 3. Restores planned H3 subheadings accidentally emitted as bare or bold-only lines
+ *    (`**Planned Subheading**` or `Planned Subheading:`) into `### Planned Subheading`.
+ * 4. Ensures blank lines before/after Markdown headings outside code fences.
+ */
+export function rescueMalformedHeadings(
+  rawMarkdown: string,
+  plannedSubheadings?: string[],
+): { markdown: string; fixes: string[] } {
+  if (!rawMarkdown) return { markdown: "", fixes: [] };
+  const fixes: string[] = [];
+  const plannedMap = new Map<string, string>();
+  for (const h of plannedSubheadings || []) {
+    const clean = h.replace(/^#{1,6}\s+/, "").replace(/\s+/g, " ").trim();
+    const key = clean.replace(/:$/, "").toLowerCase();
+    if (key.length >= 5) plannedMap.set(key, clean);
+  }
+
+  const rawLines = rawMarkdown.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+  let inFence = false;
+  let fixedMissingSpace = 0;
+  let fixedHtmlHeadings = 0;
+  let restoredPlanned = 0;
+
+  for (let i = 0; i < rawLines.length; i++) {
+    let line = rawLines[i]!;
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+
+    const trimmed = line.trim();
+
+    // 1. Raw HTML heading tags: <h2>Title</h2>, <h3>Title</h3>, <h4>Title</h4>
+    const htmlH = trimmed.match(/^<h([2-4])(?:\s+[^>]*)?>([\s\S]+?)<\/h\1>$/i);
+    if (htmlH) {
+      const level = Number(htmlH[1]);
+      const inner = htmlH[2]!.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+      if (inner) {
+        line = `${"#".repeat(level)} ${inner}`;
+        fixedHtmlHeadings++;
+      }
+    }
+
+    // 2. Missing space after hash markers: `###Title` -> `### Title` (avoid `#hashtag`)
+    const noSpaceH = line.match(/^ {0,3}(#{2,4})([^\s#].+)$/);
+    if (noSpaceH) {
+      line = `${noSpaceH[1]} ${noSpaceH[2]!.trim()}`;
+      fixedMissingSpace++;
+    }
+
+    // 3. Bare or bold-only planned H3 subheading line
+    if (plannedMap.size > 0 && trimmed && !/^#{1,6}\s|^[-*+]\s|^\d+\.\s|^>|^\|/.test(line.trim())) {
+      const stripped = trimmed
+        .replace(/^\*{1,2}|\*{1,2}$/g, "")
+        .replace(/^_{1,2}|_{1,2}$/g, "")
+        .replace(/:$/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const canonical = plannedMap.get(stripped.toLowerCase());
+      if (canonical) {
+        line = `### ${canonical}`;
+        restoredPlanned++;
+      }
+    }
+
+    // 4. Enforce blank line before/after Markdown headings
+    const isHeading = /^ {0,3}#{2,4}\s+/.test(line);
+    if (isHeading && out.length > 0 && out[out.length - 1]!.trim() !== "") {
+      out.push("");
+    }
+    out.push(line);
+    if (isHeading && i + 1 < rawLines.length && rawLines[i + 1]!.trim() !== "") {
+      out.push("");
+    }
+  }
+
+  if (fixedHtmlHeadings > 0) fixes.push(`Converted ${fixedHtmlHeadings} raw HTML heading tag(s) to Markdown`);
+  if (fixedMissingSpace > 0) fixes.push(`Fixed ${fixedMissingSpace} heading(s) missing space after #`);
+  if (restoredPlanned > 0) fixes.push(`Restored ${restoredPlanned} bare/bold planned H3 heading${restoredPlanned === 1 ? "" : "s"}`);
+
+  return { markdown: out.join("\n"), fixes };
+}
+
+/**
  * 0-LLM-credit Deterministic Markdown & Rich-Text Linter.
  * Universal across every niche — enforces clean formatting, removes raw artifacts,
  * bans consecutive blockquotes, normalizes inline Step runs into ordered lists,
  * guards non-technical niches against raw CSV/Excel formula code blocks, and
- * repairs table rows & link spacing.
+ * repairs table rows, lists, headings & link spacing.
  */
 export function lintSectionMarkdown(
   rawMarkdown: string,
@@ -490,33 +619,66 @@ export function lintSectionMarkdown(
   const fixes: string[] = [];
   let md = rawMarkdown.replace(/\r\n/g, "\n");
 
-  // 0. Auto-restore planned H3 subheadings accidentally emitted as bare standalone paragraphs without `### `
-  if (!options.isLastSection && options.plannedSubheadings?.length) {
-    const normalizedPlanned = new Set(
-      options.plannedSubheadings
-        .map((h) => h.replace(/^#{1,6}\s+/, "").replace(/\s+/g, " ").trim().toLowerCase())
-        .filter((h) => h.length >= 6),
-    );
-    if (normalizedPlanned.size > 0) {
-      const blocks = md.split(/\n{2,}/);
-      let restored = 0;
-      const fixedBlocks = blocks.map((block) => {
-        const trimmed = block.trim();
-        if (!trimmed || trimmed.includes("\n") || /^#{1,6}\s|^[-*+]\s|^\d+\.\s|^>|^\|/.test(trimmed)) {
-          return block;
+  // 0a. Auto-close any dangling unclosed code fence so it never swallows subsequent sections
+  const fenceMatches = md.match(/^\s*```/gm) || [];
+  if (fenceMatches.length % 2 === 1) {
+    md = `${md.trimEnd()}\n\`\`\``;
+    fixes.push("Closed dangling unclosed code fence");
+  }
+
+  // 0b. Universal heading rescue (`###NoSpace`, `<h3>`, bare/bold planned H3, blank lines)
+  const headingRescue = rescueMalformedHeadings(
+    md,
+    options.isLastSection ? undefined : options.plannedSubheadings,
+  );
+  md = headingRescue.markdown;
+  fixes.push(...headingRescue.fixes);
+
+  // 0c. Clean stray inline HTML tags & broken link spacing (`[text] (url)`) outside code fences
+  const beforeInlineFix = md;
+  md = md
+    .replace(/\[([^\]\n]+)\]\s+\((https?:\/\/[^)\s]+)\)/g, "[$1]($2)")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<(?:strong|b)>([^<\n]+)<\/(?:strong|b)>/gi, "**$1**")
+    .replace(/<(?:em|i)>([^<\n]+)<\/(?:em|i)>/gi, "*$1*")
+    .replace(/<\/?p>/gi, "\n\n");
+  if (md !== beforeInlineFix) {
+    fixes.push("Cleaned stray HTML tags and broken Markdown link spacing");
+  }
+
+  // 0d. Convert inline Unicode bullet runs (`• First • Second`) into real Markdown bullet lists
+  const beforeUnicodeBullets = md;
+  md = md
+    .split(/\n{2,}/)
+    .map((block) => {
+      const t = block.trim();
+      if (!t || t.startsWith("#") || t.startsWith("|") || t.startsWith("```")) return block;
+      const bulletCount = (t.match(/•\s+/g) || []).length;
+      if (bulletCount >= 2 && !t.includes("\n")) {
+        const parts = t.split(/\s*•\s+/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          const hasIntro = !t.startsWith("•");
+          const intro = hasIntro ? parts.shift() : "";
+          const listStr = parts.map((p) => `- ${p}`).join("\n");
+          return intro ? `${intro}\n\n${listStr}` : listStr;
         }
-        const stripped = trimmed.replace(/^\*\*|\*\*$/g, "").replace(/\s+/g, " ").trim();
-        if (normalizedPlanned.has(stripped.toLowerCase())) {
-          restored += 1;
-          return `### ${stripped}`;
-        }
-        return block;
-      });
-      if (restored > 0) {
-        md = fixedBlocks.join("\n\n");
-        fixes.push(`Restored ${restored} bare planned H3 heading${restored === 1 ? "" : "s"}`);
       }
-    }
+      return block;
+    })
+    .join("\n\n");
+  if (md !== beforeUnicodeBullets) {
+    fixes.push("Converted inline Unicode bullets into structured Markdown list");
+  }
+
+  // 0e. Insert blank line before bullet/ordered lists glued immediately onto a prose paragraph
+  //     (only when the preceding line is prose, NEVER between consecutive list items!)
+  const beforeGluedLists = md;
+  md = md.replace(
+    /(^|\n)(?![ \t]*(?:[-*+]\s|\d+\.\s|#{1,6}\s|>|\||```))([^\n]+)\n([ \t]*(?:[-*+]|\d+\.)\s+\S)/g,
+    "$1$2\n\n$3",
+  );
+  if (md !== beforeGluedLists) {
+    fixes.push("Inserted blank line before glued Markdown list");
   }
 
   // 1a. Universal fenced CSV-to-table upgrade (runs for ALL niches — keeps genuine code blocks untouched!)
@@ -704,17 +866,26 @@ export function lintSectionMarkdown(
     if (!trimmed) continue;
 
     // Global safety: unwrap any oversized paragraph accidentally prefixed with ### / ####
-    // (>110 chars or multi-sentence prose wrapped as a heading) into a normal paragraph.
+    // (>125 chars or multi-sentence prose wrapped as a heading) into a normal paragraph —
+    // EXCEPT explicitly planned H3 subheadings, which are permanently protected!
     const h34Match = trimmed.match(/^#{3,4}\s+(.+)$/);
     if (h34Match) {
       const headingBody = h34Match[1]!.trim();
-      // Never treat common abbreviations like `vs. ChatGPT`, `U.S. Tax`, `Dr. Smith`, `No. 1` as a multi-sentence paragraph
-      const headingWithoutAbbrev = headingBody.replace(
-        /\b(?:vs|v|dr|mr|mrs|ms|prof|st|no|fig|inc|ltd|co|u\.s|u\.k|e\.g|i\.e)\.\s+/gi,
-        " ",
+      const plannedSet = new Set(
+        (options.plannedSubheadings || []).map((h) =>
+          h.replace(/^#{1,6}\s+/, "").replace(/:$/, "").replace(/\s+/g, " ").trim().toLowerCase(),
+        ),
       );
+      const isPlannedHeading = plannedSet.has(
+        headingBody.replace(/:$/, "").replace(/\s+/g, " ").trim().toLowerCase(),
+      );
+      // Never treat common abbreviations or tech names (`vs.`, `Node.js`, `Next.js`, `U.S.`, `Dr.`) as multi-sentence prose
+      const headingWithoutAbbrev = headingBody
+        .replace(/\b(?:vs|v|dr|mr|mrs|ms|prof|st|no|fig|inc|ltd|co|u\.s|u\.k|e\.g|i\.e)\.\s+/gi, " ")
+        .replace(/\b[A-Za-z]+\.(?:js|ts|py|io|ai|net|com|org)\b/gi, "Tech");
       const looksLikeParagraph =
-        headingBody.length > 125 || /[.!?]\s+[A-Z0-9]/.test(headingWithoutAbbrev);
+        !isPlannedHeading &&
+        (headingBody.length > 125 || /[.!?]\s+[A-Z0-9]/.test(headingWithoutAbbrev));
       if (options.isLastSection || looksLikeParagraph) {
         trimmed = headingBody;
         fixes.push(
