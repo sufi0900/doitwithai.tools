@@ -1,6 +1,10 @@
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { checkStudioModuleAccess, checkStudioQuotaAvailable, consumeStudioQuotaOrReject, getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
-import { STUDIO_PLAN_POLICIES, type StudioPlanTier } from "@/lib/billing/studio-plans";
+import {
+  STUDIO_PLAN_POLICIES,
+  canUseLiveWebSerpResearch,
+  type StudioPlanTier,
+} from "@/lib/billing/studio-plans";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -20,6 +24,10 @@ import {
   runDeepOnPageRubric,
   type DeepOnPageDeterministicReport,
 } from "@/lib/studio/on-page-rubric.server";
+import {
+  runOnPageSerpBenchmark,
+  type OnPageSerpBenchmark,
+} from "@/lib/studio/on-page-serp-benchmark.server";
 import {
   generateStudioStructured,
   isStudioAiConfigured,
@@ -70,9 +78,84 @@ export type OnPageAiPatchV2 = z.infer<typeof aiPatchSchema>;
 interface CachedOnPagePayload {
   ok: true;
   cached: boolean;
+  auditedPlanTier: StudioPlanTier;
   report: DeepOnPageDeterministicReport;
   aiPatch: OnPageAiPatchV2;
+  serpBenchmark: OnPageSerpBenchmark | null;
+  jsonLdPatch: string | null;
   usedAi: boolean;
+}
+
+function buildRecommendedJsonLdPatch(params: {
+  report: DeepOnPageDeterministicReport;
+  aiPatch: OnPageAiPatchV2;
+  siteName?: string;
+}): string {
+  const { report, aiPatch, siteName } = params;
+  const nowDate = new Date().toISOString().slice(0, 10);
+  let origin = "";
+  let pathSegments: string[] = [];
+  try {
+    const u = new URL(report.pageUrl);
+    origin = u.origin;
+    pathSegments = u.pathname.split("/").filter(Boolean);
+  } catch {
+    origin = "";
+  }
+
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": report.pageType === "blog" ? "Article" : "WebPage",
+      "@id": `${report.pageUrl}#main`,
+      url: report.pageUrl,
+      name: aiPatch.recommendedTitle || report.title,
+      headline: aiPatch.recommendedH1 || report.currentH1 || report.title,
+      description: aiPatch.recommendedMetaDescription || report.metaDescription,
+      dateModified: nowDate,
+      ...(siteName
+        ? {
+            publisher: {
+              "@type": "Organization",
+              name: siteName,
+              ...(origin ? { url: origin } : {}),
+            },
+          }
+        : {}),
+    },
+  ];
+
+  if (origin) {
+    const crumbs = [
+      { "@type": "ListItem", position: 1, name: siteName || "Home", item: origin },
+      ...pathSegments.map((seg, i) => ({
+        "@type": "ListItem",
+        position: i + 2,
+        name: seg.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+        item: `${origin}/${pathSegments.slice(0, i + 1).join("/")}`,
+      })),
+    ];
+    graph.push({
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs,
+    });
+  }
+
+  if (aiPatch.recommendedFaqs?.length) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: aiPatch.recommendedFaqs.map((f) => ({
+        "@type": "Question",
+        name: f.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: f.answer,
+        },
+      })),
+    });
+  }
+
+  const jsonBody = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2);
+  return `<script type="application/ld+json">\n${jsonBody}\n</script>`;
 }
 
 function titleCase(str: string): string {
@@ -208,16 +291,24 @@ export async function POST(request: Request) {
       );
     }
 
-    const cacheHash = createHash("sha256")
-      .update(`${safeUrl.href}|${body.targetKeyword.trim().toLowerCase()}`)
-      .digest("hex")
-      .slice(0, 24);
-    const kvKey = `studio:onpage:v3:${auth.userId}:${cacheHash}`;
-
     const preSnap = await getStudioQuotaSnapshotForUser(auth.userId);
     const aiFixCheck = preSnap.enforcementEnabled
       ? checkStudioModuleAccess(preSnap.planTier, "seo_ai_fixes")
       : { allowed: true, requiredTier: preSnap.planTier };
+    // STRICT Pro+ gating: NEVER invoke Serper / live SERP benchmark for Free or Starter!
+    const allowSerpBenchmark =
+      !preSnap.enforcementEnabled || canUseLiveWebSerpResearch(preSnap.planTier);
+    const tierCacheBucket = allowSerpBenchmark
+      ? "pro"
+      : aiFixCheck.allowed
+        ? "starter"
+        : "free";
+
+    const cacheHash = createHash("sha256")
+      .update(`${safeUrl.href}|${body.targetKeyword.trim().toLowerCase()}`)
+      .digest("hex")
+      .slice(0, 24);
+    const kvKey = `studio:onpage:v4:${auth.userId}:${tierCacheBucket}:${cacheHash}`;
 
     const cached = await readStudioKvJson<CachedOnPagePayload>(kvKey);
     if (cached && !body.forceRefresh) {
@@ -231,6 +322,10 @@ export async function POST(request: Request) {
           ? {
               ...cached,
               report: safeCachedReport,
+              serpBenchmark: allowSerpBenchmark ? cached.serpBenchmark ?? null : null,
+              serpBenchmarkLocked: !allowSerpBenchmark,
+              serpBenchmarkRequiredTier: allowSerpBenchmark ? undefined : "pro",
+              auditedPlanTier: cached.auditedPlanTier || preSnap.planTier,
               cached: true,
               planTier: preSnap.planTier,
               aiPatchLocked: false,
@@ -239,6 +334,11 @@ export async function POST(request: Request) {
           : {
               ...cached,
               report: safeCachedReport,
+              serpBenchmark: null,
+              serpBenchmarkLocked: true,
+              serpBenchmarkRequiredTier: "pro",
+              jsonLdPatch: null,
+              auditedPlanTier: cached.auditedPlanTier || preSnap.planTier,
               cached: true,
               planTier: preSnap.planTier,
               aiPatch: null,
@@ -293,6 +393,17 @@ export async function POST(request: Request) {
       sitemapUrls: body.sitemapUrls,
     });
 
+    // Pro, Agency & Unlimited ONLY: Run live Top-10 Google SERP Competitor Benchmark (NLP + PAA gaps).
+    // Strictly skipped on Free & Starter so zero paid Serper calls ever fire on lower tiers.
+    const serpBenchmark: OnPageSerpBenchmark | null = allowSerpBenchmark
+      ? await runOnPageSerpBenchmark({
+          targetKeyword: body.targetKeyword.trim() || report.inferredKeyword,
+          pageBodyText: report.bodyExcerpt,
+          pageHeadings: [report.currentH1, ...report.h2Headings].filter(Boolean),
+          forceRefresh: body.forceRefresh,
+        }).catch(() => null)
+      : null;
+
     let aiPatch: OnPageAiPatchV2;
     let usedAi = false;
 
@@ -340,6 +451,13 @@ STRICT RULES:
             h2Headings: report.h2Headings.slice(0, 10),
             topicalNgrams: report.topicalNgrams.slice(0, 8).map((n) => n.phrase),
             auditIssues: failedOrReview,
+            ...(serpBenchmark
+              ? {
+                  liveSerpMissingNlpTerms: serpBenchmark.missingNlpTerms.slice(0, 10),
+                  liveSerpUnansweredPaa: serpBenchmark.unansweredPaaQuestions.slice(0, 6),
+                  liveSerpTopCompetitorTitles: serpBenchmark.topCompetitors.map((c) => c.title),
+                }
+              : {}),
             bodyExcerpt: report.bodyExcerpt.slice(0, 1400),
           }),
         });
@@ -373,11 +491,18 @@ STRICT RULES:
       );
     }
 
+    const jsonLdPatch = aiFixCheck.allowed
+      ? buildRecommendedJsonLdPatch({ report, aiPatch, siteName: body.siteName })
+      : null;
+
     const payload: CachedOnPagePayload = {
       ok: true,
       cached: false,
+      auditedPlanTier: preSnap.planTier,
       report,
       aiPatch,
+      serpBenchmark,
+      jsonLdPatch,
       usedAi,
     };
 
@@ -393,6 +518,9 @@ STRICT RULES:
         ? {
             ...payload,
             report: safeReport,
+            serpBenchmark: allowSerpBenchmark ? serpBenchmark : null,
+            serpBenchmarkLocked: !allowSerpBenchmark,
+            serpBenchmarkRequiredTier: allowSerpBenchmark ? undefined : "pro",
             planTier: preSnap.planTier,
             aiPatchLocked: false,
             lockedIssueCount,
@@ -400,6 +528,10 @@ STRICT RULES:
         : {
             ...payload,
             report: safeReport,
+            serpBenchmark: null,
+            serpBenchmarkLocked: true,
+            serpBenchmarkRequiredTier: "pro",
+            jsonLdPatch: null,
             planTier: preSnap.planTier,
             aiPatch: null,
             usedAi: false,

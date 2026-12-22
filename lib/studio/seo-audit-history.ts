@@ -60,6 +60,8 @@ export interface StudioAuditHistoryEntry<TPayload = Record<string, unknown>> {
   schemaCount?: number;
   pageType?: string;
   summaryLabel?: string;
+  /** Plan tier under which this audit was originally executed (used for Upgrade/Re-Analyze banners) */
+  auditedPlanTier?: string;
   auditedAtIso: string;
   payload: TPayload;
 }
@@ -168,6 +170,7 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
   schemaCount?: number;
   pageType?: string;
   summaryLabel?: string;
+  auditedPlanTier?: string;
   payload: TPayload;
 }): {
   entry: StudioAuditHistoryEntry<TPayload>;
@@ -209,6 +212,7 @@ export function saveLocalAuditSnapshot<TPayload = Record<string, unknown>>(param
     schemaCount: params.schemaCount ?? previousForUrl?.schemaCount,
     pageType: params.pageType ?? previousForUrl?.pageType,
     summaryLabel: params.summaryLabel ?? previousForUrl?.summaryLabel,
+    auditedPlanTier: params.auditedPlanTier ?? previousForUrl?.auditedPlanTier,
     auditedAtIso: new Date().toISOString(),
     payload: params.payload,
   };

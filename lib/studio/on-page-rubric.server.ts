@@ -48,6 +48,8 @@ export interface MissingInternalLinkOpportunity {
   targetTitle: string;
   suggestedAnchor: string;
   matchedTerms: string[];
+  /** Exact paragraph excerpt from the audited page where this link naturally fits */
+  contextSnippet?: string;
 }
 
 export interface DeepOnPageDeterministicReport {
@@ -152,6 +154,7 @@ export function findMissingInternalLinkOpportunities(params: {
   topicalNgrams: DetectedTopicalNgram[];
   inferredKeyword: string;
   sitemapUrls: Array<{ url: string; title: string }>;
+  bodyParagraphs?: string[];
   limit?: number;
 }): MissingInternalLinkOpportunity[] {
   const limit = params.limit ?? 5;
@@ -188,11 +191,24 @@ export function findMissingInternalLinkOpportunities(params: {
         ?.replace(/[-_]+/g, " ") ||
       matchedTerms.slice(0, 3).join(" ");
 
+    const bestParagraph = (params.bodyParagraphs || []).find((p) => {
+      const pLower = p.toLowerCase();
+      return matchedTerms.some((t) => pLower.includes(t));
+    });
+
     scored.push({
       targetUrl: entry.url,
       targetTitle: entry.title || cleanAnchor,
       suggestedAnchor: cleanAnchor.slice(0, 70),
       matchedTerms: matchedTerms.slice(0, 4),
+      ...(bestParagraph
+        ? {
+            contextSnippet:
+              bestParagraph.length > 170
+                ? `${bestParagraph.slice(0, 167)}…`
+                : bestParagraph,
+          }
+        : {}),
       score: matchedTerms.length,
     });
   }
@@ -806,12 +822,21 @@ export function runDeepOnPageRubric(params: {
       ? Math.min(100, Math.round((earnedTotal / assessedMaxPoints) * 100))
       : 0;
 
+  const bodyParagraphs: string[] = [];
+  $("p").each((_, el) => {
+    const txt = $(el).text().replace(/\s+/g, " ").trim();
+    if (txt.length >= 45 && txt.length <= 800 && bodyParagraphs.length < 30) {
+      bodyParagraphs.push(txt);
+    }
+  });
+
   const missingInternalLinks = findMissingInternalLinkOpportunities({
     currentPageUrl: target.href,
     existingInternalHrefs,
     topicalNgrams,
     inferredKeyword,
     sitemapUrls: params.sitemapUrls || [],
+    bodyParagraphs,
     limit: 5,
   });
 

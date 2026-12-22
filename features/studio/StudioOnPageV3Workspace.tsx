@@ -48,6 +48,8 @@ import {
 } from "@/lib/studio/seo-audit-history";
 import type { DeepOnPageDeterministicReport } from "@/lib/studio/on-page-rubric.server";
 import type { OnPageAiPatchV2 } from "@/app/api/studio/on-page-v2/route";
+import type { OnPageSerpBenchmark } from "@/lib/studio/on-page-serp-benchmark.server";
+import Link from "next/link";
 import {
   StudioErrorAlert,
   StudioPipelineProgressCard,
@@ -63,6 +65,9 @@ export interface SitemapUrlOption {
 export interface UnifiedOnPageAuditPayload {
   report: DeepOnPageDeterministicReport | null;
   aiPatch: OnPageAiPatchV2 | null;
+  serpBenchmark?: OnPageSerpBenchmark | null;
+  jsonLdPatch?: string | null;
+  auditedPlanTier?: string;
   analyzerPage: unknown | null;
   cached?: boolean;
   usedAi?: boolean;
@@ -78,6 +83,10 @@ export interface StudioOnPageV3WorkspaceProps {
   initialAuditUrl?: string;
   initialTargetKeyword?: string;
   userTier?: StudioTierKey;
+  /** Exact live plan tier (free | starter | pro | agency | unlimited) for real-time upgrade/downgrade detection */
+  currentPlanTier?: string;
+  /** True on Free & Starter: locks Live SERP Competitor Benchmark UI with zero background Serper calls */
+  serpBenchmarkLocked?: boolean;
   billingEnforced?: boolean;
   freeImprovePreviewsUsed?: number;
   onOpenInWriter?: (keyword: string, subtopics: string[], sourceUrl: string) => void;
@@ -154,6 +163,8 @@ export function StudioOnPageV3Workspace({
   initialAuditUrl = "",
   initialTargetKeyword = "",
   userTier = "free",
+  currentPlanTier = "free",
+  serpBenchmarkLocked = false,
   billingEnforced = false,
   freeImprovePreviewsUsed = 0,
   onOpenInWriter,
@@ -343,8 +354,12 @@ export function StudioOnPageV3Workspace({
           error?: string | { message?: string };
           cached?: boolean;
           usedAi?: boolean;
+          auditedPlanTier?: string;
+          planTier?: string;
           report?: DeepOnPageDeterministicReport;
           aiPatch?: OnPageAiPatchV2;
+          serpBenchmark?: OnPageSerpBenchmark | null;
+          jsonLdPatch?: string | null;
         };
 
         if (!res.ok || !data.ok || !data.report) {
@@ -359,9 +374,13 @@ export function StudioOnPageV3Workspace({
         }
         invalidateStudioQuotaCache();
 
+        const resolvedAuditedTier = data.auditedPlanTier || data.planTier || currentPlanTier;
         const mergedPayload: UnifiedOnPageAuditPayload = {
           report: data.report,
           aiPatch: data.aiPatch ?? null,
+          serpBenchmark: data.serpBenchmark ?? null,
+          jsonLdPatch: data.jsonLdPatch ?? null,
+          auditedPlanTier: resolvedAuditedTier,
           analyzerPage: latestPayloadRef.current?.analyzerPage ?? null,
           cached: Boolean(data.cached),
           usedAi: Boolean(data.usedAi),
@@ -386,6 +405,7 @@ export function StudioOnPageV3Workspace({
           missingLinksCount: data.report.missingInternalLinks.length,
           schemaCount: data.report.schemaTypes.length,
           pageType: data.report.pageType,
+          auditedPlanTier: resolvedAuditedTier,
           payload: mergedPayload,
         });
         setHistory(saved.history);
@@ -538,21 +558,267 @@ export function StudioOnPageV3Workspace({
   const isRunningAny = analyzerLoading || improveLoading;
   const missingLinksTotal = activePayload?.report?.missingInternalLinks.length ?? 0;
 
+  // Real-time upgrade/downgrade check: if the user is now Pro+ (serpBenchmarkLocked === false),
+  // detect whether the currently opened historical snapshot was audited on Free/Starter.
+  const activeHistoryItem = useMemo(
+    () =>
+      history.find(
+        (h) => normalizeHistoryUrl(h.pageUrl) === normalizeHistoryUrl(selectedUrl),
+      ) || null,
+    [history, selectedUrl],
+  );
+  const snapshotPlanTier =
+    activePayload?.auditedPlanTier || activeHistoryItem?.auditedPlanTier;
+  const isOutdatedLowerTierAudit =
+    !serpBenchmarkLocked &&
+    Boolean(activePayload?.report) &&
+    !isRunningAny &&
+    (snapshotPlanTier === "free" ||
+      snapshotPlanTier === "starter" ||
+      !activePayload?.serpBenchmark);
+
   const studioSidebarContent = useMemo(() => {
     if (!activePayload?.report) {
       return (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-white/15 dark:bg-[#181C24]">
           <Sparkles size={20} className="mx-auto text-[#3B5BDB] dark:text-[#4F6BFF]" />
           <p className="mt-2 text-xs text-slate-500">
-            Click Re-Audit Live to generate Sitemap Internal Links &amp; AI Rewrites for this page.
+            Click Re-Audit Live to generate SERP Competitor Gaps, Sitemap Internal Links &amp; AI Rewrites for this page.
           </p>
         </div>
       );
     }
 
     const rep = activePayload.report;
+    const serp = serpBenchmarkLocked ? null : activePayload.serpBenchmark ?? null;
+    const approxTitlePx = (txt: string) => Math.round((txt || "").length * 9.4);
+
     return (
       <div data-testid="studio-onpage-improve-panel" className="space-y-6">
+        {/* 1. Live SERP Competitor Benchmark & Missing NLP Terms (Strictly Pro+) */}
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Live SERP Competitor Benchmark &amp; Missing NLP Terms
+                </h3>
+                <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+                  Pro+ Live SERP
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Compares your page against live Top-10 Google competitors for semantic NLP gaps &amp; People Also Ask coverage.
+              </p>
+            </div>
+            {!serpBenchmarkLocked && !serp ? (
+              <button
+                type="button"
+                disabled={isRunningAny}
+                onClick={() => void runUnifiedAudit({ forceRefresh: true })}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#4F6BFF]"
+              >
+                <RefreshCw size={12} className={isRunningAny ? "animate-spin" : ""} />
+                <span>Re-Analyze with Pro</span>
+              </button>
+            ) : null}
+          </div>
+
+          {serpBenchmarkLocked ? (
+            <div className="p-5">
+              <StudioUpgradeBlurOverlay
+                title="Unlock Live SERP Competitor Benchmark & Missing NLP Terms"
+                description="Upgrade to Pro to compare your page against live Top-10 Google competitors, uncover missing NLP entities, see unanswered People Also Ask questions, and detect weak forum SERPs."
+                badgeText="Pro"
+              />
+            </div>
+          ) : serp ? (
+            <div className="space-y-4 p-5 text-xs">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]">
+                  <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                    Missing NLP Terms
+                  </p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                    {serp.missingNlpTerms.length}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]">
+                  <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                    Covered NLP Terms
+                  </p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {serp.coveredNlpTerms.length}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]">
+                  <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                    Avg Competitor Title
+                  </p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                    {serp.competitorTitleAvgLen} chars
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]">
+                  <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                    Weak SERP Forums
+                  </p>
+                  <p className="mt-1 text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {serp.weakSerpCount} in Top 10
+                  </p>
+                </div>
+              </div>
+
+              {serp.missingNlpTerms.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Missing Semantic / NLP Terms (Used by Top-10 Competitors)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {serp.missingNlpTerms.map((term) => (
+                      <span
+                        key={term}
+                        className="rounded-md border border-rose-300/60 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                      >
+                        + {term}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {serp.coveredNlpTerms.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Already Covered on Your Page
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {serp.coveredNlpTerms.map((term) => (
+                      <span
+                        key={term}
+                        className="rounded-md border border-emerald-300/60 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      >
+                        ✓ {term}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {serp.unansweredPaaQuestions.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Unanswered Google &ldquo;People Also Ask&rdquo; Questions
+                  </p>
+                  <ul className="space-y-1.5">
+                    {serp.unansweredPaaQuestions.slice(0, 6).map((q, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2 rounded-lg border border-slate-200/70 bg-slate-50/50 px-3 py-2 text-[11.5px] text-slate-700 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-200"
+                      >
+                        <span className="mt-0.5 font-bold text-indigo-500">?</span>
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {serp.topCompetitors.length > 0 ? (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Top-5 Live Competitors for &ldquo;{serp.query}&rdquo;
+                  </p>
+                  <div className="divide-y divide-slate-100 rounded-lg border border-slate-200/80 dark:divide-white/[0.06] dark:border-white/[0.08]">
+                    {serp.topCompetitors.map((comp) => (
+                      <a
+                        key={comp.url}
+                        href={comp.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 px-3 py-2 transition hover:bg-slate-50 dark:hover:bg-white/[0.03]"
+                      >
+                        <div className="min-w-0">
+                          <span className="mr-2 font-mono text-[10.5px] font-bold text-slate-400">
+                            #{comp.position}
+                          </span>
+                          <span className="font-medium text-slate-900 dark:text-white">
+                            {comp.title}
+                          </span>
+                          <span className="ml-2 text-[10.5px] text-slate-500">
+                            ({comp.domain})
+                          </span>
+                        </div>
+                        <ArrowUpRight size={12} className="shrink-0 text-slate-400" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                This saved snapshot was captured before Pro Live SERP benchmarking was enabled. Re-analyze now to pull live Top-10 NLP &amp; PAA gaps.
+              </span>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Before vs. After Google SERP Snippet Preview */}
+        {activePayload.aiPatch && !improveAiLocked ? (
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+            <div className="border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Before vs. After Google SERP Snippet Preview
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Desktop Google title limit is ~580px (~60 chars). Compare your live snippet against the CTR-optimized rewrite.
+              </p>
+            </div>
+            <div className="grid gap-4 p-5 md:grid-cols-2">
+              <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-[#11151E]">
+                <div className="mb-2 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                  <span>Current Live Snippet</span>
+                  <span
+                    className={
+                      approxTitlePx(rep.title) > 580
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-slate-400"
+                    }
+                  >
+                    ~{approxTitlePx(rep.title)}px / 580px
+                  </span>
+                </div>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {rep.pageUrl}
+                </p>
+                <p className="mt-1 line-clamp-1 text-[15px] font-medium text-[#1a0dab] dark:text-[#8ab4f8]">
+                  {rep.title || "(Missing title tag)"}
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {rep.metaDescription || "(Missing meta description)"}
+                </p>
+              </div>
+              <div className="rounded-lg border border-emerald-400/40 bg-emerald-500/[0.04] p-4 dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]">
+                <div className="mb-2 flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  <span>Recommended CTR Rewrite</span>
+                  <span>~{approxTitlePx(activePayload.aiPatch.recommendedTitle)}px / 580px</span>
+                </div>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {rep.pageUrl}
+                </p>
+                <p className="mt-1 line-clamp-1 text-[15px] font-medium text-[#1a0dab] dark:text-[#8ab4f8]">
+                  {activePayload.aiPatch.recommendedTitle}
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {activePayload.aiPatch.recommendedMetaDescription}
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
             <div>
@@ -719,8 +985,18 @@ export function StudioOnPageV3Workspace({
                     const htmlSnippet = `<a href="${opp.targetUrl}">${opp.suggestedAnchor}</a>`;
                     return (
                       <tr key={opp.targetUrl} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 font-semibold text-slate-900 dark:text-white">
-                          {opp.suggestedAnchor}
+                        <td className="px-5 py-3">
+                          <div className="font-semibold text-slate-900 dark:text-white">
+                            {opp.suggestedAnchor}
+                          </div>
+                          {opp.contextSnippet ? (
+                            <p className="mt-1 max-w-md text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                Place in paragraph:{" "}
+                              </span>
+                              &ldquo;{opp.contextSnippet}&rdquo;
+                            </p>
+                          ) : null}
                         </td>
                         <td className="max-w-md truncate px-4 py-3 font-mono text-[11px] text-slate-500">
                           {opp.targetUrl}
@@ -807,11 +1083,68 @@ export function StudioOnPageV3Workspace({
             </div>
           )}
         </section>
+
+        {/* 1-Click Copy-Paste JSON-LD Schema Patch */}
+        {activePayload.jsonLdPatch && !improveAiLocked ? (
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  1-Click Copy-Paste Schema JSON-LD Patch
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Pre-built {rep.pageType === "blog" ? "Article" : "WebPage"} + BreadcrumbList + FAQPage structured data ready for your page &lt;head&gt;.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopyText("jsonld-patch", activePayload.jsonLdPatch!)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200"
+              >
+                {copiedKey === "jsonld-patch" ? (
+                  <>
+                    <Check size={12} className="text-emerald-500" />
+                    <span>Copied JSON-LD</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={12} />
+                    <span>Copy JSON-LD</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="max-h-56 overflow-auto bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-slate-200">
+              {activePayload.jsonLdPatch}
+            </pre>
+          </section>
+        ) : null}
+
+        {/* Clean Cross-Link to Technical SEO for Core Web Vitals & Page Speed */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-5 py-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-900 dark:text-white">
+              Need Core Web Vitals (LCP, CLS, INP) &amp; Technical Speed Diagnostics?
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              Core Web Vitals, robots.txt, crawlability, and technical site health live in your Technical SEO workspace.
+            </p>
+          </div>
+          <Link
+            href={`/studio/technical?url=${encodeURIComponent(rep.pageUrl)}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200"
+          >
+            <span>Open Technical SEO</span>
+            <ArrowRight size={12} />
+          </Link>
+        </section>
       </div>
     );
   }, [
     activePayload,
     improveAiLocked,
+    serpBenchmarkLocked,
+    isRunningAny,
     missingLinksPartition,
     cannibalizationMatches,
     copiedKey,
@@ -983,7 +1316,34 @@ export function StudioOnPageV3Workspace({
               </div>
             </form>
 
-            {apiError ? (
+            {isOutdatedLowerTierAudit ? (
+            <div
+              data-testid="outdated-tier-audit-banner"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-400/35 bg-indigo-500/[0.08] px-4 py-3 text-xs text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <Sparkles size={14} className="shrink-0 text-indigo-500 dark:text-indigo-300" />
+                <span>
+                  This audit was saved on{" "}
+                  <strong className="capitalize">
+                    {snapshotPlanTier || "a previous"} plan
+                  </strong>{" "}
+                  and does not include Pro Live SERP Competitor NLP gaps or People Also Ask analysis. Re-analyze now to unlock full Pro intelligence.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={isRunningAny}
+                onClick={() => void runUnifiedAudit({ forceRefresh: true })}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={isRunningAny ? "animate-spin" : ""} />
+                <span>Re-Analyze with Pro</span>
+              </button>
+            </div>
+          ) : null}
+
+          {apiError ? (
               <div className="mt-3">
                 <StudioErrorAlert
                   code="UPSTREAM_UNAVAILABLE"
@@ -1279,6 +1639,33 @@ export function StudioOnPageV3Workspace({
               </button>
             </div>
           </div>
+
+          {isOutdatedLowerTierAudit ? (
+            <div
+              data-testid="outdated-tier-audit-banner"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-400/35 bg-indigo-500/[0.08] px-4 py-3 text-xs text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <Sparkles size={14} className="shrink-0 text-indigo-500 dark:text-indigo-300" />
+                <span>
+                  This audit was saved on{" "}
+                  <strong className="capitalize">
+                    {snapshotPlanTier || "a previous"} plan
+                  </strong>{" "}
+                  and does not include Pro Live SERP Competitor NLP gaps or People Also Ask analysis. Re-analyze now to unlock full Pro intelligence.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={isRunningAny}
+                onClick={() => void runUnifiedAudit({ forceRefresh: true })}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={isRunningAny ? "animate-spin" : ""} />
+                <span>Re-Analyze with Pro</span>
+              </button>
+            </div>
+          ) : null}
 
           {apiError ? (
             <StudioErrorAlert

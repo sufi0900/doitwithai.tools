@@ -792,3 +792,62 @@ test("Data-Backed Keyword Research V2: AnswerThePublic wheel, Weak-SERP forum de
   assert.equal(gscRow.gscImpressions, 420);
   assert.equal(gscRow.metricsVerified, true);
 });
+
+test("On-Page SEO V4: SERP NLP coverage extraction, PAA gap classification & paragraph-level internal link placement", async () => {
+  const {
+    extractSerpNlpCoverage,
+    classifyPaaCoverage,
+  } = await import("@/lib/studio/on-page-serp-benchmark.server");
+  const { findMissingInternalLinkOpportunities } = await import(
+    "@/lib/studio/on-page-rubric.server"
+  );
+
+  const nlp = extractSerpNlpCoverage({
+    competitors: [
+      {
+        title: "AI SEO Audit Checklist for Technical Crawlability",
+        snippet: "Learn schema markup validation, internal linking strategy, and topical authority.",
+      },
+      {
+        title: "Complete Schema Markup & Internal Linking Guide",
+        snippet: "Improve topical authority and technical crawlability across your pages.",
+      },
+      {
+        title: "Technical Crawlability and Topical Authority Explained",
+        snippet: "Audit schema markup and internal linking for stronger rankings.",
+      },
+    ],
+    pageBodyText: "This guide explains internal linking and topical authority for growing sites.",
+    targetKeyword: "ai seo audit",
+  });
+  assert.ok(nlp.coveredNlpTerms.includes("internal linking"));
+  assert.ok(nlp.coveredNlpTerms.includes("topical authority"));
+  assert.ok(nlp.missingNlpTerms.includes("schema markup"));
+  assert.ok(nlp.missingNlpTerms.includes("technical crawlability"));
+
+  const paa = classifyPaaCoverage({
+    paaQuestions: [
+      "How does internal linking improve topical authority?",
+      "What is the best schema markup validator for JSON-LD?",
+    ],
+    pageBodyText: "Strong internal linking connects related pillars to improve topical authority.",
+    pageHeadings: ["Internal Linking and Topical Authority"],
+  });
+  assert.equal(paa.answeredPaaQuestions.length, 1);
+  assert.equal(paa.unansweredPaaQuestions.length, 1);
+
+  const links = findMissingInternalLinkOpportunities({
+    currentPageUrl: "https://example.com/blog/ai-seo-guide",
+    existingInternalHrefs: new Set<string>(),
+    topicalNgrams: [{ phrase: "schema markup", count: 4, densityPct: 1.2 }],
+    inferredKeyword: "ai seo",
+    sitemapUrls: [
+      { url: "https://example.com/tools/schema-markup-generator", title: "Schema Markup Generator" },
+    ],
+    bodyParagraphs: [
+      "Always validate your schema markup before publishing updates to production.",
+    ],
+  });
+  assert.equal(links.length, 1);
+  assert.ok(links[0]?.contextSnippet?.includes("schema markup"));
+});
