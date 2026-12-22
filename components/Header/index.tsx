@@ -15,6 +15,7 @@ import {
   ChevronDown,
   Clock,
   Code2,
+  CreditCard,
   Download,
   FileSearch,
   Globe,
@@ -32,6 +33,7 @@ import {
   type WorkspaceView,
 } from "@/features/tools-workspace/WorkspaceProvider";
 import { tools } from "@/features/tool-catalog/catalog";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 
 const GoogleIcon = () => (
@@ -345,6 +347,18 @@ const Header = () => {
     null,
   );
   const [studioSitesCount, setStudioSitesCount] = useState(0);
+  const liveQuota = useStudioQuota({
+    enabled: Boolean(workspace?.user && !workspace.user.is_anonymous),
+  });
+  const headerPlanLabel = liveQuota.loading && !liveQuota.snapshot
+    ? "…"
+    : liveQuota.policy.label;
+  const headerPlanTone =
+    liveQuota.isUnlimited
+      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+      : liveQuota.planTier === "agency" || liveQuota.planTier === "pro"
+        ? "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+        : "border-[#5271FF]/30 bg-[#5271FF]/10 text-[#4A6CF7] dark:text-[#AEBBFF]";
 
   useEffect(() => {
     const syncStudioSummary = () => {
@@ -1289,8 +1303,8 @@ const Header = () => {
                                 {workspace.user.email}
                               </p>
                             </div>
-                            <span className="shrink-0 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#4A6CF7] dark:text-[#AEBBFF]">
-                              Free
+                            <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${headerPlanTone}`}>
+                              {headerPlanLabel}
                             </span>
                           </div>
 
@@ -1345,6 +1359,28 @@ const Header = () => {
                                 <ArrowRight size={13} className="shrink-0" />
                               </Link>
                             )}
+
+                            <Link
+                              href="/studio/usage"
+                              prefetch={false}
+                              onClick={() => setProfileOpen(false)}
+                              className="flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:border-[#5271FF]/40 hover:text-[#4A6CF7] dark:border-slate-700/70 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:border-[#5271FF]/50 dark:hover:text-[#AEBBFF]"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <CreditCard size={14} className="shrink-0 text-[#5271FF]" />
+                                <span className="min-w-0">
+                                  <span className="block truncate">Plan, Usage &amp; Billing</span>
+                                  <span className="block truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                    {liveQuota.isUnlimited
+                                      ? "Unlimited access · Manage account"
+                                      : liveQuota.snapshot
+                                        ? `${liveQuota.policy.label} · Resets in ${liveQuota.snapshot.daysUntilReset}d`
+                                        : "Quotas, subscription & invoices"}
+                                  </span>
+                                </span>
+                              </span>
+                              <ArrowRight size={13} className="shrink-0 opacity-75" />
+                            </Link>
 
                           </div>
 

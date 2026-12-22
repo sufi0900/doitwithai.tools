@@ -290,6 +290,36 @@ export default function StudioWorkspaceHubClient() {
         }
       />
 
+      {/* UNIFIED ACCOUNT HUB TABS */}
+      <nav
+        aria-label="Account dashboard sections"
+        className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80 pb-3 dark:border-white/[0.08]"
+      >
+        <Link
+          href="/studio"
+          aria-current="page"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm dark:bg-[#4F6BFF]"
+        >
+          <Globe size={14} />
+          <span>Workspaces</span>
+          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+            {studio.sites.length}
+          </span>
+        </Link>
+        <Link
+          href="/studio/usage"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB]/50 hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-200 dark:hover:border-[#4F6BFF]/50 dark:hover:text-[#9CB0FF]"
+        >
+          <ShieldCheck size={14} />
+          <span>Plan, Usage &amp; Billing</span>
+          {!liveQuota.loading && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+              {liveQuota.policy.label}
+            </span>
+          )}
+        </Link>
+      </nav>
+
       {/* ACCOUNT PLAN & SHARED MONTHLY USAGE BAR */}
       {liveQuota.loading && !liveQuota.snapshot ? (
         <div className={`h-24 animate-pulse p-4 ${STUDIO_TOKENS.card}`} />
@@ -358,9 +388,11 @@ export default function StudioWorkspaceHubClient() {
                 </div>
               ))}
               <Link href="/studio/usage" className={STUDIO_TOKENS.secondaryBtn}>
-                Usage &amp; Billing
+                {liveQuota.planTier === "agency" || liveQuota.isUnlimited
+                  ? "Manage Subscription & Billing"
+                  : "Usage & Billing"}
               </Link>
-              {!liveQuota.isUnlimited && (
+              {!liveQuota.isUnlimited && liveQuota.planTier !== "agency" && (
                 <Link href="/pricing" className={STUDIO_TOKENS.primaryBtn}>
                   Upgrade Plan
                 </Link>

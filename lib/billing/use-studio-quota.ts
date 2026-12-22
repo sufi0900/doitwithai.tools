@@ -242,9 +242,10 @@ function getActionUsedCount(snapshot: ClientStudioQuotaSnapshot | null, action: 
   }
 }
 
-export function useStudioQuota() {
+export function useStudioQuota(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
   const [data, setData] = useState<QuotaApiPayload | null>(cachedPayload);
-  const [loading, setLoading] = useState<boolean>(!cachedPayload?.authenticated);
+  const [loading, setLoading] = useState<boolean>(enabled && !cachedPayload?.authenticated);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -254,6 +255,10 @@ export function useStudioQuota() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     attachGlobalQuotaListeners();
     let active = true;
     const onUpdate = () => {
@@ -284,7 +289,7 @@ export function useStudioQuota() {
       active = false;
       listeners.delete(onUpdate);
     };
-  }, []);
+  }, [enabled]);
 
   const snapshot = data?.studioSnapshot ?? null;
   const planTier: StudioPlanTier = snapshot?.planTier ?? data?.tier ?? "free";

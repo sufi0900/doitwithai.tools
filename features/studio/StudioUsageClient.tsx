@@ -562,6 +562,31 @@ export function StudioUsageClient() {
 
   return (
     <StudioPageCanvas>
+      {/* UNIFIED ACCOUNT HUB TABS */}
+      <nav
+        aria-label="Account dashboard sections"
+        className="flex flex-wrap items-center gap-1.5 border-b border-slate-200/80 pb-3 dark:border-white/[0.08]"
+      >
+        <Link
+          href="/studio"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#3B5BDB]/50 hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-200 dark:hover:border-[#4F6BFF]/50 dark:hover:text-[#9CB0FF]"
+        >
+          <Globe size={14} />
+          <span>Workspaces</span>
+        </Link>
+        <Link
+          href="/studio/usage"
+          aria-current="page"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white shadow-sm dark:bg-[#4F6BFF]"
+        >
+          <CreditCard size={14} />
+          <span>Plan, Usage &amp; Billing</span>
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
+            {policy.label}
+          </span>
+        </Link>
+      </nav>
+
       <StudioPageHeader
         title="Plan & Monthly Usage"
         subtitle="Track every Studio action allowance, monthly renewal date, connected site usage, and available plan upgrades in real time."

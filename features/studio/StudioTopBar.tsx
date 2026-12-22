@@ -3,9 +3,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Clock, FilePenLine, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
+import { Bookmark, Clock, CreditCard, FilePenLine, LayoutDashboard, LayoutGrid, LogIn, LogOut, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useWorkspace, type WorkspaceView } from "@/features/tools-workspace/WorkspaceProvider";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import styles from "./studio-shell.module.css";
 
 export default function StudioTopBar({
@@ -32,6 +33,8 @@ export default function StudioTopBar({
   const rawName = user?.user_metadata?.full_name || user?.user_metadata?.name;
   const name = typeof rawName === "string" ? rawName : "Your account";
   const photo = user?.user_metadata?.avatar_url;
+  const liveQuota = useStudioQuota({ enabled: Boolean(user) });
+  const planBadgeLabel = liveQuota.loading && !liveQuota.snapshot ? "…" : liveQuota.policy.label;
 
   const closeProfile = () => { if (profile.current) profile.current.open = false; };
   const openTools = (view: WorkspaceView) => {
@@ -90,7 +93,20 @@ export default function StudioTopBar({
             </summary>
             <div className={styles.profileMenu}>
               <div className={styles.profileIdentity}>
-                <span title={name}>{name}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span title={name} className="truncate">{name}</span>
+                  <span
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      liveQuota.isUnlimited
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                        : liveQuota.planTier === "agency" || liveQuota.planTier === "pro"
+                          ? "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          : "border-[#5271FF]/30 bg-[#5271FF]/10 text-[#4A6CF7] dark:text-[#AEBBFF]"
+                    }`}
+                  >
+                    {planBadgeLabel}
+                  </span>
+                </div>
                 {user.email && <small title={user.email}>{user.email}</small>}
               </div>
               <div className={styles.profileGroup}>
@@ -102,6 +118,9 @@ export default function StudioTopBar({
                     <FilePenLine size={14} /> <span title={siteName}>Open {siteName} Studio</span>
                   </Link>
                 )}
+                <Link href="/studio/usage" prefetch={false} className={styles.profileItem} onClick={closeProfile}>
+                  <CreditCard size={14} /> Plan, Usage &amp; Billing
+                </Link>
               </div>
               <div className={styles.profileGroup}>
                 <div className={styles.profileLabel}>Tool Workspace</div>

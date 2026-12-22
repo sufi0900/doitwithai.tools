@@ -486,7 +486,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     };
   }, [activeSite, studio.sites]);
   const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
-  const maxArticles = ARTICLE_LIMITS[studio.planTier];
+  const liveArticleLimit = liveQuota.limitFor("article");
+  const maxArticles = liveArticleLimit > 0 ? liveArticleLimit : ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
     pathname === "/studio" ||
     pathname.startsWith("/studio/onboarding") ||
@@ -1112,6 +1113,10 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               )}
+              <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-1.5 text-[10px] font-semibold text-[#4A6CF7] dark:border-slate-800 dark:text-[#9CB0FF]">
+                <span>Plan, Usage &amp; Billing</span>
+                <span>→</span>
+              </div>
             </Link>
           );
         })()}
