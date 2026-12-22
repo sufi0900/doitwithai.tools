@@ -44,6 +44,42 @@ function normalizeStudioTotals(raw) {
   return out;
 }
 
+function normalizePublicToolDetails(raw) {
+  if (raw === undefined || !Array.isArray(raw)) return undefined;
+  const out = [];
+  for (const row of raw.slice(0, 60)) {
+    if (!row || typeof row.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(row.id) || !isCount(row.runs)) {
+      continue;
+    }
+    const lastUsedAt =
+      typeof row.lastUsedAt === "string" && Number.isFinite(Date.parse(row.lastUsedAt))
+        ? row.lastUsedAt
+        : null;
+    out.push({ id: row.id, runs: row.runs, lastUsedAt });
+  }
+  return out;
+}
+
+function normalizeRecentToolRuns(raw) {
+  if (raw === undefined || !Array.isArray(raw)) return undefined;
+  const out = [];
+  for (const row of raw.slice(0, 50)) {
+    if (!row || typeof row.toolId !== "string" || typeof row.createdAt !== "string") continue;
+    out.push({
+      id: typeof row.id === "number" ? row.id : out.length + 1,
+      toolId: row.toolId,
+      toolPath: typeof row.toolPath === "string" && row.toolPath.startsWith("/") ? row.toolPath : `/tools/${row.toolId}`,
+      userEmail: typeof row.userEmail === "string" && row.userEmail.trim() ? row.userEmail.trim() : null,
+      referrerHost: typeof row.referrerHost === "string" && row.referrerHost.trim() ? row.referrerHost.trim() : "direct",
+      country: typeof row.country === "string" && row.country.trim() ? row.country.trim().toUpperCase() : null,
+      deviceType: typeof row.deviceType === "string" && row.deviceType.trim() ? row.deviceType.trim() : "desktop",
+      trafficClass: row.trafficClass === "bot-suspect" ? "bot-suspect" : "human",
+      createdAt: row.createdAt,
+    });
+  }
+  return out;
+}
+
 async function callSnapshotRpc(env, rpcName, fetcher, signal) {
   return fetcher(env.ADMIN_SUPABASE_URL + "/rest/v1/rpc/" + rpcName, {
     method: "POST",
@@ -142,6 +178,8 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
 
   const dailySeries = normalizeDailySeries(data?.dailySeries);
   const studioTotals = normalizeStudioTotals(data?.studioTotals);
+  const publicToolDetails = normalizePublicToolDetails(data?.publicToolDetails);
+  const recentToolRuns = normalizeRecentToolRuns(data?.recentToolRuns);
 
   return {
     mode: "live",
@@ -152,5 +190,7 @@ export async function fetchLiveOverview(env, fetcher = globalThis.fetch) {
     usage: { toolBreakdown: tools, agency: { tokenEntries: agency.tokenEntries, totalTokens: agency.totalTokens, jobs } },
     ...(dailySeries ? { dailySeries } : {}),
     ...(studioTotals ? { studioTotals } : {}),
+    ...(publicToolDetails ? { publicToolDetails } : {}),
+    ...(recentToolRuns ? { recentToolRuns } : {}),
   };
 }

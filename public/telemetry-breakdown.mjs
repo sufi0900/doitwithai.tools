@@ -350,7 +350,14 @@ function buildPublicToolTable(group, sort, query, configured) {
     sorted.map((row) => {
       const toolGroup = classifyPublicToolGroup(row.toolSlug, row.category);
       const cell = el("div", undefined, "title-cell");
-      cell.append(el("strong", formatSlugLabel(row.toolSlug)), el("small", row.toolSlug, "mono-id"));
+      const slugLink = document.createElement("a");
+      const path = `/tools/${row.toolSlug}`;
+      slugLink.href = `https://doitwithai.tools${path}`;
+      slugLink.target = "_blank";
+      slugLink.rel = "noopener noreferrer";
+      slugLink.textContent = path;
+      slugLink.className = "mono-id";
+      cell.append(el("strong", formatSlugLabel(row.toolSlug)), slugLink);
       return [
         cell,
         pill(PUBLIC_TOOL_GROUP_LABELS[toolGroup] ?? toolGroup, toolGroup === "ai-agent" ? "profile" : "neutral"),

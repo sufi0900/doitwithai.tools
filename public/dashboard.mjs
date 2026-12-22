@@ -540,8 +540,54 @@ function renderApiLlm() {
   set("api-llm-agency", agencyList);
 }
 
+function formatToolNameFromSlug(id) {
+  return String(id || "")
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function buildToolTitleAndUrlCell(id, pathOverride) {
+  const wrap = element("div");
+  const title = element("strong", formatToolNameFromSlug(id));
+  const path = pathOverride && pathOverride.startsWith("/") ? pathOverride : `/tools/${id}`;
+  const fullUrl = `https://doitwithai.tools${path}`;
+  const link = document.createElement("a");
+  link.href = fullUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = path;
+  link.style.display = "block";
+  link.style.fontSize = "12px";
+  link.style.opacity = "0.78";
+  link.style.marginTop = "2px";
+  link.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, monospace";
+  wrap.append(title, link);
+  return wrap;
+}
+
+function formatCompactDateTime(iso) {
+  if (!iso) return "—";
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "—";
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(new Date(ms));
+  } catch {
+    return iso.slice(0, 16).replace("T", " ");
+  }
+}
+
 function renderLiveTools() {
   const { toolBreakdown } = snapshot.usage;
+  const detailedTools = Array.isArray(snapshot.publicToolDetails) && snapshot.publicToolDetails.length
+    ? snapshot.publicToolDetails
+    : toolBreakdown.map((t) => ({ id: t.id, runs: t.runs, lastUsedAt: null }));
+  const recentRuns = Array.isArray(snapshot.recentToolRuns) ? snapshot.recentToolRuns : [];
   const t = snapshot.telemetry;
   const pubScope = (t?.byScope ?? []).find((s) => s.scope === "public");
   const pubCategories = (t?.byCategory ?? []).filter((c) => c.category === "public-tools" || c.category === "public-ai-agent");
@@ -554,10 +600,45 @@ function renderLiveTools() {
   ];
   set("live-tools-metrics", ...cards.map(buildMetricCard));
 
-  set("live-tools", table(["Tool", "Recorded runs"], toolBreakdown.map(({ id, runs }) => [
-    element("strong", id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")),
+  const sortMode = $("live-recorded-tools-sort")?.value || "runs";
+  const query = ($("live-recorded-tools-search")?.value || "").trim().toLowerCase();
+  const filteredTools = detailedTools
+    .filter((item) => !query || item.id.toLowerCase().includes(query) || formatToolNameFromSlug(item.id).toLowerCase().includes(query))
+    .slice()
+    .sort((a, b) => {
+      if (sortMode === "latest") {
+        const ta = a.lastUsedAt ? Date.parse(a.lastUsedAt) : 0;
+        const tb = b.lastUsedAt ? Date.parse(b.lastUsedAt) : 0;
+        return tb - ta || b.runs - a.runs;
+      }
+      if (sortMode === "name") return a.id.localeCompare(b.id);
+      return b.runs - a.runs;
+    });
+
+  set("live-tools", table(["Tool & URL", "Recorded runs", "Last used"], filteredTools.map(({ id, runs, lastUsedAt }) => [
+    buildToolTitleAndUrlCell(id),
     integer.format(runs),
+    lastUsedAt ? formatCompactDateTime(lastUsedAt) : "Before live tracking",
   ]), "No public tool runs recorded.", true));
+
+  if ($("live-recent-tool-runs")) {
+    set(
+      "live-recent-tool-runs",
+      table(
+        ["Time", "Tool & URL", "User", "Source", "Country / Device", "Traffic"],
+        recentRuns.map((ev) => [
+          formatCompactDateTime(ev.createdAt),
+          buildToolTitleAndUrlCell(ev.toolId, ev.toolPath),
+          ev.userEmail ? element("strong", ev.userEmail) : pill("Guest", "neutral"),
+          ev.referrerHost === "direct" ? pill("Direct", "neutral") : element("span", ev.referrerHost),
+          `${ev.country || "—"} · ${ev.deviceType || "desktop"}`,
+          ev.trafficClass === "bot-suspect" ? pill("Suspected Bot", "warn") : pill("Human", "ok"),
+        ]),
+        "No live tool runs logged since telemetry upgrade yet. New runs will appear here in real time.",
+        true,
+      ),
+    );
+  }
 
   set("live-public-telemetry", renderCategoryTable(
     pubCategories,
@@ -1957,6 +2038,11 @@ for (const id of ["account-search", "plan-filter"]) {
 }
 for (const id of ["tool-search", "tool-sort"]) {
   $(id).addEventListener(id === "tool-search" ? "input" : "change", () => { if (snapshot?.mode === "demo") renderTools(); });
+}
+for (const id of ["live-recorded-tools-search", "live-recorded-tools-sort"]) {
+  $(id)?.addEventListener(id === "live-recorded-tools-search" ? "input" : "change", () => {
+    if (snapshot?.mode === "live") renderLiveTools();
+  });
 }
 
 if (accountPageId) {

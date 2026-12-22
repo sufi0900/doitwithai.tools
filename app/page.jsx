@@ -482,10 +482,33 @@ export default function Dashboard() {
                   <div className="panel-heading">
                     <div>
                       <h2>Most-used public tools</h2>
-                      <p>Top recorded completions · All time</p>
+                      <p>Top recorded completions with live URLs &amp; last-used timestamps · All time</p>
                     </div>
                   </div>
+                  <div className="toolbar telemetry-toolbar">
+                    <label>
+                      <span>Sort by</span>
+                      <select id="live-recorded-tools-sort" defaultValue="runs">
+                        <option value="runs">Most runs</option>
+                        <option value="latest">Latest used</option>
+                        <option value="name">Tool name</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>Search tool</span>
+                      <input id="live-recorded-tools-search" type="search" placeholder="Search tool name or slug…" />
+                    </label>
+                  </div>
                   <div id="live-tools"></div>
+                </section>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Live Public Tool Activity Feed (Human vs. Bot &amp; Source Monitor)</h2>
+                      <p>Latest 40 recorded public tool runs — exact time, clickable URL, signed-in user or guest, country, traffic source &amp; bot check</p>
+                    </div>
+                  </div>
+                  <div id="live-recent-tool-runs"></div>
                 </section>
                 <section className="panel">
                   <div className="panel-heading">
