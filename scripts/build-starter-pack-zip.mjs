@@ -444,7 +444,7 @@ function buildLauncherHubHtml() {
 <script>
 (function(){
   const KEY = "doitwithai_starter_pack_byok_v1";
-  const DEFAULTS = { gemini: "gemini-2.5-flash", groq: "llama-3.3-70b-versatile", openai: "gpt-4o-mini", openrouter: "google/gemini-2.5-flash" };
+  const DEFAULTS = { gemini: "gemini-3.8-flash", groq: "llama-3.3-70b-versatile", openai: "gpt-4o-mini", openrouter: "google/gemini-3.8-flash" };
   function load(){
     try { const r = JSON.parse(localStorage.getItem(KEY) || "{}"); return { provider: r.provider || "gemini", apiKeys: Object.assign({gemini:"",groq:"",openai:"",openrouter:""}, r.apiKeys), models: Object.assign({}, DEFAULTS, r.models) }; }
     catch { return { provider: "gemini", apiKeys: {gemini:"",groq:"",openai:"",openrouter:""}, models: Object.assign({}, DEFAULTS) }; }

@@ -22,6 +22,9 @@ const PORTABLE_LIVE_URL_ROUTES = new Set([
   "/api/ai-tools/llms-txt/sitemap",
   "/api/ai-tools/broken-links",
   "/api/ai-tools/universal-extract",
+  "/api/ai-tools/schema/analyze",
+  "/api/ai-tools/robots-txt/fetch",
+  "/api/ai-tools/core-web-vitals/check",
 ]);
 
 function getApiBaseUrl(): string {
@@ -47,7 +50,8 @@ async function forwardLiveUrlFetch(
   const headers = new Headers(init?.headers || undefined);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   headers.set("Accept", "application/json");
-  headers.set("X-Portable-Client", "local-starter-pack/1.0");
+  // Do NOT send custom X-* headers from file:// — keeps CORS preflight clean & simple.
+  headers.delete("X-Portable-Client");
   try {
     return await nativeFetch(targetUrl, {
       method: init?.method || "POST",
@@ -158,7 +162,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       const { data, provider, model } = await generateByokJson<unknown>({
         system: p.system,
         user: p.user,
-        schemaHint: `{ "clusters": [{ "name": "string", "intent": "informational|commercial|transactional|navigational", "pillar": "string", "primaryKeyword": "string", "keywords": ["string"], "contentAngle": "string", "funnelStage": "TOFU|MOFU|BOFU" }], "unassigned": ["string"], "strategySummary": "string" }`,
+        schemaHint: `{ "clusters": [{ "label": "concise English group name (3-100 chars)", "primaryId": "k1", "keywordIds": ["k1", "k2"], "intent": "informational|commercial|transactional|navigational|mixed|unclear", "pageType": "guide|tutorial|comparison|product or service|category|reference|needs review", "focus": "actionable content focus (15-500 chars)", "rationale": "grouping explanation (15-350 chars)", "review": "concrete human review question (10-350 chars)" }], "unassigned": [{ "keywordId": "k3", "reason": "specific reason (10-250 chars)" }], "review": ["specific overall review note 1 (10-300 chars)", "specific overall review note 2 (10-300 chars)"] }`,
         maxTokens: 5000,
         nativeFetch,
       });
@@ -176,7 +180,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       const { data, provider, model } = await generateByokJson<unknown>({
         system: p.system,
         user: p.user,
-        schemaHint: `{ "seedTopic": "string", "summary": "string", "pillars": [{ "title": "string", "slug": "string", "intent": "informational|commercial|transactional|navigational", "priority": "high|medium|low", "summary": "string", "clusters": [{ "title": "string", "slug": "string", "intent": "informational|commercial|transactional|navigational", "articleType": "guide|comparison|checklist|how-to|glossary|case-study", "targetKeyword": "string", "supportingKeywords": ["string"], "briefNote": "string" }] }], "internalLinkingNotes": ["string"] }`,
+        schemaHint: `{ "nodes": [{ "id": "n1", "parentId": null, "title": "Root topic (max 100 chars)", "keyword": "distinct keyword idea (max 120 chars)", "relatedKeywords": ["phrase 1", "phrase 2"], "intent": "informational|commercial|transactional|navigational|mixed|unclear", "format": "hub|guide|tutorial|comparison|landing page|reference", "focus": "reader-focused content focus (max 500 chars)", "why": "explain root scope or relationship to parent (max 300 chars)" }, { "id": "n2", "parentId": "n1", "title": "Pillar 1", "keyword": "distinct pillar 1 keyword", "relatedKeywords": ["phrase A", "phrase B"], "intent": "informational", "format": "hub", "focus": "pillar scope", "why": "core theme under root" }, { "id": "n3", "parentId": "n2", "title": "Supporting topic 1", "keyword": "distinct supporting keyword 1", "relatedKeywords": ["subphrase 1", "subphrase 2"], "intent": "informational", "format": "guide", "focus": "specific reader task", "why": "supports pillar n2" }], "review": ["Specific review note 1 (10-300 chars)", "Specific review note 2 (10-300 chars)"] } — Return ONLY exact keys { "nodes", "review" } (strict schema: no extra keys). Use sequential IDs n1, n2, n3... with exactly one root (parentId: null). Compact: 2-3 pillars under n1, each with 2-3 children (7-13 total). Expanded: 3-4 pillars under n1, each with 3-5 children (13-25 total). Every child node MUST have 2-4 relatedKeywords, and every node MUST have a unique title and unique keyword.`,
         maxTokens: 6500,
         nativeFetch,
       });
@@ -197,7 +201,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       const { data, provider, model } = await generateByokJson<unknown>({
         system: p.system,
         user: p.user,
-        schemaHint: `{ "titleIdeas": ["string"], "metaDescription": "string", "primaryKeyword": "string", "secondaryKeywords": ["string"], "searchIntent": "string", "targetWordCount": "string", "angle": "string", "outline": [{ "heading": "string", "level": "h2|h3", "keyPoints": ["string"] }], "faqs": ["string"], "eeatChecklist": ["string"], "internalLinks": ["string"] }`,
+        schemaHint: `{ "title": "string (3-180 chars)", "readerTask": "string (3-400 chars)", "angle": "string (3-500 chars)", "scope": ["string (2-6 items)"], "sections": [{ "heading": "string (3-160 chars)", "instruction": "string (3-500 chars)", "evidenceNeeded": "string (3-300 chars)" }], "researchGaps": ["string (2-6 items)"], "linkPlan": [{ "index": 0, "placement": "string", "anchor": "string" }], "checklist": ["string (3-7 items)"] } — Include 3-8 sections. Only include linkPlan entries referencing valid 0-based indexes from input.links (otherwise return []).`,
         maxTokens: 4200,
         nativeFetch,
       });
@@ -234,7 +238,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
         system:
           "Review supplied page excerpts for a human editor. Assess clarity, opening answer capsules, alignment with page promise, claims needing sources, and unanswered reader tasks. Return at most 6 useful observations, each linked to an actual supplied blockId and an EXACT verbatim substring quote from that block. No Markdown or HTML.",
         user: JSON.stringify(parsed.data),
-        schemaHint: `{ "summary": "string", "insights": [{ "blockId": "string", "quote": "exact substring from block", "category": "clarity|evidence|answer-first|structure|alignment", "severity": "high|medium|low", "observation": "string", "suggestion": "string" }] }`,
+        schemaHint: `{ "summary": "string (15-400 chars)", "insights": [{ "blockId": "block:0", "quote": "exact verbatim substring from that block (8-220 chars)", "topic": "clarity|intent|evidence|coverage|answer-placement|standalone-context", "observation": "string (15-350 chars)", "action": "string (15-350 chars)" }] }`,
         maxTokens: 2400,
         nativeFetch,
       });

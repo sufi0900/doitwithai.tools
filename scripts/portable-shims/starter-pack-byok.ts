@@ -27,7 +27,7 @@ export const PROVIDER_META: Record<
 > = {
   gemini: {
     label: "Google Gemini",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.8-flash",
     placeholder: "AIzaSy...",
     keyUrl: "https://aistudio.google.com/app/apikey",
     keyUrlLabel: "Get free Gemini key →",
@@ -51,7 +51,7 @@ export const PROVIDER_META: Record<
   },
   openrouter: {
     label: "OpenRouter",
-    defaultModel: "google/gemini-2.5-flash",
+    defaultModel: "google/gemini-3.8-flash",
     placeholder: "sk-or-v1-...",
     keyUrl: "https://openrouter.ai/keys",
     keyUrlLabel: "OpenRouter keys →",
@@ -87,16 +87,24 @@ export function loadByokSettings(): ByokSettings {
       parsed.provider && parsed.provider in PROVIDER_META
         ? parsed.provider
         : defaults.provider;
+    const mergedModels = {
+      ...defaults.models,
+      ...(parsed.models || {}),
+    };
+    // Auto-migrate retired Gemini 2.5 Flash defaults to Gemini 3.8 Flash
+    if (!mergedModels.gemini || mergedModels.gemini === "gemini-2.5-flash") {
+      mergedModels.gemini = PROVIDER_META.gemini.defaultModel;
+    }
+    if (!mergedModels.openrouter || mergedModels.openrouter === "google/gemini-2.5-flash") {
+      mergedModels.openrouter = PROVIDER_META.openrouter.defaultModel;
+    }
     return {
       provider,
       apiKeys: {
         ...defaults.apiKeys,
         ...(parsed.apiKeys || {}),
       },
-      models: {
-        ...defaults.models,
-        ...(parsed.models || {}),
-      },
+      models: mergedModels,
     };
   } catch {
     return defaults;

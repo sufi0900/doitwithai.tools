@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { robotsFetchInputSchema } from "@/features/robots-generator/schema";
 import { fetchRobotsTxt } from "@/features/robots-generator/server/fetch-robots";
@@ -32,7 +33,13 @@ function toRobotsUrl(input: string) {
   return parsed.toString();
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
   let limit;
   try {
     limit = await checkAiToolRateLimit(request, "robots-txt-fetch", {
