@@ -76,7 +76,14 @@ import {
 } from "./ui/StudioCsvImportModal";
 import { StudioGscPageGapsPanel } from "./ui/StudioGscPageGapsPanel";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
-import type { EditorialPlannerItem, PlannerClusterRole, SavedKeywordItem, StudioWorkspaceState } from "@/lib/studio/types";
+import type {
+  EditorialPlannerItem,
+  KeywordDiscoveryMode,
+  KeywordSourceSignal,
+  PlannerClusterRole,
+  SavedKeywordItem,
+  StudioWorkspaceState,
+} from "@/lib/studio/types";
 import {
   getEarliestValidSlot,
   getNextRecommendedSlot,
@@ -276,6 +283,82 @@ import {
   useStudioQuota,
 } from "@/lib/billing/use-studio-quota";
 
+const DISCOVERY_MODE_OPTIONS: Array<{
+  value: KeywordDiscoveryMode;
+  label: string;
+  hint: string;
+}> = [
+  { value: "smart-mix", label: "Smart Mix", hint: "Balanced questions, comparisons & guides" },
+  { value: "questions-paa", label: "Questions & PAA", hint: "AnswerThePublic & People Also Ask queries" },
+  { value: "comparisons-commercial", label: "Comparisons & Buyer", hint: "vs, best, pricing & alternatives" },
+  { value: "quick-wins", label: "Quick Wins", hint: "Long-tail checklists, mistakes & weak SERPs" },
+  { value: "gsc-opportunities", label: "GSC Opportunities", hint: "Expand real Search Console demand" },
+];
+
+const MARKET_COUNTRY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "us", label: "US" },
+  { value: "gb", label: "UK" },
+  { value: "ca", label: "CA" },
+  { value: "au", label: "AU" },
+  { value: "in", label: "IN" },
+  { value: "pk", label: "PK" },
+  { value: "de", label: "DE" },
+  { value: "global", label: "Global" },
+];
+
+function getSourceSignalMeta(signal?: KeywordSourceSignal): {
+  label: string;
+  className: string;
+} | null {
+  if (!signal) return null;
+  switch (signal) {
+    case "people-also-ask":
+      return {
+        label: "PAA",
+        className:
+          "border-violet-300/60 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300",
+      };
+    case "google-suggest":
+      return {
+        label: "Google Suggest",
+        className:
+          "border-sky-300/60 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300",
+      };
+    case "youtube-suggest":
+      return {
+        label: "YouTube",
+        className:
+          "border-rose-300/60 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300",
+      };
+    case "related-search":
+      return {
+        label: "Related",
+        className:
+          "border-indigo-300/60 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300",
+      };
+    case "gsc-live":
+      return {
+        label: "GSC Live",
+        className:
+          "border-emerald-300/60 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+      };
+    case "dataforseo":
+      return {
+        label: "DataForSEO",
+        className:
+          "border-indigo-300/60 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300",
+      };
+    case "ai-strategy":
+      return {
+        label: "AI Angle",
+        className:
+          "border-slate-200 bg-slate-100/80 text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-400",
+      };
+    default:
+      return null;
+  }
+}
+
 export default function StudioKeywordsClient() {
   const router = useRouter();
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
@@ -283,6 +366,9 @@ export default function StudioKeywordsClient() {
     "new-ideas",
   );
   const [focusTopic, setFocusTopic] = useState("");
+  const [discoveryMode, setDiscoveryMode] =
+    useState<KeywordDiscoveryMode>("smart-mix");
+  const [countryCode, setCountryCode] = useState<string>("us");
   const [discoveringAi, setDiscoveringAi] = useState(false);
   const [discoveryNote, setDiscoveryNote] = useState("");
   const [discoveryError, setDiscoveryError] =
@@ -819,6 +905,11 @@ export default function StudioKeywordsClient() {
         keywords?: Array<SavedKeywordItem & { locked?: boolean }>;
         usedAi?: boolean;
         contentPillars?: string[];
+        harvestMeta?: {
+          sourcesUsed?: string[];
+          totalHarvested?: number;
+          dataForSeoActive?: boolean;
+        };
         visibilityGate?: { visibleCount: number; lockedCount: number; totalCount: number; requiredTier: string | null };
       }>("/api/studio/discover-keywords", {
         siteId: activeSite.id,
@@ -832,6 +923,8 @@ export default function StudioKeywordsClient() {
         audience: activeSite.audience,
         primaryGoal: activeSite.primaryGoal,
         focusTopic: focusTopic.trim(),
+        discoveryMode,
+        countryCode,
         sitemapUrls: activeSite.sitemapUrls.slice(0, 400),
         existingKeywords: siteKeywords.slice(0, 300).map((k) => k.keyword),
       }, { timeoutMs: 48_000 });
@@ -894,11 +987,15 @@ export default function StudioKeywordsClient() {
       }
       invalidateStudioQuotaCache();
       const lockedCt = payload.visibilityGate?.lockedCount ?? 0;
+      const srcSummary =
+        payload.harvestMeta?.sourcesUsed && payload.harvestMeta.sourcesUsed.length > 0
+          ? ` (grounded in ${payload.harvestMeta.totalHarvested || 0} real queries from ${payload.harvestMeta.sourcesUsed.join(", ")})`
+          : "";
       setDiscoveryNote(
         freshKeywords.length
           ? lockedCt > 0
-            ? `Added ${freshKeywords.length} visible AI keyword ideas (${lockedCt} more locked on Free — upgrade to Starter or Pro to unlock all rows).`
-            : `Added ${freshKeywords.length} net-new AI keyword and article ideas for ${activeSite.name}.`
+            ? `Added ${freshKeywords.length} visible data-backed keyword ideas${srcSummary} (${lockedCt} more locked on Free — upgrade to Starter or Pro to unlock all rows).`
+            : `Added ${freshKeywords.length} net-new keyword ideas for ${activeSite.name}${srcSummary}.`
           : payload.message ||
             "No brand-new ideas were found for this angle because all generated topics already overlap your synced pages or saved keywords. Try entering a specific Seed Angle to explore a fresh sub-topic.",
       );
@@ -1311,7 +1408,47 @@ export default function StudioKeywordsClient() {
       />
 
       {showAiDiscovery && (
-        <div className={`${STUDIO_TOKENS.card} p-4`}>
+        <div className={`${STUDIO_TOKENS.card} space-y-3 p-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {DISCOVERY_MODE_OPTIONS.map((opt) => {
+                const active = discoveryMode === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.hint}
+                    onClick={() => setDiscoveryMode(opt.value)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-[#4F6BFF] bg-[#4F6BFF]/12 text-[#3B5BDB] dark:border-[#6C83FF] dark:bg-[#4F6BFF]/20 dark:text-[#A5B8FF]"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-white/20"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                Market:
+              </span>
+              <select
+                aria-label="Target search market country"
+                value={countryCode}
+                onChange={(e) => setCountryCode(e.target.value)}
+                className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#4F6BFF] dark:border-white/15 dark:bg-[#0D1017] dark:text-slate-200"
+              >
+                {MARKET_COUNTRY_OPTIONS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <form
             onSubmit={handleRunAiDiscovery}
             className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
@@ -1322,8 +1459,8 @@ export default function StudioKeywordsClient() {
               onChange={(e) => setFocusTopic(e.target.value)}
               placeholder={
                 isCustomWorkspace
-                  ? "Optional seed pillar or topic angle (leave blank to expand your full niche)..."
-                  : "Optional seed pillar or product angle (leave blank to expand full website niche)..."
+                  ? "Optional seed topic (e.g. cold email, pilates, immigration) — leave blank to expand your niche..."
+                  : "Optional seed topic or product angle — leave blank to harvest real queries for your site..."
               }
               className={`${STUDIO_TOKENS.input} flex-1`}
             />
@@ -1355,7 +1492,7 @@ export default function StudioKeywordsClient() {
             </div>
           </form>
           {discoveryNote && (
-            <p className="mt-2.5 text-xs font-medium text-[#3B5BDB] dark:text-[#8DA2FF]">
+            <p className="text-xs font-medium text-[#3B5BDB] dark:text-[#8DA2FF]">
               {discoveryNote}
             </p>
           )}
@@ -1693,6 +1830,29 @@ export default function StudioKeywordsClient() {
                           <p className="font-semibold text-slate-900 dark:text-white">
                             {item.keyword}
                           </p>
+                          {(() => {
+                            const srcMeta = getSourceSignalMeta(item.sourceSignal);
+                            if (!srcMeta) return null;
+                            return (
+                              <span
+                                className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9.5px] font-semibold ${srcMeta.className}`}
+                              >
+                                {srcMeta.label}
+                              </span>
+                            );
+                          })()}
+                          {item.weakSerpCount && item.weakSerpCount >= 1 ? (
+                            <span
+                              title={
+                                item.weakSerpDomains?.length
+                                  ? `Weak SERP domains in Top 10: ${item.weakSerpDomains.join(", ")}`
+                                  : "User-generated forums detected in Top 10"
+                              }
+                              className="inline-flex shrink-0 items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300"
+                            >
+                              Weak SERP ({item.weakSerpCount})
+                            </span>
+                          ) : null}
                           {isNewlyAdded && (
                             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#6C83FF]/40 dark:bg-[#4F6BFF]/20 dark:text-[#A5B8FF]">
                               <span className="size-1.5 rounded-full bg-[#4F6BFF] dark:bg-[#8DA2FF]" />
@@ -1718,11 +1878,32 @@ export default function StudioKeywordsClient() {
                         <span className="capitalize font-medium text-slate-700 dark:text-slate-300">
                           {item.intent}
                         </span>
-                        <span className="block text-[11px] tabular-nums text-slate-400">
+                        <span className="block text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {[
-                            item.kdEstimate !== undefined ? `KD ~${item.kdEstimate}` : null,
-                            item.funnelStage?.toUpperCase(),
-                          ].filter(Boolean).join(" · ")}
+                            typeof item.searchVolume === "number"
+                              ? `${item.searchVolume.toLocaleString()}/mo${
+                                  item.trendDirection === "rising"
+                                    ? " ↗"
+                                    : item.trendDirection === "declining"
+                                      ? " ↘"
+                                      : ""
+                                }`
+                              : typeof item.gscImpressions === "number"
+                                ? `${item.gscImpressions.toLocaleString()} imp`
+                                : item.demandTier
+                                  ? `${item.demandTier === "high" ? "High" : item.demandTier === "medium" ? "Med" : "Niche"} demand`
+                                  : null,
+                            item.kdEstimate !== undefined
+                              ? item.metricsVerified
+                                ? `KD ${item.kdEstimate}`
+                                : `KD ~${item.kdEstimate}`
+                              : null,
+                            typeof item.cpc === "number" && item.cpc > 0
+                              ? `$${item.cpc.toFixed(2)}`
+                              : item.funnelStage?.toUpperCase(),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 align-middle">

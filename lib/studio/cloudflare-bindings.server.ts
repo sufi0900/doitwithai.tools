@@ -150,7 +150,7 @@ export async function writeStudioKvJson(
   const kv = env?.STUDIO_CACHE_KV;
   if (!kv || typeof kv.put !== "function") return false;
   try {
-    const safeTtl = Math.max(60, Math.min(86_400, Math.round(expirationTtlSeconds)));
+    const safeTtl = Math.max(60, Math.min(2_592_000, Math.round(expirationTtlSeconds)));
     await kv.put(key, JSON.stringify(value), { expirationTtl: safeTtl });
     return true;
   } catch {

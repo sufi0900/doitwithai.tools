@@ -34,6 +34,27 @@ const requestSchema = z.object({
   audience: z.string().max(240).default(""),
   primaryGoal: z.string().max(300).default(""),
   focusTopic: z.string().max(200).default(""),
+  discoveryMode: z
+    .enum([
+      "smart-mix",
+      "questions-paa",
+      "comparisons-commercial",
+      "quick-wins",
+      "gsc-opportunities",
+    ])
+    .default("smart-mix"),
+  countryCode: z.string().max(12).default("us"),
+  gscQueries: z
+    .array(
+      z.object({
+        query: z.string().max(160),
+        impressions: z.number().nonnegative().default(0),
+        clicks: z.number().nonnegative().optional(),
+        position: z.number().nonnegative().optional(),
+      }),
+    )
+    .max(50)
+    .default([]),
   existingKeywords: z.array(z.string().max(160)).max(300).default([]),
   sitemapUrls: z
     .array(
@@ -168,6 +189,9 @@ export async function POST(request: Request) {
           explicitAudience: body.audience,
           primaryGoal: body.primaryGoal,
           focusTopic: body.focusTopic,
+          discoveryMode: body.discoveryMode,
+          countryCode: body.countryCode,
+          gscQueries: body.gscQueries,
           existingKeywords: body.existingKeywords,
           sitemapUrls: body.sitemapUrls,
           allowLiveWebSearch: canUseLiveWebSerpResearch(preQuota.planTier),
@@ -179,6 +203,7 @@ export async function POST(request: Request) {
           aiError: synthesis.aiError,
           contentPillars: synthesis.contentPillars || [],
           keywords: synthesis.keywords,
+          harvestMeta: synthesis.harvestMeta,
         };
       },
     );

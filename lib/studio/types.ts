@@ -88,6 +88,26 @@ export interface SiteAuditSnapshot {
   checks: SiteAuditCheckItem[];
 }
 
+export type KeywordDiscoveryMode =
+  | "smart-mix"
+  | "questions-paa"
+  | "comparisons-commercial"
+  | "quick-wins"
+  | "gsc-opportunities";
+
+export type KeywordSourceSignal =
+  | "google-suggest"
+  | "youtube-suggest"
+  | "people-also-ask"
+  | "related-search"
+  | "gsc-live"
+  | "dataforseo"
+  | "ai-strategy";
+
+export type KeywordDemandTier = "high" | "medium" | "niche";
+
+export type KeywordTrendDirection = "rising" | "steady" | "seasonal" | "declining";
+
 export interface SavedKeywordItem {
   id: string;
   siteId: string;
@@ -103,6 +123,23 @@ export interface SavedKeywordItem {
   secondaryKeywords?: string[];
   brandFitScore?: number;
   searchVolume?: number | null;
+  /** Verified CPC in USD (populated when DataForSEO is configured) */
+  cpc?: number | null;
+  /** True when searchVolume / kdEstimate came from DataForSEO or GSC rather than heuristic estimate */
+  metricsVerified?: boolean;
+  /** Where this keyword originated (Google Suggest, PAA, Related Search, GSC, DataForSEO, or AI) */
+  sourceSignal?: KeywordSourceSignal;
+  /** Honest demand tier when exact volume API is not connected */
+  demandTier?: KeywordDemandTier;
+  /** 12-month search trend direction from DataForSEO */
+  trendDirection?: KeywordTrendDirection;
+  /** LowFruits-style Weak SERP signal: number of Reddit/Quora/forum/UGC pages in Top 10 */
+  weakSerpCount?: number;
+  weakSerpDomains?: string[];
+  /** Connected GSC impressions/mo when mined from Search Console */
+  gscImpressions?: number;
+  /** Composite 0-100 opportunity score combining demand, weak SERP, KD & intent */
+  opportunityScore?: number;
   articleAngle?: string;
   internalLinkTargets?: Array<{ url: string; title: string }>;
   cannibalizationStatus?: "clear" | "overlap-review" | "optimize-existing";

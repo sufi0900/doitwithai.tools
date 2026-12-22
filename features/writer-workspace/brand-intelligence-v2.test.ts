@@ -704,3 +704,91 @@ test("Supabase Egress Optimization: prepareCloudProjectPayload strips duplicate 
   assert.equal(mapped.wordCount, 2150);
   assert.equal(mapped.siteId, "site-123");
 });
+
+test("Data-Backed Keyword Research V2: AnswerThePublic wheel, Weak-SERP forum detector, GSC mining & DataForSEO trend math", async () => {
+  const {
+    buildAutocompleteModifierQueries,
+    detectWeakSerpDomains,
+    harvestStudioKeywordSignals,
+  } = await import("@/lib/studio/keyword-harvester.server");
+  const {
+    computeTrendDirection,
+    resolveDataForSeoLocationCode,
+  } = await import("@/lib/studio/dataforseo.server");
+
+  // 1. AnswerThePublic modifier wheel adapts cleanly by discovery mode
+  const qQueries = buildAutocompleteModifierQueries({
+    primarySeed: "ai seo audit",
+    mode: "questions-paa",
+  });
+  assert.ok(qQueries.length >= 10);
+  assert.ok(qQueries.some((x) => x.q.startsWith("how to ")));
+  assert.ok(qQueries.some((x) => x.q.startsWith("why ")));
+  assert.ok(qQueries.some((x) => x.source === "youtube-suggest"));
+
+  const cmpQueries = buildAutocompleteModifierQueries({
+    primarySeed: "ai seo audit",
+    mode: "comparisons-commercial",
+  });
+  assert.ok(cmpQueries.some((x) => x.q.includes("vs")));
+  assert.ok(cmpQueries.some((x) => x.q.includes("alternatives")));
+
+  // 2. Weak-SERP forum detector (LowFruits style)
+  const weak = detectWeakSerpDomains([
+    "https://www.reddit.com/r/SEO/comments/123/ai_seo/",
+    "https://www.quora.com/How-does-AI-SEO-work",
+    "https://ahrefs.com/blog/ai-seo/",
+  ]);
+  assert.equal(weak.weakCount, 2);
+  assert.ok(weak.weakDomains.includes("reddit.com"));
+  assert.ok(weak.weakDomains.includes("quora.com"));
+
+  // 3. DataForSEO location & 12-month trend helpers
+  assert.equal(resolveDataForSeoLocationCode("au"), 2036);
+  assert.equal(resolveDataForSeoLocationCode("gb"), 2826);
+  assert.equal(
+    computeTrendDirection([
+      { search_volume: 1200 },
+      { search_volume: 1100 },
+      { search_volume: 1000 },
+      { search_volume: 600 },
+      { search_volume: 550 },
+      { search_volume: 500 },
+    ]),
+    "rising",
+  );
+
+  // 4. End-to-end harvest with mocked Google Suggest + GSC (zero live network needed)
+  const mockFetcher: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("suggestqueries.google.com")) {
+      return new Response(
+        JSON.stringify([
+          "ai seo audit",
+          ["how to run an ai seo audit", "ai seo audit checklist for agencies"],
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return new Response("{}", { status: 404 });
+  };
+
+  const bundle = await harvestStudioKeywordSignals({
+    primarySeed: "ai seo audit",
+    mode: "questions-paa",
+    countryCode: "us",
+    allowLiveWebSearch: false,
+    gscQueries: [
+      { query: "ai seo audit template free", impressions: 420, clicks: 12, position: 11.4 },
+    ],
+    fetcher: mockFetcher,
+  });
+
+  assert.ok(bundle.candidates.length >= 3);
+  assert.ok(bundle.sourcesUsed.includes("Google Search Console"));
+  assert.ok(bundle.sourcesUsed.includes("Google Autocomplete"));
+  const gscRow = bundle.candidates.find((c) => c.sourceSignal === "gsc-live");
+  assert.ok(gscRow);
+  assert.equal(gscRow.gscImpressions, 420);
+  assert.equal(gscRow.metricsVerified, true);
+});
