@@ -12,6 +12,12 @@ import {
   getActiveByokCredentials,
   requestOpenByokModal,
 } from "./starter-pack-byok";
+import {
+  installOfflineCorsGuard,
+  showOfflineCorsNotice,
+} from "./offline-cors-guard";
+
+installOfflineCorsGuard();
 
 import {
   clusterInputSchema,
@@ -186,8 +192,9 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
         const result = extractHtml(html, /^https?:\/\//i.test(url) ? url : "");
         return jsonResponse({ result });
       }
+      showOfflineCorsNotice(true);
       return errorResponse(
-        "Offline browser security (CORS) blocks fetching external URLs directly from a local file. Switch to the Paste HTML / Article Review tab to audit any page 100% offline.",
+        "Live URL fetching requires a server due to browser security (CORS). Paste your page HTML/text in the next tab to run 100% offline, or use the free live URL version online.",
         422,
         "OFFLINE_CORS",
       );
@@ -464,8 +471,9 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
     }
 
     // 11. Server-only URL fetchers (CORS-protected when opened from file://)
+    showOfflineCorsNotice(true);
     return errorResponse(
-      "Offline browser security (CORS) blocks fetching external URLs directly from a local file. Use the Paste HTML / Paste Text / Manual Editor tab in this tool to run it 100% offline.",
+      "Live URL fetching requires a server due to browser security (CORS). Paste your page HTML/text in the next tab to run 100% offline, or use the free live URL version online.",
       422,
       "OFFLINE_CORS",
     );

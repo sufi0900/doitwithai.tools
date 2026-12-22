@@ -510,6 +510,9 @@ function buildLauncherHubHtml() {
 }
 
 function buildReadmeTxt() {
+  const allTools = PACK_CATEGORIES.flatMap((c) => c.tools);
+  const instantCount = allTools.filter((t) => t.mode === "instant").length;
+  const byokCount = allTools.filter((t) => t.mode === "byok").length;
   return `${BRAND_CONFIG.packName} (v${BRAND_CONFIG.version})
 Created by ${BRAND_CONFIG.author}
 ================================================================================
@@ -524,11 +527,11 @@ HOW TO START IN 10 SECONDS
 
 INSTANT (ZERO-API) VS. BYOK AI TOOLS
 ------------------------------------
-- 11 Instant / Zero-API Tools: Work 100% offline with zero API keys and zero
+- ${instantCount} Instant / Zero-API Tools: Work 100% offline with zero API keys and zero
   internet connection (Schema, Robots.txt, Redirect Rules, GSC Striking Distance,
   llms.txt, Heading Analyzer, Structured Data Validator, Local Schema, Google
-  Review Link, Article to Markdown, etc.).
-- 14 BYOK AI Tools: Click "Set API Key (BYOK)" in the top-right corner of the
+  Review Link, Article to Markdown).
+- ${byokCount} BYOK AI Tools: Click "Set API Key (BYOK)" in the top-right corner of the
   Hub or any tool and paste your own API key from:
     * Google Gemini (Free Tier): https://aistudio.google.com/app/apikey
     * Groq (Free Tier):          https://console.groq.com/keys
@@ -541,9 +544,9 @@ NOTE ON LIVE URL FETCHING OFFLINE (BROWSER CORS)
 ------------------------------------------------
 Modern browsers block local file:// pages from fetching external websites due to
 CORS security rules. For audit/conversion tools (On-Page Analyzer, E-E-A-T,
-Information Gain, Citation Readiness, Heading Analyzer, Article to Markdown),
-simply switch to the built-in "Paste HTML" or "Paste Text" tab to run full
-audits 100% offline.
+Information Gain, Citation Readiness, Heading Analyzer, Article to Markdown,
+Broken Link Opportunity Finder), every tool opens directly on its offline
+"Paste HTML" or "Paste Text" tab so you can run full audits 100% offline.
 
 EXPLORE MORE
 ------------
@@ -679,6 +682,61 @@ boot();
               );
             },
           },
+          {
+            // Strictly offline-build-only: switch URL-audit tools to open on their
+            // offline-working Paste tab by default WITHOUT touching live website files.
+            name: "offline-first-default-tabs",
+            setup(build) {
+              const tabRewrites = [
+                {
+                  suffix: "features/citation-readiness/CitationReadinessClient.tsx",
+                  from: 'useState<Mode>("url")',
+                  to: 'useState<Mode>("text")',
+                },
+                {
+                  suffix: "features/on-page-analyzer/AnalyzerClient.tsx",
+                  from: 'useState<"url" | "paste">("url")',
+                  to: 'useState<"url" | "paste">("paste")',
+                },
+                {
+                  suffix: "features/eeat-content-auditor/EeatContentAuditorClient.tsx",
+                  from: 'useState<"live" | "html">("live")',
+                  to: 'useState<"live" | "html">("html")',
+                },
+                {
+                  suffix: "features/information-gain-auditor/InformationGainAuditorClient.tsx",
+                  from: 'useState<"url" | "text">("url")',
+                  to: 'useState<"url" | "text">("text")',
+                },
+                {
+                  suffix: "features/heading-analyzer/HeadingAnalyzerClient.tsx",
+                  from: 'useState<"url" | "paste">("url")',
+                  to: 'useState<"url" | "paste">("paste")',
+                },
+                {
+                  suffix: "features/article-conversion/ArticlePdfClient.tsx",
+                  from: 'useState<"url" | "text" | "html">("url")',
+                  to: 'useState<"url" | "text" | "html">("html")',
+                },
+                {
+                  suffix: "features/broken-links/BrokenLinksClient.tsx",
+                  from: 'useState<"live" | "pasted">("live")',
+                  to: 'useState<"live" | "pasted">("pasted")',
+                },
+              ];
+
+              build.onLoad({ filter: /\.tsx$/ }, (args) => {
+                const norm = args.path.replace(/\\/g, "/");
+                const match = tabRewrites.find((r) => norm.endsWith(r.suffix));
+                if (!match) return null;
+                let contents = fs.readFileSync(args.path, "utf8");
+                if (contents.includes(match.from)) {
+                  contents = contents.replace(match.from, match.to);
+                }
+                return { contents, loader: "tsx" };
+              });
+            },
+          },
         ],
         tsconfig: path.join(root, "tsconfig.json"),
         loader: {
@@ -712,6 +770,7 @@ boot();
         author: BRAND_CONFIG.author,
         toolsLibraryUrl: BRAND_CONFIG.toolsLibraryUrl,
         studioUrl: BRAND_CONFIG.studioUrl,
+        toolSlug: tool.slug,
         toolMode: tool.mode,
         categoryLabel: tool.categoryLabel,
       }).replace(/</g, "\\u003c");
@@ -774,7 +833,10 @@ boot();
       ? ["", "FAILED:", ...failed.map((f) => `[FAIL] ${f.slug}: ${f.reason}`)]
       : []),
   ].join("\n");
-  zip.file(`${rootPrefix}/BUILD-AUDIT.txt`, auditLines);
+  // Save BUILD-AUDIT.txt OUTSIDE the buyer .ZIP archive
+  const auditOutPath = path.join(distDir, "BUILD-AUDIT.txt");
+  fs.writeFileSync(auditOutPath, auditLines, "utf8");
+  console.log(`\n[starter-pack] Audit saved outside ZIP: ${auditOutPath}`);
 
   console.log("[starter-pack] Step 3/3: Compressing .ZIP archive...");
   const zipBuf = await zip.generateAsync({
