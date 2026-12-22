@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { extractHtml } from "@/features/on-page-analyzer/server/extract";
 import { importFailure } from "@/features/on-page-analyzer/import-errors";
 import { fetchAuditPage } from "@/features/on-page-analyzer/server/fetch";
@@ -32,7 +33,13 @@ const cache = new Map<string, { until: number; page: PageSnapshot }>();
 const pending = new Map<string, Promise<PageSnapshot>>();
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
   let input: z.infer<typeof inputSchema>;
   try {
     input = inputSchema.parse(await readBoundedJson(request, 1000000));

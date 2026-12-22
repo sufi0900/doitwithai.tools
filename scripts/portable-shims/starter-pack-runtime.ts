@@ -12,12 +12,59 @@ import {
   getActiveByokCredentials,
   requestOpenByokModal,
 } from "./starter-pack-byok";
-import {
-  installOfflineCorsGuard,
-  showOfflineCorsNotice,
-} from "./offline-cors-guard";
 
-installOfflineCorsGuard();
+const PORTABLE_LIVE_URL_ROUTES = new Set([
+  "/api/ai-tools/on-page/analyze",
+  "/api/ai-tools/eeat-content-auditor",
+  "/api/ai-tools/information-gain-auditor",
+  "/api/ai-tools/heading-analyzer",
+  "/api/ai-tools/article-import",
+  "/api/ai-tools/llms-txt/sitemap",
+  "/api/ai-tools/broken-links",
+  "/api/ai-tools/universal-extract",
+]);
+
+function getApiBaseUrl(): string {
+  const meta = (
+    window as unknown as {
+      __STARTER_PACK_META__?: { apiBaseUrl?: string; toolsLibraryUrl?: string };
+    }
+  ).__STARTER_PACK_META__;
+  const explicit = (meta?.apiBaseUrl || "").replace(/\/+$/, "");
+  if (explicit) return explicit;
+  try {
+    return new URL(meta?.toolsLibraryUrl || "https://doitwithai.tools/tools").origin;
+  } catch {
+    return "https://doitwithai.tools";
+  }
+}
+
+async function forwardLiveUrlFetch(
+  pathname: string,
+  init?: RequestInit,
+): Promise<Response> {
+  const targetUrl = `${getApiBaseUrl()}${pathname}`;
+  const headers = new Headers(init?.headers || undefined);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  headers.set("Accept", "application/json");
+  headers.set("X-Portable-Client", "local-starter-pack/1.0");
+  try {
+    return await nativeFetch(targetUrl, {
+      method: init?.method || "POST",
+      headers,
+      body: init?.body,
+      mode: "cors",
+      credentials: "omit",
+      signal: init?.signal,
+    });
+  } catch {
+    return errorResponse(
+      "Could not reach the live URL fetcher right now (check your internet connection, or the target site may block automated requests). Switch to the Paste HTML / Paste Text tab to audit 100% locally.",
+      503,
+      "LIVE_FETCH_UNAVAILABLE",
+    );
+  }
+}
 
 import {
   clusterInputSchema,
@@ -89,6 +136,17 @@ async function readRequestJson(init?: RequestInit): Promise<Record<string, unkno
 async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<Response> {
   try {
     const body = await readRequestJson(init);
+
+    // 0. Quietly stub background telemetry/broadcast calls (zero noisy console errors)
+    if (pathname === "/api/tools/stats") {
+      return jsonResponse({ likes: {}, runs: {} });
+    }
+    if (pathname === "/api/tools/usage") {
+      return jsonResponse({ count: 0 });
+    }
+    if (pathname === "/api/broadcast") {
+      return jsonResponse({ ok: true, items: [] });
+    }
 
     // 1. Keyword Clustering (BYOK AI)
     if (pathname === "/api/ai-tools/keyword-clustering") {
@@ -184,7 +242,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       return jsonResponse({ result, sampledBlocks: parsed.data.blocks.length });
     }
 
-    // 6. On-Page Analyze (Paste HTML works 100% locally in-browser!)
+    // 6. On-Page Analyze (Paste HTML runs 100% locally; Public URL forwards to live CORS endpoint!)
     if (pathname === "/api/ai-tools/on-page/analyze") {
       const html = typeof body.html === "string" ? body.html : "";
       const url = typeof body.url === "string" ? body.url : "";
@@ -192,12 +250,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
         const result = extractHtml(html, /^https?:\/\//i.test(url) ? url : "");
         return jsonResponse({ result });
       }
-      showOfflineCorsNotice(true);
-      return errorResponse(
-        "Live URL fetching requires a server due to browser security (CORS). Paste your page HTML/text in the next tab to run 100% offline, or use the free live URL version online.",
-        422,
-        "OFFLINE_CORS",
-      );
+      return forwardLiveUrlFetch(pathname, init);
     }
 
     // 7. Featured Snippet Optimizer (Deterministic + BYOK AI)
@@ -470,12 +523,23 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       });
     }
 
-    // 11. Server-only URL fetchers (CORS-protected when opened from file://)
-    showOfflineCorsNotice(true);
+    // 11. Read-only live URL-fetch routes -> forward to BRAND_CONFIG.apiBaseUrl (CORS-enabled!)
+    if (PORTABLE_LIVE_URL_ROUTES.has(pathname)) {
+      if (
+        pathname === "/api/ai-tools/information-gain-auditor" &&
+        typeof body.yourContent === "string" &&
+        body.yourContent.trim().length > 0
+      ) {
+        return forwardLiveUrlFetch(pathname, init);
+      }
+      return forwardLiveUrlFetch(pathname, init);
+    }
+
+    // 12. Any other unmapped server route -> calm fallback message
     return errorResponse(
-      "Live URL fetching requires a server due to browser security (CORS). Paste your page HTML/text in the next tab to run 100% offline, or use the free live URL version online.",
+      "This action requires a server connection. Try the Paste HTML / Paste Text tab or open the live web version.",
       422,
-      "OFFLINE_CORS",
+      "LOCAL_MODE_FALLBACK",
     );
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Offline tool request failed.";

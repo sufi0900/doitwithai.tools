@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { sitemapFetchInputSchema } from "@/features/llms-txt-generator/schema";
 import { fetchSitemapPages } from "@/features/llms-txt-generator/server/fetch-sitemap";
@@ -20,7 +21,13 @@ function errorResponse(
   );
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
   let limit;
   try {
     limit = await checkAiToolRateLimit(request, "llms-txt-sitemap", {

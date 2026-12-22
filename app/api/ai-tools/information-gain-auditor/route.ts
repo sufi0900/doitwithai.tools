@@ -1,10 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { fetchPublic, publicUrl } from "@/features/backlink-verifier/fetch.server";
 import { evaluateInformationGain } from "@/features/information-gain-auditor/model";
 
 export const runtime = "nodejs";
+export const OPTIONS = handlePortableCorsOptions;
 
 export async function POST(req: NextRequest) {
+  return withPortableCors(await handlePost(req));
+}
+
+async function handlePost(req: NextRequest) {
+  try {
+    const limit = await checkAiToolRateLimit(req, "information-gain-auditor", {
+      dailyLimit: 60,
+      burstLimit: 25,
+      refundFailures: true,
+      allowPlanLimitFallback: true,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: {
+            message: "Live URL fetch rate limit reached. Wait briefly or paste your article text.",
+          },
+        },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      {
+        error: {
+          message: "Live URL fetching is temporarily unavailable. Paste your article text instead.",
+        },
+      },
+      { status: 503 },
+    );
+  }
   try {
     const body = (await req.json()) as {
       topic?: string;

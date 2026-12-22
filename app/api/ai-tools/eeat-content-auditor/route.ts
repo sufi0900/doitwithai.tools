@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import {
   fetchPublic,
   publicUrl,
@@ -27,7 +28,13 @@ const json = (
     headers: { "Cache-Control": "no-store", ...headers },
   });
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
   let input: z.infer<typeof schema>;
   try {
     input = schema.parse(await readBoundedJson(request, 100_000));

@@ -10,6 +10,8 @@ import type {
   ArticleSourceCoverage,
 } from "@/lib/blog-infographic-studio/article-source";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
+import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import {
   GEMINI_MODEL_CASCADE,
   getGeminiApiKeys,
@@ -1405,7 +1407,32 @@ export async function GET(request: NextRequest) {
   }
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
+  try {
+    const limit = await checkAiToolRateLimit(request, "universal-extract", {
+      dailyLimit: 60,
+      burstLimit: 25,
+      refundFailures: true,
+      allowPlanLimitFallback: true,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: { message: "URL extract rate limit reached. Please wait briefly." } },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      { error: { message: "URL extract is temporarily unavailable." } },
+      { status: 503 },
+    );
+  }
   let input: z.infer<typeof inputSchema>;
   try {
     input = inputSchema.parse(await readBoundedJson(request, 50_000));

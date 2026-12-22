@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import {
   fetchPageHeadings,
   type PageHeadings,
@@ -32,7 +33,13 @@ const fail = (message: string, status: number, retryAfter?: number) =>
     },
   );
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePost(request));
+}
+
+async function handlePost(request: NextRequest) {
   let input: z.infer<typeof schema>;
   try {
     const parsed = schema.safeParse(await readBoundedJson(request, 5000));

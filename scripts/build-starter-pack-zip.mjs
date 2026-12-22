@@ -27,10 +27,11 @@ import { execSync } from "node:child_process";
 // 1-EDIT REBRAND CONFIG (Swap URLs/names here to rebrand e.g. for contentgrit.com)
 // ============================================================================
 const BRAND_CONFIG = {
-  packName: "25 Offline AI SEO & GEO Tools Starter Pack",
-  packSlug: "offline-ai-seo-starter-pack-25",
+  packName: "25 Local PC AI SEO & GEO Tools Starter Pack",
+  packSlug: "local-ai-seo-starter-pack-25",
   version: "1.0",
   author: "Sufian Mustafa",
+  apiBaseUrl: "https://doitwithai.tools",
   toolsLibraryUrl: "https://doitwithai.tools/tools",
   studioUrl: "https://doitwithai.tools/studio",
 };
@@ -381,9 +382,9 @@ function buildLauncherHubHtml() {
   <div class="wrap">
     <div class="hero">
       <div>
-        <span class="eyebrow">Offline Desktop Suite · v${escapeHtml(BRAND_CONFIG.version)} · 25 Tools</span>
+        <span class="eyebrow">Local PC Browser Toolkit · v${escapeHtml(BRAND_CONFIG.version)} · 25 Tools</span>
         <h1>${escapeHtml(BRAND_CONFIG.packName)}</h1>
-        <p class="sub">Double-click any tool below to run it directly in your browser — zero subscriptions, zero logins, 100% local privacy. ${instantCount} tools run instantly with zero API keys, and ${byokCount} AI tools connect directly to your own Gemini, Groq, OpenAI, or OpenRouter key.</p>
+        <p class="sub">Download directly to your PC, double-click <code>index.html</code>, audit live URLs, and plug in your own API key — no logins, no monthly subscriptions. ${instantCount} tools run instantly with zero API keys, and ${byokCount} AI tools connect directly to your own Gemini, Groq, OpenAI, or OpenRouter key.</p>
       </div>
       <div class="hero-actions">
         <button id="byokBtn" class="btn btn-primary" type="button">🔑 Set API Key (BYOK)</button>
@@ -519,18 +520,20 @@ Created by ${BRAND_CONFIG.author}
 
 HOW TO START IN 10 SECONDS
 --------------------------
+Download directly to your PC, double-click "index.html", audit live URLs, and
+plug in your own API key — no logins, no monthly subscriptions.
+
 1. Unzip this folder anywhere on your computer (Desktop, Documents, etc.).
-2. Double-click "index.html" to open the 25-Tool Offline Launcher Hub in Chrome,
+2. Double-click "index.html" to open the 25-Tool Local PC Launcher Hub in Chrome,
    Edge, Brave, Firefox, or Safari.
 3. Click any tool card — or open any individual .html file directly inside the
    "tools/" folder.
 
 INSTANT (ZERO-API) VS. BYOK AI TOOLS
 ------------------------------------
-- ${instantCount} Instant / Zero-API Tools: Work 100% offline with zero API keys and zero
-  internet connection (Schema, Robots.txt, Redirect Rules, GSC Striking Distance,
-  llms.txt, Heading Analyzer, Structured Data Validator, Local Schema, Google
-  Review Link, Article to Markdown).
+- ${instantCount} Instant / Zero-API Tools: Work immediately with zero API keys (Schema,
+  Robots.txt, Redirect Rules, GSC Striking Distance, llms.txt, Heading Analyzer,
+  Structured Data Validator, Local Schema, Google Review Link, Article to Markdown).
 - ${byokCount} BYOK AI Tools: Click "Set API Key (BYOK)" in the top-right corner of the
   Hub or any tool and paste your own API key from:
     * Google Gemini (Free Tier): https://aistudio.google.com/app/apikey
@@ -540,13 +543,12 @@ INSTANT (ZERO-API) VS. BYOK AI TOOLS
   Your API key is stored ONLY in your browser's localStorage and sent directly
   from your browser to your chosen AI provider.
 
-NOTE ON LIVE URL FETCHING OFFLINE (BROWSER CORS)
-------------------------------------------------
-Modern browsers block local file:// pages from fetching external websites due to
-CORS security rules. For audit/conversion tools (On-Page Analyzer, E-E-A-T,
-Information Gain, Citation Readiness, Heading Analyzer, Article to Markdown,
-Broken Link Opportunity Finder), every tool opens directly on its offline
-"Paste HTML" or "Paste Text" tab so you can run full audits 100% offline.
+LIVE URL AUDITS & LOCAL PASTE FALLBACK
+--------------------------------------
+Live Public URL audits work directly when you have an internet connection.
+If you are offline or a target website blocks automated requests, simply switch
+to the built-in "Paste HTML" or "Paste Text" tab to run full audits locally
+with zero network calls.
 
 EXPLORE MORE
 ------------
@@ -682,61 +684,6 @@ boot();
               );
             },
           },
-          {
-            // Strictly offline-build-only: switch URL-audit tools to open on their
-            // offline-working Paste tab by default WITHOUT touching live website files.
-            name: "offline-first-default-tabs",
-            setup(build) {
-              const tabRewrites = [
-                {
-                  suffix: "features/citation-readiness/CitationReadinessClient.tsx",
-                  from: 'useState<Mode>("url")',
-                  to: 'useState<Mode>("text")',
-                },
-                {
-                  suffix: "features/on-page-analyzer/AnalyzerClient.tsx",
-                  from: 'useState<"url" | "paste">("url")',
-                  to: 'useState<"url" | "paste">("paste")',
-                },
-                {
-                  suffix: "features/eeat-content-auditor/EeatContentAuditorClient.tsx",
-                  from: 'useState<"live" | "html">("live")',
-                  to: 'useState<"live" | "html">("html")',
-                },
-                {
-                  suffix: "features/information-gain-auditor/InformationGainAuditorClient.tsx",
-                  from: 'useState<"url" | "text">("url")',
-                  to: 'useState<"url" | "text">("text")',
-                },
-                {
-                  suffix: "features/heading-analyzer/HeadingAnalyzerClient.tsx",
-                  from: 'useState<"url" | "paste">("url")',
-                  to: 'useState<"url" | "paste">("paste")',
-                },
-                {
-                  suffix: "features/article-conversion/ArticlePdfClient.tsx",
-                  from: 'useState<"url" | "text" | "html">("url")',
-                  to: 'useState<"url" | "text" | "html">("html")',
-                },
-                {
-                  suffix: "features/broken-links/BrokenLinksClient.tsx",
-                  from: 'useState<"live" | "pasted">("live")',
-                  to: 'useState<"live" | "pasted">("pasted")',
-                },
-              ];
-
-              build.onLoad({ filter: /\.tsx$/ }, (args) => {
-                const norm = args.path.replace(/\\/g, "/");
-                const match = tabRewrites.find((r) => norm.endsWith(r.suffix));
-                if (!match) return null;
-                let contents = fs.readFileSync(args.path, "utf8");
-                if (contents.includes(match.from)) {
-                  contents = contents.replace(match.from, match.to);
-                }
-                return { contents, loader: "tsx" };
-              });
-            },
-          },
         ],
         tsconfig: path.join(root, "tsconfig.json"),
         loader: {
@@ -768,6 +715,7 @@ boot();
         packName: BRAND_CONFIG.packName,
         version: BRAND_CONFIG.version,
         author: BRAND_CONFIG.author,
+        apiBaseUrl: BRAND_CONFIG.apiBaseUrl,
         toolsLibraryUrl: BRAND_CONFIG.toolsLibraryUrl,
         studioUrl: BRAND_CONFIG.studioUrl,
         toolSlug: tool.slug,
