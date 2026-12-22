@@ -1407,6 +1407,36 @@ export default function StudioKeywordsClient() {
         }
       />
 
+      {activeSite && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.05] px-3.5 py-2 text-xs text-slate-700 dark:border-indigo-400/20 dark:bg-indigo-500/[0.08] dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+              <Sparkles size={11} />
+              Site Brain Active
+            </span>
+            <span className="truncate font-medium">
+              Grounded in <strong>{activeSite.niche || activeSite.name}</strong>
+              {(() => {
+                const count =
+                  activeSite.brandProfileV2?.topicPillars?.length ||
+                  activeSite.detectedContentPillars?.length ||
+                  0;
+                return count > 0 ? ` · ${count} Verified Pillars` : "";
+              })()}
+            </span>
+            <span className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">
+              · Structural slugs &amp; off-topic autocomplete drift blocked automatically
+            </span>
+          </div>
+          <Link
+            href="/studio/overview"
+            className="shrink-0 text-[11px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#9CB0FF]"
+          >
+            Edit Brand DNA →
+          </Link>
+        </div>
+      )}
+
       {showAiDiscovery && (
         <div className={`${STUDIO_TOKENS.card} space-y-3 p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2">

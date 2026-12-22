@@ -24,6 +24,10 @@ import {
   generateStudioStructured,
   isStudioAiConfigured,
 } from "@/lib/studio/studio-llm-gateway.server";
+import {
+  formatSiteBrainSystemBlock,
+  loadCanonicalSiteBrain,
+} from "@/lib/studio/site-brain.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -887,6 +891,22 @@ export async function POST(request: Request) {
             ? 2800
             : 2600;
 
+      const socialSiteBrain = input.canonicalUrl || input.brandName
+        ? await loadCanonicalSiteBrain({
+            supabase: auth.supabase,
+            userId: auth.userId,
+            siteUrl: input.canonicalUrl,
+            fallback: {
+              siteName: input.brandName,
+              audience: input.audience,
+            },
+          }).catch(() => null)
+        : null;
+      const baseSystemPrompt = buildPlatformSystemPrompt(input.platform);
+      const groundedSystemPrompt = socialSiteBrain
+        ? `${baseSystemPrompt}\n\n${formatSiteBrainSystemBlock(socialSiteBrain)}`
+        : baseSystemPrompt;
+
       const { data } = await generateStudioStructured({
         schema,
         schemaName: `studio_social_${input.platform.toLowerCase()}`,
@@ -894,7 +914,7 @@ export async function POST(request: Request) {
         timeoutMs: 26_000,
         deadline: AbortSignal.timeout(32_000),
         temperature: 0.45,
-        systemPrompt: buildPlatformSystemPrompt(input.platform),
+        systemPrompt: groundedSystemPrompt,
         userPrompt: buildPlatformUserPrompt(input.platform, context),
       });
 

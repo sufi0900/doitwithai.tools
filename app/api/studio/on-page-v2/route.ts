@@ -32,6 +32,10 @@ import {
   generateStudioStructured,
   isStudioAiConfigured,
 } from "@/lib/studio/studio-llm-gateway.server";
+import {
+  formatSiteBrainSystemBlock,
+  loadCanonicalSiteBrain,
+} from "@/lib/studio/site-brain.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 40;
@@ -425,13 +429,27 @@ export async function POST(request: Request) {
           .slice(0, 8)
           .map((chk) => `${chk.label}: ${chk.value}`);
 
+        const onPageBrain = await loadCanonicalSiteBrain({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteUrl: body.connectedSiteUrl || report.pageUrl,
+          fallback: {
+            siteName: body.siteName,
+            niche: body.niche,
+            audience: body.audience,
+          },
+        }).catch(() => null);
+        const onPageBrainBlock = onPageBrain
+          ? `\n${formatSiteBrainSystemBlock(onPageBrain)}\n`
+          : "";
+
         const { data } = await generateStudioStructured({
           schema: aiPatchSchema,
           schemaName: "studio_onpage_v3_patch",
           maxOutputTokens: 2000,
           timeoutMs: 24_000,
           temperature: 0.4,
-          systemPrompt: `You are a Principal On-Page SEO, CTR Copywriter & GEO Specialist optimizing a ${report.pageType} page in ${new Date().getUTCFullYear()}.
+          systemPrompt: `You are a Principal On-Page SEO, CTR Copywriter & GEO Specialist optimizing a ${report.pageType} page in ${new Date().getUTCFullYear()}.${onPageBrainBlock}
 STRICT RULES:
 1. NEVER return currentTitle, currentMetaDescription, or currentH1 verbatim/unchanged — every recommendation MUST be a measurably stronger, CTR-engineered rewrite tailored to the actual page content and target keyword.
 2. Front-load the target keyword naturally in recommendedTitle (48–60 chars) and recommendedMetaDescription (135–156 chars with a concrete value hook).

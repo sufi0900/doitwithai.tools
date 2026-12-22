@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import { synthesizeAiSiteKeywordsAndIdeas } from "@/lib/studio/site-snapshot.server";
+import { loadCanonicalSiteBrain } from "@/lib/studio/site-brain.server";
 import {
   STUDIO_SECURITY_HEADERS,
   assertSafePublicUrl,
@@ -175,26 +176,48 @@ export async function POST(request: Request) {
       idempotencyKey ? `keywords:v2:${auth.userId}:${idempotencyKey}` : "",
       60_000,
       async () => {
+        const siteBrain = await loadCanonicalSiteBrain({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteId: body.siteId,
+          siteUrl: safeSiteUrl ? safeSiteUrl.href : "",
+          fallback: {
+            siteName: body.siteName || safeSiteUrl?.hostname || body.niche || "Brand Profile",
+            niche: body.niche,
+            audience: body.audience,
+            coreOfferSummary: body.coreOfferSummary,
+            businessModel: body.businessModel,
+            primaryGoal: body.primaryGoal,
+            coreTopics: body.coreTopics,
+            sitemapUrls: body.sitemapUrls,
+            focusTopic: body.focusTopic,
+          },
+        });
+
         const synthesis = await synthesizeAiSiteKeywordsAndIdeas({
           siteId: body.siteId,
           siteUrl: safeSiteUrl ? safeSiteUrl.href : "",
-          siteName: body.siteName || safeSiteUrl?.hostname || body.niche || "Brand Profile",
-          title: body.siteName,
-          metaDescription: body.niche,
+          siteName: siteBrain.siteName || body.siteName || safeSiteUrl?.hostname || body.niche || "Brand Profile",
+          title: siteBrain.siteName || body.siteName,
+          metaDescription: siteBrain.coreOfferSummary || body.niche,
           homepage: { headings: [], bodyExcerpt: "", organizations: [] },
-          businessModel: body.businessModel,
-          coreOfferSummary: body.coreOfferSummary,
-          coreTopics: body.coreTopics,
-          explicitNiche: body.niche,
-          explicitAudience: body.audience,
-          primaryGoal: body.primaryGoal,
+          businessModel: siteBrain.businessModel || body.businessModel,
+          coreOfferSummary: siteBrain.coreOfferSummary || body.coreOfferSummary,
+          coreTopics: siteBrain.verifiedPillars.length ? siteBrain.verifiedPillars : body.coreTopics,
+          explicitNiche: siteBrain.niche || body.niche,
+          explicitAudience: siteBrain.audience || body.audience,
+          primaryGoal: siteBrain.primaryGoal || body.primaryGoal,
           focusTopic: body.focusTopic,
           discoveryMode: body.discoveryMode,
           countryCode: body.countryCode,
           gscQueries: body.gscQueries,
-          existingKeywords: body.existingKeywords,
+          existingKeywords: [
+            ...body.existingKeywords,
+            ...siteBrain.writtenArticles.map((a) => a.keyword).filter(Boolean),
+          ],
           sitemapUrls: body.sitemapUrls,
           allowLiveWebSearch: canUseLiveWebSerpResearch(preQuota.planTier),
+          siteBrain,
         });
 
         return {
@@ -204,6 +227,7 @@ export async function POST(request: Request) {
           contentPillars: synthesis.contentPillars || [],
           keywords: synthesis.keywords,
           harvestMeta: synthesis.harvestMeta,
+          siteBrainSummary: synthesis.siteBrainSummary,
         };
       },
     );

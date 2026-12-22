@@ -20,6 +20,10 @@ import {
   generateStudioStructured,
   isStudioAiConfigured,
 } from "@/lib/studio/studio-llm-gateway.server";
+import {
+  formatSiteBrainSystemBlock,
+  loadCanonicalSiteBrain,
+} from "@/lib/studio/site-brain.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -390,6 +394,22 @@ export async function POST(request: Request) {
         STUDIO_PLAN_POLICIES[copilotQuota.planTier].guardrails.maxCopilotOutputTokens + 400,
       ),
     );
+    const copilotSiteBrain = body.siteContext?.url || body.siteContext?.name
+      ? await loadCanonicalSiteBrain({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteUrl: body.siteContext?.url,
+          fallback: {
+            siteName: body.siteContext?.name,
+            niche: body.siteContext?.niche,
+            audience: body.siteContext?.audience,
+          },
+        }).catch(() => null)
+      : null;
+    const siteBrainBlock = copilotSiteBrain
+      ? `\n\n${formatSiteBrainSystemBlock(copilotSiteBrain)}\n`
+      : "";
+
     const { data } = await generateStudioStructured({
       schema: copilotReplySchema,
       schemaName: "studio_doit_ai_reply_v4",
@@ -397,7 +417,7 @@ export async function POST(request: Request) {
       timeoutMs: 12_000,
       deadline: AbortSignal.timeout(24_000),
       temperature: 0.35,
-      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.
+      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.${siteBrainBlock}
 
 You fuse three grounded layers:
 1. **User's Live Workspace (Read-Only)**: Connected website Brand DNA, audit issues, saved articles index (count, titles, scores, word counts, exact IDs), tracked keywords, planner items, and—when attached—\`selectedItemContext\` containing the full read-only text of a specific article, social post, or email newsletter.

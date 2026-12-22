@@ -1054,3 +1054,90 @@ test("Universal Structural Integrity Guard: rescues H3/HTML/bold headings, missi
   assert.equal(prReport.rejectedEdits[0]?.rejectionReason, "structure_broken");
   assert.ok(rescueMalformedHeadings("###Test").markdown.includes("### Test"));
 });
+
+test("Canonical Site Brain & 4-Layer Keyword Relevance Firewall: blocks /tools/categories, 'categories game', Excel/Outlook drift on AI SEO site while allowing Excel on an Excel blog", async () => {
+  const {
+    buildSiteBrainContext,
+    extractCleanSemanticSeeds,
+    filterHarvestCandidatesBySiteBrain,
+    formatSiteBrainSystemBlock,
+    isKeywordAlignedWithSiteBrain,
+    isStructuralNonTopicPath,
+  } = await import("@/lib/studio/site-brain.server");
+
+  // 1. Structural / taxonomy URLs are quarantined universally across every CMS
+  assert.equal(isStructuralNonTopicPath("/tools/categories"), true);
+  assert.equal(isStructuralNonTopicPath("/ai-seo/categories/strategy-and-knowledge"), true);
+  assert.equal(isStructuralNonTopicPath("/pricing"), true);
+  assert.equal(isStructuralNonTopicPath("/navigation"), true);
+  assert.equal(isStructuralNonTopicPath("/author/sufian-mustafa"), true);
+  assert.equal(isStructuralNonTopicPath("/ai-seo/what-is-generative-engine-optimization"), false);
+  assert.equal(isStructuralNonTopicPath("/tools/on-page-ai-seo-analyzer"), false);
+
+  // 2. Build Site Brain for doitwithai.tools (AI SEO & Free AI Tools)
+  const seoBrain = buildSiteBrainContext({
+    siteId: "site-doitwithai",
+    siteName: "Do It With AI Tools",
+    siteUrl: "https://doitwithai.tools",
+    niche: "AI SEO, Generative Engine Optimization & Free AI Tools",
+    coreOfferSummary: "Browser-based AI SEO tools, GEO guides, and AI Content Writer Studio.",
+    coreTopics: ["AI SEO Audits", "Generative Engine Optimization", "Schema Markup", "Content Optimization Workflows"],
+    writtenArticles: [{ title: "What is Generative Engine Optimization (GEO)", keyword: "generative engine optimization" }],
+    sitemapUrls: [
+      { url: "https://doitwithai.tools/tools/categories", title: "Categories" },
+      { url: "https://doitwithai.tools/pricing", title: "Pricing" },
+      { url: "https://doitwithai.tools/ai-seo/what-is-ai-seo", title: "What is AI SEO" },
+    ],
+  });
+
+  // 3. Seed extractor NEVER emits "categories" or "pricing" even if spotlight contains them
+  const seeds = extractCleanSemanticSeeds({
+    brain: seoBrain,
+    spotlight: [
+      { path: "/tools/categories", title: "Categories", kind: "tools" },
+      { path: "/pricing", title: "Pricing", kind: "pages" },
+    ],
+  });
+  assert.ok(!seeds.primarySeed.toLowerCase().includes("categories"));
+  assert.ok(!seeds.secondarySeeds.some((s) => s.toLowerCase().includes("categories")));
+
+  // 4. Pre-LLM & Post-LLM Relevance Firewall blocks the EXACT 3 poisoned screenshot keywords on doitwithai.tools
+  const filtered = filterHarvestCandidatesBySiteBrain({
+    brain: seoBrain,
+    candidates: [
+      { keyword: "ai seo audit checklist", sourceSignal: "google-suggest", demandTier: "high", metricsVerified: false, opportunityScore: 80 },
+      { keyword: "how to categories data in excel", sourceSignal: "google-suggest", demandTier: "high", metricsVerified: false, opportunityScore: 70 },
+      { keyword: "how to categories email in outlook", sourceSignal: "google-suggest", demandTier: "high", metricsVerified: false, opportunityScore: 70 },
+      { keyword: "categories game", sourceSignal: "google-suggest", demandTier: "high", metricsVerified: false, opportunityScore: 65 },
+      { keyword: "generative engine optimization checklist", sourceSignal: "google-suggest", demandTier: "high", metricsVerified: false, opportunityScore: 85 },
+    ],
+  });
+  assert.deepEqual(
+    filtered.kept.map((c) => c.keyword),
+    ["ai seo audit checklist", "generative engine optimization checklist"],
+  );
+  assert.equal(filtered.droppedCount, 3);
+
+  // 5. Universal fairness: an ACTUAL Excel tutorial blog IS allowed to receive Excel keywords!
+  const excelBrain = buildSiteBrainContext({
+    siteId: "site-excel",
+    siteName: "Excel Mastery Pro",
+    siteUrl: "https://excelmastery.example.com",
+    niche: "Microsoft Excel Formulas, Pivot Tables & Data Automation",
+    coreTopics: ["Excel Data Categorization", "Power Query Tutorials"],
+  });
+  assert.equal(
+    isKeywordAlignedWithSiteBrain({ keyword: "how to categorize data in excel", brain: excelBrain }).aligned,
+    true,
+  );
+  assert.equal(
+    isKeywordAlignedWithSiteBrain({ keyword: "categories game", brain: excelBrain }).aligned,
+    false,
+  );
+
+  // 6. Site Brain System Block formats cleanly and compactly
+  const sysBlock = formatSiteBrainSystemBlock(seoBrain);
+  assert.ok(sysBlock.includes("CANONICAL SITE BRAIN"));
+  assert.ok(sysBlock.includes("AI SEO Audits"));
+  assert.ok(sysBlock.includes("Out-of-Scope Boundaries"));
+});

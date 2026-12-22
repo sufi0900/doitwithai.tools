@@ -41,6 +41,10 @@ import {
   generateStudioStructured,
   isStudioAiConfigured,
 } from "@/lib/studio/studio-llm-gateway.server";
+import {
+  formatSiteBrainSystemBlock,
+  loadCanonicalSiteBrain,
+} from "@/lib/studio/site-brain.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 40;
@@ -575,13 +579,26 @@ export async function POST(request: Request) {
       let opportunities: PageBacklinkOpportunity[] = [];
       if (isStudioAiConfigured()) {
         try {
+          const offPageBrain = await loadCanonicalSiteBrain({
+            supabase: auth.supabase,
+            userId: auth.userId,
+            siteUrl: body.connectedSiteUrl,
+            fallback: {
+              siteName: brandName,
+              niche: body.niche,
+            },
+          }).catch(() => null);
+          const offPageBrainBlock = offPageBrain
+            ? `\n${formatSiteBrainSystemBlock(offPageBrain)}\n`
+            : "";
+
           const { data } = await generateStudioStructured({
             schema: pageOpportunitiesSchema,
             schemaName: "studio_offpage_page_opportunities_v35",
             maxOutputTokens: 2800,
             timeoutMs: 24_000,
             temperature: 0.35,
-            systemPrompt: `You are a Principal White-Hat Off-Page SEO & Link Building Strategist.
+            systemPrompt: `You are a Principal White-Hat Off-Page SEO & Link Building Strategist.${offPageBrainBlock}
 Analyze the specific target page below and produce 6 highly tailored, actionable backlink & outreach opportunities specifically for THIS page (never generic fluff!).
 RULES:
 - Every discoveryQuery must be a real, copy-ready Google search operator excluding -site:${apexHost} so the user can immediately find real websites to pitch.
