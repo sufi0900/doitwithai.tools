@@ -59,8 +59,8 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       "An original 53-industry benchmark measuring robots.txt access, /llms.txt discovery, linked JSON-LD schema, and no-JavaScript HTML extractability—paired with live ChatGPT and Claude fetch tests.",
     category: "Original Research",
     publishedAt: "2026-12-23",
-    updatedAt: "2026-12-23",
-    readTime: "11 min read",
+    updatedAt: "2026-12-24",
+    readTime: "12 min read",
     sampleSize: "1,129 Live Homepages",
     categoriesAudited: 53,
     author: {
@@ -107,29 +107,65 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
           "Clean 4-bar / donut comparison chart in Brand Blue (#5271FF) highlighting 98.1% bot access vs. 8.7% empty CSR shells and 46.4% structural gaps.",
       },
       {
-        id: "fig-2",
-        filename: "02-amplitude-cleanup-comparison.png",
-        title: "Methodology Cleanup: amplitude.com (SSR) vs. app.amplitude.com/login (CSR)",
+        id: "fig-2a",
+        filename: "02a-ssr-doitwithai-ui-source-audit.png",
+        title:
+          "HTML-First (SSR) Reference: doitwithai.tools Live UI, Raw view-source & Audit Row #1",
         caption:
-          "Why auditing root marketing homepages separately from login and dashboard subdomains matters: amplitude.com scored 25/25 (1,037 raw words), while app.amplitude.com redirected to /login.",
+          "doitwithai.tools delivers its complete hero <h1>, description, and 3,730 words directly inside the initial server HTML response—earning 25/25 (Clean HTML-First) at Row #1 of the master audit.",
         aspectHint: "16:9 (1600 x 900 px)",
         annotationPlan:
-          "Side-by-side browser mockup with green box highlighting server-rendered HTML on amplitude.com and red callout showing the /login redirect we filtered out.",
+          "Composite mockup of doitwithai.tools live homepage UI, highlighted view-source HTML, and master audit PDF Row #1.",
+      },
+      {
+        id: "fig-2b",
+        filename: "02b-ssr-doitwithai-chatgpt-claude.png",
+        title:
+          "HTML-First (SSR) Live AI Reads: ChatGPT (930 Lines) & Claude Reading doitwithai.tools",
+        caption:
+          "Given only the root URL, ChatGPT crawled approximately 930 lines across all 11 homepage sections, and Claude confirmed it read the live homepage directly with accurate positioning and module details.",
+        aspectHint: "16:9 (1600 x 900 px)",
+        annotationPlan:
+          "Side-by-side full-resolution ChatGPT and Claude live direct-read screenshots for doitwithai.tools.",
+      },
+      {
+        id: "fig-2c",
+        filename: "02c-csr-httpstatus-ui-source-audit.png",
+        title:
+          "Empty CSR Shell Reference: httpstatus.io Live UI, 10-Line view-source & Audit Row #192",
+        caption:
+          "httpstatus.io renders cleanly in Chrome with JavaScript enabled, but its raw view-source is only 10 lines long—just a <noscript> warning and an empty <div id=\"app\"></div>—scoring 2/25 (20 raw words) at Row #192.",
+        aspectHint: "16:9 (1600 x 900 px)",
+        annotationPlan:
+          "Composite mockup of httpstatus.io live homepage UI, 10-line raw view-source HTML, and master audit PDF Row #192.",
+      },
+      {
+        id: "fig-2d",
+        filename: "02d-csr-httpstatus-chatgpt-claude-traffic.png",
+        title:
+          "Empty CSR Shell Nuance: ChatGPT & Claude Fetch Blocks vs. 254K Est. Monthly Visits on httpstatus.io",
+        caption:
+          "Both ChatGPT and Claude hit the JavaScript wall on live homepage reads of httpstatus.io, yet Ahrefs estimates 254K monthly visits (including 55.3K organic search and 31.4K AI search visits)—showing why CSR does not mean zero visibility for established domains.",
+        aspectHint: "16:9 (1600 x 900 px)",
+        annotationPlan:
+          "3-panel composite of ChatGPT block, Claude JavaScript notice, and Ahrefs Traffic Checker showing 254K visits and 31.4K AI search visits.",
       },
       {
         id: "fig-3",
         filename: "03-duolingo-view-source-vs-claude.png",
-        title: "Duolingo: 0/0 Matches in view-source vs. Claude Direct Fetch Failure",
+        title:
+          "Duolingo: Empty React Root in view-source vs. Claude Web Fallback to Wikipedia & App Store",
         caption:
-          "Searching Duolingo's raw HTML for its own hero headline returns 0/0 matches. Claude's direct page reader confirmed it could only read the title and hidden meta description.",
+          "Duolingo's raw HTML delivers only metadata, hreflang links, and an empty <div id=\"root\"></div>. When asked to read the live URL, Claude returned 'Read duolingo.com Failed' and cited en.wikipedia.com and apps.apple.com instead.",
         aspectHint: "16:9 (1600 x 900 px)",
         annotationPlan:
-          "Split mockup: left shows Duolingo view-source with red rectangle around '0/0' Ctrl+F bar; right shows Claude's quote highlighted with an arrow.",
+          "Full-resolution side-by-side of Duolingo raw view-source HTML and Claude falling back to Wikipedia and Apple App Store.",
       },
       {
         id: "fig-4",
         filename: "04-bandlab-authority-and-stored-copy.png",
-        title: "BandLab: Empty CSR Shell + 18.7M Monthly Visits + Stored Copy Fallback",
+        title:
+          "BandLab: Empty CSR Shell + 18.7M Monthly Visits + Stored Copy Fallback",
         caption:
           "BandLab serves an empty client-side shell in raw HTML, yet massive search volume and authority (~18.7M monthly visits) allow AI readers to fall back to stored search-index copies.",
         aspectHint: "16:9 (1600 x 900 px)",
@@ -139,17 +175,19 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       {
         id: "fig-5",
         filename: "05-lovable-mvp-chatgpt-refusal.png",
-        title: "Zero Safety Net: ChatGPT Failing to Read a Vibe-Coded CSR Homepage",
+        title:
+          "Zero Safety Net: ChatGPT Returning Zero Readable Content Lines on a Vibe-Coded CSR Homepage",
         caption:
-          "Without enterprise search-index crutches, ChatGPT could only read the page title on calculatus-world.lovable.app and explicitly refused to guess its body content.",
+          "Without established off-site authority to fall back on, ChatGPT flagged 'Content extraction limited' and returned zero readable content lines beyond the <title> tag on calculatus-world.lovable.app.",
         aspectHint: "16:9 (1600 x 900 px)",
         annotationPlan:
-          "Clean browser frame of ChatGPT's response with red callout box around 'I accessed the URL and retrieved its page title, but I have not read the complete webpage.'",
+          "Full-resolution ChatGPT screenshot showing 'zero readable content lines' paired with benchmark impact callout cards.",
       },
       {
         id: "fig-6",
         filename: "06-marimo-vs-bandlab-authority-gap.png",
-        title: "Traffic & Authority Contrast: Growing Web App (4.2K Visits) vs. Established Giant (18.7M)",
+        title:
+          "Traffic & Authority Contrast: Growing Web App (4.2K Visits) vs. Established Giant (18.7M)",
         caption:
           "Smaller, growing web apps like marimo.app (4.2K monthly visits) cannot rely on the third-party web footprint and cached index copies that rescue mega-brands.",
         aspectHint: "16:9 (1600 x 900 px)",
@@ -159,7 +197,8 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       {
         id: "fig-7",
         filename: "07-suno-ssr-vs-udio-boomy-csr.png",
-        title: "Same-Niche Head-to-Head: Suno (SSR 25/25) vs. Udio & Boomy (CSR)",
+        title:
+          "Same-Niche Head-to-Head: Suno (SSR 25/25) vs. Udio & Boomy (CSR)",
         caption:
           "In the exact same AI music category, Suno's server-rendered HTML delivered 263 lines and all 16 homepage sections cleanly to ChatGPT and Claude on the first fetch.",
         aspectHint: "16:9 (1600 x 900 px)",
