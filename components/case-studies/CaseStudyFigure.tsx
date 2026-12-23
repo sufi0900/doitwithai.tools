@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import {
   CaseStudyAssetSlot,
   getCaseStudyAssetUrl,
@@ -16,15 +18,17 @@ export function CaseStudyFigure({
   figureNumber,
 }: CaseStudyFigureProps) {
   const imageUrl = getCaseStudyAssetUrl(slug, slot.filename);
+  const [imgFailed, setImgFailed] = useState(false);
 
   return (
     <figure className="my-8 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-      {imageUrl ? (
+      {imageUrl && !imgFailed ? (
         <div className="bg-white dark:bg-[#0B1120]">
           <img
             src={imageUrl}
             alt={slot.title}
             loading="lazy"
+            onError={() => setImgFailed(true)}
             className="h-auto w-full object-cover"
           />
         </div>
