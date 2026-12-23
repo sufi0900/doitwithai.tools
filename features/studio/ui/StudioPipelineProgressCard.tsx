@@ -59,17 +59,16 @@ export function StudioPipelineProgressCard({
   const dots = ".".repeat(dotCount);
   const secondsLabel = `${(elapsedMs / 1000).toFixed(1)}s`;
   const totalSteps = Math.max(steps.length, 1);
-  const smoothProgressPct = Math.min(
-    94,
-    Math.max(
-      10,
-      Math.round(
-        ((activeIndex + Math.min(0.88, (elapsedMs % stepDurationMs) / stepDurationMs)) /
-          totalSteps) *
-          100,
-      ),
-    ),
-  );
+  // Strictly monotonic progress curve: advances smoothly from 6% -> 84% across the expected
+  // pipeline window, then eases asymptotically toward 96% if the backend runs longer (never jumps backwards).
+  const totalExpectedMs = Math.max(totalSteps * stepDurationMs, 2000);
+  const smoothProgressPct =
+    elapsedMs <= totalExpectedMs
+      ? Math.round(6 + (elapsedMs / totalExpectedMs) * 78)
+      : Math.min(
+          96,
+          Math.round(84 + 12 * (1 - Math.exp(-(elapsedMs - totalExpectedMs) / (totalExpectedMs * 0.9)))),
+        );
   const ringRadius = 18;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringDashOffset = ringCircumference * (1 - smoothProgressPct / 100);

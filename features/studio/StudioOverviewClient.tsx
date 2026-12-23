@@ -363,6 +363,14 @@ export default function StudioOverviewClient() {
       setResyncStageText("2/2 Analyzing Brand DNA, colors, offers & audiences...");
       const deepResult = await runDeepBrandDnaForSite(updated, { forceRefresh: true });
       const finalSite = deepResult.site;
+      if (!deepResult.ok && deepResult.error) {
+        setSyncError({
+          code: "UPSTREAM_UNAVAILABLE",
+          message: `Sitemap & SEO health refreshed, but Deep Brand DNA scan reported: ${deepResult.error}`,
+          status: 502,
+          retryable: true,
+        });
+      }
 
       void syncSiteToCloud(finalSite)
         .then(({ cloudSiteId }) =>

@@ -28,7 +28,11 @@ import {
   computeBrandProfileReadiness,
   mergeUserOverridesIntoBrandProfile,
   syncLegacyFieldsFromBrandProfileV2,
+  type BrandAudienceSegment,
+  type BrandOfferItem,
+  type BrandOfferType,
   type BrandProfileV2,
+  type BrandVoiceIdentity,
   type FieldEvidenceStatus,
 } from "@/lib/studio/brand-profile-v2";
 import { syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
@@ -40,6 +44,22 @@ import type {
 } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { STUDIO_TOKENS } from "./ui";
+
+type EditSectionTab =
+  | "identity"
+  | "offers"
+  | "audiences"
+  | "voice"
+  | "author";
+
+const OFFER_TYPE_OPTIONS: Array<{ value: BrandOfferType; label: string }> = [
+  { value: "service", label: "Service / Consulting" },
+  { value: "product_saas", label: "Software / SaaS" },
+  { value: "free_tool", label: "Free Tool" },
+  { value: "ecommerce", label: "Ecommerce / Product" },
+  { value: "education", label: "Course / Education" },
+  { value: "lead_magnet", label: "Lead Magnet / Guide" },
+];
 
 type ReportTab =
   | "overview"
@@ -121,6 +141,7 @@ export function BrandDnaEditorCard({
     site.sourceType !== "brand-profile" && Boolean(site.url?.trim()) && !site.url.startsWith("profile://");
 
   const [activeTab, setActiveTab] = useState<ReportTab>("overview");
+  const [editTab, setEditTab] = useState<EditSectionTab>("identity");
   const [editing, setEditing] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanStatusText, setScanStatusText] = useState("");
@@ -143,47 +164,28 @@ export function BrandDnaEditorCard({
     reader.onload = () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       if (!dataUrl) return;
-      const nextProfile: BrandProfileV2 = {
-        ...profile,
-        visualIdentity: {
-          ...profile.visualIdentity,
-          logoDataUrl: dataUrl,
-          logoLightUrl: dataUrl,
-        },
-      };
-      const updatedSite: ConnectedStudioSite = {
-        ...site,
+      const nextProfile = mergeUserOverridesIntoBrandProfile(profile, {
         logoDataUrl: dataUrl,
-        brandProfileV2: nextProfile,
-        updatedAtIso: new Date().toISOString(),
-      };
+        logoRemoved: false,
+      });
+      const updatedSite = syncLegacyFieldsFromBrandProfileV2(site, nextProfile);
       saveStudioStateOptimistic((prev) => ({
         ...prev,
         sites: prev.sites.map((item) => (item.id === site.id ? updatedSite : item)),
       }));
       void syncSiteToCloud(updatedSite).catch(() => {});
       onSaved?.(updatedSite);
-      setLogoStatus("Brand logo updated across Studio, Featured Images & Infographics.");
+      setLogoStatus("Brand logo saved & synced across Studio, Featured Images, Infographics & Social Visuals.");
     };
     reader.readAsDataURL(file);
   };
 
   const handleRemoveBrandLogo = () => {
-    const nextProfile: BrandProfileV2 = {
-      ...profile,
-      visualIdentity: {
-        ...profile.visualIdentity,
-        logoDataUrl: undefined,
-        logoLightUrl: undefined,
-      },
-    };
-    const updatedSite: ConnectedStudioSite = {
-      ...site,
-      logoUrl: undefined,
+    const nextProfile = mergeUserOverridesIntoBrandProfile(profile, {
       logoDataUrl: undefined,
-      brandProfileV2: nextProfile,
-      updatedAtIso: new Date().toISOString(),
-    };
+      logoRemoved: true,
+    });
+    const updatedSite = syncLegacyFieldsFromBrandProfileV2(site, nextProfile);
     saveStudioStateOptimistic((prev) => ({
       ...prev,
       sites: prev.sites.map((item) => (item.id === site.id ? updatedSite : item)),
@@ -193,6 +195,8 @@ export function BrandDnaEditorCard({
     setLogoStatus("Brand logo removed. Monogram fallback active.");
   };
 
+  const [brandName, setBrandName] = useState(profile.identity.brandName.value || site.name || "");
+  const [tagline, setTagline] = useState(profile.identity.tagline.value || "");
   const [niche, setNiche] = useState(site.niche || "");
   const [audience, setAudience] = useState(site.audience || "");
   const [coreOffer, setCoreOffer] = useState(site.coreOfferSummary || "");
@@ -212,6 +216,17 @@ export function BrandDnaEditorCard({
   const [primaryCtaLabel, setPrimaryCtaLabel] = useState(
     profile.userOverrides.primaryCtaLabel || profile.conversionMap.ctas[0]?.label || "",
   );
+  const [editOffers, setEditOffers] = useState<BrandOfferItem[]>(profile.offers);
+  const [editAudiences, setEditAudiences] = useState<BrandAudienceSegment[]>(profile.audienceSegments);
+  const [voicePov, setVoicePov] = useState<BrandVoiceIdentity["pov"]>(profile.voice.pov || "unknown");
+  const [voiceFormality, setVoiceFormality] = useState<BrandVoiceIdentity["formality"]>(
+    profile.voice.formality || "unknown",
+  );
+  const [voiceRhythm, setVoiceRhythm] = useState<BrandVoiceIdentity["sentenceRhythm"]>(
+    profile.voice.sentenceRhythm || "unknown",
+  );
+  const [toneTraitsText, setToneTraitsText] = useState((profile.voice.toneTraits || []).join(", "));
+  const [avoidPhrasesText, setAvoidPhrasesText] = useState((profile.voice.avoidPhrases || []).join(", "));
   const [authorName, setAuthorName] = useState(site.authorAuthorityProfile?.authorName || "");
   const [authorRole, setAuthorRole] = useState(site.authorAuthorityProfile?.authorRole || "");
   const [experienceAngle, setExperienceAngle] = useState(
@@ -224,6 +239,8 @@ export function BrandDnaEditorCard({
   const [nicheError, setNicheError] = useState("");
 
   useEffect(() => {
+    setBrandName(profile.identity.brandName.value || site.name || "");
+    setTagline(profile.identity.tagline.value || "");
     setNiche(site.niche || "");
     setNicheError("");
     setAudience(site.audience || "");
@@ -239,6 +256,13 @@ export function BrandDnaEditorCard({
     setPrimaryCtaUrl(
       profile.userOverrides.primaryCtaUrl || profile.conversionMap.ctas[0]?.targetUrl || "",
     );
+    setEditOffers(profile.offers);
+    setEditAudiences(profile.audienceSegments);
+    setVoicePov(profile.voice.pov || "unknown");
+    setVoiceFormality(profile.voice.formality || "unknown");
+    setVoiceRhythm(profile.voice.sentenceRhythm || "unknown");
+    setToneTraitsText((profile.voice.toneTraits || []).join(", "));
+    setAvoidPhrasesText((profile.voice.avoidPhrases || []).join(", "));
     setPrimaryCtaLabel(
       profile.userOverrides.primaryCtaLabel || profile.conversionMap.ctas[0]?.label || "",
     );
@@ -325,7 +349,26 @@ export function BrandDnaEditorCard({
           }
         : undefined;
 
+    const parsedToneTraits = toneTraitsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+    const parsedAvoidPhrases = avoidPhrasesText
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+    const cleanedOffers = editOffers
+      .filter((o) => o.name.trim().length >= 2)
+      .slice(0, 12);
+    const cleanedAudiences = editAudiences
+      .filter((a) => a.label.trim().length >= 2)
+      .slice(0, 8);
+
     const updatedProfile = mergeUserOverridesIntoBrandProfile(profile, {
+      ...(brandName.trim() ? { brandName: brandName.trim() } : {}),
+      ...(tagline.trim() ? { tagline: tagline.trim() } : {}),
       ...(safeNiche ? { niche: safeNiche } : {}),
       ...(audience.trim() ? { audience: audience.trim() } : {}),
       ...(coreOffer.trim() ? { coreOfferSummary: coreOffer.trim() } : {}),
@@ -336,6 +379,15 @@ export function BrandDnaEditorCard({
       ...(parsedPillars.length ? { topicPillars: parsedPillars } : {}),
       ...(primaryCtaUrl.trim() ? { primaryCtaUrl: primaryCtaUrl.trim() } : {}),
       ...(primaryCtaLabel.trim() ? { primaryCtaLabel: primaryCtaLabel.trim() } : {}),
+      ...(cleanedOffers.length ? { offers: cleanedOffers } : {}),
+      ...(cleanedAudiences.length ? { audienceSegments: cleanedAudiences } : {}),
+      voice: {
+        pov: voicePov,
+        formality: voiceFormality,
+        sentenceRhythm: voiceRhythm,
+        toneTraits: parsedToneTraits,
+        avoidPhrases: parsedAvoidPhrases,
+      },
     });
 
     let updatedSite: ConnectedStudioSite | null = null;
@@ -426,45 +478,86 @@ export function BrandDnaEditorCard({
       className={`${STUDIO_TOKENS.card} overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]`}
       aria-labelledby="brand-dna-kb-heading"
     >
-      {/* Card Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id="brand-dna-kb-heading"
-              className="text-sm font-semibold tracking-[-0.01em] text-slate-900 dark:text-white"
+      {/* Executive Brand Identity Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="group relative shrink-0">
+            <SiteLogoAvatar
+              name={site.name}
+              logoUrl={site.logoUrl}
+              logoDataUrl={site.logoDataUrl}
+              brandColorHex={primaryHex}
+              size="lg"
+            />
+            <label
+              title="Upload or replace brand logo"
+              className="absolute -bottom-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/20 dark:bg-[#14171D] dark:text-slate-300 dark:hover:border-[#5271FF] dark:hover:text-white"
             >
-              Brand Intelligence &amp; Knowledge Base
-            </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${allVerified ? "bg-emerald-500" : "bg-amber-500"}`}
-                aria-hidden="true"
+              <Upload size={10} />
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                className="sr-only"
+                onChange={handleUploadBrandLogo}
               />
-              {readiness.verifiedCount}/{readiness.totalDimensions} Verified
-            </span>
-            {profile.primaryLocale && (
-              <span className="rounded-md border border-slate-200/80 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
-                {profile.primaryLocale}
+            </label>
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="brand-dna-kb-heading"
+                className="text-sm font-semibold tracking-[-0.01em] text-slate-900 dark:text-white"
+              >
+                Brand Intelligence &amp; Knowledge Base
+              </h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${allVerified ? "bg-emerald-500" : "bg-amber-500"}`}
+                  aria-hidden="true"
+                />
+                {readiness.verifiedCount}/{readiness.totalDimensions} Verified
               </span>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                title="Verified primary brand color"
+              >
+                <span
+                  className="h-2.5 w-2.5 rounded-full ring-1 ring-inset ring-black/15 dark:ring-white/20"
+                  style={{ backgroundColor: primaryHex }}
+                />
+                {primaryHex}
+              </span>
+              {profile.primaryLocale && (
+                <span className="rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                  {profile.primaryLocale}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Single source of truth powering Keyword Research, Content Writer, Featured Banners, Infographics &amp; Social Visuals.
+            </p>
+            {logoStatus && (
+              <p className="mt-1 text-[11px] font-medium text-[#3B5BDB] dark:text-[#93A8FF]">
+                {logoStatus}
+              </p>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Grounded brand profile synced with Content Writer, Internal Linking, CTAs, and Visual Studio.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {savedNotice && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Saved
+              Saved &amp; synced
             </span>
           )}
           {!editing ? (
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                setEditTab("identity");
+                setEditing(true);
+              }}
               className={STUDIO_TOKENS.secondaryBtn}
             >
               <Pencil size={12} />
@@ -503,10 +596,10 @@ export function BrandDnaEditorCard({
         </div>
       )}
 
-      {(scanning || resyncing) && (
+      {scanning && !resyncing && (
         <div className="mx-5 mb-4 flex items-center gap-2.5 rounded-xl border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.06] px-4 py-2.5 text-xs text-slate-800 dark:border-[#5271FF]/30 dark:bg-[#5271FF]/10 dark:text-slate-100">
           <Loader2 size={14} className="shrink-0 animate-spin text-[#3B5BDB] dark:text-[#7E96FF]" />
-          <span>{resyncStageText || scanStatusText || "Analyzing connected website..."}</span>
+          <span>{scanStatusText || "Analyzing connected website..."}</span>
         </div>
       )}
 
@@ -1214,180 +1307,684 @@ export function BrandDnaEditorCard({
           </div>
         </>
       ) : (
-        <form onSubmit={handleSave} className="grid gap-3.5 border-t border-slate-200/80 p-5 dark:border-white/[0.08] sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Niche / Industry
-            </label>
-            <input
-              type="text"
-              value={niche}
-              onChange={(e) => {
-                setNiche(e.target.value);
-                setNicheError("");
-              }}
-              aria-invalid={Boolean(nicheError)}
-              aria-describedby={nicheError ? "brand-dna-niche-error" : undefined}
-              placeholder="e.g. Digital Marketing & SEO Platform"
-              className={STUDIO_TOKENS.input}
-            />
-            {nicheError && (
-              <p id="brand-dna-niche-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
-                {nicheError}
-              </p>
+        <form onSubmit={handleSave} className="border-t border-slate-200/80 dark:border-white/[0.08]">
+          {/* Sectioned Editor Navigation */}
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200/80 bg-slate-50/70 px-4 py-2 dark:border-white/[0.07] dark:bg-white/[0.02]">
+            {(
+              [
+                { id: "identity", label: "Identity, Logo & Color" },
+                { id: "offers", label: `Offers & CTAs (${editOffers.length})` },
+                { id: "audiences", label: `Audiences (${editAudiences.length})` },
+                { id: "voice", label: "Pillars & Voice" },
+                { id: "author", label: "Author E-E-A-T" },
+              ] as Array<{ id: EditSectionTab; label: string }>
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setEditTab(tab.id)}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  editTab === tab.id
+                    ? "bg-[#3B5BDB] text-white shadow-xs dark:bg-[#4F6BFF]"
+                    : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-5">
+            {editTab === "identity" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {/* Direct Brand Logo Upload inside Edit Mode */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02] sm:col-span-2">
+                  <div className="flex items-center gap-3">
+                    <SiteLogoAvatar
+                      name={brandName || site.name}
+                      logoUrl={site.logoUrl}
+                      logoDataUrl={site.logoDataUrl}
+                      brandColorHex={brandColor}
+                      size="lg"
+                    />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                        Brand Logo
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        Rendered in Studio workspace cards, Featured Banners, Infographics &amp; Social Visuals (PNG, WebP, SVG under 150 KB).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 dark:hover:border-[#5271FF]">
+                      <Upload size={12} />
+                      <span>{site.logoDataUrl || site.logoUrl ? "Replace Logo" : "Upload Logo"}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        className="sr-only"
+                        onChange={handleUploadBrandLogo}
+                      />
+                    </label>
+                    {(site.logoDataUrl || site.logoUrl) && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveBrandLogo}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-rose-400 hover:text-rose-600 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-400 dark:hover:text-rose-400"
+                      >
+                        <Trash2 size={12} />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Brand Name
+                  </label>
+                  <input
+                    type="text"
+                    value={brandName}
+                    onChange={(e) => setBrandName(e.target.value)}
+                    placeholder="e.g. Do It With AI Tools"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Verified Brand Accent Hex
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={/^#[0-9a-f]{6}$/i.test(brandColor) ? brandColor : "#5271FF"}
+                      onChange={(e) => setBrandColor(e.target.value)}
+                      className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-transparent p-0.5 dark:border-white/10"
+                    />
+                    <input
+                      type="text"
+                      value={brandColor}
+                      onChange={(e) => setBrandColor(e.target.value)}
+                      className={`${STUDIO_TOKENS.input} font-mono`}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Niche / Industry
+                  </label>
+                  <input
+                    type="text"
+                    value={niche}
+                    onChange={(e) => {
+                      setNiche(e.target.value);
+                      setNicheError("");
+                    }}
+                    aria-invalid={Boolean(nicheError)}
+                    aria-describedby={nicheError ? "brand-dna-niche-error" : undefined}
+                    placeholder="e.g. Digital Marketing & SEO Platform"
+                    className={STUDIO_TOKENS.input}
+                  />
+                  {nicheError && (
+                    <p id="brand-dna-niche-error" role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                      {nicheError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Primary Target Audience (Summary)
+                  </label>
+                  <input
+                    type="text"
+                    value={audience}
+                    onChange={(e) => setAudience(e.target.value)}
+                    placeholder="e.g. SMB founders, in-house SEO leads, marketing agencies"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Positioning / Core Offer Summary
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={coreOffer}
+                    onChange={(e) => setCoreOffer(e.target.value)}
+                    placeholder="Describe your actual products, services, free tools, and markets served..."
+                    className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#5271FF]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Tagline (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={tagline}
+                    onChange={(e) => setTagline(e.target.value)}
+                    placeholder="e.g. Build search authority with AI-first workflows"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Primary Growth Goal
+                  </label>
+                  <input
+                    type="text"
+                    value={primaryGoal}
+                    onChange={(e) => setPrimaryGoal(e.target.value)}
+                    placeholder="e.g. Grow qualified organic signups and high-intent demos"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+              </div>
+            )}
+
+            {editTab === "offers" && (
+              <div className="space-y-4">
+                <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02] sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Preferred Primary CTA URL
+                    </label>
+                    <input
+                      type="url"
+                      value={primaryCtaUrl}
+                      onChange={(e) => setPrimaryCtaUrl(e.target.value)}
+                      placeholder="https://yourdomain.com/pricing"
+                      className={STUDIO_TOKENS.input}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Preferred Primary CTA Label
+                    </label>
+                    <input
+                      type="text"
+                      value={primaryCtaLabel}
+                      onChange={(e) => setPrimaryCtaLabel(e.target.value)}
+                      placeholder="e.g. Start Free Trial"
+                      className={STUDIO_TOKENS.input}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Products, Services &amp; Offers
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Content Writer automatically weaves topic-matched offers and verified CTA links into articles.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditOffers((prev) => [
+                        ...prev,
+                        {
+                          id: `offer_user_${Date.now()}`,
+                          name: "",
+                          offerType: "service",
+                          description: "",
+                          verifiedUrl: "",
+                          ctaLabel: "",
+                          audienceIds: [],
+                          confidence: 1,
+                          evidenceIds: ["user_override"],
+                        },
+                      ])
+                    }
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    <Plus size={12} />
+                    <span>Add Offer</span>
+                  </button>
+                </div>
+
+                {editOffers.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+                    No offers configured yet. Click <strong>Add Offer</strong> to define your core product, service, or free tool.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {editOffers.map((offer, idx) => (
+                      <div
+                        key={offer.id || idx}
+                        className="grid gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#14171D] sm:grid-cols-2"
+                      >
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Offer Name
+                          </label>
+                          <input
+                            type="text"
+                            value={offer.name}
+                            onChange={(e) =>
+                              setEditOffers((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)),
+                              )
+                            }
+                            placeholder="e.g. AI SEO Content Studio"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1">
+                            <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                              Offer Type
+                            </label>
+                            <select
+                              value={offer.offerType}
+                              onChange={(e) =>
+                                setEditOffers((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, offerType: e.target.value as BrandOfferType } : item,
+                                  ),
+                                )
+                              }
+                              className={STUDIO_TOKENS.input}
+                            >
+                              {OFFER_TYPE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setEditOffers((prev) => prev.filter((_, i) => i !== idx))}
+                            title="Remove offer"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:text-rose-600 dark:border-white/10 dark:text-slate-400 dark:hover:text-rose-400"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Description
+                          </label>
+                          <input
+                            type="text"
+                            value={offer.description}
+                            onChange={(e) =>
+                              setEditOffers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, description: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="What this offer delivers and who it helps"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Destination URL (Optional)
+                          </label>
+                          <input
+                            type="url"
+                            value={offer.verifiedUrl || ""}
+                            onChange={(e) =>
+                              setEditOffers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, verifiedUrl: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="https://yourdomain.com/studio"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            CTA Button Text (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={offer.ctaLabel || ""}
+                            onChange={(e) =>
+                              setEditOffers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, ctaLabel: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="e.g. Try Free Analyzer"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {editTab === "audiences" && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Target Audience Segments (ICP)
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Guides keyword intent, article framing, pain points, and social hooks across the Studio.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditAudiences((prev) => [
+                        ...prev,
+                        {
+                          id: `aud_user_${Date.now()}`,
+                          label: "",
+                          role: "",
+                          painPoints: [],
+                          desiredOutcome: "",
+                          offerIds: [],
+                          confidence: 1,
+                          evidenceIds: ["user_override"],
+                        },
+                      ])
+                    }
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    <Plus size={12} />
+                    <span>Add Audience</span>
+                  </button>
+                </div>
+
+                {editAudiences.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+                    No ICP segments added yet. Click <strong>Add Audience</strong> to define your ideal buyers or readers.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {editAudiences.map((seg, idx) => (
+                      <div
+                        key={seg.id || idx}
+                        className="grid gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#14171D] sm:grid-cols-2"
+                      >
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Segment Name
+                          </label>
+                          <input
+                            type="text"
+                            value={seg.label}
+                            onChange={(e) =>
+                              setEditAudiences((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, label: e.target.value } : item)),
+                              )
+                            }
+                            placeholder="e.g. In-House SEO Leads"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1">
+                            <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                              Role / Context
+                            </label>
+                            <input
+                              type="text"
+                              value={seg.role}
+                              onChange={(e) =>
+                                setEditAudiences((prev) =>
+                                  prev.map((item, i) => (i === idx ? { ...item, role: e.target.value } : item)),
+                                )
+                              }
+                              placeholder="e.g. Growth & Content Managers at B2B SaaS"
+                              className={STUDIO_TOKENS.input}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setEditAudiences((prev) => prev.filter((_, i) => i !== idx))}
+                            title="Remove audience segment"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:text-rose-600 dark:border-white/10 dark:text-slate-400 dark:hover:text-rose-400"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Desired Outcome
+                          </label>
+                          <input
+                            type="text"
+                            value={seg.desiredOutcome}
+                            onChange={(e) =>
+                              setEditAudiences((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, desiredOutcome: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="e.g. Publish high-converting articles without hiring a big agency"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                            Key Pain Points (comma-separated)
+                          </label>
+                          <input
+                            type="text"
+                            value={(seg.painPoints || []).join(", ")}
+                            onChange={(e) =>
+                              setEditAudiences((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx
+                                    ? {
+                                        ...item,
+                                        painPoints: e.target.value
+                                          .split(",")
+                                          .map((p) => p.trim())
+                                          .filter(Boolean),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            placeholder="Generic AI drafts, slow manual research, weak internal linking"
+                            className={STUDIO_TOKENS.input}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {editTab === "voice" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Topical Pillars (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={pillarsText}
+                    onChange={(e) => setPillarsText(e.target.value)}
+                    placeholder="AI SEO Strategy, Technical SEO, Content Workflows, GEO & Citations"
+                    className={STUDIO_TOKENS.input}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Controls your Canonical Site Brain boundaries and keeps Keyword Research 100% on-niche.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Point of View (POV)
+                  </label>
+                  <select
+                    value={voicePov}
+                    onChange={(e) => setVoicePov(e.target.value as BrandVoiceIdentity["pov"])}
+                    className={STUDIO_TOKENS.input}
+                  >
+                    <option value="unknown">Auto-detect</option>
+                    <option value="first-person">First-person (We / I)</option>
+                    <option value="second-person">Second-person (You / Your)</option>
+                    <option value="third-person">Third-person (Editorial)</option>
+                    <option value="mixed">Mixed (We + You)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Formality
+                  </label>
+                  <select
+                    value={voiceFormality}
+                    onChange={(e) => setVoiceFormality(e.target.value as BrandVoiceIdentity["formality"])}
+                    className={STUDIO_TOKENS.input}
+                  >
+                    <option value="unknown">Auto-detect</option>
+                    <option value="conversational_pro">Conversational Pro</option>
+                    <option value="technical">Technical &amp; Practitioner</option>
+                    <option value="formal">Formal / Executive</option>
+                    <option value="casual">Casual &amp; Direct</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Sentence Rhythm
+                  </label>
+                  <select
+                    value={voiceRhythm}
+                    onChange={(e) => setVoiceRhythm(e.target.value as BrandVoiceIdentity["sentenceRhythm"])}
+                    className={STUDIO_TOKENS.input}
+                  >
+                    <option value="unknown">Auto-detect</option>
+                    <option value="crisp-short">Crisp &amp; Punchy</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="editorial-long">Editorial / Long-form</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Tone Traits (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={toneTraitsText}
+                    onChange={(e) => setToneTraitsText(e.target.value)}
+                    placeholder="Practical, Evidence-Led, Direct, No-Fluff"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Phrases to Avoid (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={avoidPhrasesText}
+                    onChange={(e) => setAvoidPhrasesText(e.target.value)}
+                    placeholder="In today's fast-paced world, delve into, game-changer, unlock the power"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+              </div>
+            )}
+
+            {editTab === "author" && (
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Author &amp; Editorial Profile (E-E-A-T)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Attaches your human byline and first-hand expertise angle to generated articles and author schema.
+                  </p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Author Name
+                  </label>
+                  <input
+                    type="text"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    maxLength={100}
+                    placeholder="e.g. Alex Rivera"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Role / Credentials
+                  </label>
+                  <input
+                    type="text"
+                    value={authorRole}
+                    onChange={(e) => setAuthorRole(e.target.value)}
+                    maxLength={120}
+                    placeholder="e.g. Founder & Lead Strategist"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    First-Hand Experience Angle
+                  </label>
+                  <input
+                    type="text"
+                    value={experienceAngle}
+                    onChange={(e) => setExperienceAngle(e.target.value)}
+                    maxLength={260}
+                    placeholder="e.g. Hands-on campaign testing across 40+ client accounts"
+                    className={STUDIO_TOKENS.input}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Writing Voice / Stance
+                  </label>
+                  <select
+                    value={voiceStance}
+                    onChange={(e) => setVoiceStance(e.target.value as AuthorVoiceStance | "")}
+                    className={STUDIO_TOKENS.input}
+                  >
+                    <option value="">Auto (match site voice)</option>
+                    <option value="Direct & Technical">Direct &amp; Technical</option>
+                    <option value="Practical Step-by-Step">Practical Step-by-Step</option>
+                    <option value="Contrarian Founder">Contrarian Founder</option>
+                    <option value="Editorial & Analytical">Editorial &amp; Analytical</option>
+                  </select>
+                </div>
+              </div>
             )}
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Primary Target Audience
-            </label>
-            <input
-              type="text"
-              value={audience}
-              onChange={(e) => setAudience(e.target.value)}
-              placeholder="e.g. SMB founders, in-house SEO leads, marketing agencies"
-              className={STUDIO_TOKENS.input}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Core Offer / Services Summary
-            </label>
-            <textarea
-              rows={2}
-              value={coreOffer}
-              onChange={(e) => setCoreOffer(e.target.value)}
-              placeholder="Describe your actual products, services, free tools, and markets served..."
-              className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-white dark:focus:border-[#5271FF]"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Topical Pillars (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={pillarsText}
-              onChange={(e) => setPillarsText(e.target.value)}
-              placeholder="SEO & AI Visibility, Paid Media, Analytics & CRO"
-              className={STUDIO_TOKENS.input}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Verified Brand Accent Hex
-            </label>
+
+          {/* Sticky Save Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/70 px-5 py-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Changes sync immediately to Keyword Research, Content Writer, Featured Images, Infographics &amp; Social Visuals.
+            </p>
             <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={/^#[0-9a-f]{6}$/i.test(brandColor) ? brandColor : "#5271FF"}
-                onChange={(e) => setBrandColor(e.target.value)}
-                className="h-9 w-11 cursor-pointer rounded-lg border border-slate-200 bg-transparent p-0.5 dark:border-white/10"
-              />
-              <input
-                type="text"
-                value={brandColor}
-                onChange={(e) => setBrandColor(e.target.value)}
-                className={`${STUDIO_TOKENS.input} font-mono`}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Preferred Primary CTA URL (Optional Override)
-            </label>
-            <input
-              type="url"
-              value={primaryCtaUrl}
-              onChange={(e) => setPrimaryCtaUrl(e.target.value)}
-              placeholder="https://yourdomain.com/consulting/"
-              className={STUDIO_TOKENS.input}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Preferred Primary CTA Label (Optional)
-            </label>
-            <input
-              type="text"
-              value={primaryCtaLabel}
-              onChange={(e) => setPrimaryCtaLabel(e.target.value)}
-              placeholder="e.g. Book a Strategy Consultation"
-              className={STUDIO_TOKENS.input}
-            />
-          </div>
-
-          <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-white/[0.08] dark:bg-white/[0.02] sm:col-span-2 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                Author &amp; Editorial Profile (Optional)
-              </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                Attaches your human byline and first-hand expertise angle separately from your brand voice.
-              </p>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Author Name
-              </label>
-              <input
-                type="text"
-                value={authorName}
-                onChange={(e) => setAuthorName(e.target.value)}
-                maxLength={100}
-                placeholder="e.g. Alex Rivera"
-                className={STUDIO_TOKENS.input}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Role / Credentials
-              </label>
-              <input
-                type="text"
-                value={authorRole}
-                onChange={(e) => setAuthorRole(e.target.value)}
-                maxLength={120}
-                placeholder="e.g. Founder & Lead Strategist"
-                className={STUDIO_TOKENS.input}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                First-Hand Experience Angle
-              </label>
-              <input
-                type="text"
-                value={experienceAngle}
-                onChange={(e) => setExperienceAngle(e.target.value)}
-                maxLength={260}
-                placeholder="e.g. Hands-on campaign testing across 40+ client accounts"
-                className={STUDIO_TOKENS.input}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Writing Voice / Stance
-              </label>
-              <select
-                value={voiceStance}
-                onChange={(e) => setVoiceStance(e.target.value as AuthorVoiceStance | "")}
-                className={STUDIO_TOKENS.input}
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className={STUDIO_TOKENS.ghostBtn}
               >
-                <option value="">Auto (match site voice)</option>
-                <option value="Direct & Technical">Direct &amp; Technical</option>
-                <option value="Practical Step-by-Step">Practical Step-by-Step</option>
-                <option value="Contrarian Founder">Contrarian Founder</option>
-                <option value="Editorial & Analytical">Editorial &amp; Analytical</option>
-              </select>
+                Cancel
+              </button>
+              <button type="submit" className={STUDIO_TOKENS.primaryBtn}>
+                <Save size={13} />
+                <span>Save Brand DNA</span>
+              </button>
             </div>
-          </div>
-
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <button type="submit" className={STUDIO_TOKENS.primaryBtn}>
-              <Save size={13} />
-              <span>Save Brand DNA</span>
-            </button>
           </div>
         </form>
       )}

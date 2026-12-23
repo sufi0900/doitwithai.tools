@@ -1218,4 +1218,59 @@ test("Brand Logo Extractor, SVG Infographic Support & Re-Sync Logo Diff", () => 
   const diff = computeSiteResyncDiff(beforeSite, afterSite, 0);
   assert.equal(diff.hasChanges, true);
   assert.ok(diff.changes.some((c) => c.includes("Brand Logo")));
+
+  // 7. Full Brand DNA edits (offers, audiences, voice, logo, brandName) persist & propagate to BrandContextBundle
+  const baseProfile = buildBrandProfileV2FromLegacySite(beforeSite);
+  const editedProfile = mergeUserOverridesIntoBrandProfile(baseProfile, {
+    brandName: "Acme AI Studio",
+    brandColorHex: "#10B981",
+    logoDataUrl: inlineSvg?.inlineDataUrl,
+    offers: [
+      {
+        id: "offer_user_1",
+        name: "AI SEO Content Engine",
+        offerType: "product_saas",
+        description: "End-to-end SEO workflow platform",
+        verifiedUrl: "https://acme.example.com/studio",
+        ctaLabel: "Launch Studio Free",
+        audienceIds: [],
+        confidence: 1,
+        evidenceIds: ["user_override"],
+      },
+    ],
+    audienceSegments: [
+      {
+        id: "aud_user_1",
+        label: "SaaS Growth Leads",
+        role: "Head of Organic Growth",
+        painPoints: ["Slow content ops"],
+        desiredOutcome: "Scale non-generic SEO articles",
+        offerIds: [],
+        confidence: 1,
+        evidenceIds: ["user_override"],
+      },
+    ],
+    voice: {
+      pov: "second-person",
+      formality: "conversational_pro",
+      sentenceRhythm: "crisp-short",
+      toneTraits: ["Direct", "Evidence-Led"],
+      avoidPhrases: ["delve into"],
+    },
+  });
+  const syncedSite = syncLegacyFieldsFromBrandProfileV2(beforeSite, editedProfile);
+  assert.equal(syncedSite.name, "Acme AI Studio");
+  assert.equal(syncedSite.brandColorHex, "#10B981");
+  assert.equal(syncedSite.logoDataUrl, inlineSvg?.inlineDataUrl);
+  assert.equal(syncedSite.audience, "SaaS Growth Leads");
+
+  const bundle = buildBrandContextBundle({
+    profile: editedProfile,
+    topic: "AI SEO Content Engine Workflow",
+    primaryKeyword: "ai seo content engine",
+  });
+  assert.equal(bundle.primaryAudience?.label, "SaaS Growth Leads");
+  assert.equal(bundle.relevantOffers[0]?.name, "AI SEO Content Engine");
+  assert.equal(bundle.visualPalette.primaryHex, "#10B981");
+  assert.ok(bundle.voiceRules.some((r) => r.includes("Direct")));
 });

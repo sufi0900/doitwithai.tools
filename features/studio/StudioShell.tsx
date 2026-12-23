@@ -490,6 +490,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const maxArticles = liveArticleLimit > 0 ? liveArticleLimit : ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
     pathname === "/studio" ||
+    pathname.startsWith("/studio/usage") ||
     pathname.startsWith("/studio/onboarding") ||
     pathname.startsWith("/studio/checkout");
 

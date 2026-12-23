@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, ShieldCheck, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
-import { loadStudioState } from "@/lib/studio/store";
+import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   DEFAULT_BANNER_CUSTOMIZATION,
@@ -46,6 +46,9 @@ export function FeaturedBannerArtwork({
   const featuredAi = w.featuredAiImage || null;
   const banner = useMemo(() => defaultFeaturedBanner(project), [project]);
 
+  const [studioRevision, setStudioRevision] = useState(0);
+  useEffect(() => subscribeStudioState(() => setStudioRevision((v) => v + 1)), []);
+
   // Resolve live brand color & logo from the connected Studio site (so Brand DNA updates reflect immediately)
   const liveSiteBrand = useMemo(() => {
     if (typeof window === "undefined") {
@@ -72,7 +75,7 @@ export function FeaturedBannerArtwork({
     } catch {
       return { color: undefined, logo: undefined, name: undefined };
     }
-  }, [project.brandSiteUrl]);
+  }, [project.brandSiteUrl, studioRevision]);
 
   const DEFAULT_PLACEHOLDER_HEXES = new Set(["#4F6BFF", "#5271FF"]);
   const rawThemeHex = (banner.theme || "").trim().toUpperCase();

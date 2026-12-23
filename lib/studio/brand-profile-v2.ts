@@ -176,14 +176,27 @@ export interface BrandEvidenceRecord {
 }
 
 export interface BrandProfileUserOverrides {
+  brandName?: string;
+  tagline?: string;
   niche?: string;
   audience?: string;
   coreOfferSummary?: string;
   primaryGoal?: string;
   brandColorHex?: string;
+  logoDataUrl?: string;
+  logoRemoved?: boolean;
   topicPillars?: string[];
   primaryCtaUrl?: string;
   primaryCtaLabel?: string;
+  offers?: BrandOfferItem[];
+  audienceSegments?: BrandAudienceSegment[];
+  voice?: {
+    pov?: BrandVoiceIdentity["pov"];
+    formality?: BrandVoiceIdentity["formality"];
+    sentenceRhythm?: BrandVoiceIdentity["sentenceRhythm"];
+    toneTraits?: string[];
+    avoidPhrases?: string[];
+  };
   updatedAtIso?: string;
 }
 
@@ -537,6 +550,24 @@ export function mergeUserOverridesIntoBrandProfile(
     },
   };
 
+  if (mergedOverrides.brandName?.trim()) {
+    next.identity.brandName = makeEvidencedField(
+      mergedOverrides.brandName.trim(),
+      1,
+      ["user_override"],
+      "user_confirmed",
+    );
+  }
+
+  if (mergedOverrides.tagline?.trim()) {
+    next.identity.tagline = makeEvidencedField(
+      mergedOverrides.tagline.trim(),
+      1,
+      ["user_override"],
+      "user_confirmed",
+    );
+  }
+
   if (mergedOverrides.niche?.trim()) {
     const val = mergedOverrides.niche.trim();
     next.identity.subNiche = makeEvidencedField(val, 1, ["user_override"], "user_confirmed");
@@ -613,6 +644,60 @@ export function mergeUserOverridesIntoBrandProfile(
       });
   }
 
+  if (mergedOverrides.logoRemoved) {
+    next.visualIdentity.logoDataUrl = undefined;
+    next.visualIdentity.logoLightUrl = undefined;
+  } else if (mergedOverrides.logoDataUrl?.trim()) {
+    next.visualIdentity.logoDataUrl = mergedOverrides.logoDataUrl.trim();
+    next.visualIdentity.logoLightUrl = mergedOverrides.logoDataUrl.trim();
+  }
+
+  if (Array.isArray(mergedOverrides.offers) && mergedOverrides.offers.length > 0) {
+    next.offers = mergedOverrides.offers
+      .filter((o) => o.name.trim().length >= 2)
+      .slice(0, 12)
+      .map((o, idx) => ({
+        ...o,
+        id: o.id || `offer_user_${idx + 1}`,
+        name: o.name.trim(),
+        description: o.description.trim(),
+        ...(o.verifiedUrl?.trim() ? { verifiedUrl: o.verifiedUrl.trim() } : { verifiedUrl: undefined }),
+        ...(o.ctaLabel?.trim() ? { ctaLabel: o.ctaLabel.trim() } : { ctaLabel: undefined }),
+        confidence: 1,
+        evidenceIds: o.evidenceIds?.length ? o.evidenceIds : ["user_override"],
+      }));
+  }
+
+  if (Array.isArray(mergedOverrides.audienceSegments) && mergedOverrides.audienceSegments.length > 0) {
+    next.audienceSegments = mergedOverrides.audienceSegments
+      .filter((a) => a.label.trim().length >= 2)
+      .slice(0, 8)
+      .map((a, idx) => ({
+        ...a,
+        id: a.id || `aud_user_${idx + 1}`,
+        label: a.label.trim(),
+        role: (a.role || a.label).trim(),
+        painPoints: (a.painPoints || []).map((p) => p.trim()).filter(Boolean).slice(0, 5),
+        desiredOutcome: (a.desiredOutcome || "").trim(),
+        confidence: 1,
+        evidenceIds: a.evidenceIds?.length ? a.evidenceIds : ["user_override"],
+      }));
+  }
+
+  if (mergedOverrides.voice) {
+    const v = mergedOverrides.voice;
+    next.voice = {
+      ...next.voice,
+      ...(v.pov ? { pov: v.pov } : {}),
+      ...(v.formality ? { formality: v.formality } : {}),
+      ...(v.sentenceRhythm ? { sentenceRhythm: v.sentenceRhythm } : {}),
+      ...(Array.isArray(v.toneTraits) ? { toneTraits: v.toneTraits.map((t) => t.trim()).filter(Boolean).slice(0, 8) } : {}),
+      ...(Array.isArray(v.avoidPhrases) ? { avoidPhrases: v.avoidPhrases.map((p) => p.trim()).filter(Boolean).slice(0, 10) } : {}),
+      status: "user_confirmed",
+      confidence: 1,
+    };
+  }
+
   if (mergedOverrides.primaryCtaUrl?.trim()) {
     const ctaUrl = mergedOverrides.primaryCtaUrl.trim();
     const ctaLabel = (mergedOverrides.primaryCtaLabel || "Explore Our Solution").trim();
@@ -675,16 +760,18 @@ export function syncLegacyFieldsFromBrandProfileV2(
     brandColorHex: /^#[0-9a-f]{6}$/i.test(effectiveColor || "")
       ? effectiveColor.toUpperCase()
       : site.brandColorHex,
-    logoUrl:
-      (profile.visualIdentity.logoLightUrl && !profile.visualIdentity.logoLightUrl.startsWith("data:")
-        ? profile.visualIdentity.logoLightUrl
-        : undefined) || site.logoUrl,
-    logoDataUrl:
-      profile.visualIdentity.logoDataUrl ||
-      (profile.visualIdentity.logoLightUrl?.startsWith("data:")
-        ? profile.visualIdentity.logoLightUrl
-        : undefined) ||
-      site.logoDataUrl,
+    logoUrl: profile.userOverrides.logoRemoved
+      ? undefined
+      : (profile.visualIdentity.logoLightUrl && !profile.visualIdentity.logoLightUrl.startsWith("data:")
+          ? profile.visualIdentity.logoLightUrl
+          : undefined) || site.logoUrl,
+    logoDataUrl: profile.userOverrides.logoRemoved
+      ? undefined
+      : profile.visualIdentity.logoDataUrl ||
+        (profile.visualIdentity.logoLightUrl?.startsWith("data:")
+          ? profile.visualIdentity.logoLightUrl
+          : undefined) ||
+        site.logoDataUrl,
     detectedContentPillars: effectivePillars,
     brandProfileV2: profile,
     updatedAtIso: new Date().toISOString(),

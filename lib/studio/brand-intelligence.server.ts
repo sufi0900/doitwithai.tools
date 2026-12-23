@@ -752,7 +752,7 @@ CRITICAL RULES:
   const nowIso = new Date().toISOString();
   const prevVersion = params.existingProfile?.profileVersion || 0;
 
-  const verifiedOffers: BrandOfferItem[] = (synth?.offers || []).map((o, idx) => ({
+  let verifiedOffers: BrandOfferItem[] = (synth?.offers || []).map((o, idx) => ({
     id: `offer_${idx + 1}`,
     name: o.name.trim(),
     offerType: o.offerType,
@@ -764,7 +764,58 @@ CRITICAL RULES:
     evidenceIds: o.evidenceIds,
   }));
 
-  const cleanPillars: BrandTopicPillar[] = (synth?.topicPillars || [])
+  // Deterministic fallback for Offers when LLM synthesis timed out or returned empty
+  if (verifiedOffers.length === 0) {
+    const offerPages = sampledPages.filter((p) =>
+      p.role === "service" || p.role === "product_pricing" || p.role === "tool",
+    );
+    const derivedOffers: BrandOfferItem[] = [];
+    const seenOfferNames = new Set<string>();
+    for (const p of offerPages.slice(0, 5)) {
+      const rawName = (p.h1 || p.title || "").split(/\s*[|\-–—:]\s*/)[0]?.trim() || "";
+      if (rawName.length < 3 || seenOfferNames.has(rawName.toLowerCase())) continue;
+      seenOfferNames.add(rawName.toLowerCase());
+      derivedOffers.push({
+        id: `offer_det_${derivedOffers.length + 1}`,
+        name: rawName.slice(0, 80),
+        offerType:
+          p.role === "tool"
+            ? "free_tool"
+            : p.role === "product_pricing"
+              ? "product_saas"
+              : "service",
+        description: (p.metaDescription || p.bodyExcerpt || rawName).slice(0, 220),
+        verifiedUrl: p.finalUrl,
+        ...(p.ctas[0]?.label ? { ctaLabel: p.ctas[0].label } : {}),
+        audienceIds: [],
+        confidence: 0.68,
+        evidenceIds: [p.id],
+      });
+    }
+    if (derivedOffers.length === 0 && observedCtas.length > 0) {
+      for (const cta of observedCtas.slice(0, 4)) {
+        if (seenOfferNames.has(cta.label.toLowerCase())) continue;
+        seenOfferNames.add(cta.label.toLowerCase());
+        derivedOffers.push({
+          id: `offer_cta_${derivedOffers.length + 1}`,
+          name: cta.label,
+          offerType: cta.intent === "tool" ? "free_tool" : cta.intent === "trial" || cta.intent === "demo" ? "product_saas" : "service",
+          description: `Primary website conversion destination observed on ${cta.sourcePage}.`,
+          verifiedUrl: cta.targetUrl,
+          ctaLabel: cta.label,
+          audienceIds: [],
+          confidence: 0.62,
+          evidenceIds: ["ev_page_1"],
+        });
+      }
+    }
+    verifiedOffers =
+      derivedOffers.length > 0
+        ? derivedOffers
+        : (params.existingProfile?.offers || []);
+  }
+
+  let cleanPillars: BrandTopicPillar[] = (synth?.topicPillars || [])
     .filter((p) => p.label.trim().length >= 3 && p.label.split(/\s+/).length <= 7)
     .slice(0, 8)
     .map((p, idx) => ({
@@ -787,6 +838,64 @@ CRITICAL RULES:
       offerIds: [],
       confidence: p.confidence,
     }));
+
+  // Deterministic fallback for Topic Pillars from sampled headings / sitemap when LLM synthesis fell back
+  if (cleanPillars.length === 0) {
+    const headingCandidates: string[] = [];
+    for (const p of sampledPages.slice(0, 6)) {
+      for (const h of [p.h1, ...p.h2s.slice(0, 4)]) {
+        const cleaned = h.replace(/\s+/g, " ").trim();
+        const words = cleaned.split(/\s+/);
+        if (cleaned.length >= 5 && words.length >= 2 && words.length <= 6 && !/[?!]$/.test(cleaned)) {
+          headingCandidates.push(cleaned);
+        }
+      }
+    }
+    const dedupPillars = Array.from(new Set(headingCandidates)).slice(0, 6);
+    cleanPillars =
+      dedupPillars.length > 0
+        ? dedupPillars.map((label, idx) => ({
+            id: `pillar_det_${idx + 1}`,
+            label,
+            description: `Observed core theme across sampled ${origin} pages.`,
+            subtopics: [],
+            supportingUrls: [],
+            locale: primaryLocale,
+            offerIds: [],
+            confidence: 0.6,
+          }))
+        : (params.existingProfile?.topicPillars || []);
+  }
+
+  let audienceSegments = (synth?.audienceSegments || []).map((a, idx) => ({
+    id: `aud_${idx + 1}`,
+    label: a.label.trim(),
+    role: a.role.trim(),
+    painPoints: a.painPoints.slice(0, 4),
+    desiredOutcome: a.desiredOutcome.trim(),
+    ...(a.buyingStage ? { buyingStage: a.buyingStage } : {}),
+    offerIds: verifiedOffers.slice(0, 2).map((o) => o.id),
+    confidence: a.confidence,
+    evidenceIds: a.evidenceIds,
+  }));
+  if (audienceSegments.length === 0 && params.existingProfile?.audienceSegments?.length) {
+    audienceSegments = params.existingProfile.audienceSegments;
+  }
+
+  const deterministicToneTraits: string[] = [];
+  if (voiceMetrics.usesContractions) deterministicToneTraits.push("Conversational");
+  if (voiceMetrics.sentenceRhythm === "crisp-short") deterministicToneTraits.push("Direct & Concise");
+  else if (voiceMetrics.sentenceRhythm === "editorial-long") deterministicToneTraits.push("Analytical & Editorial");
+  else if (voiceMetrics.sentenceRhythm === "balanced") deterministicToneTraits.push("Clear & Structured");
+  if (voiceMetrics.pov === "second-person") deterministicToneTraits.push("Reader-Focused");
+  else if (voiceMetrics.pov === "first-person") deterministicToneTraits.push("Founder / First-Person");
+
+  const resolvedToneTraits =
+    synth?.voice.toneTraits?.length
+      ? synth.voice.toneTraits
+      : params.existingProfile?.voice?.toneTraits?.length
+        ? params.existingProfile.voice.toneTraits
+        : deterministicToneTraits;
 
   const sampledPageRoles: Record<string, number> = {};
   for (const p of sampledPages) {
@@ -811,54 +920,55 @@ CRITICAL RULES:
         synth?.brandName ? 0.92 : 0.72,
         ["ev_page_1"],
       ),
-      tagline: makeEvidencedField(synth?.tagline || null, synth?.tagline ? 0.85 : 0, ["ev_page_1"]),
+      tagline: makeEvidencedField(
+        synth?.tagline || params.existingProfile?.identity.tagline.value || null,
+        synth?.tagline ? 0.85 : params.existingProfile?.identity.tagline.confidence || 0,
+        ["ev_page_1"],
+      ),
       primaryIndustry: makeEvidencedField(
-        synth?.primaryIndustry || null,
-        synth?.primaryIndustry ? 0.88 : 0,
+        synth?.primaryIndustry || params.existingProfile?.identity.primaryIndustry.value || null,
+        synth?.primaryIndustry ? 0.88 : params.existingProfile?.identity.primaryIndustry.confidence || 0,
         ["ev_page_1"],
       ),
       subNiche: makeEvidencedField(
-        synth?.subNiche || null,
-        synth?.subNiche ? 0.86 : 0,
+        synth?.subNiche || params.existingProfile?.identity.subNiche.value || null,
+        synth?.subNiche ? 0.86 : params.existingProfile?.identity.subNiche.confidence || 0,
         sampledPages.slice(0, 3).map((p) => p.id),
       ),
       positioning: makeEvidencedField(
-        synth?.positioning || sampledPages[0]?.metaDescription || null,
+        synth?.positioning || sampledPages[0]?.metaDescription || params.existingProfile?.identity.positioning.value || null,
         synth?.positioning ? 0.85 : 0.55,
         ["ev_page_1"],
       ),
       marketsAndLocations: makeEvidencedField(
-        synth?.marketsAndLocations?.length ? synth.marketsAndLocations : null,
-        synth?.marketsAndLocations?.length ? 0.8 : 0,
+        synth?.marketsAndLocations?.length
+          ? synth.marketsAndLocations
+          : params.existingProfile?.identity.marketsAndLocations.value || null,
+        synth?.marketsAndLocations?.length ? 0.8 : params.existingProfile?.identity.marketsAndLocations.confidence || 0,
         ["ev_page_1"],
       ),
-      businessModels: synth?.businessModels || [],
+      businessModels: synth?.businessModels?.length
+        ? synth.businessModels
+        : params.existingProfile?.identity.businessModels || [],
     },
     offers: verifiedOffers,
-    audienceSegments: (synth?.audienceSegments || []).map((a, idx) => ({
-      id: `aud_${idx + 1}`,
-      label: a.label.trim(),
-      role: a.role.trim(),
-      painPoints: a.painPoints.slice(0, 4),
-      desiredOutcome: a.desiredOutcome.trim(),
-      ...(a.buyingStage ? { buyingStage: a.buyingStage } : {}),
-      offerIds: verifiedOffers.slice(0, 2).map((o) => o.id),
-      confidence: a.confidence,
-      evidenceIds: a.evidenceIds,
-    })),
+    audienceSegments,
     topicPillars: cleanPillars,
     voice: {
       pov: synth?.voice.pov && synth.voice.pov !== "unknown" ? synth.voice.pov : voiceMetrics.pov,
-      formality: synth?.voice.formality || "unknown",
+      formality:
+        synth?.voice.formality && synth.voice.formality !== "unknown"
+          ? synth.voice.formality
+          : params.existingProfile?.voice.formality || (voiceMetrics.usesContractions ? "conversational_pro" : "unknown"),
       sentenceRhythm:
         synth?.voice.sentenceRhythm && synth.voice.sentenceRhythm !== "unknown"
           ? synth.voice.sentenceRhythm
           : voiceMetrics.sentenceRhythm,
       ...(voiceMetrics.avgWordsPerSentence ? { avgWordsPerSentence: voiceMetrics.avgWordsPerSentence } : {}),
       usesContractions: voiceMetrics.usesContractions,
-      toneTraits: synth?.voice.toneTraits || [],
-      vocabularyNotes: synth?.voice.vocabularyNotes || [],
-      avoidPhrases: synth?.voice.avoidPhrases || [],
+      toneTraits: resolvedToneTraits,
+      vocabularyNotes: synth?.voice.vocabularyNotes || params.existingProfile?.voice.vocabularyNotes || [],
+      avoidPhrases: synth?.voice.avoidPhrases || params.existingProfile?.voice.avoidPhrases || [],
       samples: voiceMetrics.samples,
       status:
         voiceMetrics.samples.length >= 2 && (synth?.voice.confidence ?? 0) >= 0.65
