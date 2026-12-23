@@ -43,15 +43,16 @@ export async function generateMetadata({
 
 const TOC_ITEMS = [
   { id: "introduction", label: "1. Introduction & Key Numbers" },
-  { id: "methodology", label: "2. Methodology & Data Cleanup" },
+  { id: "methodology", label: "2. CSR vs. SSR & Audit Scope" },
   { id: "robots-vs-js", label: "3. robots.txt vs. JavaScript" },
   { id: "industry-breakdown", label: "4. 53-Industry Breakdown" },
-  { id: "borrowed-crutches", label: "5. Why Big Brands Survive CSR" },
+  { id: "borrowed-crutches", label: "5. Why Authority Domains Survive CSR" },
   { id: "zero-safety-net", label: "6. Zero Safety Net for Indie Sites" },
   { id: "suno-vs-udio", label: "7. Suno (SSR) vs. Udio & Boomy" },
-  { id: "structural-gaps", label: "8. The 46.4% Structural HTML Gap" },
-  { id: "action-checklist", label: "9. What To Do (and Avoid)" },
-  { id: "faq", label: "10. Frequently Asked Questions" },
+  { id: "structural-gaps", label: "8. Structural HTML, /llms.txt & Schema" },
+  { id: "action-checklist", label: "9. What We Learned: Do & Avoid" },
+  { id: "conclusion", label: "10. Conclusion & Next Steps" },
+  { id: "faq", label: "11. Frequently Asked Questions" },
 ];
 
 const INDUSTRY_CONTRAST_ROWS = [
@@ -61,7 +62,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "6%",
     csrPct: "39%",
     avgWords: "160",
-    risk: "High CSR Risk",
   },
   {
     category: "Free Online Tools & Niche Web Apps",
@@ -69,7 +69,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "25%",
     csrPct: "35%",
     avgWords: "310",
-    risk: "High CSR Risk",
   },
   {
     category: "Vibe-Coded & Newly Launched MVPs",
@@ -77,7 +76,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "50%",
     csrPct: "29%",
     avgWords: "548",
-    risk: "High CSR Risk",
   },
   {
     category: "Design, Media & Creative Web Editors",
@@ -85,7 +83,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "42%",
     csrPct: "29%",
     avgWords: "1,210",
-    risk: "High CSR Risk",
   },
   {
     category: "Browser Audio DAWs & Podcast Web Apps",
@@ -93,7 +90,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "25%",
     csrPct: "25%",
     avgWords: "452",
-    risk: "Elevated CSR Risk",
   },
   {
     category: "Data Engineering, ETL & BI SaaS",
@@ -101,7 +97,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "76%",
     csrPct: "0%",
     avgWords: "1,395",
-    risk: "HTML-First Leader",
   },
   {
     category: "Indie SaaS & Micro-Startups",
@@ -109,7 +104,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "70%",
     csrPct: "0%",
     avgWords: "1,935",
-    risk: "HTML-First Leader",
   },
   {
     category: "Boutique SEO & Digital Agencies",
@@ -117,7 +111,6 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "60%",
     csrPct: "0%",
     avgWords: "2,268",
-    risk: "HTML-First Leader",
   },
   {
     category: "Indie E-Commerce & D2C Brands",
@@ -125,30 +118,29 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "40%",
     csrPct: "0%",
     avgWords: "2,021",
-    risk: "HTML-First Leader",
   },
 ];
 
 const FAQ_ITEMS = [
   {
     q: "Can ChatGPT and Claude read client-side rendered (CSR) JavaScript websites?",
-    a: "Direct no-JavaScript fetchers struggle with pure CSR shells. In our live tests, Claude failed to read the body content of Duolingo, Udio, and Scratch, and ChatGPT failed outright on Scratch and calculatus-world.lovable.app—retrieving only the page title.",
+    a: "Direct no-JavaScript page readers struggle with empty CSR shells. In our live tests, Claude failed to read the visible body copy of Duolingo, Udio, and Scratch, while ChatGPT failed outright on Scratch and calculatus-world.lovable.app—stopping at the page title.",
   },
   {
-    q: "If BandLab and Duolingo use CSR, why does ChatGPT still know what is on their homepage?",
-    a: "High-authority brands with millions of monthly visits benefit from stored search-index copies, separate server-rendered help docs, and widespread third-party web coverage. Smaller, growing websites lack those fallback crutches, so an empty CSR shell leaves their core copy unreadable on direct fetch.",
+    q: "If high-authority domains like BandLab and Duolingo use CSR, why does ChatGPT still know what is on their homepage?",
+    a: "High-authority domains with millions of monthly visits benefit from cached search-index snapshots, separate server-rendered help and pricing pages, and extensive third-party web coverage. Smaller, growing websites lack those fallbacks, leaving their live copy unreadable on direct fetch—and even major brands risk serving outdated information from cached copies.",
   },
   {
-    q: "Does fixing CSR and technical AI readiness guarantee ChatGPT or Claude citations?",
-    a: "No. Technical AI search readiness is Step 1—it ensures crawlers can reliably access and parse your content. Earning citations consistently still depends on brand authority, content depth, topical coverage, and ongoing publishing.",
+    q: "Does blocking AI training bots in robots.txt hide my site from ChatGPT or Claude search answers?",
+    a: "Not if you configure them separately. AI training bots (GPTBot, ClaudeBot, Google-Extended) are distinct from AI search and citation bots (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot). In our study, 6.3% of sites block training bots while 98.1% keep citation bots open.",
   },
   {
-    q: "How can I check in 10 seconds if my website has a CSR readability problem?",
-    a: "Open your homepage in a browser, right-click, select View Page Source, and press Ctrl+F (or Cmd+F) for your main H1 headline. If it returns 0/0 matches, your core copy relies on client-side JavaScript. You can also run our free AI Citation Readiness Checker or our open-source CLI.",
+    q: "Does fixing CSR, /llms.txt, and JSON-LD schema guarantee AI citations?",
+    a: "No. Technical AI search readiness is Step 1—it ensures crawlers can reliably access, parse, and attribute your live content. Earning citations consistently still depends on domain authority, content depth, topical coverage, and ongoing publishing.",
   },
   {
-    q: "What percentage of live websites still use empty CSR shells on their public homepage?",
-    a: "Across 1,129 verified HTTP 200 public root homepages spanning 53 industries, 91.3% (1,031 sites) serve HTML-first pages and 8.7% (98 sites) serve empty CSR shells—more than 4.5 times the 1.9% (22 sites) that intentionally block AI citation bots in robots.txt.",
+    q: "How can I check website AI readiness in 10 seconds?",
+    a: "Open your public root homepage, copy your main H1 headline, right-click to open View Page Source, and press Ctrl+F (Cmd+F on Mac). If it returns 0/0 matches, your visible copy depends on client-side JavaScript. To inspect all four technical pillars at once, run our free AI Citation Readiness Checker or our open-source CLI.",
   },
 ];
 
@@ -374,7 +366,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
         </aside>
 
         <article className="w-full max-w-[940px] space-y-14 text-base leading-relaxed text-slate-700 dark:text-slate-300">
-          {/* SECTION 1: FINALIZED INTRODUCTION */}
+          {/* SECTION 1: INTRODUCTION */}
           <section id="introduction" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
               1. Introduction: What 1,129 Live Websites Actually Revealed
@@ -383,8 +375,9 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               Most advice about AI search and JavaScript swings to one of two
               extremes. Either you hear that client-side rendered (CSR) websites
               are completely invisible to ChatGPT and Claude, or someone pastes
-              a famous JavaScript-heavy brand into ChatGPT, watches it return an
-              accurate summary, and concludes that rendering no longer matters.
+              a high-authority JavaScript-heavy domain into ChatGPT, watches it
+              return an accurate summary, and concludes that rendering no longer
+              matters.
             </p>
             <p>
               Both claims are half-truths—and believing either one leads teams
@@ -462,14 +455,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <p>
               Even more revealing was what happened when we tested those empty
               CSR shells live inside ChatGPT and Claude. Established,
-              high-authority platforms with millions of monthly visits and
-              massive search footprints—such as BandLab and Duolingo—often still
-              appear in AI answers because AI systems fall back to stored
-              search-index copies, separate server-rendered help docs, and
-              third-party web mentions. Smaller, growing SaaS products,
-              portfolios, and newly launched web apps do not have those safety
-              nets. When an AI reader hits their empty JavaScript shell, it
-              stops at the <code>&lt;title&gt;</code> tag and refuses to guess.
+              high-authority domains with millions of monthly visits and massive
+              search footprints—such as BandLab and Duolingo—often still appear
+              in AI answers because AI systems fall back to stored search-index
+              copies, separate server-rendered help docs, and third-party web
+              mentions. Smaller, growing SaaS products, portfolios, and newly
+              launched web apps do not have those safety nets. When an AI reader
+              hits their empty JavaScript shell, it stops at the{" "}
+              <code>&lt;title&gt;</code> tag and refuses to guess.
             </p>
 
             <div className="rounded-2xl border-l-4 border-[#5271FF] bg-slate-50 p-5 dark:bg-[#111827]">
@@ -483,7 +476,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 </strong>
                 —not citation rankings or overall share of voice. Passing every
                 technical check will not guarantee AI citations on its own;
-                brand authority, content depth, and consistent publishing still
+                domain authority, content depth, and consistent publishing still
                 do the heavy lifting. Think of technical readability as
                 unlocking the front door so AI systems can accurately read what
                 you publish.
@@ -497,27 +490,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             />
           </section>
 
-          {/* SECTION 2: FINALIZED DEEP METHODOLOGY & DATA CLEANUP */}
+          {/* SECTION 2: CSR VS SSR + AUDIT METHODOLOGY */}
           <section id="methodology" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              2. How We Audited 1,129 Homepages (And Fixed Our Own Mistakes First)
+              2. How We Measured Website AI Readiness Across 1,129 Sites
             </h2>
-
             <p>
-              Before you trust any benchmark on the internet, you should ask a
-              simple question: <em>how easy would it be to fake these numbers by accident?</em>{" "}
-              In technical SEO research, the answer is <em>very easy</em>. Run a
-              basic crawler across a thousand domains and you will collect dozens
-              of Cloudflare bot-challenge pages, <code>403 Forbidden</code>{" "}
-              screens, rate-limit errors, and authenticated login portals—every
-              single one of which returns near-zero visible text. If you lump
-              those into your &ldquo;broken JavaScript&rdquo; bucket, you walk
-              away with a dramatic headline and a misleading study.
-            </p>
-
-            <p>
-              This research did not start as a case study at all. It started
-              because we were building{" "}
+              Every domain in this website AI readiness audit was evaluated with
+              our open-source CLI (
               <a
                 href={study.githubRepoUrl}
                 target="_blank"
@@ -526,208 +506,240 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               >
                 ai-search-readiness-kit
               </a>
-              —an open-source, zero-dependency CLI tool that lets any developer
-              or SEO test how an AI search crawler actually reads their site. To
-              make sure our scoring rubric held up against the real web, we
-              stress-tested it across dozens of industries, and the patterns we
-              found were too clear to leave buried in a terminal log.
+              ) using a standardized{" "}
+              <strong className="text-slate-900 dark:text-white">
+                100-point technical rubric
+              </strong>{" "}
+              across four equally weighted pillars, then validated through live
+              manual fetch tests in ChatGPT and Claude.
             </p>
 
             <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
-              The 4-Pillar, 100-Point Technical Rubric
+              First, What Are CSR and SSR? (And Why AI Crawlers Care)
             </h3>
             <p>
-              Every domain in our dataset was evaluated on the same four
-              technical pillars (25 points each), mirroring what happens when an
-              AI citation crawler fetches a public URL without spinning up a
-              full headless browser:
+              Before looking at the benchmark numbers, it helps to understand
+              the two main ways websites deliver content to a visitor—because
+              human browsers and AI crawlers do not read them the same way.
+              Think of a webpage like a restaurant meal:
             </p>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
-                  Pillar 1 • 25 Points
-                </div>
-                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  robots.txt AI Bot Access
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Separates <strong>5 AI citation/search bots</strong> (
-                  <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
-                  <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
-                  <code>PerplexityBot</code>) from model-training crawlers (
-                  <code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
-                  <code>Google-Extended</code>) so sites blocking training are
-                  never falsely flagged as blocking search.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
-                  Pillar 2 • 25 Points
-                </div>
-                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  No-JS HTML Extractability
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Inspects the raw initial HTML payload before any JavaScript
-                  runs—counting visible body words, checking for a clear{" "}
-                  <code>&lt;h1&gt;</code> and heading hierarchy, verifying{" "}
-                  <code>&lt;main&gt;</code> landmarks, and checking canonical
-                  tags.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
-                  Pillar 3 • 25 Points
-                </div>
-                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  /llms.txt &amp; Sitemap Discovery
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Verifies whether the domain publishes a valid, reachable{" "}
-                  <code>/llms.txt</code> index file and a clean XML sitemap so
-                  crawlers can locate high-value documentation and product pages
-                  reliably.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
-                  Pillar 4 • 25 Points
-                </div>
-                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  Linked JSON-LD Entity Schema
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Parses embedded <code>application/ld+json</code> blocks and
-                  checks whether the site connects its{" "}
-                  <code>Organization</code>, <code>WebSite</code>, and page
-                  entities using <code>@graph</code> and <code>@id</code>{" "}
-                  references instead of disconnected snippets.
-                </p>
-              </div>
-            </div>
-
-            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
-              Three Data-Hygiene Rules That Kept the Benchmark Honest
-            </h3>
-            <p>
-              Automated crawls only tell the truth when you guard against false
-              positives. Before we locked our dataset, we enforced two strict
-              collection filters—and then caught a major mistake of our own
-              during manual spot-checking:
-            </p>
-
-            <ul className="list-disc space-y-3 pl-6">
+            <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  100% Live HTTP 200 Purity:
+                  SSR (Server-Side Rendering) — Served Ready to Eat:
                 </strong>{" "}
-                Any domain that returned a <code>403</code>, <code>429</code>,{" "}
-                <code>503</code>, timeout, or WAF JavaScript challenge screen
-                was automatically dropped and replaced. Every single URL in the
-                published benchmark returned a verified <code>HTTP 200</code>{" "}
-                payload.
+                When you visit an SSR website, the server prepares the complete
+                HTML page (headlines, copy, links, pricing) and sends it
+                ready-made. Both your browser and an AI crawler can read the
+                entire page immediately on the first request.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Accurate <code>&lt;noscript&gt;</code> Parsing:
+                  CSR (Client-Side Rendering) — DIY Ingredient Kit:
                 </strong>{" "}
-                Early runs revealed two opposite traps inside{" "}
-                <code>&lt;noscript&gt;</code> tags. Empty client-side shells
-                frequently stuff boilerplate warnings (&ldquo;You need to enable
-                JavaScript to run this app&rdquo;) inside{" "}
-                <code>&lt;noscript&gt;</code>, while some legitimate
-                server-rendered sites place real fallback content there. We
-                patched the parser to strip short JS-required warnings while
-                preserving real fallback markup so SSR pages were never falsely
-                penalized.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  Catching Our Own Mistake (The 1,300 → 1,129 Root-Homepage Cleanup):
-                </strong>{" "}
-                Our initial 20-batch sweep covered{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  1,300 URLs
-                </strong>{" "}
-                and reported a startling{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  16.5% CSR rate (215 sites)
-                </strong>
-                . It would have been easy to publish that bigger headline and
-                move on. Instead, we began opening flagged domains manually in
-                Chrome&apos;s <code>view-source:</code> and testing them live in
-                ChatGPT and Claude.
+                When you visit a CSR website, the server sends an almost empty
+                HTML shell (often just a <code>&lt;title&gt;</code> tag and a
+                blank <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code>)
+                along with JavaScript files. Your browser has to download and
+                run that JavaScript to assemble the visible page.
               </li>
             </ul>
 
-            <p>
-              That manual verification immediately exposed a flaw in our own
-              seed list:{" "}
-              <strong className="text-slate-900 dark:text-white">
-                171 of the 1,300 URLs were not public marketing homepages at all.
-              </strong>{" "}
-              They were authenticated product subdomains (<code>app.*</code>,{" "}
-              <code>studio.*</code>, <code>dashboard.*</code>,{" "}
-              <code>console.*</code>) and <code>/login</code> redirects. Take
-              Amplitude as a textbook example: its public marketing homepage (
-              <code>https://amplitude.com/</code>) is clean, fast,
-              server-rendered HTML—scoring a perfect{" "}
-              <strong className="text-slate-900 dark:text-white">
-                25/25 on extractability (98/100 overall)
-              </strong>{" "}
-              with{" "}
-              <strong className="text-slate-900 dark:text-white">
-                1,037 raw HTML words
-              </strong>
-              , one clear <code>&lt;h1&gt;</code>, eight <code>&lt;h2&gt;</code>{" "}
-              headings, and a valid <code>/llms.txt</code>. Meanwhile,{" "}
-              <code>app.amplitude.com</code> redirected straight to{" "}
-              <code>/login</code> with{" "}
-              <strong className="text-slate-900 dark:text-white">
-                1 raw word
-              </strong>{" "}
-              and <code>Disallow: /</code> in <code>robots.txt</code>. Counting
-              a private login gate as a &ldquo;broken CSR homepage&rdquo; makes
-              no sense—an authenticated web app is <em>supposed</em> to live
-              behind client-side rendering and authentication.
-            </p>
-
-            <p>
-              We also caught a quieter edge case at the opposite end of the
-              spectrum: ultra-minimalist static HTML websites like{" "}
-              <code>paulgraham.com</code>, which intentionally ship tiny,
-              plain-HTML root pages with zero JavaScript frameworks, were
-              falling into the low-word-count bucket. We created a dedicated{" "}
-              <strong className="text-slate-900 dark:text-white">
-                Minimalist HTML
-              </strong>{" "}
-              classification (25 sites, 2.2%) so plain static pages are never
-              confused with empty JavaScript shells.
-            </p>
-
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-5 dark:border-slate-800 dark:bg-[#111827]">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                Why We Chose 8.7% Over 16.5%
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Stripping all 171 app/login routes and reclassifying minimalist
-                static HTML cut our headline CSR figure nearly in half—from{" "}
-                <span className="line-through opacity-75">16.5% (215/1,300)</span>{" "}
-                down to an honest, apples-to-apples{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  8.7% (98 of 1,129 public root homepages across 53 industries)
-                </strong>
-                . The smaller number is less sensational, and infinitely more
-                useful: every single one of those 98 shells is a real public
-                root domain whose source you can verify yourself in ten seconds.
-                (We kept the unfiltered 1,300-URL backup right alongside the
-                cleaned dataset in our GitHub repo for full reproducibility.)
-              </p>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">Dimension</th>
+                    <th className="px-4 py-3 font-semibold">
+                      Server-Side Rendering (SSR / Static HTML)
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      Client-Side Rendering (CSR)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      What the server sends first
+                    </td>
+                    <td className="px-4 py-3">
+                      Complete, readable HTML with all visible copy
+                    </td>
+                    <td className="px-4 py-3">
+                      Mostly empty HTML shell + JavaScript bundle
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      What a human sees in Chrome
+                    </td>
+                    <td className="px-4 py-3">Full webpage immediately</td>
+                    <td className="px-4 py-3">
+                      Full webpage (after Chrome runs JavaScript)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      What a fast no-JS AI crawler sees
+                    </td>
+                    <td className="px-4 py-3 text-emerald-700 dark:text-emerald-400">
+                      Full headlines, body copy, and links
+                    </td>
+                    <td className="px-4 py-3 text-rose-700 dark:text-rose-400">
+                      Almost blank page (usually just &lt;title&gt; and meta
+                      tags)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Best suited for
+                    </td>
+                    <td className="px-4 py-3">
+                      Public homepages, blogs, pricing, docs, landing pages
+                    </td>
+                    <td className="px-4 py-3">
+                      Private dashboards, logged-in web apps, interactive
+                      editors
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+
+            <p>
+              That gap is why a website can look completely normal to you in
+              Chrome while returning{" "}
+              <strong className="text-slate-900 dark:text-white">
+                zero readable lines
+              </strong>{" "}
+              to an AI page reader that does not execute JavaScript.
+            </p>
+
+            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
+              The 4-Pillar Scoring Framework
+            </h3>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">Pillar</th>
+                    <th className="px-4 py-3 font-semibold">Weight</th>
+                    <th className="px-4 py-3 font-semibold">
+                      What It Measures
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      AI Bot Access (<code>robots.txt</code>)
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-[#5271FF] dark:text-[#8198FF]">
+                      25 pts
+                    </td>
+                    <td className="px-4 py-3">
+                      Checks access for 5 AI search/citation bots (
+                      <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
+                      <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
+                      <code>PerplexityBot</code>) separately from model-training
+                      bots (<code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
+                      <code>Google-Extended</code>).
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      No-JS HTML Extractability
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-[#5271FF] dark:text-[#8198FF]">
+                      25 pts
+                    </td>
+                    <td className="px-4 py-3">
+                      Measures visible body words, <code>&lt;h1&gt;</code>–
+                      <code>&lt;h3&gt;</code> heading hierarchy,{" "}
+                      <code>&lt;main&gt;</code> landmarks, and canonical tags in
+                      raw HTML before JavaScript runs.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Discovery Files
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-[#5271FF] dark:text-[#8198FF]">
+                      25 pts
+                    </td>
+                    <td className="px-4 py-3">
+                      Verifies whether a valid <code>/llms.txt</code> index file
+                      and reachable XML sitemap are present.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Structured Entity Schema
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-[#5271FF] dark:text-[#8198FF]">
+                      25 pts
+                    </td>
+                    <td className="px-4 py-3">
+                      Checks for valid JSON-LD markup and connected{" "}
+                      <code>@graph</code> / <code>@id</code> entity
+                      relationships linking the brand, site, and page.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
+              Dataset Scope &amp; Inclusion Standards
+            </h3>
+            <p>
+              To keep the benchmark apples-to-apples across all 53 industries,
+              every URL in the final{" "}
+              <strong className="text-slate-900 dark:text-white">
+                1,129-site dataset
+              </strong>{" "}
+              passed four strict criteria:
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Public root homepages only:
+                </strong>{" "}
+                Authenticated product portals, dashboards, and login routes (
+                <code>app.*</code>, <code>studio.*</code>,{" "}
+                <code>dashboard.*</code>, <code>/login</code>) were excluded.
+                For example, <code>amplitude.com</code> (public marketing
+                homepage, 1,037 raw HTML words) is included, while{" "}
+                <code>app.amplitude.com/login</code> (private login gate) is
+                excluded.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Verified <code>HTTP 200</code> responses only:
+                </strong>{" "}
+                Any domain returning <code>403</code>, <code>429</code>,{" "}
+                <code>503</code>, timeouts, or bot-challenge screens was
+                excluded rather than miscounted as a JavaScript failure.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Accurate <code>&lt;noscript&gt;</code> handling:
+                </strong>{" "}
+                Short &ldquo;please enable JavaScript&rdquo; notices are
+                stripped, while genuine server-rendered fallback HTML is
+                preserved.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Minimalist static HTML separated:
+                </strong>{" "}
+                Plain, framework-free static pages (such as{" "}
+                <code>paulgraham.com</code>) are classified as{" "}
+                <em>Minimalist HTML</em> (25 sites, 2.2%) rather than empty CSR
+                shells.
+              </li>
+            </ul>
 
             <CaseStudyFigure
               slug={study.slug}
@@ -737,28 +749,116 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           </section>
 
           {/* SECTION 3: ROBOTS VS JAVASCRIPT */}
-          <section id="robots-vs-js" className="scroll-mt-24 space-y-4">
+          <section id="robots-vs-js" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
               3. The robots.txt vs. JavaScript Paradox
             </h2>
             <p>
-              Site owners spend hours debating whether to block AI bots in{" "}
-              <code>robots.txt</code>, yet our data shows almost nobody blocks
-              AI search citation crawlers intentionally:
+              Much of the conversation around AI search focuses on{" "}
+              <code>robots.txt</code>—whether site owners are locking AI
+              crawlers out to protect their content. Across 1,129 public
+              homepages, the real data points in the opposite direction.
             </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Most of the Web Welcomes AI Search Crawlers
+            </h3>
+            <p>
+              Nearly every site we audited keeps its front door open for AI
+              discovery:
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  98.1% (1,107 sites)
+                </strong>{" "}
+                allow all five major AI citation and search bots in{" "}
+                <code>robots.txt</code>.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  91.3% (1,031 sites)
+                </strong>{" "}
+                serve HTML-first homepages that crawlers can parse without
+                executing JavaScript.
+              </li>
+              <li>
+                Only{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  1.9% (22 sites)
+                </strong>{" "}
+                intentionally block one or more AI citation bots—and just{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  0.3% (3 sites)
+                </strong>{" "}
+                block all five.
+              </li>
+            </ul>
+            <p>
+              In short, the vast majority of modern websites already follow the
+              right baseline practices for crawler access.
+            </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Search Bots vs. Training Bots: A Distinction Most Teams Miss
+            </h3>
+            <p>
+              One reason <code>robots.txt</code> discussions get muddy is that
+              many teams treat all AI bots as identical. They are not:
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  AI Citation &amp; Search Bots
+                </strong>{" "}
+                (<code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
+                <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
+                <code>PerplexityBot</code>) fetch pages to answer live user
+                queries and link back to sources.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  AI Training Bots
+                </strong>{" "}
+                (<code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
+                <code>Google-Extended</code>) collect web data for future model
+                training.
+              </li>
+            </ul>
+            <p>
+              In our dataset,{" "}
+              <strong className="text-slate-900 dark:text-white">
+                6.3% (71 sites)
+              </strong>{" "}
+              block at least one AI training bot—more than{" "}
+              <strong className="text-slate-900 dark:text-white">3×</strong> the
+              number that block AI search citation bots (1.9%). Publishers are
+              increasingly comfortable drawing a clean line: opting out of model
+              training while staying visible in AI search answers.
+            </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Where the Real Bottleneck Actually Lives
+            </h3>
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
-                    <th className="px-4 py-3 font-semibold">Readiness Signal</th>
-                    <th className="px-4 py-3 text-right font-semibold">Sites</th>
-                    <th className="px-4 py-3 text-right font-semibold">Share</th>
+                    <th className="px-4 py-3 font-semibold">
+                      Access / Readability Signal
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Sites (n = 1,129)
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Share
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   <tr>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      Allow all 5 AI citation bots in robots.txt
+                      Allow all 5 AI citation bots (<code>robots.txt</code>)
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">1,107</td>
                     <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
@@ -766,22 +866,24 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-4 py-3">
-                      Block 1+ AI citation bot intentionally
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      HTML-first homepages (no-JS readable)
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">22</td>
-                    <td className="px-4 py-3 text-right tabular-nums">1.9%</td>
+                    <td className="px-4 py-3 text-right tabular-nums">1,031</td>
+                    <td className="px-4 py-3 text-right font-semibold text-[#5271FF] tabular-nums dark:text-[#8198FF]">
+                      91.3%
+                    </td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3">
-                      Block 1+ AI training bot (GPTBot / ClaudeBot / etc.)
+                      Block 1+ AI training bot (<code>robots.txt</code>)
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">71</td>
                     <td className="px-4 py-3 text-right tabular-nums">6.3%</td>
                   </tr>
                   <tr className="bg-rose-50/50 dark:bg-rose-950/20">
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                      Accidentally serve an Empty CSR Shell homepage
+                      Empty CSR shell (accidental JS block)
                     </td>
                     <td className="px-4 py-3 text-right font-semibold tabular-nums">
                       98
@@ -790,44 +892,70 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       8.7%
                     </td>
                   </tr>
+                  <tr>
+                    <td className="px-4 py-3">
+                      Block 1+ AI citation bot (<code>robots.txt</code>)
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">22</td>
+                    <td className="px-4 py-3 text-right tabular-nums">1.9%</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3">
+                      Block all 5 AI citation bots
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">3</td>
+                    <td className="px-4 py-3 text-right tabular-nums">0.3%</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
             <p>
-              In other words, most teams invite AI search crawlers in through{" "}
-              <code>robots.txt</code>—and then unintentionally hand them an
-              empty <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code>{" "}
-              shell.
+              That contrast is the paradox at the heart of this study:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                accidental JavaScript blocking (8.7%) is 4.5× more common than
+                intentional <code>robots.txt</code> blocking (1.9%).
+              </strong>{" "}
+              Most of those 98 sites actively invite AI crawlers in—and then
+              unintentionally hand them an empty JavaScript container instead of
+              their actual copy.
             </p>
           </section>
 
           {/* SECTION 4: 53-INDUSTRY BREAKDOWN */}
-          <section id="industry-breakdown" className="scroll-mt-24 space-y-4">
+          <section id="industry-breakdown" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
               4. Where Empty CSR Shells Concentrate Across 53 Industries
             </h2>
             <p>
-              Empty CSR shells are not spread evenly across the web. Mature B2B
-              SaaS, e-commerce, and SEO agencies have overwhelmingly adopted
-              server-side rendering or static generation. Client-side shells
-              cluster heavily in developer portfolios, free browser tools,
-              vibe-coded launches, and interactive media web apps:
+              An overall CSR rate of 8.7% can make JavaScript rendering sound
+              like a minor edge case—until you slice the 1,129 domains by
+              industry. Empty client-side shells are not spread evenly across
+              the web. They cluster heavily in specific builder ecosystems while
+              mature, SEO-driven categories sit at{" "}
+              <strong className="text-slate-900 dark:text-white">0%</strong>.
             </p>
 
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Highest CSR Concentration vs. HTML-First Leaders
+            </h3>
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
-                    <th className="px-4 py-3 font-semibold">Category</th>
-                    <th className="px-4 py-3 text-right font-semibold">Sites</th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Clean 25/25
+                    <th className="px-4 py-3 font-semibold">
+                      Industry Category
                     </th>
                     <th className="px-4 py-3 text-right font-semibold">
-                      Empty CSR
+                      Sites
                     </th>
                     <th className="px-4 py-3 text-right font-semibold">
-                      Avg Words
+                      Clean 25/25 HTML
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Empty CSR Shell
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Avg. Raw Words
                     </th>
                   </tr>
                 </thead>
@@ -861,73 +989,271 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </table>
             </div>
 
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Why Certain Categories Hit 25%–39% While Others Hit 0%
+            </h3>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  HTML-first leaders (0% CSR):
+                </strong>{" "}
+                Data/BI SaaS, indie SaaS, SEO agencies, and D2C brands
+                overwhelmingly publish on server-rendered or static stacks
+                (Next.js App Router, Astro, WordPress, Shopify, Webflow). Their
+                marketing homepages deliver 1,400–2,200+ words of readable HTML
+                on the first byte.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  High-CSR clusters (25%–39% CSR):
+                </strong>{" "}
+                Portfolios, free browser utilities, and newly launched
+                vibe-coded MVPs are frequently generated as default single-page
+                React/Vite apps where the entire marketing copy lives inside a
+                client-side JavaScript bundle—leaving an average of just 160–548
+                raw HTML words.
+              </li>
+            </ul>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Not All 98 CSR Shells Are the Same: 3 Distinct Archetypes
+            </h3>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  27 Established Brand &amp; Product Marketing Homepages:
+                </strong>{" "}
+                High-authority consumer and SaaS domains (such as Duolingo,
+                BandLab, Scratch, Udio, Boomy, Roam Research, and Century 21)
+                whose public marketing copy is rendered client-side.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  22 Indie Portfolios &amp; Newly Launched MVPs:
+                </strong>{" "}
+                Solo developer portfolios and early-stage web apps (such as{" "}
+                <code>calculatus-world.lovable.app</code>) built with
+                client-only SPA defaults.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  49 Interactive Canvas, Map, Tool &amp; Game Roots:
+                </strong>{" "}
+                Web apps that open straight into a live browser workspace rather
+                than a traditional landing page.
+              </li>
+            </ul>
             <p>
-              Even inside the 98 root-domain CSR shells, three distinct
-              archetypes emerged: <strong className="text-slate-900 dark:text-white">27 established brand &amp; product marketing homepages</strong>{" "}
-              (such as BandLab, Duolingo, Scratch, Udio, Boomy, Roam Research,
-              and Century 21),{" "}
-              <strong className="text-slate-900 dark:text-white">
-                22 indie portfolios &amp; newly launched MVPs
-              </strong>
-              , and{" "}
-              <strong className="text-slate-900 dark:text-white">
-                49 direct interactive canvas, map, or tool roots
-              </strong>{" "}
-              that open straight into a live workspace.
+              That split raises the most important question in this study: if
+              established authority domains like Duolingo and BandLab sit in
+              that first group of empty CSR shells, why can ChatGPT still
+              describe what they do?
             </p>
           </section>
 
           {/* SECTION 5: BORROWED CRUTCHES */}
-          <section id="borrowed-crutches" className="scroll-mt-24 space-y-4">
+          <section id="borrowed-crutches" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              5. Why High-Authority Brands Survive CSR (The &ldquo;Borrowed Crutches&rdquo; Effect)
+              5. Why High-Authority Domains Survive CSR (The &ldquo;Borrowed
+              Crutches&rdquo; Effect)
             </h2>
             <p>
-              When we tested established CSR homepages live inside ChatGPT and
-              Claude, we saw a pattern that explains why so many developers and
-              marketers argue past each other:
+              If you paste a high-authority JavaScript-heavy domain like
+              Duolingo or BandLab into ChatGPT and receive an accurate summary,
+              it is easy to assume CSR no longer affects AI visibility.
             </p>
+            <p>
+              To test that assumption rigorously, we selected{" "}
+              <strong className="text-slate-900 dark:text-white">
+                four established authority brands from the 27 brand CSR
+                homepages in our dataset
+              </strong>
+              —Duolingo, BandLab, Udio, and Boomy—as representative proof cases
+              and verified them two ways:
+            </p>
+            <ol className="list-decimal space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  The Raw HTML Check (<code>View Page Source</code>):
+                </strong>{" "}
+                On each homepage, we copied a visible headline straight from the
+                screen, opened the browser&apos;s <code>View Page Source</code>,
+                and searched for it with <code>Ctrl+F</code>. This simple check
+                proves whether the core copy actually exists inside the
+                server&apos;s initial HTML tags (<code>&lt;h1&gt;</code>,{" "}
+                <code>&lt;p&gt;</code>, links) or only appears after JavaScript
+                executes.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Live AI Fetch Tests:
+                </strong>{" "}
+                We then asked{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  ChatGPT
+                </strong>{" "}
+                and{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  Claude
+                </strong>{" "}
+                directly to open and read each live homepage URL.
+              </li>
+            </ol>
+
+            <p>
+              The results revealed a nuanced reality—neither extreme is true.{" "}
+              <strong className="text-slate-900 dark:text-white">
+                Using CSR does not mean AI assistants know 0% about your brand,
+                and using SSR does not automatically guarantee 100% AI
+                citations.
+              </strong>{" "}
+              High-authority domains still appear in AI answers because they
+              lean on three{" "}
+              <strong className="text-slate-900 dark:text-white">
+                &ldquo;borrowed crutches&rdquo;
+              </strong>
+              :
+            </p>
+            <ol className="list-decimal space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Cached Search-Index Copies:
+                </strong>{" "}
+                Search engines invest heavy compute to render and save snapshots
+                of high-traffic domains. When a direct fetch hits an empty CSR
+                shell, AI readers can fall back to a{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  stored copy
+                </strong>{" "}
+                from a search index instead of reading the live page.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Separate Server-Rendered Support &amp; Promo Pages:
+                </strong>{" "}
+                Even if a brand&apos;s root homepage is client-side rendered,
+                its Help Center, pricing FAQ, blog, or press pages often run on
+                a separate server-rendered stack that AI crawlers read cleanly.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Widespread Third-Party Coverage:
+                </strong>{" "}
+                Wikipedia entries, App Store listings, G2 reviews, Reddit
+                discussions, and press articles already describe established
+                authority brands in detail, giving AI models external sources to
+                piece together an answer.
+              </li>
+            </ol>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Representative Proof: Four High-Authority CSR Domains Tested Live
+            </h3>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">Domain</th>
+                    <th className="px-4 py-3 font-semibold">Raw HTML Check</th>
+                    <th className="px-4 py-3 font-semibold">
+                      Direct AI Fetch Result
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      How AI Still Answered
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      duolingo.com
+                    </td>
+                    <td className="px-4 py-3">
+                      <strong>1 word</strong> (<code>0/0</code> headline match)
+                    </td>
+                    <td className="px-4 py-3">
+                      Claude read only <code>&lt;title&gt;</code> &amp; hidden
+                      meta tags; visible body failed
+                    </td>
+                    <td className="px-4 py-3">
+                      Reconstructed via wider search index &amp; product
+                      ecosystem pages
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      bandlab.com
+                    </td>
+                    <td className="px-4 py-3">
+                      <strong>1 word</strong> (~25-line shell)
+                    </td>
+                    <td className="px-4 py-3">
+                      Empty raw shell in <code>view-source</code>
+                    </td>
+                    <td className="px-4 py-3">
+                      Claude explicitly cited a <strong>stored copy</strong>{" "}
+                      (backed by <strong>18.7M monthly visits</strong>)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      udio.com
+                    </td>
+                    <td className="px-4 py-3">
+                      <strong>6 words</strong>
+                    </td>
+                    <td className="px-4 py-3">
+                      Claude saw only title &amp; meta description
+                    </td>
+                    <td className="px-4 py-3">
+                      ChatGPT searched separate SSR help, pricing &amp;
+                      announcement pages
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      boomy.com
+                    </td>
+                    <td className="px-4 py-3">
+                      <strong>22 words</strong>
+                    </td>
+                    <td className="px-4 py-3">
+                      Empty marketing shell in raw HTML
+                    </td>
+                    <td className="px-4 py-3">
+                      ChatGPT leaned on external press &amp; secondary pages
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Duolingo (1 raw HTML word):
+                  Duolingo (Verbatim Claude Response):
                 </strong>{" "}
-                Searching <code>view-source</code> for its own hero headline
-                (&ldquo;The most fun way to learn&rdquo;) returned{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  0/0 matches
-                </strong>
-                . Claude&apos;s direct reader confirmed the gap verbatim:{" "}
+                When asked to read <code>https://www.duolingo.com/</code>{" "}
+                directly, Claude confirmed:{" "}
                 <em>
                   &ldquo;Only partly. I could open the page, but I got just its
                   title and hidden description data. The visible content
                   didn&apos;t come through, probably because the page loads it
                   with scripts.&rdquo;
-                </em>{" "}
-                ChatGPT still reconstructed Duolingo&apos;s features by leaning
-                on its wider search index and product ecosystem pages.
+                </em>
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  BandLab (1 raw HTML word, ~18.7M monthly visits):
+                  BandLab (Stored Copy Evidence):
                 </strong>{" "}
-                BandLab&apos;s raw HTML is a ~25-line empty shell, yet both
-                ChatGPT and Claude returned accurate homepage summaries. Look
-                closely at Claude&apos;s citation line and the mystery vanishes:{" "}
+                Despite serving an empty ~25-line raw HTML shell, Claude still
+                summarized BandLab accurately—and its citation line explained
+                why:{" "}
                 <code>
                   Source: BandLab homepage (stored copy retrieved December 23,
                   2026)
                 </code>
-                . Massive search volume and domain authority earn pre-rendered,
-                cached copies in search indexes.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  Udio (6 raw words) &amp; Boomy (22 raw words):
-                </strong>{" "}
-                Claude could only read Udio&apos;s title and description;
-                ChatGPT answered about both by searching their separate
-                server-rendered documentation, pricing, and announcement pages.
+                .
               </li>
             </ul>
 
@@ -941,39 +1267,81 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               slot={slotById["fig-4"]}
               figureNumber={4}
             />
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Even High-Authority Domains Pay a Hidden Price
+            </h3>
+            <p>
+              Relying on borrowed crutches is not risk-free, even for an
+              established authority brand. Thousands of users ask ChatGPT and
+              Claude about major products every day. When an AI assistant skips
+              your live CSR homepage—even when a user pastes your exact URL—it
+              may pull{" "}
+              <strong className="text-slate-900 dark:text-white">
+                outdated pricing, old positioning, or stale feature lists
+              </strong>{" "}
+              from a cached snapshot or third-party review instead of what is
+              live on your site today. Best practice remains simple: let AI
+              crawlers read your live homepage directly without forcing them to
+              rely on secondary sources.
+            </p>
           </section>
 
           {/* SECTION 6: ZERO SAFETY NET */}
-          <section id="zero-safety-net" className="scroll-mt-24 space-y-4">
+          <section id="zero-safety-net" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              6. Why Growing &amp; Indie Sites Have Zero Safety Net
+              6. Zero Safety Net: What Happens When Growing &amp; Indie Sites
+              Use CSR
             </h2>
             <p>
-              High-authority brands can survive a client-side homepage because
-              they have three borrowed crutches: cached search-engine renders,
-              separate SSR documentation sites, and thousands of third-party
-              mentions. Growing SaaS products, portfolios, and newly launched
-              MVPs have none of those.
+              High-authority domains can survive a client-side homepage because
+              millions of monthly visits earn them cached search copies and
+              thousands of third-party mentions.{" "}
+              <strong className="text-slate-900 dark:text-white">
+                Smaller SaaS products, solo portfolios, local businesses, and
+                newly launched MVPs have none of those fallbacks.
+              </strong>
             </p>
             <p>
-              When we tested{" "}
+              When an AI crawler hits an empty CSR shell on a smaller domain
+              with limited external press, there is no stored copy to rescue
+              it—the direct fetch simply stops at the page{" "}
+              <code>&lt;title&gt;</code>.
+            </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Live Test: When ChatGPT Hits a Vibe-Coded CSR Homepage
+            </h3>
+            <p>
+              We tested{" "}
               <strong className="text-slate-900 dark:text-white">
-                calculatus-world.lovable.app
+                <code>calculatus-world.lovable.app</code>
+              </strong>
+              —a newly launched web app serving an empty CSR shell (
+              <strong className="text-slate-900 dark:text-white">
+                11 raw HTML words
+              </strong>
+              , <code>7/25</code> extractability)—directly inside ChatGPT.
+              Instead of guessing or falling back to external articles (which
+              did not exist), ChatGPT refused outright:
+            </p>
+            <blockquote className="rounded-2xl border-l-4 border-rose-500 bg-rose-50/50 p-5 text-sm italic leading-relaxed text-slate-800 dark:bg-rose-950/20 dark:text-slate-200">
+              &ldquo;However, the website reader returned zero readable content
+              lines... I accessed the URL and retrieved its page title, but I
+              have not read the complete webpage... I don&apos;t want to pretend
+              that I have read content I couldn&apos;t actually retrieve.&rdquo;
+            </blockquote>
+            <p>
+              We saw the same hard wall on{" "}
+              <strong className="text-slate-900 dark:text-white">
+                <code>scratch.mit.edu</code>
               </strong>{" "}
-              (11 raw words, empty CSR shell) directly in ChatGPT, ChatGPT
-              stopped dead in its tracks:{" "}
+              (4 raw HTML words), where both ChatGPT and Claude failed to read
+              the live homepage directly—Claude replying plainly:{" "}
               <em>
-                &ldquo;I accessed the URL and retrieved its page title, but I
-                have not read the complete webpage... I don&apos;t want to
-                pretend that I have read content I couldn&apos;t actually
-                retrieve.&rdquo;
-              </em>{" "}
-              And on{" "}
-              <strong className="text-slate-900 dark:text-white">
-                scratch.mit.edu
-              </strong>{" "}
-              (4 raw words), both ChatGPT and Claude failed directly on the
-              JavaScript-disabled shell.
+                &ldquo;Scratch loads its content with JavaScript, and my page
+                reader doesn&apos;t run it.&rdquo;
+              </em>
             </p>
 
             <CaseStudyFigure
@@ -981,71 +1349,377 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               slot={slotById["fig-5"]}
               figureNumber={5}
             />
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              The 4,450× Traffic &amp; Authority Gap
+            </h3>
+            <p>
+              To see why copying a high-authority domain&apos;s frontend
+              architecture backfires for growing products, compare two verified
+              empty CSR shells from our dataset side by side:
+            </p>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">Metric</th>
+                    <th className="px-4 py-3 font-semibold">
+                      <code>marimo.app</code> (Growing CSR Web App)
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      <code>bandlab.com</code> (Established Authority Domain)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Raw HTML Homepage
+                    </td>
+                    <td className="px-4 py-3">Empty CSR shell (23 words)</td>
+                    <td className="px-4 py-3">Empty CSR shell (1 word)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Est. Monthly Visits (Ahrefs)
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-rose-700 dark:text-rose-400">
+                      4.2K / month
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                      18.7M / month
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Traffic Footprint Gap
+                    </td>
+                    <td className="px-4 py-3">Baseline</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                      4,450× larger
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Fallback Safety Net
+                    </td>
+                    <td className="px-4 py-3">
+                      Minimal cached index &amp; external press
+                    </td>
+                    <td className="px-4 py-3">
+                      Stored search-index copies + massive third-party coverage
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             <CaseStudyFigure
               slug={study.slug}
               slot={slotById["fig-6"]}
               figureNumber={6}
             />
+
+            <p>
+              This is where the real risk concentrates:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                29% of vibe-coded MVPs
+              </strong>
+              ,{" "}
+              <strong className="text-slate-900 dark:text-white">
+                35% of free online tools
+              </strong>
+              , and{" "}
+              <strong className="text-slate-900 dark:text-white">
+                39% of developer portfolios
+              </strong>{" "}
+              in our audit ship empty CSR shells—precisely the domains that
+              cannot afford to lose direct AI readability.
+            </p>
           </section>
 
           {/* SECTION 7: SUNO VS UDIO/BOOMY */}
-          <section id="suno-vs-udio" className="scroll-mt-24 space-y-4">
+          <section id="suno-vs-udio" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
               7. Same-Niche Proof: Suno (SSR) vs. Udio &amp; Boomy (CSR)
             </h2>
             <p>
-              To remove industry bias, we compared three competitors in the
-              exact same AI music space.{" "}
+              To rule out industry bias, we ran a controlled head-to-head
+              comparison across three direct competitors in the exact same
+              vertical—
               <strong className="text-slate-900 dark:text-white">
-                suno.com
-              </strong>{" "}
-              serves full server-rendered HTML (25/25 extractability, 459 raw
-              words, 2/2 Ctrl+F matches for its section headings). On the very
-              first fetch—with zero search fallback—ChatGPT extracted{" "}
-              <strong className="text-slate-900 dark:text-white">
-                263 lines and all 16 homepage sections
+                AI music generation
               </strong>
-              , and Claude read the complete copy closely enough to spot a
-              version mismatch inside the FAQ.
+              —where product complexity and user intent are virtually identical.
+              The only major technical difference on their root homepages is
+              rendering architecture.
             </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Direct Competitor Comparison (AI Music Generation)
+            </h3>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">Competitor</th>
+                    <th className="px-4 py-3 font-semibold">Architecture</th>
+                    <th className="px-4 py-3 font-semibold">Raw HTML Words</th>
+                    <th className="px-4 py-3 font-semibold">
+                      <code>view-source</code> Check
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      Live AI Direct Fetch Result
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr className="bg-emerald-50/40 dark:bg-emerald-950/15">
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                      suno.com
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                      SSR (25/25)
+                    </td>
+                    <td className="px-4 py-3 font-semibold">459 words</td>
+                    <td className="px-4 py-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                      2/2 matches
+                    </td>
+                    <td className="px-4 py-3">
+                      <strong>100% Direct Pass:</strong> ChatGPT extracted{" "}
+                      <strong>263 lines &amp; all 16 homepage sections</strong>{" "}
+                      on first fetch; Claude read full body &amp; pricing
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      udio.com
+                    </td>
+                    <td className="px-4 py-3 text-rose-700 dark:text-rose-400">
+                      Empty CSR Shell
+                    </td>
+                    <td className="px-4 py-3">6 words</td>
+                    <td className="px-4 py-3 text-rose-700 dark:text-rose-400">
+                      0/0 matches
+                    </td>
+                    <td className="px-4 py-3">
+                      Claude read only <code>&lt;title&gt;</code> &amp; meta
+                      description; ChatGPT relied on separate SSR help &amp;
+                      pricing docs
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      boomy.com
+                    </td>
+                    <td className="px-4 py-3 text-rose-700 dark:text-rose-400">
+                      Empty CSR Shell
+                    </td>
+                    <td className="px-4 py-3">22 words</td>
+                    <td className="px-4 py-3 text-rose-700 dark:text-rose-400">
+                      0/0 matches
+                    </td>
+                    <td className="px-4 py-3">
+                      Direct homepage body unreadable; AI assistants fell back
+                      to secondary &amp; third-party pages
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <CaseStudyFigure
               slug={study.slug}
               slot={slotById["fig-7"]}
               figureNumber={7}
             />
-          </section>
 
-          {/* SECTION 8: STRUCTURAL HTML, LLMS.TXT & SCHEMA */}
-          <section id="structural-gaps" className="scroll-mt-24 space-y-4">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              8. Beyond CSR: The 46.4% Structural HTML, /llms.txt &amp; Schema Gaps
-            </h2>
-            <p>
-              Serving server-rendered HTML is only half the technical story.
-              Across all 1,129 public root homepages, the average overall AI
-              Search Readiness score was{" "}
-              <strong className="text-slate-900 dark:text-white">
-                70.9 / 100
-              </strong>{" "}
-              (with 240 sites—21.3%—scoring an F):
-            </p>
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              What This Head-to-Head Proves
+            </h3>
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  46.4% (524 sites)
+                  Clean first-fetch extraction requires zero fallback crutches:
                 </strong>{" "}
-                render HTML-first copy but still miss clean{" "}
-                <code>&lt;h1&gt;</code> hierarchy,{" "}
-                <code>&lt;main&gt;</code> landmarks, or explicit canonicals.
+                When a user or AI search crawler requests <code>suno.com</code>,
+                the complete product positioning, model versions, pricing cues,
+                and FAQ structure are parsed directly from the live HTML—nothing
+                stale, nothing guessed.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  54.7% (617 sites)
+                  SSR works for complex, interactive web apps too:
                 </strong>{" "}
-                still do not publish an <code>/llms.txt</code> discovery file
-                (while 45.3% already have). You can generate a clean one in
-                seconds with our{" "}
+                Suno runs a rich audio creation platform behind login while
+                keeping its public root homepage server-rendered. You do not
+                have to choose between an interactive product and an AI-readable
+                marketing layer.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Competitive edge in fast-moving verticals:
+                </strong>{" "}
+                When three competitors compete for the same AI search queries,
+                the domain whose live updates, pricing, and feature launches are
+                readable on the first fetch avoids the lag and inaccuracy of
+                cached or third-party fallbacks.
+              </li>
+            </ul>
+          </section>
+
+          {/* SECTION 8: STRUCTURAL HTML, LLMS.TXT & SCHEMA */}
+          <section id="structural-gaps" className="scroll-mt-24 space-y-5">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+              8. Beyond CSR: The Structural HTML, /llms.txt &amp; Entity Schema
+              Gaps
+            </h2>
+            <p>
+              Shipping server-rendered HTML solves direct fetchability, but it
+              is not the finish line. Across all 1,129 public root homepages,
+              the average overall AI Search Readiness score was{" "}
+              <strong className="text-slate-900 dark:text-white">
+                70.9 / 100
+              </strong>
+              —with{" "}
+              <strong className="text-slate-900 dark:text-white">
+                333 domains (29.5%)
+              </strong>{" "}
+              earning an A and{" "}
+              <strong className="text-slate-900 dark:text-white">
+                240 domains (21.3%)
+              </strong>{" "}
+              failing with an F. Even among the{" "}
+              <strong className="text-slate-900 dark:text-white">
+                1,031 HTML-first websites
+              </strong>
+              , three secondary technical gaps appear repeatedly.
+            </p>
+
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
+                    <th className="px-4 py-3 font-semibold">
+                      Technical Signal
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Passing Domains
+                    </th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Missing / Gap
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      Why It Matters for AI Search
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Clean HTML Structure (25/25)
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      482 (<strong>42.7%</strong>)
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-amber-700 tabular-nums dark:text-amber-400">
+                      524 (46.4%)
+                    </td>
+                    <td className="px-4 py-3">
+                      Missing <code>&lt;h1&gt;</code>, <code>&lt;main&gt;</code>{" "}
+                      landmarks, or canonicals force parsers to guess primary
+                      topics and duplicate URLs
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Valid XML Sitemap
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      902 (<strong>79.9%</strong>)
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      227 (20.1%)
+                    </td>
+                    <td className="px-4 py-3">
+                      Slows discovery of deep product, pricing, and
+                      documentation URLs
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      <code>/llms.txt</code> Discovery File
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      512 (<strong>45.3%</strong>)
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-amber-700 tabular-nums dark:text-amber-400">
+                      617 (54.7%)
+                    </td>
+                    <td className="px-4 py-3">
+                      Leaves AI agents without a curated index of your most
+                      important canonical pages
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Any Valid JSON-LD Schema
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      691 (<strong>61.2%</strong>)
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      438 (38.8%)
+                    </td>
+                    <td className="px-4 py-3">
+                      Forces crawlers to infer brand, product, and publisher
+                      metadata from unstructured copy
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      Connected <code>@graph</code> Entity Schema
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      404 (<strong>35.8%</strong>)
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-rose-700 tabular-nums dark:text-rose-400">
+                      725 (64.2%)
+                    </td>
+                    <td className="px-4 py-3">
+                      Isolated schema blocks miss the <code>@id</code> links
+                      that tie Organization, WebSite, and Page entities together
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Three High-Leverage Fixes Most HTML-First Sites Still Miss
+            </h3>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Semantic HTML hierarchy (46.4% gap):
+                </strong>{" "}
+                Nearly half of the dataset renders readable HTML yet omits a
+                single clear <code>&lt;h1&gt;</code>, wraps core copy in generic{" "}
+                <code>&lt;div&gt;</code> soup without a{" "}
+                <code>&lt;main&gt;</code> landmark, or drops a self-referencing
+                canonical tag. Clean semantic markup makes content extraction
+                unambiguous for both search engines and LLM chunkers.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Curated <code>/llms.txt</code> adoption (45.3% live, 54.7%
+                  missing):
+                </strong>{" "}
+                Nearly half of audited domains have already adopted{" "}
+                <code>/llms.txt</code> to point AI crawlers directly toward
+                flagship docs, pricing, and research pages. If you do not have
+                one live yet, you can generate a compliant file in seconds with
+                our{" "}
                 <Link
                   href="/tools/llms-txt-generator"
                   className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
@@ -1056,113 +1730,281 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  64.2% (725 sites)
+                  Connected <code>@graph</code> entity schema (64.2% gap):
                 </strong>{" "}
-                lack connected <code>@graph</code> / <code>@id</code> JSON-LD
-                entity schema (61.2% include JSON-LD, but only 35.8% connect
-                Organization, WebSite, and page entities cleanly). Build a
-                validated graph with our{" "}
+                Over 61% of sites output at least one JSON-LD block, but only{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  35.8%
+                </strong>{" "}
+                actually link their <code>Organization</code>,{" "}
+                <code>WebSite</code>, and <code>WebPage</code> nodes via{" "}
+                <code>@graph</code> and <code>@id</code>. Connecting those
+                entities—which you can build cleanly using our free{" "}
                 <Link
                   href="/tools/schema-markup-generator"
                   className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
                 >
                   Schema Markup Generator
                 </Link>
-                .
+                —gives crawlers a single, machine-readable entity map of your
+                brand.
               </li>
             </ul>
           </section>
 
-          {/* SECTION 9: DO / DON'T CHECKLIST & STUDIO BRIDGE */}
+          {/* SECTION 9: WHAT WE LEARNED — DO / AVOID */}
           <section id="action-checklist" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              9. What You Should Do (and What You Shouldn&apos;t Do)
+              9. What We Learned: What To Do (and What To Avoid)
             </h2>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Three Core Lessons From 1,129 Live Audits
+            </h3>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Accessibility is the norm, not the exception:
+                </strong>{" "}
+                98.1% of public homepages welcome AI citation bots in{" "}
+                <code>robots.txt</code>, and 91.3% already serve HTML-first
+                pages. The real competitive gap sits among the 8.7% hiding
+                behind accidental CSR shells and the 46.4% shipping incomplete
+                HTML structure.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Authority masks technical debt—until it doesn&apos;t:
+                </strong>{" "}
+                High-authority domains can survive CSR through cached search
+                copies and third-party coverage (at the risk of stale
+                information), whereas growing SaaS products, portfolios, and new
+                launches hit a hard wall on direct fetch.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Rendering is only half the technical baseline:
+                </strong>{" "}
+                Even on SSR homepages, missing <code>/llms.txt</code> (54.7%)
+                and disconnected JSON-LD schema (64.2%) leave easy
+                machine-readability wins on the table.
+              </li>
+            </ul>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              How to Check Website AI Readiness in 10 Seconds
+            </h3>
+            <ol className="list-decimal space-y-2 pl-6">
+              <li>
+                Open your public root homepage in Chrome or Edge and copy your
+                main visible <code>&lt;h1&gt;</code> headline.
+              </li>
+              <li>
+                Right-click → <strong>View Page Source</strong> and press{" "}
+                <code>Ctrl+F</code> (<code>Cmd+F</code> on Mac) to search for
+                that headline.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  0/0 matches
+                </strong>{" "}
+                means your core copy depends on client-side JavaScript.
+              </li>
+            </ol>
+
+            {/* Two-Column Green / Red Action Cards */}
+            <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-6 dark:border-emerald-900/60 dark:bg-emerald-950/20">
                 <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-300">
                   Do This
                 </h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700 dark:text-slate-300">
+                <ul className="mt-3 list-disc space-y-2.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
                   <li>
-                    Run the 10-second <code>view-source:</code> Ctrl+F test for
-                    your main <code>&lt;h1&gt;</code> headline.
+                    Serve public acquisition pages (homepage, pricing, blog,
+                    case studies, docs) via{" "}
+                    <strong className="text-slate-900 dark:text-white">
+                      SSR or static pre-rendering (SSG)
+                    </strong>{" "}
+                    so complete copy ships in raw HTML.
                   </li>
                   <li>
-                    Keep public marketing, pricing, and blog pages server-rendered
-                    or statically pre-rendered (SSR/SSG).
-                  </li>
-                  <li>
-                    Allow AI search citation bots in{" "}
+                    Allow AI search citation bots (<code>OAI-SearchBot</code>,{" "}
+                    <code>Claude-SearchBot</code>, <code>PerplexityBot</code>)
+                    in{" "}
                     <Link
                       href="/tools/robots-txt-generator"
                       className="font-semibold text-[#5271FF] underline underline-offset-2 dark:text-[#8198FF]"
                     >
                       robots.txt
                     </Link>{" "}
-                    and verify one clear <code>&lt;h1&gt;</code>,{" "}
-                    <code>&lt;main&gt;</code>, and canonical tag.
+                    independently from any training-bot restrictions.
                   </li>
                   <li>
-                    Pair technical readability with consistent, deeply
-                    researched content publishing.
+                    Enforce clean semantic structure on every public page: one
+                    clear <code>&lt;h1&gt;</code>, a <code>&lt;main&gt;</code>{" "}
+                    landmark, a self-referencing canonical tag,{" "}
+                    <code>/llms.txt</code>, and connected <code>@graph</code>{" "}
+                    JSON-LD schema.
                   </li>
                 </ul>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 dark:border-rose-900/60 dark:bg-rose-950/20">
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-6 dark:border-rose-900/60 dark:bg-rose-950/20">
                 <h3 className="text-base font-bold text-rose-900 dark:text-rose-300">
                   Avoid This
                 </h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700 dark:text-slate-300">
+                <ul className="mt-3 list-disc space-y-2.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
                   <li>
-                    Don&apos;t assume your site is fine just because ChatGPT can
-                    summarize Duolingo or BandLab.
+                    Do not assume CSR is safe for a growing domain just because
+                    ChatGPT can summarize high-authority domains like Duolingo
+                    or BandLab.
                   </li>
                   <li>
-                    Don&apos;t rewrite your authenticated{" "}
-                    <code>app.*</code> dashboard to SSR—keep CSR behind login
-                    and use SSR on public landing pages.
+                    Do not waste engineering effort converting private{" "}
+                    <code>app.*</code>, <code>studio.*</code>, or{" "}
+                    <code>/login</code> dashboards to SSR—keep CSR behind
+                    authentication and SSR on public pages.
                   </li>
                   <li>
-                    Don&apos;t treat technical readiness as a magic ranking
+                    Do not treat technical readiness as a guaranteed ranking
                     switch; it removes crawl friction rather than replacing
-                    authority and content quality.
+                    domain authority and content depth.
                   </li>
                 </ul>
               </div>
             </div>
+          </section>
 
-            {/* Natural Conclusion CTA -> Free Tools & DoItWithAI Studio */}
-            <div className="rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#5271FF]/10 via-white to-slate-50 p-6 sm:p-8 dark:border-[#5271FF]/40 dark:from-[#5271FF]/15 dark:via-[#111827] dark:to-[#0F1523]">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                Technical Readability Opens the Door—Consistent Content Earns the Citations
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                Start by checking your homepage with our free{" "}
+          {/* SECTION 10: CONCLUSION & NEXT STEPS CTA */}
+          <section id="conclusion" className="scroll-mt-24 space-y-5">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+              10. Conclusion: Your Next Steps for AI Search Readiness
+            </h2>
+            <p>
+              The data across 1,129 live websites and direct ChatGPT and Claude
+              fetch tests leaves one clear takeaway:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                AI search visibility is a two-part equation.
+              </strong>
+            </p>
+            <p>
+              Part one is{" "}
+              <strong className="text-slate-900 dark:text-white">
+                technical extractability
+              </strong>
+              —making sure AI crawlers can read your live homepage, entity
+              schema, and discovery files directly on the first fetch without
+              relying on stale cached copies or third-party mentions. Part two
+              is{" "}
+              <strong className="text-slate-900 dark:text-white">
+                content authority
+              </strong>
+              —consistently publishing original, well-structured, deeply
+              researched pages that AI engines actually want to cite.
+            </p>
+
+            <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Recommended 3-Step Next Action Plan
+            </h3>
+            <ol className="list-decimal space-y-2.5 pl-6">
+              <li>
                 <strong className="text-slate-900 dark:text-white">
-                  AI Citation Readiness Checker
+                  Audit your baseline in under 60 seconds:
                 </strong>{" "}
-                or running the open-source CLI locally. Once your technical
-                foundation is clean, move into{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  DoItWithAI Studio
-                </strong>{" "}
-                to research topics, structure entity-rich articles, and publish
-                authoritative content that earns organic traffic and AI
-                citations over time.
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+                Run your URL through our free{" "}
                 <Link
                   href="/tools/ai-citation-readiness-checker"
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0F1523] dark:text-white dark:hover:bg-slate-800"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
                 >
-                  Run Free Readiness Check
+                  AI Citation Readiness Checker
+                </Link>{" "}
+                or inspect your entire site locally with our open-source CLI (
+                <a
+                  href={study.githubRepoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+                >
+                  ai-search-readiness-kit
+                </a>
+                ).
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Patch missing technical signals immediately:
+                </strong>{" "}
+                If your audit flags missing discovery files or disconnected
+                markup, generate clean files in minutes with our free{" "}
+                <Link
+                  href="/tools/llms-txt-generator"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+                >
+                  /llms.txt Generator
                 </Link>
+                ,{" "}
+                <Link
+                  href="/tools/schema-markup-generator"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+                >
+                  Schema Markup Generator
+                </Link>
+                , and{" "}
+                <Link
+                  href="/tools/robots-txt-generator"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+                >
+                  robots.txt Generator
+                </Link>
+                .
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  Turn clean crawlability into recurring citations:
+                </strong>{" "}
+                Once your technical foundation is verified, move into{" "}
                 <Link
                   href="/studio"
+                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+                >
+                  DoItWithAI Studio
+                </Link>{" "}
+                to research high-intent topics, structure entity-rich articles,
+                and publish authoritative content consistently.
+              </li>
+            </ol>
+
+            {/* Expanded Brand Blue Final CTA Card */}
+            <div className="rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#5271FF]/10 via-white to-slate-50 p-6 shadow-sm sm:p-8 dark:border-[#5271FF]/40 dark:from-[#5271FF]/15 dark:via-[#111827] dark:to-[#0F1523]">
+              <h3 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
+                Ready to See What AI Search Crawlers Actually Read on Your Site?
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
+                Audit your homepage free in seconds—or inspect the open-source
+                1,129-site benchmark CLI on GitHub—then scale citation-ready,
+                entity-structured content inside{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  DoItWithAI Studio
+                </strong>
+                .
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/tools/ai-citation-readiness-checker"
                   className="inline-flex items-center justify-center rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415CE0]"
+                >
+                  Run Free AI Readiness Check →
+                </Link>
+                <a
+                  href={study.githubRepoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0F1523] dark:text-white dark:hover:bg-slate-800"
+                >
+                  Explore Open-Source CLI ↗
+                </a>
+                <Link
+                  href="/studio"
+                  className="inline-flex items-center justify-center rounded-xl border border-[#5271FF]/40 bg-[#5271FF]/10 px-5 py-2.5 text-sm font-semibold text-[#5271FF] transition-colors hover:bg-[#5271FF]/20 dark:text-[#8198FF]"
                 >
                   Open DoItWithAI Studio →
                 </Link>
@@ -1170,10 +2012,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             </div>
           </section>
 
-          {/* SECTION 10: FAQ */}
+          {/* SECTION 11: FAQ */}
           <section id="faq" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              10. Frequently Asked Questions
+              11. Frequently Asked Questions
             </h2>
             <div className="space-y-3">
               {FAQ_ITEMS.map((item) => (
