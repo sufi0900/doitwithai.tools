@@ -366,7 +366,10 @@ export function FeaturedBannerPreviewCanvas({
     (config.footerText || "").trim() ||
     (brandName ? `${brandName} · Complete Guide` : "Structured Editorial Visual · 1200×630");
 
-  // Surface gradient colors
+  // Surface gradient colors — "brand-mesh" dynamically tints the editorial canvas with the site's true brand color
+  const brandMeshStart = mixHex(accent, "#070B14", 0.64);
+  const brandMeshMid = mixHex(accent, "#0B1120", 0.46);
+  const brandMeshEnd = mixHex(accent, "#060911", 0.78);
   const bgStops = isBoldGradient
     ? [accent, accentMidDark, accentDeep]
     : resolvedBg === "crisp-white"
@@ -377,7 +380,7 @@ export function FeaturedBannerPreviewCanvas({
           ? ["#0B0E14", "#121722", "#090C11"]
           : resolvedBg === "midnight-slate"
             ? ["#0F172A", "#1E293B", "#0F172A"]
-            : ["#0B1224", "#162038", "#090D16"];
+            : [brandMeshStart, brandMeshMid, brandMeshEnd];
 
   return (
     <div

@@ -17,6 +17,7 @@ import {
   extractRoleBasedBrandPalette,
   fetchFirstPartyStylesheets,
 } from "./brand-palette.server";
+import { resolveBrandLogoFromHtml } from "./brand-logo.server";
 import {
   readStudioKvJson,
   writeStudioKvJson,
@@ -522,13 +523,30 @@ export async function runDeepBrandIntelligenceAnalysis(params: {
     );
   }
 
-  // 3. Extract Role-Based Visual Identity & Deterministic Voice Metrics
+  // 3. Extract Role-Based Visual Identity, Brand Logo & Deterministic Voice Metrics
   const paletteResult = extractRoleBasedBrandPalette({
     pagesHtml: pagesHtmlForPalette,
     externalStylesheets,
     origin,
   });
   const { candidateSignals: observedColorCandidates, ...visualIdentity } = paletteResult;
+  const primaryHtmlForLogo = pagesHtmlForPalette[0]?.html || "";
+  const resolvedLogo = await resolveBrandLogoFromHtml({
+    html: primaryHtmlForLogo,
+    origin,
+    fetchDataUrl: true,
+  }).catch(() => ({} as { logoUrl?: string; logoDataUrl?: string }));
+  if (resolvedLogo.logoUrl) {
+    visualIdentity.logoLightUrl = resolvedLogo.logoUrl;
+    visualIdentity.logoSourcePage = pagesHtmlForPalette[0]?.url || origin;
+  }
+  if (resolvedLogo.logoDataUrl) {
+    visualIdentity.logoDataUrl = resolvedLogo.logoDataUrl;
+    if (!visualIdentity.logoLightUrl) {
+      visualIdentity.logoLightUrl = resolvedLogo.logoDataUrl;
+    }
+    visualIdentity.logoSourcePage = pagesHtmlForPalette[0]?.url || origin;
+  }
   const voiceMetrics = deriveDeterministicVoiceMetrics(sampledPages);
 
   // 4. Build Evidence Index & Verified Allowed Destination URL Set (strict zero-hallucination gate)

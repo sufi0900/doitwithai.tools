@@ -26,11 +26,14 @@ import {
   StudioPageCanvas,
   StudioPageHeader,
   StudioPaginationBar,
+  StudioPipelineProgressCard,
   StudioStatusBadge,
   StudioTableShell,
   paginateItems,
+  type StudioPipelineStep,
 } from "./ui";
 import { BrandDnaEditorCard } from "./BrandDnaEditorCard";
+import { SiteLogoAvatar } from "./SiteLogoAvatar";
 import {
   studioApiPost,
   type StudioApiClientError,
@@ -170,6 +173,8 @@ export default function StudioOverviewClient() {
         siteName?: string;
         normalizedUrl?: string;
         brandColorHex?: string;
+        logoUrl?: string;
+        logoDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -218,6 +223,8 @@ export default function StudioOverviewClient() {
         niche: activeSite.niche || payload.topicSeed || "Unclassified online business",
         audience: activeSite.audience || payload.detectedAudience || "",
         brandColorHex: activeSite.brandColorHex || payload.brandColorHex || "#5271FF",
+        logoUrl: activeSite.logoUrl || (payload as { logoUrl?: string }).logoUrl,
+        logoDataUrl: activeSite.logoDataUrl || (payload as { logoDataUrl?: string }).logoDataUrl,
         coreOfferSummary: activeSite.coreOfferSummary || payload.coreOfferSummary,
         businessModel: payload.businessModel || "Connected Website",
         detectedContentPillars:
@@ -275,6 +282,8 @@ export default function StudioOverviewClient() {
         siteName?: string;
         normalizedUrl?: string;
         brandColorHex?: string;
+        logoUrl?: string;
+        logoDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -330,6 +339,8 @@ export default function StudioOverviewClient() {
         niche: payload.topicSeed || sanitizeSiteNiche(activeSite.niche) || "Unclassified online business",
         audience: payload.detectedAudience || activeSite.audience,
         brandColorHex: payload.brandColorHex || activeSite.brandColorHex,
+        logoUrl: payload.logoUrl || activeSite.logoUrl,
+        logoDataUrl: payload.logoDataUrl || activeSite.logoDataUrl,
         coreOfferSummary: payload.coreOfferSummary || activeSite.coreOfferSummary,
         businessModel: payload.businessModel || activeSite.businessModel,
         detectedContentPillars:
@@ -397,12 +408,14 @@ export default function StudioOverviewClient() {
         title={activeSite.name}
         subtitle={activeSite.coreOfferSummary || activeSite.niche}
         icon={
-          <span
-            className="flex h-full w-full items-center justify-center rounded-md text-xs font-semibold text-white ring-1 ring-inset ring-black/10 dark:ring-white/15"
-            style={{ backgroundColor: resolvedBrandHex }}
-          >
-            {activeSite.name.slice(0, 2).toUpperCase()}
-          </span>
+          <SiteLogoAvatar
+            name={activeSite.name}
+            logoUrl={activeSite.logoUrl}
+            logoDataUrl={activeSite.logoDataUrl}
+            brandColorHex={resolvedBrandHex}
+            size="md"
+            className="h-full w-full"
+          />
         }
         meta={
           isProfile ? (
@@ -462,6 +475,39 @@ export default function StudioOverviewClient() {
           </>
         }
       />
+
+      {/* Live Re-Sync & Brand DNA Analysis Progress Card */}
+      {resyncing && (
+        <StudioPipelineProgressCard
+          testId="site-resync-pipeline-progress"
+          title={`Re-syncing ${activeSite.name}`}
+          subtitle={resyncStageText || "Refreshing sitemap, brand logo, color palette, offers, and Canonical Site Brain"}
+          steps={[
+            {
+              id: "crawl",
+              label: "Fetching homepage & brand logo",
+              detail: "Checking JSON-LD, header logo, favicon, and live metadata",
+            },
+            {
+              id: "sitemap",
+              label: "Crawling XML sitemap & pages",
+              detail: "Updating indexed URLs and checking SEO health signals",
+            },
+            {
+              id: "palette",
+              label: "Verifying brand color palette",
+              detail: "Sampling first-party CSS variables, buttons, and header accents",
+            },
+            {
+              id: "dna",
+              label: "Synthesizing Brand DNA & Site Brain",
+              detail: "Refreshing offers, ICP audiences, topical pillars, and voice samples",
+            },
+          ] as StudioPipelineStep[]}
+          stepDurationMs={2400}
+          skeletonRows={2}
+        />
+      )}
 
       {/* In-Place Upgrade Panel: Brand Profile -> Connected Website */}
       {isProfile && attachOpen && (

@@ -357,6 +357,7 @@ export default function StudioEmailClient() {
       customSubheadline: subFallback,
       brandName: activeSite?.name,
       brandColor: activeSite?.brandColorHex,
+      logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
     });
   }, [
     selectedSource,
@@ -395,6 +396,7 @@ export default function StudioEmailClient() {
           "Practical insights & action steps for subscribers.",
         brandName: activeSite?.name,
         brandColor: activeSite?.brandColorHex,
+        logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
       });
       return {
         source: src,

@@ -109,6 +109,17 @@ export async function hydrateOwnedStudioSites(
       audience: row.audience,
       primaryGoal: row.primary_goal,
       brandColorHex: row.brand_color_hex,
+      logoUrl:
+        row.audit_snapshot?.logoUrl ??
+        (row.audit_snapshot?.brandProfileV2?.visualIdentity?.logoLightUrl &&
+        !row.audit_snapshot.brandProfileV2.visualIdentity.logoLightUrl.startsWith("data:")
+          ? row.audit_snapshot.brandProfileV2.visualIdentity.logoLightUrl
+          : undefined) ??
+        sameSite?.logoUrl,
+      logoDataUrl:
+        row.audit_snapshot?.logoDataUrl ??
+        row.audit_snapshot?.brandProfileV2?.visualIdentity?.logoDataUrl ??
+        sameSite?.logoDataUrl,
       sourceType: isBrandProfile
         ? "brand-profile"
         : row.audit_snapshot?.studioBuilderProjectId

@@ -21,6 +21,7 @@ import {
   buildInfographicScene,
   generateBlogInfographicSvg,
 } from "@/lib/blog-infographic-studio/canvas-renderer";
+import { loadStudioState } from "@/lib/studio/store";
 import { serializeBlogProjectToJson } from "@/lib/blog-writer/project-storage-db";
 import {
   exportHybridVisualToPngDataUrl,
@@ -298,8 +299,31 @@ export default function AssetDeck({
                       overrideSrc = customOverride?.dataUrl
                         ? safeImageSrc(customOverride.dataUrl)
                         : "",
+                      activeSiteLogo = (() => {
+                        if (w.brand.logo?.startsWith("data:image/")) return w.brand.logo;
+                        if (typeof window === "undefined") return undefined;
+                        try {
+                          const st = loadStudioState();
+                          const targetUrl = (p.brandSiteUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+                          const matched =
+                            (targetUrl
+                              ? st.sites.find((site) => (site.url || "").trim().toLowerCase().replace(/\/+$/, "") === targetUrl)
+                              : undefined) ||
+                            st.sites.find((site) => site.id === st.activeSiteId);
+                          return matched?.logoDataUrl;
+                        } catch {
+                          return undefined;
+                        }
+                      })(),
                       scene = s.infographicConfig.nodes.length
-                        ? buildInfographicScene(s.infographicConfig)
+                        ? buildInfographicScene({
+                            ...s.infographicConfig,
+                            brand: {
+                              ...s.infographicConfig.brand,
+                              logoDataUrl:
+                                s.infographicConfig.brand?.logoDataUrl || activeSiteLogo,
+                            },
+                          })
                         : null,
                       stale = w.visualRevisions?.[s.id] !== hash(bodyOf(s)),
                       available =

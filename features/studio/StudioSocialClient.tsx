@@ -378,6 +378,7 @@ export default function StudioSocialClient() {
       customSubheadline: visualSubheadline,
       brandName: activeSite?.name,
       brandColor: activeSite?.brandColorHex,
+      logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
     });
   }, [
     selectedSource,
@@ -415,6 +416,8 @@ export default function StudioSocialClient() {
           customHeadline: visualHeadline || selectedSource.title,
           customSubheadline: visualSubheadline,
           brandName: activeSite?.name,
+          brandColor: activeSite?.brandColorHex,
+          logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
         },
       );
       return {
@@ -453,6 +456,7 @@ export default function StudioSocialClient() {
         paletteId: palId,
         brandName: activeSite?.name,
         brandColor: activeSite?.brandColorHex,
+        logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
       });
       return {
         source: src,

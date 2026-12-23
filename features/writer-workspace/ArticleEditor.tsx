@@ -59,6 +59,7 @@ import {
   scoreSentences,
 } from "@/features/readability/engine";
 import { buildInfographicScene } from "@/lib/blog-infographic-studio/canvas-renderer";
+import { loadStudioState } from "@/lib/studio/store";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   compressUploadedImageFile,
@@ -554,8 +555,34 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             const aiVisual = sid ? w.sectionAiImages?.[sid] || null : null;
             const override = w.sectionVisualOverrides?.[node.attrs.sectionId];
             const overrideSrc = override?.dataUrl ? safeImageSrc(override.dataUrl) : "";
-            const scene = section?.infographicConfig.nodes.length
-              ? buildInfographicScene(section.infographicConfig)
+            const activeSiteLogo = (() => {
+              if (w.brand.logo?.startsWith("data:image/")) return w.brand.logo;
+              if (typeof window === "undefined") return undefined;
+              try {
+                const st = loadStudioState();
+                const targetUrl = (latest.current.project.brandSiteUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+                const matched =
+                  (targetUrl
+                    ? st.sites.find((site) => (site.url || "").trim().toLowerCase().replace(/\/+$/, "") === targetUrl)
+                    : undefined) ||
+                  st.sites.find((site) => site.id === st.activeSiteId);
+                return matched?.logoDataUrl;
+              } catch {
+                return undefined;
+              }
+            })();
+            const effectiveInfographicConfig = section?.infographicConfig.nodes.length
+              ? {
+                  ...section.infographicConfig,
+                  brand: {
+                    ...section.infographicConfig.brand,
+                    logoDataUrl:
+                      section.infographicConfig.brand?.logoDataUrl || activeSiteLogo,
+                  },
+                }
+              : null;
+            const scene = effectiveInfographicConfig
+              ? buildInfographicScene(effectiveInfographicConfig)
               : null;
 
             const handleUploadOverride = async (file: File) => {

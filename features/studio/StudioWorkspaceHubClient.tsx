@@ -42,6 +42,7 @@ import {
 } from "@/lib/studio/cloud-sync-client";
 import { runDeepBrandDnaForSite } from "@/lib/studio/brand-sync-client";
 import { isBrandProfileSite } from "@/lib/studio/site-scope";
+import { SiteLogoAvatar } from "./SiteLogoAvatar";
 import {
   createDefaultStudioState,
   loadStudioState,
@@ -69,8 +70,8 @@ const SITE_ONBOARDING_PIPELINE_STEPS: StudioPipelineStep[] = [
   },
   {
     id: "dna",
-    label: "Extracting Brand DNA & niche",
-    detail: "Identifying services, target audience, brand colors, and topical pillars",
+    label: "Extracting Brand DNA, logo & palette",
+    detail: "Detecting brand logo, verified colors, services, target audience, and pillars",
   },
   {
     id: "keywords",
@@ -152,6 +153,8 @@ export default function StudioWorkspaceHubClient() {
         siteName?: string;
         normalizedUrl?: string;
         brandColorHex?: string;
+        logoUrl?: string;
+        logoDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -202,6 +205,8 @@ export default function StudioWorkspaceHubClient() {
         primaryGoal:
           "Grow organic traffic with high-intent blog content and clean technical/on-page SEO",
         brandColorHex: payload.brandColorHex || "#5271FF",
+        ...(payload.logoUrl ? { logoUrl: payload.logoUrl } : {}),
+        ...(payload.logoDataUrl ? { logoDataUrl: payload.logoDataUrl } : {}),
         sourceType: "external-url",
         coreOfferSummary: payload.coreOfferSummary,
         businessModel: payload.businessModel,
@@ -605,14 +610,13 @@ export default function StudioWorkspaceHubClient() {
                         }
                         className="flex min-w-0 items-center gap-3 text-left"
                       >
-                        <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
-                          style={{
-                            backgroundColor: site.brandColorHex || "#4F6BFF",
-                          }}
-                        >
-                          {site.name.slice(0, 2).toUpperCase()}
-                        </span>
+                        <SiteLogoAvatar
+                          name={site.name}
+                          logoUrl={site.logoUrl}
+                          logoDataUrl={site.logoDataUrl}
+                          brandColorHex={site.brandColorHex}
+                          size="md"
+                        />
                         <span className="min-w-0">
                           <span className="block truncate text-base font-semibold text-slate-900 group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#4F6BFF]">
                             {site.name}

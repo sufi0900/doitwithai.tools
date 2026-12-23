@@ -58,6 +58,21 @@ export function StudioPipelineProgressCard({
   const currentStep = steps[activeIndex] || steps[0];
   const dots = ".".repeat(dotCount);
   const secondsLabel = `${(elapsedMs / 1000).toFixed(1)}s`;
+  const totalSteps = Math.max(steps.length, 1);
+  const smoothProgressPct = Math.min(
+    94,
+    Math.max(
+      10,
+      Math.round(
+        ((activeIndex + Math.min(0.88, (elapsedMs % stepDurationMs) / stepDurationMs)) /
+          totalSteps) *
+          100,
+      ),
+    ),
+  );
+  const ringRadius = 18;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - smoothProgressPct / 100);
 
   return (
     <div
@@ -65,21 +80,79 @@ export function StudioPipelineProgressCard({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="relative overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]"
+      className="relative overflow-hidden rounded-xl border border-[#3B5BDB]/25 bg-white shadow-sm dark:border-[#4F6BFF]/25 dark:bg-[#181C24]"
     >
       <style>{`
         @keyframes studioShimmerSweep {
           0% { transform: translateX(-100%); }
           100% { transform: translateX(100%); }
         }
+        @keyframes studioOrbitSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes studioPulseHalo {
+          0%, 100% { opacity: 0.35; transform: scale(0.95); }
+          50% { opacity: 0.75; transform: scale(1.06); }
+        }
       `}</style>
 
-      {/* Top live status header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-white/[0.08] dark:bg-[#14171D]">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#4F6BFF]/15 dark:text-[#4F6BFF]">
-            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          </span>
+      {/* Top live status header with animated orbital progress ring */}
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/90 px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#14171D]">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* Animated Circular Orbital Scanner Ring */}
+          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-[#4F6BFF]/15 blur-sm"
+              style={{ animation: "studioPulseHalo 2.2s ease-in-out infinite" }}
+            />
+            <svg
+              className="h-11 w-11 -rotate-90"
+              viewBox="0 0 44 44"
+              aria-hidden="true"
+            >
+              <circle
+                cx="22"
+                cy="22"
+                r={ringRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                className="text-slate-200 dark:text-white/10"
+              />
+              <circle
+                cx="22"
+                cy="22"
+                r={ringRadius}
+                fill="none"
+                stroke="url(#studioPipelineRingGrad)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringDashOffset}
+                className="transition-all duration-300 ease-out"
+              />
+              <defs>
+                <linearGradient id="studioPipelineRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#3B5BDB" />
+                  <stop offset="55%" stopColor="#4F6BFF" />
+                  <stop offset="100%" stopColor="#38BDF8" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{ animation: "studioOrbitSpin 3s linear infinite" }}
+            >
+              <span className="absolute left-1/2 top-0.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
+            </span>
+            <span className="absolute font-mono text-[10px] font-bold tabular-nums text-[#3B5BDB] dark:text-[#93A8FF]">
+              {smoothProgressPct}%
+            </span>
+          </div>
+
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
               {title}
@@ -95,10 +168,21 @@ export function StudioPipelineProgressCard({
           </div>
         </div>
 
-        <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
+        <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
           Step {Math.min(activeIndex + 1, steps.length)}/{steps.length} ·{" "}
           {secondsLabel}
         </span>
+
+        {/* Smooth hairline progress bar along bottom of header */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-slate-200/70 dark:bg-white/[0.06]"
+        >
+          <div
+            className="h-full bg-gradient-to-r from-[#3B5BDB] via-[#4F6BFF] to-[#38BDF8] transition-all duration-300 ease-out"
+            style={{ width: `${smoothProgressPct}%` }}
+          />
+        </div>
       </div>
 
       {/* Live pipeline steps */}

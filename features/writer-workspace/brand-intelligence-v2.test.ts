@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { extractRoleBasedBrandPalette } from "@/lib/studio/brand-palette.server";
 import {
+  extractBrandLogoCandidates,
+  resolveLogoCandidateUrl,
+} from "@/lib/studio/brand-logo.server";
+import { isSafeInfographicImage } from "@/lib/blog-infographic-studio/canvas-renderer";
+import {
   buildBrandProfileV2FromLegacySite,
   computeBrandProfileReadiness,
   mergeUserOverridesIntoBrandProfile,
@@ -1140,4 +1145,77 @@ test("Canonical Site Brain & 4-Layer Keyword Relevance Firewall: blocks /tools/c
   assert.ok(sysBlock.includes("CANONICAL SITE BRAIN"));
   assert.ok(sysBlock.includes("AI SEO Audits"));
   assert.ok(sysBlock.includes("Out-of-Scope Boundaries"));
+});
+
+test("Brand Logo Extractor, SVG Infographic Support & Re-Sync Logo Diff", () => {
+  // 1. Next.js /_next/image proxy URL unwrapping
+  const unwrapped = resolveLogoCandidateUrl(
+    "/_next/image?url=%2Fimages%2Fbrand-logo.svg&w=256&q=75",
+    "https://doitwithai.tools",
+  );
+  assert.equal(unwrapped, "https://doitwithai.tools/images/brand-logo.svg");
+
+  // 2. Multi-signal priority cascade: JSON-LD -> Header Logo -> Apple Touch -> Link Icon -> Favicon
+  const sampleHtml = `<!doctype html><html><head>
+    <link rel="icon" href="/favicon-32x32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <script type="application/ld+json">{"@type":"Organization","name":"Acme","logo":{"@type":"ImageObject","url":"https://acme.example.com/assets/acme-logo.svg"}}</script>
+  </head><body>
+    <header><a href="/"><img src="/_next/image?url=%2Fimg%2Fheader-logo.png&w=128&q=75" alt="Acme Logo" /></a></header>
+  </body></html>`;
+  const candidates = extractBrandLogoCandidates(sampleHtml, "https://acme.example.com");
+  assert.equal(candidates[0]?.source, "json-ld");
+  assert.equal(candidates[0]?.url, "https://acme.example.com/assets/acme-logo.svg");
+  assert.ok(
+    candidates.some(
+      (c) => c.source === "header-logo" && c.url === "https://acme.example.com/img/header-logo.png",
+    ),
+  );
+  assert.ok(candidates.some((c) => c.source === "apple-touch-icon"));
+  assert.ok(candidates.some((c) => c.source === "favicon"));
+
+  // 3. Inline <svg> brand mark inside header home link
+  const svgHtml = `<html><body><header><a href="/"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#F16421"/></svg></a></header></body></html>`;
+  const svgCandidates = extractBrandLogoCandidates(svgHtml, "https://inline.example.com");
+  const inlineSvg = svgCandidates.find((c) => c.source === "inline-svg");
+  assert.ok(inlineSvg?.inlineDataUrl?.startsWith("data:image/svg+xml;base64,"));
+
+  // 4. Infographic renderer accepts SVG + PNG base64 data URLs cleanly
+  assert.equal(isSafeInfographicImage(inlineSvg?.inlineDataUrl), true);
+  assert.equal(isSafeInfographicImage("data:image/png;base64,iVBORw0KGgo="), true);
+  assert.equal(isSafeInfographicImage("javascript:alert(1)"), false);
+
+  // 5. Social infographic config inherits brand logoDataUrl
+  const proj = blankProject();
+  const socialCfg = buildSocialInfographicConfigFromProject(proj, {
+    channel: "LinkedIn",
+    brandName: "Acme",
+    brandColor: "#F16421",
+    logoDataUrl: inlineSvg?.inlineDataUrl,
+  });
+  assert.equal(socialCfg.brand?.logoDataUrl, inlineSvg?.inlineDataUrl);
+
+  // 6. Re-Sync diff detects newly extracted brand logo
+  const beforeSite = {
+    id: "site-1",
+    name: "Acme",
+    url: "https://acme.example.com",
+    niche: "Marketing",
+    audience: "Founders",
+    primaryGoal: "Grow organic traffic",
+    brandColorHex: "#F16421",
+    sourceType: "external-url",
+    sitemapUrls: [],
+    auditSnapshot: null,
+    createdAtIso: new Date().toISOString(),
+    updatedAtIso: new Date().toISOString(),
+  } as ConnectedStudioSite;
+  const afterSite: ConnectedStudioSite = {
+    ...beforeSite,
+    logoUrl: "https://acme.example.com/assets/acme-logo.svg",
+    logoDataUrl: inlineSvg?.inlineDataUrl,
+  };
+  const diff = computeSiteResyncDiff(beforeSite, afterSite, 0);
+  assert.equal(diff.hasChanges, true);
+  assert.ok(diff.changes.some((c) => c.includes("Brand Logo")));
 });

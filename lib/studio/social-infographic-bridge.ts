@@ -471,6 +471,7 @@ export function buildSocialInfographicConfigFromProject(
     customNodes?: BlogInfographicNodeItem[];
     brandName?: string;
     brandColor?: string;
+    logoDataUrl?: string;
   } = {},
 ): BlogInfographicConfig {
   const channelMeta = getStudioSocialChannelMeta(options.channel);
@@ -555,7 +556,7 @@ export function buildSocialInfographicConfigFromProject(
     footerSourceLabel: `${brandLabel}${siteHost && brandLabel !== siteHost ? ` · ${siteHost}` : ""}`,
     altText: `${headline} — infographic summary for ${channelMeta.label}`,
     brand: {
-      logoDataUrl: project.writerWorkspace?.brand?.logo,
+      logoDataUrl: options.logoDataUrl || project.writerWorkspace?.brand?.logo,
       illustration: "paper-steps",
       ...(resolvedBrandHex
         ? { customColors: brandColors(resolvedBrandHex, preferDarkPalette) }
@@ -697,6 +698,9 @@ export function buildStandaloneCampaignProject(
     brand: {
       name: site?.name || "DoItWithAI Studio",
       color: site?.brandColorHex || "#5271FF",
+      ...(site?.logoDataUrl || site?.logoUrl
+        ? { logo: site.logoDataUrl || site.logoUrl }
+        : {}),
     },
     document: { type: "doc", content: docNodes },
   });

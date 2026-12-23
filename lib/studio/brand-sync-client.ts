@@ -156,6 +156,15 @@ export function computeSiteResyncDiff(
     unchangedAreas.push("Brand Color");
   }
 
+  // 5b. Brand Logo
+  const beforeLogo = beforeSite.logoDataUrl || beforeSite.logoUrl || "";
+  const afterLogo = afterSite.logoDataUrl || afterSite.logoUrl || "";
+  if (afterLogo && afterLogo !== beforeLogo) {
+    changes.push(beforeLogo ? "Brand Logo updated" : "Brand Logo extracted");
+  } else if (afterLogo) {
+    unchangedAreas.push("Brand Logo");
+  }
+
   // 6. Offers & CTAs
   const beforeOffers = normalizedSet(
     (beforeSite.brandProfileV2?.offers || []).map((o) => o.name),

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, ShieldCheck, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
+import { loadStudioState } from "@/lib/studio/store";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   DEFAULT_BANNER_CUSTOMIZATION,
@@ -44,10 +45,50 @@ export function FeaturedBannerArtwork({
   const w = workspace(project);
   const featuredAi = w.featuredAiImage || null;
   const banner = useMemo(() => defaultFeaturedBanner(project), [project]);
-  const palette = brandColors(banner.theme || w.brand.color);
-  const accent = palette[0] || "#4F6BFF";
 
-  let hostLabel = w.brand.name || "";
+  // Resolve live brand color & logo from the connected Studio site (so Brand DNA updates reflect immediately)
+  const liveSiteBrand = useMemo(() => {
+    if (typeof window === "undefined") {
+      return { color: undefined as string | undefined, logo: undefined as string | undefined, name: undefined as string | undefined };
+    }
+    try {
+      const state = loadStudioState();
+      const targetUrl = (project.brandSiteUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+      const matched =
+        (targetUrl
+          ? state.sites.find((site) => (site.url || "").trim().toLowerCase().replace(/\/+$/, "") === targetUrl)
+          : undefined) ||
+        state.sites.find((site) => site.id === state.activeSiteId) ||
+        state.sites[0];
+      if (!matched) return { color: undefined, logo: undefined, name: undefined };
+      const verifiedHex =
+        matched.brandProfileV2?.visualIdentity?.palette?.primary?.hex ||
+        matched.brandColorHex;
+      return {
+        color: verifiedHex && /^#[0-9a-f]{6}$/i.test(verifiedHex) ? verifiedHex.toUpperCase() : undefined,
+        logo: matched.logoDataUrl || matched.logoUrl || undefined,
+        name: matched.name || undefined,
+      };
+    } catch {
+      return { color: undefined, logo: undefined, name: undefined };
+    }
+  }, [project.brandSiteUrl]);
+
+  const DEFAULT_PLACEHOLDER_HEXES = new Set(["#4F6BFF", "#5271FF"]);
+  const rawThemeHex = (banner.theme || "").trim().toUpperCase();
+  const effectiveBrandHex =
+    (rawThemeHex && !DEFAULT_PLACEHOLDER_HEXES.has(rawThemeHex) && /^#[0-9A-F]{6}$/.test(rawThemeHex)
+      ? rawThemeHex
+      : undefined) ||
+    liveSiteBrand.color ||
+    (w.brand.color && /^#[0-9a-f]{6}$/i.test(w.brand.color) ? w.brand.color.toUpperCase() : undefined) ||
+    banner.theme ||
+    "#4F6BFF";
+  const palette = brandColors(effectiveBrandHex);
+  const accent = palette[0] || effectiveBrandHex || "#4F6BFF";
+  const effectiveLogo = w.brand.logo || liveSiteBrand.logo || undefined;
+
+  let hostLabel = w.brand.name || liveSiteBrand.name || "";
   if (!hostLabel && project.brandSiteUrl) {
     try {
       hostLabel = new URL(
@@ -63,7 +104,7 @@ export function FeaturedBannerArtwork({
       eyebrow: banner.badge || "FEATURED GUIDE",
       subtitle: formatBannerSubtitleComplete(banner.subheadline || "", 124),
       footerText: hostLabel ? `${hostLabel} · Complete Guide` : "",
-      logoDataUrl: w.brand.logo || undefined,
+      logoDataUrl: effectiveLogo,
     });
 
   const [customConfig, setCustomConfig] = useState<FeaturedBannerCustomization>(() => {
@@ -73,25 +114,40 @@ export function FeaturedBannerArtwork({
       const saved = window.localStorage.getItem(bannerStorageKey(project.projectId));
       if (!saved) return base;
       const parsed = JSON.parse(saved) as Partial<FeaturedBannerCustomization>;
+      const savedHex = (parsed.accentHex || "").trim().toUpperCase();
+      const shouldUpgradeHex =
+        (!savedHex || DEFAULT_PLACEHOLDER_HEXES.has(savedHex)) &&
+        !DEFAULT_PLACEHOLDER_HEXES.has(accent.toUpperCase());
       return {
         ...base,
         ...parsed,
         headline: parsed.headline || base.headline,
         eyebrow: parsed.eyebrow ?? base.eyebrow,
         subtitle: parsed.subtitle ?? base.subtitle,
+        accentHex: shouldUpgradeHex ? accent : parsed.accentHex || base.accentHex,
+        logoDataUrl: parsed.logoDataUrl || base.logoDataUrl,
       };
     } catch {
       return base;
     }
   });
 
-  // Keep headline/badge/subheadline in sync if edited from the Alt Text drawer
+  // Keep headline, badge, subheadline, brand color, and brand logo in sync when Brand DNA or Alt Text updates
   useEffect(() => {
     setCustomConfig((prev) => {
+      const prevHex = (prev.accentHex || "").trim().toUpperCase();
+      const nextHex =
+        (!prevHex || DEFAULT_PLACEHOLDER_HEXES.has(prevHex)) &&
+        !DEFAULT_PLACEHOLDER_HEXES.has(accent.toUpperCase())
+          ? accent
+          : prev.accentHex;
+      const nextLogo = prev.logoDataUrl || effectiveLogo;
       if (
         prev.headline === banner.headline &&
         prev.eyebrow === (banner.badge || prev.eyebrow) &&
-        prev.subtitle === (banner.subheadline ?? prev.subtitle)
+        prev.subtitle === (banner.subheadline ?? prev.subtitle) &&
+        prev.accentHex === nextHex &&
+        prev.logoDataUrl === nextLogo
       ) {
         return prev;
       }
@@ -100,9 +156,11 @@ export function FeaturedBannerArtwork({
         headline: banner.headline || prev.headline,
         eyebrow: banner.badge || prev.eyebrow,
         subtitle: banner.subheadline ?? prev.subtitle,
+        accentHex: nextHex,
+        logoDataUrl: nextLogo,
       };
     });
-  }, [banner.headline, banner.badge, banner.subheadline]);
+  }, [banner.headline, banner.badge, banner.subheadline, accent, effectiveLogo]);
 
   const persistConfig = (next: FeaturedBannerCustomization) => {
     setCustomConfig(next);

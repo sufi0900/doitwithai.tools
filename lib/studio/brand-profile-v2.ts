@@ -124,6 +124,7 @@ export interface BrandColorToken {
 export interface BrandVisualIdentity {
   logoLightUrl?: string;
   logoDarkUrl?: string;
+  logoDataUrl?: string;
   logoSourcePage?: string;
   palette: {
     primary: BrandColorToken;
@@ -449,7 +450,8 @@ export function buildBrandProfileV2FromLegacySite(
       confidence: 0,
     },
     visualIdentity: {
-      logoLightUrl: site.logoDataUrl || site.logoUrl,
+      logoLightUrl: site.logoUrl || site.logoDataUrl,
+      ...(site.logoDataUrl ? { logoDataUrl: site.logoDataUrl } : {}),
       palette: {
         primary: {
           hex,
@@ -673,7 +675,16 @@ export function syncLegacyFieldsFromBrandProfileV2(
     brandColorHex: /^#[0-9a-f]{6}$/i.test(effectiveColor || "")
       ? effectiveColor.toUpperCase()
       : site.brandColorHex,
-    logoUrl: profile.visualIdentity.logoLightUrl || site.logoUrl,
+    logoUrl:
+      (profile.visualIdentity.logoLightUrl && !profile.visualIdentity.logoLightUrl.startsWith("data:")
+        ? profile.visualIdentity.logoLightUrl
+        : undefined) || site.logoUrl,
+    logoDataUrl:
+      profile.visualIdentity.logoDataUrl ||
+      (profile.visualIdentity.logoLightUrl?.startsWith("data:")
+        ? profile.visualIdentity.logoLightUrl
+        : undefined) ||
+      site.logoDataUrl,
     detectedContentPillars: effectivePillars,
     brandProfileV2: profile,
     updatedAtIso: new Date().toISOString(),

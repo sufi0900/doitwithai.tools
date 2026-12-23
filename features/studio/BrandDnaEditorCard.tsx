@@ -15,10 +15,13 @@ import {
   ScanSearch,
   ShieldCheck,
   Target,
+  Trash2,
+  Upload,
   UserRound,
   Users,
   X,
 } from "lucide-react";
+import { SiteLogoAvatar } from "./SiteLogoAvatar";
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import {
   buildBrandProfileV2FromLegacySite,
@@ -122,6 +125,73 @@ export function BrandDnaEditorCard({
   const [scanning, setScanning] = useState(false);
   const [scanStatusText, setScanStatusText] = useState("");
   const [scanError, setScanError] = useState("");
+  const [logoStatus, setLogoStatus] = useState("");
+
+  const handleUploadBrandLogo = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\/(?:png|jpeg|jpg|webp|svg\+xml)$/i.test(file.type)) {
+      setLogoStatus("Please upload a PNG, JPG, WebP, or SVG logo.");
+      return;
+    }
+    if (file.size > 150_000) {
+      setLogoStatus("Logo file must be under 150 KB for fast canvas & PNG export.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!dataUrl) return;
+      const nextProfile: BrandProfileV2 = {
+        ...profile,
+        visualIdentity: {
+          ...profile.visualIdentity,
+          logoDataUrl: dataUrl,
+          logoLightUrl: dataUrl,
+        },
+      };
+      const updatedSite: ConnectedStudioSite = {
+        ...site,
+        logoDataUrl: dataUrl,
+        brandProfileV2: nextProfile,
+        updatedAtIso: new Date().toISOString(),
+      };
+      saveStudioStateOptimistic((prev) => ({
+        ...prev,
+        sites: prev.sites.map((item) => (item.id === site.id ? updatedSite : item)),
+      }));
+      void syncSiteToCloud(updatedSite).catch(() => {});
+      onSaved?.(updatedSite);
+      setLogoStatus("Brand logo updated across Studio, Featured Images & Infographics.");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBrandLogo = () => {
+    const nextProfile: BrandProfileV2 = {
+      ...profile,
+      visualIdentity: {
+        ...profile.visualIdentity,
+        logoDataUrl: undefined,
+        logoLightUrl: undefined,
+      },
+    };
+    const updatedSite: ConnectedStudioSite = {
+      ...site,
+      logoUrl: undefined,
+      logoDataUrl: undefined,
+      brandProfileV2: nextProfile,
+      updatedAtIso: new Date().toISOString(),
+    };
+    saveStudioStateOptimistic((prev) => ({
+      ...prev,
+      sites: prev.sites.map((item) => (item.id === site.id ? updatedSite : item)),
+    }));
+    void syncSiteToCloud(updatedSite).catch(() => {});
+    onSaved?.(updatedSite);
+    setLogoStatus("Brand logo removed. Monogram fallback active.");
+  };
 
   const [niche, setNiche] = useState(site.niche || "");
   const [audience, setAudience] = useState(site.audience || "");
@@ -1010,6 +1080,58 @@ export function BrandDnaEditorCard({
             {/* TAB 6: PALETTE & EVIDENCE */}
             {activeTab === "visuals" && (
               <div className="space-y-5 text-xs">
+                {/* Brand Logo Card */}
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.02]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <SiteLogoAvatar
+                        name={site.name}
+                        logoUrl={site.logoUrl}
+                        logoDataUrl={site.logoDataUrl}
+                        brandColorHex={profile.visualIdentity.palette.primary.hex || site.brandColorHex}
+                        size="lg"
+                      />
+                      <div>
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          Brand Logo
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {site.logoDataUrl || site.logoUrl
+                            ? "Active across Studio workspace cards, Featured Banners, Infographics & Social Visuals."
+                            : "No logo detected yet. Click Re-Sync & Analyze Site or upload your PNG/SVG logo."}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB]/50 hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 dark:hover:border-[#4F6BFF]/50 dark:hover:text-[#9CB0FF]">
+                        <Upload size={12} />
+                        <span>{site.logoDataUrl || site.logoUrl ? "Replace Logo" : "Upload Logo"}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="sr-only"
+                          onChange={handleUploadBrandLogo}
+                        />
+                      </label>
+                      {(site.logoDataUrl || site.logoUrl) && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveBrandLogo}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 transition hover:border-rose-400/50 hover:text-rose-600 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-400 dark:hover:text-rose-400"
+                        >
+                          <Trash2 size={12} />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {logoStatus && (
+                    <p className="mt-2 text-[11px] font-medium text-[#3B5BDB] dark:text-[#93A8FF]">
+                      {logoStatus}
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

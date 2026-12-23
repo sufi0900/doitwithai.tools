@@ -58,8 +58,9 @@ const onColor = (color: string) =>
   contrast(color, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#0F172A";
 
 export const isSafeInfographicImage = (value: string | undefined) =>
-  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value || "") &&
-  value!.length < 3_000_000;
+  /^data:image\/(?:png|jpeg|jpg|webp|svg\+xml|x-icon|vnd\.microsoft\.icon|gif);base64,[A-Za-z0-9+/=]+$/.test(
+    value || "",
+  ) && value!.length < 3_000_000;
 
 const samples = [
   [

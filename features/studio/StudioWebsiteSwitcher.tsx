@@ -6,17 +6,18 @@ import Link from "next/link";
 import { Check, ChevronsUpDown, LayoutGrid, Plus, Search, Sparkles } from "lucide-react";
 import { isBrandProfileSite, studioSiteDomain } from "@/lib/studio/site-scope";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
+import { SiteLogoAvatar } from "./SiteLogoAvatar";
 
-function SiteMark({ name, brandColorHex }: { name: string; brandColorHex?: string }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join("");
+function SiteMark({ site }: { site: ConnectedStudioSite }) {
   return (
-    <span
-      aria-hidden="true"
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#4f6bff]/15 text-[11px] font-bold uppercase text-[#344dca] dark:text-[#adbbff]"
-      style={brandColorHex ? { backgroundColor: `${brandColorHex}22`, color: brandColorHex } : undefined}
-    >
-      {initials || "W"}
-    </span>
+    <SiteLogoAvatar
+      name={site.name}
+      logoUrl={site.logoUrl}
+      logoDataUrl={site.logoDataUrl}
+      brandColorHex={site.brandColorHex}
+      size="sm"
+      className="h-8 w-8 rounded-lg"
+    />
   );
 }
 
@@ -113,7 +114,7 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
         title={compact ? activeSite.name : undefined}
         className={`flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white text-left transition hover:border-[#4f6bff]/60 dark:border-white/10 dark:bg-white/[0.04] ${compact ? "justify-center p-1" : "px-2.5 py-2"}`}
       >
-        <SiteMark name={activeSite.name} brandColorHex={activeSite.brandColorHex} />
+        <SiteMark site={activeSite} />
         {!compact && (
           <>
             <span className="min-w-0 flex-1">
@@ -170,7 +171,7 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
                   onClick={() => choose(site.id)}
                   className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 ${cursor === index ? "bg-[#4f6bff]/15" : "hover:bg-slate-100 dark:hover:bg-white/[0.06]"}`}
                 >
-                  <SiteMark name={site.name} brandColorHex={site.brandColorHex} />
+                  <SiteMark site={site} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-semibold">{site.name}</span>
                     <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{siteSubtitle(site)}</span>

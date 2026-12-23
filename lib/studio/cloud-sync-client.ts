@@ -37,6 +37,8 @@ export interface CloudSiteRecord {
     brandProfileV2?: BrandProfileV2;
     workspaceType?: "website" | "brand_profile";
     socialProfiles?: ConnectedStudioSite["socialProfiles"];
+    logoUrl?: string;
+    logoDataUrl?: string;
   }) | null;
   plan_tier?: string;
   storage_bytes_used?: number;
@@ -132,10 +134,16 @@ export async function syncSiteToCloud(
         site.authorAuthorityProfile ||
         site.brandProfileV2 ||
         isBrandProfile ||
-        site.socialProfiles?.length
+        site.socialProfiles?.length ||
+        site.logoUrl ||
+        site.logoDataUrl
           ? {
               ...(site.auditSnapshot || {}),
               workspaceType: isBrandProfile ? "brand_profile" : "website",
+              ...(site.logoUrl ? { logoUrl: site.logoUrl } : {}),
+              ...(site.logoDataUrl && site.logoDataUrl.length <= 160_000
+                ? { logoDataUrl: site.logoDataUrl }
+                : {}),
               ...(site.socialProfiles?.length
                 ? { socialProfiles: site.socialProfiles.slice(0, 10) }
                 : {}),

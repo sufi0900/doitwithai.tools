@@ -213,6 +213,8 @@ export default function StudioOnboardingClient() {
         siteName?: string;
         normalizedUrl?: string;
         brandColorHex?: string;
+        logoUrl?: string;
+        logoDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -260,6 +262,8 @@ export default function StudioOnboardingClient() {
           "",
         primaryGoal: primaryGoal.trim(),
         brandColorHex: payload.brandColorHex || "#5271FF",
+        ...(payload.logoUrl ? { logoUrl: payload.logoUrl } : {}),
+        ...(payload.logoDataUrl ? { logoDataUrl: payload.logoDataUrl } : {}),
         sourceType: "external-url",
         coreOfferSummary: payload.coreOfferSummary,
         businessModel: payload.businessModel,
