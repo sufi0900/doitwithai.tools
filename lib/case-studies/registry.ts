@@ -152,7 +152,7 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       },
       {
         id: "fig-3",
-        filename: "03-duolingo-view-source-vs-claude.png",
+        filename: "03-duolingo-view-source-vs-claude.png?v=4",
         title:
           "Duolingo: Empty React Root in view-source vs. Claude Web Fallback to Wikipedia & App Store",
         caption:
@@ -174,7 +174,7 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       },
       {
         id: "fig-5",
-        filename: "05-lovable-mvp-chatgpt-refusal.png",
+        filename: "05-lovable-mvp-chatgpt-refusal.png?v=4",
         title:
           "Zero Safety Net: ChatGPT Returning Zero Readable Content Lines on a Vibe-Coded CSR Homepage",
         caption:
