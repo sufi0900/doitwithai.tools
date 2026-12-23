@@ -242,7 +242,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
 
       {/* Article Header */}
       <header className="border-b border-slate-200 bg-gradient-to-b from-slate-50 via-white to-white dark:border-slate-800/80 dark:from-[#111827] dark:via-[#0F1523] dark:to-[#0F1523]">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <nav
             aria-label="Breadcrumb"
             className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400"
@@ -343,8 +343,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
         </div>
       </header>
 
-      {/* Main Content + Sticky Desktop TOC */}
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[240px_1fr] lg:px-8">
+      {/* Main Content + Sticky Desktop TOC (Wide 940px Reading & Visual Column) */}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[240px_1fr] lg:px-8">
         <aside className="hidden lg:block">
           <div className="sticky top-24 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-[#111827]">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -373,7 +373,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           </div>
         </aside>
 
-        <article className="max-w-3xl space-y-12 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+        <article className="w-full max-w-[940px] space-y-14 text-base leading-relaxed text-slate-700 dark:text-slate-300">
           {/* SECTION 1: FINALIZED INTRODUCTION */}
           <section id="introduction" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
@@ -497,59 +497,237 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             />
           </section>
 
-          {/* SECTION 2: METHODOLOGY & CLEANUP */}
-          <section id="methodology" className="scroll-mt-24 space-y-4">
+          {/* SECTION 2: FINALIZED DEEP METHODOLOGY & DATA CLEANUP */}
+          <section id="methodology" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
               2. How We Audited 1,129 Homepages (And Fixed Our Own Mistakes First)
             </h2>
+
             <p>
-              Many public CSR vs. SSR studies quietly inflate their numbers by
-              counting <code>403</code> bot-protection screens, Cloudflare
-              challenges, or login portals as &ldquo;broken JavaScript
-              sites.&rdquo; We enforced three strict rules in{" "}
-              <code>ai-search-readiness-kit</code> so every number in this
-              benchmark holds up under inspection:
+              Before you trust any benchmark on the internet, you should ask a
+              simple question: <em>how easy would it be to fake these numbers by accident?</em>{" "}
+              In technical SEO research, the answer is <em>very easy</em>. Run a
+              basic crawler across a thousand domains and you will collect dozens
+              of Cloudflare bot-challenge pages, <code>403 Forbidden</code>{" "}
+              screens, rate-limit errors, and authenticated login portals—every
+              single one of which returns near-zero visible text. If you lump
+              those into your &ldquo;broken JavaScript&rdquo; bucket, you walk
+              away with a dramatic headline and a misleading study.
             </p>
-            <ul className="list-disc space-y-2 pl-6">
+
+            <p>
+              This research did not start as a case study at all. It started
+              because we were building{" "}
+              <a
+                href={study.githubRepoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+              >
+                ai-search-readiness-kit
+              </a>
+              —an open-source, zero-dependency CLI tool that lets any developer
+              or SEO test how an AI search crawler actually reads their site. To
+              make sure our scoring rubric held up against the real web, we
+              stress-tested it across dozens of industries, and the patterns we
+              found were too clear to leave buried in a terminal log.
+            </p>
+
+            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
+              The 4-Pillar, 100-Point Technical Rubric
+            </h3>
+            <p>
+              Every domain in our dataset was evaluated on the same four
+              technical pillars (25 points each), mirroring what happens when an
+              AI citation crawler fetches a public URL without spinning up a
+              full headless browser:
+            </p>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
+                  Pillar 1 • 25 Points
+                </div>
+                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                  robots.txt AI Bot Access
+                </h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Separates <strong>5 AI citation/search bots</strong> (
+                  <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
+                  <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
+                  <code>PerplexityBot</code>) from model-training crawlers (
+                  <code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
+                  <code>Google-Extended</code>) so sites blocking training are
+                  never falsely flagged as blocking search.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
+                  Pillar 2 • 25 Points
+                </div>
+                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                  No-JS HTML Extractability
+                </h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Inspects the raw initial HTML payload before any JavaScript
+                  runs—counting visible body words, checking for a clear{" "}
+                  <code>&lt;h1&gt;</code> and heading hierarchy, verifying{" "}
+                  <code>&lt;main&gt;</code> landmarks, and checking canonical
+                  tags.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
+                  Pillar 3 • 25 Points
+                </div>
+                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                  /llms.txt &amp; Sitemap Discovery
+                </h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Verifies whether the domain publishes a valid, reachable{" "}
+                  <code>/llms.txt</code> index file and a clean XML sitemap so
+                  crawlers can locate high-value documentation and product pages
+                  reliably.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#5271FF] dark:text-[#8198FF]">
+                  Pillar 4 • 25 Points
+                </div>
+                <h4 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                  Linked JSON-LD Entity Schema
+                </h4>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Parses embedded <code>application/ld+json</code> blocks and
+                  checks whether the site connects its{" "}
+                  <code>Organization</code>, <code>WebSite</code>, and page
+                  entities using <code>@graph</code> and <code>@id</code>{" "}
+                  references instead of disconnected snippets.
+                </p>
+              </div>
+            </div>
+
+            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
+              Three Data-Hygiene Rules That Kept the Benchmark Honest
+            </h3>
+            <p>
+              Automated crawls only tell the truth when you guard against false
+              positives. Before we locked our dataset, we enforced two strict
+              collection filters—and then caught a major mistake of our own
+              during manual spot-checking:
+            </p>
+
+            <ul className="list-disc space-y-3 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
                   100% Live HTTP 200 Purity:
                 </strong>{" "}
-                Every <code>403</code>, <code>429</code>, <code>503</code>, or
-                WAF challenge page was automatically skipped and replaced.
+                Any domain that returned a <code>403</code>, <code>429</code>,{" "}
+                <code>503</code>, timeout, or WAF JavaScript challenge screen
+                was automatically dropped and replaced. Every single URL in the
+                published benchmark returned a verified <code>HTTP 200</code>{" "}
+                payload.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Fixed <code>&lt;noscript&gt;</code> Detection:
+                  Accurate <code>&lt;noscript&gt;</code> Parsing:
                 </strong>{" "}
-                Short &ldquo;Please enable JavaScript&rdquo; warnings are
-                stripped, while real server-rendered fallback HTML inside{" "}
-                <code>&lt;noscript&gt;</code> is preserved so SSR pages are
-                never falsely flagged.
+                Early runs revealed two opposite traps inside{" "}
+                <code>&lt;noscript&gt;</code> tags. Empty client-side shells
+                frequently stuff boilerplate warnings (&ldquo;You need to enable
+                JavaScript to run this app&rdquo;) inside{" "}
+                <code>&lt;noscript&gt;</code>, while some legitimate
+                server-rendered sites place real fallback content there. We
+                patched the parser to strip short JS-required warnings while
+                preserving real fallback markup so SSR pages were never falsely
+                penalized.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  The 1,300 → 1,129 Root-Homepage Cleanup:
+                  Catching Our Own Mistake (The 1,300 → 1,129 Root-Homepage Cleanup):
                 </strong>{" "}
-                Our first pass audited 1,300 URLs and showed a 16.5% CSR rate.
-                During manual verification, we caught 171{" "}
-                <code>app.*</code>, <code>studio.*</code>,{" "}
-                <code>dashboard.*</code>, and <code>/login</code> routes—for
-                example, <code>amplitude.com</code> scored a clean{" "}
+                Our initial 20-batch sweep covered{" "}
                 <strong className="text-slate-900 dark:text-white">
-                  25/25 (1,037 raw words)
-                </strong>
-                , whereas <code>app.amplitude.com</code> redirected to{" "}
-                <code>/login</code>. We also moved minimalist static HTML sites
-                like <code>paulgraham.com</code> out of the CSR bucket.
-                Stripping those 171 non-root app URLs gave us our honest,
-                apples-to-apples benchmark of{" "}
+                  1,300 URLs
+                </strong>{" "}
+                and reported a startling{" "}
                 <strong className="text-slate-900 dark:text-white">
-                  1,129 public root homepages (8.7% CSR)
+                  16.5% CSR rate (215 sites)
                 </strong>
-                .
+                . It would have been easy to publish that bigger headline and
+                move on. Instead, we began opening flagged domains manually in
+                Chrome&apos;s <code>view-source:</code> and testing them live in
+                ChatGPT and Claude.
               </li>
             </ul>
+
+            <p>
+              That manual verification immediately exposed a flaw in our own
+              seed list:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                171 of the 1,300 URLs were not public marketing homepages at all.
+              </strong>{" "}
+              They were authenticated product subdomains (<code>app.*</code>,{" "}
+              <code>studio.*</code>, <code>dashboard.*</code>,{" "}
+              <code>console.*</code>) and <code>/login</code> redirects. Take
+              Amplitude as a textbook example: its public marketing homepage (
+              <code>https://amplitude.com/</code>) is clean, fast,
+              server-rendered HTML—scoring a perfect{" "}
+              <strong className="text-slate-900 dark:text-white">
+                25/25 on extractability (98/100 overall)
+              </strong>{" "}
+              with{" "}
+              <strong className="text-slate-900 dark:text-white">
+                1,037 raw HTML words
+              </strong>
+              , one clear <code>&lt;h1&gt;</code>, eight <code>&lt;h2&gt;</code>{" "}
+              headings, and a valid <code>/llms.txt</code>. Meanwhile,{" "}
+              <code>app.amplitude.com</code> redirected straight to{" "}
+              <code>/login</code> with{" "}
+              <strong className="text-slate-900 dark:text-white">
+                1 raw word
+              </strong>{" "}
+              and <code>Disallow: /</code> in <code>robots.txt</code>. Counting
+              a private login gate as a &ldquo;broken CSR homepage&rdquo; makes
+              no sense—an authenticated web app is <em>supposed</em> to live
+              behind client-side rendering and authentication.
+            </p>
+
+            <p>
+              We also caught a quieter edge case at the opposite end of the
+              spectrum: ultra-minimalist static HTML websites like{" "}
+              <code>paulgraham.com</code>, which intentionally ship tiny,
+              plain-HTML root pages with zero JavaScript frameworks, were
+              falling into the low-word-count bucket. We created a dedicated{" "}
+              <strong className="text-slate-900 dark:text-white">
+                Minimalist HTML
+              </strong>{" "}
+              classification (25 sites, 2.2%) so plain static pages are never
+              confused with empty JavaScript shells.
+            </p>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-5 dark:border-slate-800 dark:bg-[#111827]">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                Why We Chose 8.7% Over 16.5%
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Stripping all 171 app/login routes and reclassifying minimalist
+                static HTML cut our headline CSR figure nearly in half—from{" "}
+                <span className="line-through opacity-75">16.5% (215/1,300)</span>{" "}
+                down to an honest, apples-to-apples{" "}
+                <strong className="text-slate-900 dark:text-white">
+                  8.7% (98 of 1,129 public root homepages across 53 industries)
+                </strong>
+                . The smaller number is less sensational, and infinitely more
+                useful: every single one of those 98 shells is a real public
+                root domain whose source you can verify yourself in ten seconds.
+                (We kept the unfiltered 1,300-URL backup right alongside the
+                cleaned dataset in our GitHub repo for full reproducibility.)
+              </p>
+            </div>
 
             <CaseStudyFigure
               slug={study.slug}
