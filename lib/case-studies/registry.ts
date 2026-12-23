@@ -38,7 +38,8 @@ export interface CaseStudyMeta {
 }
 
 export const CASE_STUDY_ASSET_BASE_URL =
-  process.env.NEXT_PUBLIC_CASE_STUDY_ASSET_BASE_URL || "";
+  process.env.NEXT_PUBLIC_CASE_STUDY_ASSET_BASE_URL ||
+  "https://assets.doitwithai.tools/images";
 
 export function getCaseStudyAssetUrl(slug: string, filename: string): string {
   if (!CASE_STUDY_ASSET_BASE_URL) return "";
