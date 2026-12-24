@@ -1,17 +1,39 @@
 {
   "meta": {
-    "title": "Pinterest Growth, Algorithm Research & Multi-Audience Funnel Master Plan",
-    "subtitle": "Research-backed Pinterest distribution strategy, 4-audience funnel architecture, board taxonomy, visual/copy guardrails, and reusable Studio Pro prompt blueprints for doitwithai.tools.",
-    "updatedAt": "2026-12-17",
-    "status": "Active Master Plan",
+    "title": "Pinterest Growth, 3D Visual System & Silent Video Playbook",
+    "subtitle": "Complete research-backed Pinterest distribution strategy, 3D Native Hook visual language, strictly silent micro-motion & carousel-slider MP4 workflows, Buffer automation rules, live batch logs, and multi-AI handoff blueprints for doitwithai.tools.",
+    "updatedAt": "2026-12-24",
+    "status": "Active Production Playbook (v2.0)",
     "owner": "Founder & Multi-AI Growth Team",
-    "productScope": "Strictly AI SEO (Google + AEO/GEO), Authority Content Writer Studio, 3-in-1 SEO Workbenches, 100+ Free Browser & .ZIP Tools, and 650+ Prompt Library. (AI Website Builder permanently removed — never promote it.)"
+    "productScope": "Strictly AI SEO (Google + AEO/GEO), Authority Content Writer Studio (Infographic Studio V5 + 10-Channel Social/Email Pack), 3-in-1 SEO Workbenches (On-Page, Technical, Off-Page), 100+ Free Browser & Downloadable .ZIP Tools (~109 live), and 950+ Curated AI & SEO Prompt Library. Creem Billing: Free ($0/mo), Starter ($9/mo), Pro ($19/mo), Agency ($49/mo). (AI Website Builder permanently removed — never mention or promote it.)"
   },
   "goldenRule": {
     "label": "GOLDEN RULE · OUTBOUND CLICK ENGINE",
-    "quote": "Outbound clicks happen when the pin creates a utility gap—showing a crisp preview/framework while the full tool, checklist, or prompt pack lives on the exact linked landing page.",
+    "quote": "Outbound clicks happen when the pin creates a utility gap—showing a crisp, scroll-stopping 3D preview or animated transformation while the full tool, checklist, or prompt pack lives on the exact deep-linked landing page.",
     "whyItMatters": "Self-contained pins (that give away 100% of the answer on the graphic) or pins with blank descriptions generate impressions and passive saves without clicks. Every pin must deliver immediate visual value while leaving a clear, compelling reason to click through to the exact doitwithai.tools destination page."
   },
+  "nonNegotiableRules": [
+    {
+      "rule": "Strictly ZERO Images of Women",
+      "category": "Hard Visual Policy",
+      "detail": "Never generate, upload, or depict women in any pin, video, blog visual, ad, or marketing asset. Any human creator shown must be male only."
+    },
+    {
+      "rule": "Strictly ZERO Music in Any Video, Ever",
+      "category": "Hard Audio Policy",
+      "detail": "Every animated Pinterest video pin and carousel-slider MP4 must be 100% silent (no music, no soundtrack, no sound effects). Strip any audio stream via FFmpeg (-an) and verify audioCodec: null before uploading to Buffer."
+    },
+    {
+      "rule": "Exact Count & Pricing Math Verification",
+      "category": "Accuracy Guardrail",
+      "detail": "Headline numbers must match the depicted items and math 100%. Example: a '4 Paid SEO Tools vs. 1 Studio' pin must show exactly 4 paid tool cards with accurate monthly prices converging into 1 Studio card."
+    },
+    {
+      "rule": "Locked Product Scope (No AI Website Builder)",
+      "category": "Brand Scope",
+      "detail": "Promote only AI SEO (Google + AEO/GEO), Authority Content Writer Studio, 3-in-1 SEO Workbenches, 100+ Free Browser & Offline .ZIP Tools, and the 950+ Prompt Library. Never reference the removed AI Website Builder."
+    }
+  ],
   "baselineAudit": {
     "window": "Nov 16, 2026 – Dec 16, 2026 (Last 30 Days)",
     "profile": "pinterest.com/doitwithai/ (Do It With AI Tools | AI, SEO & Content)",
@@ -29,23 +51,23 @@
       {
         "label": "Engagements / Saves",
         "value": "835 / 24",
-        "note": "0.06% save rate — room to 5x with saveable checklists"
+        "note": "0.06% save rate — room to 5x with saveable 3D checklists & silent video pins"
       },
       {
         "label": "Outbound Clicks",
         "value": "6",
-        "note": "0.015% CTR — primary bottleneck to fix"
+        "note": "0.015% CTR — primary bottleneck fixed via Utility-Gap CTAs & full descriptions"
       },
       {
         "label": "Top Board Share",
         "value": "76.7%",
-        "note": "AI in Everyday Life (31.56k) vs Pins by you (8.09k)"
+        "note": "AI in Everyday Life (31.56k) vs Pins by you (8.09k) — fixed with 5 niche boards"
       }
     ],
     "rootCauses": [
       "Blank Pin Descriptions: 5 of the top 8 pins (including #1 with 15,723 impressions and #3 with 3,417 impressions) had 'No Pin description' and no click CTA.",
       "Topic-Audience Mismatch: Broad, relatable AI topics ('Student Life Transformed' 7,047 views; 'Future of Work' 1,251 views) drove 77% of reach, whereas deep code-level SEO edge cases (XML sitemap ampersand escaping, invalid JSON-LD dates, entity disambiguation) received minimal Pinterest discovery.",
-      "Homepage Dumping vs. Deep Linking: Pins must link to the exact /tools/*, /prompts, /studio, or SEO Hub article matching the promise on the graphic."
+      "Homepage Dumping vs. Deep Linking: Pins must link to the exact /tools/*, /prompts, /studio, /pricing, or SEO Hub article matching the promise on the graphic."
     ]
   },
   "algorithmResearch2026": [
@@ -56,18 +78,28 @@
     },
     {
       "signal": "2-Year / 16,000-Action User Memory",
-      "finding": "Pinterest Search now evaluates up to 16,000 user actions over a 2-year window (+390 bps saves). Ranking depends on account & board topical authority, not just single-pin keywords.",
+      "finding": "Pinterest Search evaluates up to 16,000 user actions over a 2-year window (+390 bps saves). Ranking depends on account & board topical authority, not just single-pin keywords.",
       "action": "Reinforce consistent topical clusters across boards, pin titles, descriptions, and on-image text overlays."
     },
     {
-      "signal": "AI-Image Penalty & 'AI Modified' Tuner",
-      "finding": "Pinterest rolled out 'AI modified' labels and a user feed tuner to reduce generative AI art, causing severe reach drops for generic AI-generated images.",
-      "action": "Use clean editorial typography, structured infographics, comparison matrices, and real doitwithai.tools UI snapshots instead of generic AI stock art."
+      "signal": "Video Pin Engagement Lift (Buffer 2026 Study)",
+      "finding": "Buffer's 2026 social format study found Pinterest video pins earn 83% higher median engagement than static image pins (5.75% vs. 3.15%).",
+      "action": "Run a daily 2 Static 3D + 2 Silent Video (Micro-Motion or Carousel-Slider MP4) format mix."
     },
     {
-      "signal": "Fresh Pins & URL Spacing",
-      "finding": "Fresh visual designs posted steadily (3–5/day) outperform repins. Linking repeatedly to the same URL within 24 hours risks spam filtering.",
-      "action": "Publish 4 fresh pins/day (aligned to Buffer's 4 daily PKT slots) and space pins pointing to the same URL by at least 3–7 days with a brand-new visual design."
+      "signal": "AI-Image Penalty & 'AI Modified' Tuner",
+      "finding": "Pinterest rolled out 'AI modified' labels and a user feed tuner to suppress generic generative AI stock art.",
+      "action": "Avoid generic AI stock illustrations. Use high-contrast 3D Native Pinterest Hook layouts with glossy 3D UI cards, crisp typography, diagrams, and real product value."
+    },
+    {
+      "signal": "Organic vs. Paid Carousel Reality",
+      "finding": "Swipeable multi-card Carousels (2–5 cards) on Pinterest are a paid ad format; organic Pinterest uses single Image or Video Pins (6–15s recommended), and Buffer enforces a 1-asset API limit on Pinterest posts.",
+      "action": "Generate 4 cohesive 2:3 slides and stitch them via FFmpeg into a 12-second silent horizontal-swipe MP4 for Buffer/Pinterest, while keeping the 4 raw slide JPEGs for LinkedIn/Instagram."
+    },
+    {
+      "signal": "Fresh Pins & 7–14 Day URL Cooldown",
+      "finding": "Fresh visual designs posted steadily (3–5/day) beat repins. Linking repeatedly to the same URL in one day triggers spam filtering.",
+      "action": "Publish 4 fresh pins/day across 4 distinct URLs and 4 distinct boards; wait 7–14 days before pinning a fresh angle to the same URL."
     },
     {
       "signal": "Platform Scale & High-Intent Growth",
@@ -77,12 +109,38 @@
   ],
   "feedAuditAndSaasGuardrail": {
     "winningFeedFormats": [
-      "Mega-List & Prompt Cheat Sheets ('60 ChatGPT Prompts', '7 AI Tools That Will Make You Better in 2027', '100 Claude Prompts')",
-      "Contrast & Comparison Cards ('Bad Prompt vs Good Prompt', 'Free vs Paid AI Tools')",
-      "Visual Frameworks & Roadmaps ('Anatomy of an AI Agent', '6 Levels of AI Prompting')",
-      "Outcome & 2027 Future-Year Hooks ('Affiliate Marketing in 2027', 'AI Search is Here', 'B2B SEO Writing')"
+      "Mega-List & Prompt Cheat Sheets ('950+ ChatGPT SEO Prompts', '100+ Free AI & SEO Tools', '7 AI Tools for 2027')",
+      "Contrast & Comparison Cards ('4 Paid SEO Tools vs. 1 Free AI SEO Studio', 'Why 90% of AI Blogs Fail vs. Authority Blogs')",
+      "Visual Frameworks & Roadmaps ('How to Earn Money Blogging in 2027', '1 Blog Post -> 10 Social Channels + Infographic')",
+      "Live-Action & Diagnostic Hooks ('Is ChatGPT Citing Your Website? 30-Second Check', '4 Free AI SEO Tools to Save $150/Mo')"
     ],
     "saasAntiClickbaitRule": "Pure 'make $12k/month' pins are built for ad-monetized blogs and bring low-intent browsers who bounce off a SaaS product. For doitwithai.tools, reframe outcome/income hooks around authority content, blogging monetization, and ranking on Google & ChatGPT in 2027 so every click comes from a real potential user of our Prompts, Free Tools, or Studio."
+  },
+  "visualSystem": {
+    "pivotSummary": "On Dec 23, 2026, after auditing a 62-second live Pinterest Home Feed & search recording ('chatgpt prompts', 'earn from blogging', 'rank on google', 'paid vs free tools'), we retired both generic flat/dark-neon SaaS cards and minimalist 'Tactile Editorial' tabletop photography. Minimalist flat layouts blended into the feed; vibrant 3D native Pinterest hooks stop the scroll.",
+    "retiredStyles": [
+      "Generic flat or dark-neon SaaS cards (low mobile contrast, blends into generic tech ads)",
+      "Minimalist 'Tactile Editorial' tabletop photography (too subtle for fast-scrolling Pinterest Home Feed)"
+    ],
+    "locked3DStyle": [
+      "High-contrast clean/warm background with glossy 3D icons (Google, ChatGPT, Perplexity, tool badges), chunky elevated beveled 3D cards/boxes, and soft realistic cast drop shadows.",
+      "Strategic Brand Blue (#5271FF) accents paired with semantic green/red contrast cues (green for Authority/Pass, red for Fail/Paid Cost) and clean 'doitwithai.tools' footer attribution.",
+      "Visual Energy Benchmark: Batch #1 Pin 2 ('How to Earn Money Blogging in 2027') — bold hierarchy, tactile 3D depth, immediate scannability on mobile.",
+      "4-to-1 Converging Comparison Rule: For Paid vs. Free tool comparisons, show exactly 4 distinct paid tool cards with monthly prices flowing via arrows into 1 unified Studio card.",
+      "Graphic Cleanliness Rule: Keep on-image headlines to 5–9 words and move detailed step-by-step checklists into the Pin Description so the graphic stays razor-sharp on mobile."
+    ],
+    "silentMicroMotionSpec": [
+      "Format: 2:3 vertical (832x1248px or 1000x1500px), H.264 MP4, full 24-bit color (yuv420p), 5–10 seconds duration, 100% SILENT (audioCodec: null, strip audio via ffmpeg -an).",
+      "Locked Text Rule: Headlines, numbers, badges, and CTA pill must remain 100% sharp, locked, and stationary throughout the video (zero AI text morphing).",
+      "Animate From Scratch (User-Verified Improvement): Animate 1–2 focal elements progressing from zero so users watch the payoff unfold — e.g., circular SEO score gauge filling smoothly from 0 to 96/100, or green Authority Blog bars & upward arrow growing from scratch against a red crash line.",
+      "Daily Mix: Publish 2 Static 3D Pins + 2 Silent Video Pins (Micro-Motion or Carousel-Slider MP4) every day to capture Pinterest's +83% video engagement lift."
+    ],
+    "carouselSliderWorkflow": [
+      "Why Video-Stitched Carousel: Buffer's Pinterest API enforces a strict 1-asset limit (HTTP 400 on multi-image posts), and Pinterest's native swipeable carousel is paid-ad only.",
+      "Step 1 — Generate 4 Cohesive 2:3 Slides: Use identical layout grid, color palette, typography, and slide indicator dots ('1/4' through '4/4') with an escalating hook -> tool proof -> CTA arc.",
+      "Step 2 — Stitch via FFmpeg Horizontal Swipe: Combine all 4 slides with xfade=transition=slideleft (~2.7s hold per slide + 0.4s smooth swipe) into a 12-second 2:3 H.264 MP4 with -an (100% silent).",
+      "Step 3 — Upload & Set Thumbnail Offset: Upload the single MP4 to Buffer, set thumbnailOffset: 500 ms so Slide 1 acts as the crisp cover frame, populate full Pinterest Title/Description/URL/Board, and keep the 4 individual slide JPEGs for LinkedIn/Instagram carousels."
+    ]
   },
   "audienceFunnels": [
     {
@@ -90,15 +148,15 @@
       "persona": "Students, solo creators, freelancers, everyday AI users",
       "share": "30%",
       "goal": "High-volume reach, saves & brand discovery",
-      "angles": "60 SEO & Content Prompts (Copy-Paste); Bad Prompt vs Good Prompt; 7 Free AI Tools That Save 10 Hours/Week in 2027",
-      "destinations": "/prompts (650+ Curated Prompt Library), /tools"
+      "angles": "ChatGPT SEO Prompts Cheat Sheet (950+ Free Prompts); 100+ Free AI & SEO Tools (No Login + Offline .ZIP); Bad Prompt vs Good Prompt",
+      "destinations": "/prompts (950+ Curated Prompt Library), /tools, / (Homepage)"
     },
     {
       "segment": "2. Bloggers & Online Income Builders",
       "persona": "Bloggers, niche site owners, affiliate marketers, newsletter writers",
       "share": "25%",
       "goal": "Bridge income/outcome intent into Authority Content Studio",
-      "angles": "How to Earn Money Blogging in 2027 with Authority Content; Why Generic AI Blogs Fail in 2027; 1 Blog Post -> Infographics + 10 Social Posts",
+      "angles": "How to Earn Money Blogging in 2027 (4-Step Blueprint); Why 90% of AI Blogs Fail to Rank & How to Fix It; 1 Blog Post -> 10 Social Channels + Infographic",
       "destinations": "SEO Hub Playbooks, /studio (AI Content Writer + Infographic Studio V5 + Social Pack)"
     },
     {
@@ -106,30 +164,60 @@
       "persona": "Small business owners, indie founders, beginners learning SEO/AEO/GEO",
       "share": "30%",
       "goal": "Problem-to-instant-free-tool clicks & repeat visits",
-      "angles": "How to Rank on Google & ChatGPT in 2027 (5-Step Checklist); Is Your Site Invisible to ChatGPT?; 5-Minute On-Page Audit; Free Google Review QR Poster",
-      "destinations": "Specific /tools/* pages (On-Page Analyzer, AI Citation Checker, Keyword Research, Readability Improver, Local SEO QR, SWOT/Flywheel Builder)"
+      "angles": "Rank #1 on Google & ChatGPT in 2027; Is ChatGPT Citing Your Website? (30-Second Free Check); 4 Free AI SEO Tools to Save $150/Mo",
+      "destinations": "Specific /tools/* pages (36-Factor SEO & AI Citation Auditor, JSON-LD Schema Builder, SERP Pixel Checker, Keyword Research, Local SEO QR)"
     },
     {
       "segment": "4. Core SaaS Buyers & Agencies",
       "persona": "Content marketers, freelance SEOs, agencies, SaaS founders",
       "share": "15%",
       "goal": "Free-plan signups & Starter ($9) / Pro ($19) / Agency ($49) upgrades",
-      "angles": "Free vs Paid SEO Stack in 2027 (Replace $150/mo Tools); 3-in-1 SEO Studio (On-Page + Technical + Off-Page); Download 90+ AI SEO Tools Offline (.ZIP); Start Free: 2 Authority Articles + 6 Visuals/Mo",
-      "destinations": "/studio, /pricing, Downloadable .ZIP Tools"
+      "angles": "4 Paid SEO Tools vs. 1 Free AI SEO Studio ($0/Mo Start); 3-in-1 SEO Workbenches (On-Page + Technical + Off-Page); Download 100+ AI SEO Tools Offline (.ZIP)",
+      "destinations": "/studio, /pricing ($0/$9/$19/$49 Creem plans), Downloadable .ZIP Tools"
+    }
+  ],
+  "dailyRotation": [
+    {
+      "slot": "Slot 1 · 11:00 AM PKT",
+      "focus": "Discovery, Prompts & Homepage",
+      "format": "Static 3D Pin (or Carousel MP4)",
+      "targets": "/prompts (950+ library sub-categories) & / (Homepage)",
+      "boards": "AI Prompts for Blogging, SEO & Content / Free AI Tools & Productivity Workflows"
+    },
+    {
+      "slot": "Slot 2 · 2:08 PM PKT",
+      "focus": "Blog & Authority Blogging Guides (Multi-Angle)",
+      "format": "Silent Micro-Motion MP4 (5–10s)",
+      "targets": "SEO Hub Playbooks & /studio (each blog post yields 3–5 fresh pin angles)",
+      "boards": "Blogging Income & Authority Content (2027)"
+    },
+    {
+      "slot": "Slot 3 · 7:28 PM PKT",
+      "focus": "Individual Free Tools & Offline .ZIP Bundle",
+      "format": "Silent Micro-Motion or Carousel-Slider MP4",
+      "targets": "Deep-linked /tools/* pages & downloadable .ZIP tools",
+      "boards": "SEO & AI Search (Google, ChatGPT & Perplexity) / Free AI Tools & Productivity Workflows"
+    },
+    {
+      "slot": "Slot 4 · 10:28 PM PKT",
+      "focus": "SaaS Studio Conversion & 4-to-1 Comparisons",
+      "format": "Static 3D Pin",
+      "targets": "/studio, /pricing, Infographic Studio V5, 10-Channel Social Pack, 3-in-1 Workbenches",
+      "boards": "AI Content Studio & Marketing Infographics"
     }
   ],
   "boards": [
     {
       "name": "Free AI Tools & Productivity Workflows",
       "segments": "Segment 1 & 3",
-      "keywords": "free ai tools, ai productivity tools 2027, free seo tools, downloadable ai tools",
-      "description": "Discover 100+ free browser AI tools, SEO checkers, diagram builders, and productivity workflows for creators, bloggers, and businesses at doitwithai.tools."
+      "keywords": "free ai tools, ai productivity tools 2027, free seo tools, downloadable offline zip tools",
+      "description": "Discover 100+ free browser AI tools, offline .ZIP SEO utilities, schema builders, and productivity workflows for creators, bloggers, and businesses at doitwithai.tools."
     },
     {
       "name": "AI Prompts for Blogging, SEO & Content",
       "segments": "Segment 1 & 2",
       "keywords": "chatgpt prompts for seo, blogging prompts, ai writing prompts, prompt engineering",
-      "description": "Copy-paste ChatGPT & AI prompt frameworks for keyword research, blog outlines, E-E-A-T editing, and AI search optimization from our 650+ Prompt Library."
+      "description": "Copy-paste ChatGPT & AI prompt frameworks for keyword research, blog outlines, E-E-A-T editing, and AI search optimization from our 950+ Curated Prompt Library."
     },
     {
       "name": "Blogging Income & Authority Content (2027)",
@@ -150,33 +238,76 @@
       "description": "Turn one authority article into crisp infographics, SWOT/flywheel diagrams, newsletters, and 10+ social posts inside Do It With AI Studio."
     }
   ],
+  "bufferAutomationNotes": [
+    "Account & Queue Setup: Connected Pinterest channel @doitwithai in Asia/Karachi (PKT, UTC+5) with 4 daily queue slots. Buffer Free plan allows up to 10 scheduled posts in the queue at once.",
+    "Verified Pinterest Media Limits: Static images up to 10 MB; GIFs up to 3 MB; MP4/MOV videos 4 seconds to 15 minutes (2:3 vertical recommended; custom thumbnailOffset in ms supported).",
+    "1-Asset API Limit: Buffer rejects Pinterest posts with >1 media asset (HTTP 400). Always stitch multi-slide carousels into a single silent 12s MP4 before uploading.",
+    "Signed URL Expiry: Buffer media upload signed PUT URLs expire after 30 minutes — run the binary upload immediately after requesting the upload URL.",
+    "Draft-First QA Flow: Upload new batches as Buffer Drafts first (verifying silent audioCodec: null, custom thumbnail, board, title, description, and deep-link URL), then move approved drafts into the live Buffer Queue."
+  ],
+  "executionLog": [
+    {
+      "batch": "Batch #1 (4 Static 3D Pins)",
+      "status": "Published / Sent (Dec 23, 2026)",
+      "format": "4× Static 3D Native Hooks",
+      "pins": "1) ChatGPT SEO Prompts Cheat Sheet (950+ Free AI Prompts) -> /prompts; 2) How to Earn Money Blogging in 2027 (Visual Benchmark) -> /studio; 3) Rank #1 on Google & ChatGPT in 2027 -> /tools; 4) 4 Paid SEO Tools vs. 1 Free AI SEO Studio -> /pricing",
+      "learning": "Validated the 3D Native Pinterest Hook pivot, 4-to-1 converging pricing diagram, and full keyword-rich Pin descriptions across 4 distinct boards."
+    },
+    {
+      "batch": "Batch #2 (2 Static 3D + 2 Silent Videos)",
+      "status": "Scheduled in Live Buffer Queue (Dec 24–25, 2026)",
+      "format": "2× Static 3D + 2× 10s Silent AI Video MP4",
+      "pins": "1) 100+ Free AI & SEO Tools (No Login • Browser + Offline .ZIP) -> /; 2) Why 90% of AI Blogs Fail to Rank (Silent Video: rising green bars) -> /studio; 3) Is ChatGPT Citing Your Website? (Silent Video: gauge 0->96/100) -> /tools; 4) 1 Blog Post -> 10 Social Channels + Infographic -> /studio",
+      "learning": "Locked the permanent zero-music silent video rule and 'animate from scratch' progression (0->96/100 gauge & bars growing from zero) while keeping all text razor-sharp."
+    },
+    {
+      "batch": "Carousel Slider #1 (4-Slide 12s MP4)",
+      "status": "Scheduled in Live Buffer Queue (Dec 25, 2026 · 7:08 PM PKT)",
+      "format": "12s Silent Horizontal-Swipe Carousel MP4 (4 cohesive 2:3 slides)",
+      "pins": "4 Free AI SEO Tools to Save $150/Mo (No Login + Offline .ZIP) — Slides: 1/4 Cover Hook, 2/4 36-Factor AI Citation Auditor + JSON-LD Schema, 3/4 580px SERP Pixel Checker + Offline .ZIP, 4/4 CTA -> /tools",
+      "learning": "Confirmed Buffer's 1-asset Pinterest API limit live and solved it cleanly with FFmpeg xfade=slideleft into a 100% silent 12s MP4 with thumbnailOffset: 500ms."
+    }
+  ],
   "productionGuardrails": [
-    "Dimensions & Formats: 2:3 vertical (1000x1500px) for static infographics/cards; 9:16 vertical (1080x1920px, 10–15s) for motion demos.",
-    "Visual Craft & Brand Identity: Clean editorial/SaaS layouts, Brand Blue (#5271FF) accents, bold mobile-legible headlines (5–9 words), high contrast, zero generic AI-art stock photos.",
-    "Permanent Visual Content Rule: Never generate, upload, or use images of women in any pin, visual, ad, or marketing asset.",
-    "Mandatory Utility-Gap CTA Pill: Every pin graphic must include a bottom pill CTA stating the exact click reward (e.g., 'Run Free Check -> doitwithai.tools' or 'Copy All 100 Prompts -> doitwithai.tools').",
+    "Dimensions & Formats: 2:3 vertical (1000x1500px or 832x1248px) for Static 3D Pins, Silent Micro-Motion MP4s (5–10s), and 4-Slide Carousel-Slider MP4s (12s).",
+    "Visual Craft & Brand Identity: 3D Native Pinterest Hooks (glossy 3D icons, elevated beveled cards, soft cast shadows), Brand Blue (#5271FF) accents, bold mobile-legible headlines (5–9 words), zero generic AI stock art, zero minimalist tabletop layouts.",
+    "Permanent Visual Content Rule: Strictly ZERO images of women in any pin, video, visual, ad, or marketing asset (male creators only).",
+    "Permanent Audio Rule: Strictly ZERO music or audio tracks in any video pin, ever (strip via FFmpeg -an; verify audioCodec: null).",
+    "Mandatory Utility-Gap CTA Pill: Every pin graphic must include a bottom pill CTA stating the exact click reward (e.g., 'Run Free Check -> doitwithai.tools' or 'Copy All 950+ Prompts -> doitwithai.tools').",
     "Zero Blank Descriptions: Every pin requires a 45–80 char keyword-led Pin Title, a 250–400 char natural-keyword Pin Description with explicit CTA, accessible alt text, and a direct deep-link URL.",
-    "Posting Cadence: 4 fresh pins/day (aligned to Buffer's 4 daily slots), rotating across all 4 audience segments, with >=3–7 days spacing per destination URL.",
-    "Strict Niche Scope: Never reference or promote the removed AI Website Builder; keep all pins anchored to AI SEO, Authority Content Writer Studio, 100+ Free SEO Tools, and 650+ Prompts."
+    "Posting Cadence & Cooldown: 4 fresh pins/day (2 Static 3D + 2 Silent Video) spaced 3–5 hours apart across 4 distinct URLs and 4 distinct boards; wait 7–14 days before pinning a fresh angle to the same URL.",
+    "Strict Niche Scope: Never reference or promote the removed AI Website Builder; keep all pins anchored to AI SEO, Authority Content Writer Studio, 3-in-1 SEO Workbenches, 100+ Free Browser & Offline .ZIP Tools, and 950+ Prompts."
   ],
   "studioProPromptBlueprints": [
     {
       "id": "pin-utility-gap-generator",
-      "title": "High-CTR Pinterest Pin Concept & Utility-Gap Generator (Studio Pro Prompt)",
-      "targetUse": "For Studio Pro users & Studio AI to turn any blog post, tool page, or SaaS feature into 5 click-driving Pinterest pins.",
-      "promptText": "Act as a 2027 Pinterest SEO & SaaS Growth Strategist. Given the target URL, audience segment, and core offer below, generate 5 fresh Pinterest pin concepts that obey the Utility-Gap Rule (deliver a crisp visual framework/preview on the pin while keeping the full checklist, tool, or prompt pack on the landing page). Avoid generic AI-art descriptions—specify clean editorial typography, comparison cards, checklists, or UI-snippet layouts (never depict women). For each pin output: (1) Pin Format (2:3 Infographic / Bad-vs-Good Card / Checklist / 15s Motion Demo), (2) On-Image Headline (5–9 words, mobile-legible), (3) 3–5 Visual Preview Bullets, (4) Bottom CTA Pill, (5) SEO Pin Title (45–80 chars), (6) Keyword-Rich Pin Description (250–400 chars with natural CTA), (7) Alt Text, and (8) Recommended Board."
+      "title": "High-CTR Pinterest Pin Concept & Utility-Gap Generator (Multi-AI Handoff)",
+      "targetUse": "For any AI agent or Studio Pro user turning a blog post, tool page, or SaaS feature into 4–5 click-driving Pinterest pin concepts.",
+      "promptText": "Act as a 2027 Pinterest SEO & SaaS Growth Strategist for doitwithai.tools (strictly AI SEO, Authority Content Writer Studio, 3-in-1 SEO Workbenches, 100+ Free Browser & Offline .ZIP Tools, and 950+ Prompt Library — NEVER mention AI Website Builder). Given the target URL, audience segment, and core offer below, generate 4 fresh Pinterest pin concepts (2 Static 3D Native Hooks + 2 Strictly Silent Micro-Motion or 4-Slide Carousel MP4s) that obey the Utility-Gap Rule. Hard constraints: (a) ZERO images of women anywhere, (b) ZERO music/audio in any video, (c) exact verified counts & pricing math, (d) 5–9 word mobile-legible headline with detailed checklist moved to the Pin Description. For each pin output: (1) Format (Static 3D / 10s Silent Micro-Motion / 12s 4-Slide Carousel MP4), (2) On-Image Headline, (3) 3D Visual Scene & Focal Elements, (4) Bottom Utility-Gap CTA Pill, (5) SEO Pin Title (45–80 chars), (6) Keyword-Rich Pin Description (250–400 chars with natural CTA), (7) Alt Text, (8) Exact Deep-Link URL, and (9) Matching Board from our 5 keyword boards."
     },
     {
-      "id": "pin-4-segment-funnel-mapper",
-      "title": "4-Audience Pinterest Funnel Mapper for SaaS & Content Brands",
-      "targetUse": "For Studio Pro users & Studio AI to plan a balanced weekly Pinterest calendar without attracting low-intent clickbait traffic.",
-      "promptText": "Build a 7-day Pinterest publishing calendar (4 fresh pins/day, 28 pins total) using the 4-Audience SaaS Funnel split: 30% General AI/Prompt Seekers (saves & discovery), 25% Outcome/Income Builders (authority blogging & workflow bridge), 30% DIY Site Owners & Learners (problem -> instant free tool), and 15% Core SaaS Buyers (Free vs Paid comparison & Free Plan CTA). Enforce Pinterest PinRec rules: 1 tightly scoped board per topic, >=3–7 days spacing before reusing any destination URL, zero blank descriptions, and SaaS-aligned outcome hooks instead of ad-blog clickbait."
+      "id": "pin-3d-native-art-director",
+      "title": "3D Native Pinterest Hook Image Prompt Blueprint (Static 2:3 Master)",
+      "targetUse": "For image-generation AIs creating high-CTR 2:3 static pins or video keyframes matching our Batch #1 Pin 2 benchmark.",
+      "promptText": "Design a 2:3 vertical high-contrast 3D Native Pinterest Hook graphic for doitwithai.tools. Style: clean warm-white or soft-tinted canvas with glossy 3D icons (Google, ChatGPT, Perplexity, tool badges), chunky elevated beveled 3D UI cards, soft realistic cast drop shadows, Brand Blue (#5271FF) strategic accents, and semantic green/red contrast cues. Typography: bold ultra-legible sans-serif headline (5–9 words max), zero clutter, bottom Utility-Gap CTA pill with 'doitwithai.tools' footer attribution. If showing a Paid vs. Free comparison, use a strict 4-to-1 converging diagram (exactly 4 paid tool cards flowing into 1 unified Studio card with verified pricing math). Hard rules: strictly ZERO women depicted (male creator only if a person is shown), zero generic AI stock art, zero spelling errors, and exact match between headline count and visual cards."
     },
     {
-      "id": "pin-ctr-rescue-auditor",
-      "title": "Pinterest High-Impressions / Low-Clicks Rescue Auditor",
-      "targetUse": "For Studio Pro users & Studio AI to diagnose why high-impression pins fail to generate outbound clicks and rewrite them.",
-      "promptText": "Audit these Pinterest pin metrics and descriptions. Identify which pins suffer from (1) blank or weak descriptions, (2) the self-contained pin trap (no utility gap to click), (3) overly technical/narrow framing that misses Pinterest search intent, or (4) homepage dumping instead of deep-linking. Rewrite the top 5 underperforming pins with fresh 2:3 visual hooks, utility-gap CTAs, natural 2027 search keywords, and exact deep-link landing pages."
+      "id": "pin-silent-micro-motion-animator",
+      "title": "Strictly Silent Micro-Motion Video Pin Prompt Blueprint (5–10s MP4)",
+      "targetUse": "For video-generation AIs animating a 2:3 static 3D master pin into a scroll-stopping silent Pinterest video pin.",
+      "promptText": "Animate the attached 2:3 3D Pinterest graphic into a smooth, 100% SILENT 10-second vertical video pin (NO music, NO background audio, NO sound effects — strip any audio track with ffmpeg -an before publishing). Keep ALL text, headlines, numbers, card borders, and the bottom CTA pill 100% locked, crisp, and stationary with zero warping or jitter. Animate only 1–2 focal visual elements progressing cleanly from scratch so viewers watch the transformation unfold (for example: a circular SEO score gauge filling smoothly from 0% to 96/100, or green Authority Blog chart bars and an upward arrow rising smoothly from zero while glossy 3D icons float subtly). Maintain crisp studio lighting, full 24-bit color, and zero depictions of women."
+    },
+    {
+      "id": "pin-4-slide-carousel-mp4-builder",
+      "title": "4-Slide 3D Carousel-to-Silent-MP4 Slider Blueprint (Buffer Compatible)",
+      "targetUse": "For building a 4-slide swipeable carousel pack and stitching it into a single 12-second silent MP4 that works seamlessly with Buffer's 1-asset Pinterest limit.",
+      "promptText": "Create a 4-slide 2:3 vertical 3D Native Pinterest Carousel series ('1/4' through '4/4') for doitwithai.tools using a locked shared layout grid, Brand Blue (#5271FF) accents, glossy 3D cards, and matching slide progress dots at the bottom. Slide 1/4: Bold scroll-stopping hook + outcome promise + 'Swipe ->' cue. Slide 2/4: Tools/Steps 1 & 2 with crisp 3D badges. Slide 3/4: Tools/Steps 3 & 4 with concrete proof/metrics. Slide 4/4: High-contrast Utility-Gap CTA card pointing to the exact doitwithai.tools URL. Hard rules: zero women, exact math/counts. After generating all 4 slides, stitch them via FFmpeg using xfade=transition=slideleft (~2.7s hold per slide + 0.4s horizontal swipe = 12s total) with -pix_fmt yuv420p and -an (100% silent, audioCodec: null). Upload the single MP4 to Buffer with thumbnailOffset: 500 ms so Slide 1 serves as the cover."
+    },
+    {
+      "id": "pin-4-segment-funnel-and-ctr-auditor",
+      "title": "4-Audience Funnel Calendar Mapper & High-Impressions / Low-Clicks CTR Auditor",
+      "targetUse": "For planning a 28-pin weekly schedule across our 4 PKT slots or rescuing high-impression pins that lack outbound clicks.",
+      "promptText": "Build or audit a 7-day Pinterest publishing plan (4 fresh pins/day = 28 pins/week; 2 Static 3D + 2 Silent Video daily) using the 4-Audience SaaS Funnel split: 30% General AI & Prompt Seekers (/prompts 950+ library, /), 25% Bloggers & Online Income Builders (SEO Hub, /studio), 30% DIY Site Owners & SEO Learners (/tools/*), and 15% Core SaaS Buyers (/studio, /pricing $0/$9/$19/$49, offline .ZIP tools). Enforce Pinterest PinRec board purity across our 5 boards, 4 distinct URLs and 4 distinct boards per day, 7–14 day URL cooldown, zero blank descriptions, and SaaS-aligned outcome hooks instead of ad-blog clickbait. When auditing existing pins, flag blank descriptions, self-contained pin traps (no utility gap), overly technical framing, or homepage dumping, and rewrite them for outbound clicks."
     }
   ]
 }

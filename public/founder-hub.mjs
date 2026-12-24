@@ -10,6 +10,7 @@ const state = {
   pinterest: null,
   pinterestPromise: null,
   pinterestError: null,
+  pinterestSection: "all",
   wbCoreError: null,
   activeSubtab: "overview",
   sprintQuery: "",
@@ -799,8 +800,10 @@ function renderPinterestTab() {
   }
 
   const p = state.pinterest;
+  const activeSec = state.pinterestSection || "all";
+  const show = (sec) => activeSec === "all" || activeSec === sec;
 
-  // Header & Golden Rule
+  // Header, Section Filter Pills & Golden Rule
   const hero = el("section", "fh-panel");
   const head = el("div", "fh-panel-head");
   const hw = el("div");
@@ -810,7 +813,7 @@ function renderPinterestTab() {
   );
   const badges = el("div", "fh-badges");
   badges.append(
-    pill(`Updated ${p.meta?.updatedAt || "2026-12-17"}`, "emerald"),
+    pill(`Updated ${p.meta?.updatedAt || "2026-12-24"}`, "emerald"),
     pill(p.meta?.status || "Active Master Plan", "brand"),
   );
   head.append(hw, badges);
@@ -821,6 +824,31 @@ function renderPinterestTab() {
     scopeP.append(el("strong", undefined, "Locked Product Scope: "), document.createTextNode(p.meta.productScope));
     hero.append(scopeP);
   }
+
+  // Inner section switcher matching Blueprints tab style
+  const secTabs = el("div", "fh-filter-pills");
+  secTabs.setAttribute("role", "tablist");
+  secTabs.setAttribute("aria-label", "Pinterest Playbook sections");
+  const secDefs = [
+    ["all", "Full Playbook"],
+    ["strategy", "Strategy & Algorithm"],
+    ["visuals", "3D Visual & Silent Video"],
+    ["workflow", "Daily Ops & Buffer"],
+    ["log", "Execution Log"],
+    ["prompts", "AI Handoff Prompts"],
+  ];
+  for (const [id, label] of secDefs) {
+    const btn = el("button", "fh-filter-pill" + (activeSec === id ? " active" : ""), label);
+    btn.type = "button";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(activeSec === id));
+    btn.addEventListener("click", () => {
+      state.pinterestSection = id;
+      render();
+    });
+    secTabs.append(btn);
+  }
+  hero.append(secTabs);
 
   if (p.goldenRule) {
     const gr = el("article", "fh-card");
@@ -836,95 +864,179 @@ function renderPinterestTab() {
     );
     hero.append(gr);
   }
+
+  if (p.nonNegotiableRules?.length) {
+    hero.append(
+      el("h4", "fh-card-title", "Non-Negotiable Hard Rules (Mandatory for All AI Agents & Designers)"),
+      makeTable(
+        ["Rule", "Category", "Mandatory Enforcement"],
+        p.nonNegotiableRules.map((r) => [r.rule, r.category, r.detail]),
+      ),
+    );
+  }
   frag.append(hero);
 
-  // Baseline Audit
-  if (p.baselineAudit) {
-    const auditPanel = el("section", "fh-panel");
-    auditPanel.append(
-      el("h3", undefined, `Baseline Pinterest Audit (${p.baselineAudit.window || "Last 30 Days"})`),
-      el("p", "fh-muted", p.baselineAudit.profile || ""),
-      makeTable(
-        ["Metric", "Value", "Strategic Takeaway"],
-        (p.baselineAudit.metrics || []).map((m) => [m.label, m.value, m.note]),
-      ),
-    );
-    if (p.baselineAudit.rootCauses?.length) {
-      auditPanel.append(el("h4", "fh-card-title", "Root-Cause Diagnosis (Why 41.15k Views -> 6 Clicks)"));
-      const ul = el("ul", "fh-list");
-      for (const c of p.baselineAudit.rootCauses) ul.append(el("li", undefined, c));
-      auditPanel.append(ul);
-    }
-    frag.append(auditPanel);
-  }
-
-  // 2026-2027 Algorithm Research & Feed Guardrail
-  if (p.algorithmResearch2026?.length) {
-    const algoPanel = el("section", "fh-panel");
-    algoPanel.append(
-      el("h3", undefined, "2026–2027 Pinterest Algorithm & Platform Research"),
-      makeTable(
-        ["Algorithm Signal", "Verified Finding", "Execution Rule for doitwithai.tools"],
-        p.algorithmResearch2026.map((r) => [r.signal, r.finding, r.action]),
-      ),
-    );
-    if (p.feedAuditAndSaasGuardrail) {
-      algoPanel.append(el("h4", "fh-card-title", "Home Feed Audit & SaaS Anti-Clickbait Guardrail"));
-      const ul = el("ul", "fh-list");
-      for (const f of p.feedAuditAndSaasGuardrail.winningFeedFormats || []) ul.append(el("li", undefined, f));
-      algoPanel.append(ul);
-      const ruleP = el("p", "fh-card-text");
-      ruleP.append(
-        el("strong", undefined, "SaaS Funnel Guardrail: "),
-        document.createTextNode(p.feedAuditAndSaasGuardrail.saasAntiClickbaitRule || ""),
+  // STRATEGY & ALGORITHM
+  if (show("strategy")) {
+    if (p.baselineAudit) {
+      const auditPanel = el("section", "fh-panel");
+      auditPanel.append(
+        el("h3", undefined, `Baseline Pinterest Audit (${p.baselineAudit.window || "Last 30 Days"})`),
+        el("p", "fh-muted", p.baselineAudit.profile || ""),
+        makeTable(
+          ["Metric", "Value", "Strategic Takeaway"],
+          (p.baselineAudit.metrics || []).map((m) => [m.label, m.value, m.note]),
+        ),
       );
-      algoPanel.append(ruleP);
+      if (p.baselineAudit.rootCauses?.length) {
+        auditPanel.append(el("h4", "fh-card-title", "Root-Cause Diagnosis (Why 41.15k Views -> 6 Clicks)"));
+        const ul = el("ul", "fh-list");
+        for (const c of p.baselineAudit.rootCauses) ul.append(el("li", undefined, c));
+        auditPanel.append(ul);
+      }
+      frag.append(auditPanel);
     }
-    frag.append(algoPanel);
+
+    if (p.algorithmResearch2026?.length) {
+      const algoPanel = el("section", "fh-panel");
+      algoPanel.append(
+        el("h3", undefined, "2026–2027 Pinterest Algorithm & Platform Research"),
+        makeTable(
+          ["Algorithm Signal", "Verified Finding", "Execution Rule for doitwithai.tools"],
+          p.algorithmResearch2026.map((r) => [r.signal, r.finding, r.action]),
+        ),
+      );
+      if (p.feedAuditAndSaasGuardrail) {
+        algoPanel.append(el("h4", "fh-card-title", "Home Feed Audit & SaaS Anti-Clickbait Guardrail"));
+        const ul = el("ul", "fh-list");
+        for (const f of p.feedAuditAndSaasGuardrail.winningFeedFormats || []) ul.append(el("li", undefined, f));
+        algoPanel.append(ul);
+        const ruleP = el("p", "fh-card-text");
+        ruleP.append(
+          el("strong", undefined, "SaaS Funnel Guardrail: "),
+          document.createTextNode(p.feedAuditAndSaasGuardrail.saasAntiClickbaitRule || ""),
+        );
+        algoPanel.append(ruleP);
+      }
+      frag.append(algoPanel);
+    }
+
+    if (p.audienceFunnels?.length) {
+      const funnelPanel = el("section", "fh-panel");
+      funnelPanel.append(
+        el("h3", undefined, "4-Audience Segmented Pinterest Funnel"),
+        makeTable(
+          ["Audience Segment", "Share", "Primary Goal", "Winning Pin Angles", "Target Landing Pages"],
+          p.audienceFunnels.map((a) => [
+            `${a.segment} (${a.persona})`,
+            a.share,
+            a.goal,
+            a.angles,
+            a.destinations,
+          ]),
+        ),
+      );
+      frag.append(funnelPanel);
+    }
   }
 
-  // 4-Audience Segmented Funnel
-  if (p.audienceFunnels?.length) {
-    const funnelPanel = el("section", "fh-panel");
-    funnelPanel.append(
-      el("h3", undefined, "4-Audience Segmented Pinterest Funnel"),
+  // 3D VISUAL & SILENT VIDEO SYSTEM
+  if (show("visuals") && p.visualSystem) {
+    const vs = p.visualSystem;
+    const visPanel = el("section", "fh-panel");
+    visPanel.append(
+      el("h3", undefined, "3D Native Pinterest Hook & Strictly Silent Video System"),
+      el("p", "fh-card-text", vs.pivotSummary || ""),
+    );
+
+    if (vs.retiredStyles?.length) {
+      visPanel.append(el("h4", "fh-card-title", "Retired Visual Styles (Do Not Reuse)"));
+      const ul = el("ul", "fh-list");
+      for (const s of vs.retiredStyles) ul.append(el("li", undefined, s));
+      visPanel.append(ul);
+    }
+
+    if (vs.locked3DStyle?.length) {
+      visPanel.append(el("h4", "fh-card-title", "Locked Static Style: 3D Native Pinterest Scroll-Stopping Hooks"));
+      const ul = el("ul", "fh-list");
+      for (const s of vs.locked3DStyle) ul.append(el("li", undefined, s));
+      visPanel.append(ul);
+    }
+
+    if (vs.silentMicroMotionSpec?.length) {
+      visPanel.append(el("h4", "fh-card-title", "Strictly Silent Micro-Motion Video Pin Spec (5–10s MP4, Zero Music)"));
+      const ul = el("ul", "fh-list");
+      for (const s of vs.silentMicroMotionSpec) ul.append(el("li", undefined, s));
+      visPanel.append(ul);
+    }
+
+    if (vs.carouselSliderWorkflow?.length) {
+      visPanel.append(el("h4", "fh-card-title", "4-Slide Carousel-Slider MP4 Workflow (Buffer 1-Asset Solution)"));
+      const ul = el("ul", "fh-list");
+      for (const s of vs.carouselSliderWorkflow) ul.append(el("li", undefined, s));
+      visPanel.append(ul);
+    }
+
+    frag.append(visPanel);
+  }
+
+  // DAILY OPS, BOARDS & BUFFER AUTOMATION
+  if (show("workflow")) {
+    if (p.dailyRotation?.length) {
+      const rotPanel = el("section", "fh-panel");
+      rotPanel.append(
+        el("h3", undefined, "Daily 4-Slot Sitewide Multi-Angle Rotation (PKT / UTC+5)"),
+        el("p", "fh-muted", "4 fresh pins/day spaced 3–5 hours apart across 4 distinct URLs and 4 distinct boards (2 Static 3D + 2 Silent Video). Wait 7–14 days before pinning a fresh angle to the same URL."),
+        makeTable(
+          ["PKT Slot", "Strategic Focus", "Format", "Target Landing Pages", "Primary Boards"],
+          p.dailyRotation.map((r) => [r.slot, r.focus, r.format, r.targets, r.boards]),
+        ),
+      );
+      frag.append(rotPanel);
+    }
+
+    const opsPanel = el("section", "fh-panel");
+    opsPanel.append(
+      el("h3", undefined, "5 Keyword-Focused Boards, Buffer Automation & Production Guardrails"),
       makeTable(
-        ["Audience Segment", "Share", "Primary Goal", "Winning Pin Angles", "Target Landing Pages"],
-        p.audienceFunnels.map((a) => [
-          `${a.segment} (${a.persona})`,
-          a.share,
-          a.goal,
-          a.angles,
-          a.destinations,
-        ]),
+        ["Board Name", "Segments", "Primary Keywords", "SEO Board Description"],
+        (p.boards || []).map((b) => [b.name, b.segments, b.keywords, b.description]),
       ),
     );
-    frag.append(funnelPanel);
+    if (p.bufferAutomationNotes?.length) {
+      opsPanel.append(el("h4", "fh-card-title", "Buffer Automation & Verified Platform Constraints"));
+      const ul = el("ul", "fh-list");
+      for (const n of p.bufferAutomationNotes) ul.append(el("li", undefined, n));
+      opsPanel.append(ul);
+    }
+    if (p.productionGuardrails?.length) {
+      opsPanel.append(el("h4", "fh-card-title", "Mandatory Pin Design, Copy & Multi-AI Standards"));
+      const ul = el("ul", "fh-list");
+      for (const g of p.productionGuardrails) ul.append(el("li", undefined, g));
+      opsPanel.append(ul);
+    }
+    frag.append(opsPanel);
   }
 
-  // 5 Keyword-Focused Boards & Production Guardrails
-  const opsPanel = el("section", "fh-panel");
-  opsPanel.append(
-    el("h3", undefined, "5 Keyword-Focused Boards & Production Guardrails"),
-    makeTable(
-      ["Board Name", "Segments", "Primary Keywords", "SEO Board Description"],
-      (p.boards || []).map((b) => [b.name, b.segments, b.keywords, b.description]),
-    ),
-  );
-  if (p.productionGuardrails?.length) {
-    opsPanel.append(el("h4", "fh-card-title", "Mandatory Pin Design, Copy & Multi-AI Standards"));
-    const ul = el("ul", "fh-list");
-    for (const g of p.productionGuardrails) ul.append(el("li", undefined, g));
-    opsPanel.append(ul);
+  // EXECUTION LOG & FIELD LEARNINGS
+  if (show("log") && p.executionLog?.length) {
+    const logPanel = el("section", "fh-panel");
+    logPanel.append(
+      el("h3", undefined, "Live Execution Log & Verified Field Learnings (Dec 2026)"),
+      makeTable(
+        ["Batch / Milestone", "Status", "Format", "Pins Shipped / Scheduled", "Key Field Learning"],
+        p.executionLog.map((item) => [item.batch, item.status, item.format, item.pins, item.learning]),
+      ),
+    );
+    frag.append(logPanel);
   }
-  frag.append(opsPanel);
 
-  // Studio Pro Prompt Blueprints (Reusable for future Studio Prompt Vault & AI)
-  if (p.studioProPromptBlueprints?.length) {
+  // AI HANDOFF & STUDIO PRO PROMPT BLUEPRINTS
+  if (show("prompts") && p.studioProPromptBlueprints?.length) {
     const promptPanel = el("section", "fh-panel");
     promptPanel.append(
-      el("h3", undefined, "Studio Pro Prompt Blueprints (Ready for Studio Prompt Library & AI)"),
-      el("p", "fh-muted", "Extracted directly from this research so Pro users and Studio AI can generate high-CTR Pinterest funnels inside doitwithai.tools."),
+      el("h3", undefined, "Multi-AI Handoff & Studio Pro Prompt Blueprints"),
+      el("p", "fh-muted", "Copy-paste blueprints so any AI agent, designer, or Studio Pro user can reproduce our exact 3D Native Hook pins, strictly silent micro-motion videos, and 4-slide carousel MP4s without losing a single rule."),
     );
     for (const bp of p.studioProPromptBlueprints) {
       const card = el("article", "fh-card");
