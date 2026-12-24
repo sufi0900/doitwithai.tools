@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   CASE_STUDIES,
+  getCaseStudyAssetUrl,
   getCaseStudyBySlug,
 } from "@/lib/case-studies/registry";
 import { CaseStudyFigure } from "@/components/case-studies/CaseStudyFigure";
@@ -27,18 +28,83 @@ export async function generateMetadata({
   }
 
   const canonical = `https://doitwithai.tools/case-studies/${study.slug}`;
+  const primarySlot = study.assetSlots[0];
+  const primaryImageUrl = primarySlot
+    ? getCaseStudyAssetUrl(study.slug, primarySlot.filename)
+    : "";
+
   return {
     title: `${study.metaTitle} | Do It With AI`,
     description: study.metaDescription,
+    keywords: [
+      "AI search readiness",
+      "AI search readiness benchmark",
+      "CSR vs SSR SEO",
+      "ChatGPT web crawler",
+      "Claude web reader",
+      "robots.txt AI bots",
+      "llms.txt adoption",
+      "JSON-LD entity schema",
+      "technical SEO case study",
+    ],
+    authors: [
+      {
+        name: study.author.name,
+        url: `https://doitwithai.tools${study.author.url}`,
+      },
+    ],
+    creator: study.author.name,
+    publisher: "Do It With AI",
+    category: "Technical SEO Research",
     alternates: { canonical },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
       title: study.metaTitle,
       description: study.metaDescription,
       url: canonical,
+      siteName: "Do It With AI",
+      locale: "en_US",
       type: "article",
       publishedTime: study.publishedAt,
       modifiedTime: study.updatedAt,
-      authors: [study.author.name],
+      section: "Original Research",
+      authors: [`https://doitwithai.tools${study.author.url}`],
+      tags: [
+        "AI Search Readiness",
+        "Technical SEO",
+        "CSR vs SSR",
+        "robots.txt",
+        "llms.txt",
+        "JSON-LD Schema",
+      ],
+      ...(primaryImageUrl
+        ? {
+            images: [
+              {
+                url: primaryImageUrl,
+                width: 2400,
+                height: 1080,
+                alt: primarySlot.title,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: study.metaTitle,
+      description: study.metaDescription,
+      ...(primaryImageUrl ? { images: [primaryImageUrl] } : {}),
     },
   };
 }
@@ -181,30 +247,169 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
     study.assetSlots.map((slot) => [slot.id, slot])
   );
 
+  const canonical = `https://doitwithai.tools/case-studies/${study.slug}`;
+  const authorId = `https://doitwithai.tools${study.author.url}#person`;
+  const orgId = "https://doitwithai.tools/#organization";
+  const websiteId = "https://doitwithai.tools/#website";
+  const webpageId = `${canonical}#webpage`;
+  const articleId = `${canonical}#article`;
+  const primaryImageId = `${canonical}#primaryimage`;
+  const datasetId = `${canonical}#dataset`;
+  const cliId = `${canonical}#cli`;
+  const faqId = `${canonical}#faq`;
+  const breadcrumbId = `${canonical}#breadcrumb`;
+
+  const primarySlot = study.assetSlots[0];
+  const primaryImageUrl = primarySlot
+    ? getCaseStudyAssetUrl(study.slug, primarySlot.filename)
+    : "";
+  const authorAvatarUrl = `https://doitwithai.tools${
+    study.author.avatarUrl || "/sufian-mustafa-founder-doitwithaitools.png"
+  }`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "Article",
-        "@id": `https://doitwithai.tools/case-studies/${study.slug}#article`,
-        headline: study.h1,
+        "@type": "Organization",
+        "@id": orgId,
+        name: "Do It With AI",
+        url: "https://doitwithai.tools/",
+        founder: { "@id": authorId },
+        sameAs: ["https://github.com/sufi0900"],
+      },
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        url: "https://doitwithai.tools/",
+        name: "Do It With AI",
+        inLanguage: "en-US",
+        publisher: { "@id": orgId },
+      },
+      {
+        "@type": "Person",
+        "@id": authorId,
+        name: study.author.name,
+        jobTitle: study.author.role,
+        url: `https://doitwithai.tools${study.author.url}`,
+        image: {
+          "@type": "ImageObject",
+          url: authorAvatarUrl,
+        },
+        worksFor: { "@id": orgId },
+        sameAs: ["https://github.com/sufi0900", "https://sufianmustafa.com"],
+      },
+      ...(primaryImageUrl
+        ? [
+            {
+              "@type": "ImageObject",
+              "@id": primaryImageId,
+              url: primaryImageUrl,
+              contentUrl: primaryImageUrl,
+              width: 2400,
+              height: 1080,
+              caption: primarySlot.caption,
+              creditText: "Do It With AI",
+            },
+          ]
+        : []),
+      {
+        "@type": "WebPage",
+        "@id": webpageId,
+        url: canonical,
+        name: `${study.metaTitle} | Do It With AI`,
         description: study.metaDescription,
+        inLanguage: "en-US",
         datePublished: study.publishedAt,
         dateModified: study.updatedAt,
-        author: {
-          "@type": "Person",
-          name: study.author.name,
-          url: `https://doitwithai.tools${study.author.url}`,
-        },
-        publisher: {
-          "@type": "Organization",
-          name: "Do It With AI",
-          url: "https://doitwithai.tools/",
-        },
-        mainEntityOfPage: `https://doitwithai.tools/case-studies/${study.slug}`,
+        isPartOf: { "@id": websiteId },
+        ...(primaryImageUrl
+          ? { primaryImageOfPage: { "@id": primaryImageId } }
+          : {}),
+        breadcrumb: { "@id": breadcrumbId },
+        mainEntity: { "@id": articleId },
+      },
+      {
+        "@type": ["Article", "TechArticle"],
+        "@id": articleId,
+        headline: study.h1,
+        alternativeHeadline: study.title,
+        description: study.metaDescription,
+        ...(primaryImageUrl ? { image: { "@id": primaryImageId } } : {}),
+        datePublished: study.publishedAt,
+        dateModified: study.updatedAt,
+        inLanguage: "en-US",
+        isAccessibleForFree: true,
+        articleSection: "Technical SEO & AI Search Research",
+        keywords: [
+          "AI Search Readiness",
+          "CSR vs SSR",
+          "robots.txt AI Crawlers",
+          "llms.txt",
+          "JSON-LD Entity Schema",
+          "Technical SEO Benchmark",
+        ],
+        author: { "@id": authorId },
+        publisher: { "@id": orgId },
+        mainEntityOfPage: { "@id": webpageId },
+        isPartOf: { "@id": webpageId },
+        isBasedOn: { "@id": datasetId },
+        mentions: [{ "@id": cliId }],
+        about: [
+          { "@type": "Thing", name: "Server-Side Rendering (SSR)" },
+          { "@type": "Thing", name: "Client-Side Rendering (CSR)" },
+          { "@type": "Thing", name: "AI Search Engine Optimization" },
+          { "@type": "Thing", name: "robots.txt" },
+          { "@type": "Thing", name: "llms.txt" },
+          { "@type": "Thing", name: "JSON-LD" },
+        ],
+      },
+      {
+        "@type": "Dataset",
+        "@id": datasetId,
+        name: "AI Search Readiness Benchmark Dataset (1,129 Live Public Homepages)",
+        description:
+          "Verified HTTP 200 technical AI search readiness dataset auditing 1,129 public root homepages across 53 industries for robots.txt AI bot access, no-JavaScript HTML extractability, /llms.txt and XML sitemap discovery, and connected JSON-LD @graph entity schema.",
+        url: canonical,
+        sameAs: study.githubRepoUrl,
+        isAccessibleForFree: true,
+        datePublished: study.publishedAt,
+        dateModified: study.updatedAt,
+        inLanguage: "en-US",
+        creator: { "@id": authorId },
+        publisher: { "@id": orgId },
+        measurementTechnique:
+          "Automated HTTP 200 static HTML fetch, robots.txt parser, /llms.txt and XML sitemap validator, and JSON-LD @graph inspector via ai-search-readiness-kit, paired with manual live ChatGPT and Claude URL fetch verification.",
+        variableMeasured: [
+          "AI citation bot robots.txt access (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)",
+          "No-JavaScript raw HTML word count and structural extractability score",
+          "/llms.txt and XML sitemap discovery adoption",
+          "Connected JSON-LD @graph entity schema presence",
+        ],
+        distribution: [
+          {
+            "@type": "DataDownload",
+            name: "ai-search-readiness-kit Open-Source CLI & Dataset Repository",
+            contentUrl: study.githubRepoUrl,
+            encodingFormat: "text/csv",
+          },
+        ],
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": cliId,
+        name: "ai-search-readiness-kit",
+        description:
+          "Open-source, zero-dependency CLI tool for auditing website AI search readiness across robots.txt, no-JS HTML extractability, /llms.txt, and JSON-LD entity schema.",
+        codeRepository: study.githubRepoUrl,
+        url: study.githubRepoUrl,
+        programmingLanguage: "JavaScript",
+        author: { "@id": authorId },
       },
       {
         "@type": "FAQPage",
+        "@id": faqId,
+        isPartOf: { "@id": webpageId },
         mainEntity: FAQ_ITEMS.map((item) => ({
           "@type": "Question",
           name: item.q,
@@ -216,6 +421,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
       },
       {
         "@type": "BreadcrumbList",
+        "@id": breadcrumbId,
         itemListElement: [
           {
             "@type": "ListItem",
@@ -233,7 +439,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             "@type": "ListItem",
             position: 3,
             name: study.title,
-            item: `https://doitwithai.tools/case-studies/${study.slug}`,
+            item: canonical,
           },
         ],
       },
