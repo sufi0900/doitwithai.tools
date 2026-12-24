@@ -31,6 +31,7 @@ export interface CaseStudyMeta {
     name: string;
     role: string;
     url: string;
+    avatarUrl?: string;
   };
   githubRepoUrl: string;
   kpis: CaseStudyKpi[];
@@ -67,6 +68,7 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       name: "Sufian Mustafa",
       role: "Founder, Do It With AI",
       url: "/author/sufian-mustafa",
+      avatarUrl: "/sufian-mustafa-founder-doitwithaitools.png",
     },
     githubRepoUrl: "https://github.com/sufi0900/ai-search-readiness-kit",
     kpis: [
@@ -98,57 +100,57 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
     assetSlots: [
       {
         id: "fig-1",
-        filename: "01-benchmark-4-pillar-overview.png",
+        filename: "01-benchmark-4-pillar-overview.png?v=5",
         title: "1,129-Site AI Search Readiness 4-Pillar Overview Chart",
         caption:
           "Summary breakdown of all 1,129 verified HTTP 200 public root homepages across robots.txt access, HTML-first extractability, /llms.txt adoption, and linked JSON-LD schema.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1080 px (Retina)",
         annotationPlan:
-          "Clean 4-bar / donut comparison chart in Brand Blue (#5271FF) highlighting 98.1% bot access vs. 8.7% empty CSR shells and 46.4% structural gaps.",
+          "Clean 4-pillar benchmark overview chart highlighting 98.1% bot access vs. 8.7% empty CSR shells and 46.4% structural gaps.",
       },
       {
         id: "fig-2a",
-        filename: "02a-ssr-doitwithai-ui-source-audit.png",
+        filename: "02a-ssr-doitwithai-ui-source-audit.png?v=5",
         title:
           "HTML-First (SSR) Reference: doitwithai.tools Live UI, Raw view-source & Audit Row #1",
         caption:
           "doitwithai.tools delivers its complete hero <h1>, description, and 3,730 words directly inside the initial server HTML response—earning 25/25 (Clean HTML-First) at Row #1 of the master audit.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1380 px (Retina)",
         annotationPlan:
-          "Composite mockup of doitwithai.tools live homepage UI, highlighted view-source HTML, and master audit PDF Row #1.",
+          "Composite mockup of doitwithai.tools live homepage UI, zoomed view-source HTML showing <h1> and <p>, and master audit PDF Row #1.",
       },
       {
         id: "fig-2b",
-        filename: "02b-ssr-doitwithai-chatgpt-claude.png",
+        filename: "02b-ssr-doitwithai-chatgpt-claude.png?v=5",
         title:
           "HTML-First (SSR) Live AI Reads: ChatGPT (930 Lines) & Claude Reading doitwithai.tools",
         caption:
           "Given only the root URL, ChatGPT crawled approximately 930 lines across all 11 homepage sections, and Claude confirmed it read the live homepage directly with accurate positioning and module details.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1440 px (Retina)",
         annotationPlan:
-          "Side-by-side full-resolution ChatGPT and Claude live direct-read screenshots for doitwithai.tools.",
+          "Side-by-side Retina ChatGPT and Claude live direct-read screenshots for doitwithai.tools.",
       },
       {
         id: "fig-2c",
-        filename: "02c-csr-httpstatus-ui-source-audit.png",
+        filename: "02c-csr-httpstatus-ui-source-audit.png?v=5",
         title:
           "Empty CSR Shell Reference: httpstatus.io Live UI, 10-Line view-source & Audit Row #192",
         caption:
           "httpstatus.io renders cleanly in Chrome with JavaScript enabled, but its raw view-source is only 10 lines long—just a <noscript> warning and an empty <div id=\"app\"></div>—scoring 2/25 (20 raw words) at Row #192.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1380 px (Retina)",
         annotationPlan:
           "Composite mockup of httpstatus.io live homepage UI, 10-line raw view-source HTML, and master audit PDF Row #192.",
       },
       {
         id: "fig-2d",
-        filename: "02d-csr-httpstatus-chatgpt-claude-traffic.png",
+        filename: "02d-csr-httpstatus-chatgpt-claude-traffic.png?v=5",
         title:
           "Empty CSR Shell Nuance: ChatGPT & Claude Fetch Blocks vs. 254K Est. Monthly Visits on httpstatus.io",
         caption:
           "Both ChatGPT and Claude hit the JavaScript wall on live homepage reads of httpstatus.io, yet Ahrefs estimates 254K monthly visits (including 55.3K organic search and 31.4K AI search visits)—showing why CSR does not mean zero visibility for established domains.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1770 px (Retina)",
         annotationPlan:
-          "3-panel composite of ChatGPT block, Claude JavaScript notice, and Ahrefs Traffic Checker showing 254K visits and 31.4K AI search visits.",
+          "2-row Retina composite of ChatGPT block, Claude JavaScript notice, and Ahrefs Traffic Checker showing 254K visits and 31.4K AI search visits.",
       },
       {
         id: "fig-3",
@@ -174,14 +176,14 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       },
       {
         id: "fig-5",
-        filename: "05-lovable-mvp-chatgpt-refusal.png?v=4",
+        filename: "05-lovable-mvp-chatgpt-refusal.png?v=5",
         title:
           "Zero Safety Net: ChatGPT Returning Zero Readable Content Lines on a Vibe-Coded CSR Homepage",
         caption:
           "Without established off-site authority to fall back on, ChatGPT flagged 'Content extraction limited' and returned zero readable content lines beyond the <title> tag on calculatus-world.lovable.app.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1350 px (Retina)",
         annotationPlan:
-          "Full-resolution ChatGPT screenshot showing 'zero readable content lines' paired with benchmark impact callout cards.",
+          "Retina ChatGPT screenshot showing 'zero readable content lines' paired with clean uniform-border benchmark impact cards.",
       },
       {
         id: "fig-6",
@@ -196,14 +198,14 @@ export const CASE_STUDIES: CaseStudyMeta[] = [
       },
       {
         id: "fig-7",
-        filename: "07-suno-ssr-vs-udio-boomy-csr.png",
+        filename: "07-suno-ssr-vs-udio-boomy-csr.png?v=5",
         title:
           "Same-Niche Head-to-Head: Suno (SSR 25/25) vs. Udio & Boomy (CSR)",
         caption:
           "In the exact same AI music category, Suno's server-rendered HTML delivered 263 lines and all 16 homepage sections cleanly to ChatGPT and Claude on the first fetch.",
-        aspectHint: "16:9 (1600 x 900 px)",
+        aspectHint: "2400 x 1350 px (Retina)",
         annotationPlan:
-          "Two-column comparison mockup: green badge on Suno (2/2 Ctrl+F match + 263 lines extracted) vs. amber/red badge on Udio & Boomy (empty shell + external doc fallback).",
+          "Retina two-column comparison mockup with uniform-border cards for Suno (SSR 25/25) vs. Udio & Boomy (CSR).",
       },
     ],
   },
