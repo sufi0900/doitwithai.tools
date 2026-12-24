@@ -7,6 +7,7 @@ import {
 } from "@/lib/case-studies/registry";
 import { CaseStudyFigure } from "@/components/case-studies/CaseStudyFigure";
 import { CaseStudyFaq } from "@/components/case-studies/CaseStudyFaq";
+import { CaseStudyToc } from "@/components/case-studies/CaseStudyToc";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -255,14 +256,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           >
             <Link
               href="/"
-              className="transition-colors hover:text-[#5271FF] dark:hover:text-[#8198FF]"
+              className="transition-colors duration-200 ease-out hover:text-[#5271FF] dark:hover:text-[#8198FF]"
             >
               Home
             </Link>
             <span aria-hidden="true">/</span>
             <Link
               href="/case-studies"
-              className="transition-colors hover:text-[#5271FF] dark:hover:text-[#8198FF]"
+              className="transition-colors duration-200 ease-out hover:text-[#5271FF] dark:hover:text-[#8198FF]"
             >
               Case Studies
             </Link>
@@ -299,7 +300,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <div className="flex items-center gap-3">
               <Link
                 href={study.author.url}
-                className="shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 transition-opacity hover:opacity-90 dark:ring-slate-700"
+                className="shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 transition-opacity duration-200 ease-out hover:opacity-90 dark:ring-slate-700"
               >
                 <img
                   src={
@@ -317,7 +318,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   Authored by{" "}
                   <Link
                     href={study.author.url}
-                    className="font-semibold text-slate-900 transition-colors hover:text-[#5271FF] dark:text-white dark:hover:text-[#8198FF]"
+                    className="font-semibold text-slate-900 transition-colors duration-200 ease-out hover:text-[#5271FF] dark:text-white dark:hover:text-[#8198FF]"
                   >
                     {study.author.name}
                   </Link>
@@ -333,13 +334,13 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 href={study.githubRepoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-out hover:bg-slate-50 dark:border-slate-700 dark:bg-[#111827] dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Inspect Open-Source CLI &amp; Dataset ↗
               </a>
               <Link
                 href="/tools/ai-citation-readiness-checker"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415CE0]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 ease-out hover:bg-[#415CE0]"
               >
                 Test Your Homepage Free →
               </Link>
@@ -373,31 +374,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
       {/* Main Content + Sticky Desktop TOC */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[240px_1fr] lg:px-8">
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-[#111827]">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              In This Study
-            </p>
-            <ul className="mt-3 space-y-1.5 text-sm">
-              {TOC_ITEMS.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="block rounded-lg px-2 py-1 text-slate-600 transition-colors hover:bg-white hover:text-[#5271FF] dark:text-slate-300 dark:hover:bg-[#0F1523] dark:hover:text-[#8198FF]"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-              <Link
-                href="/tools/ai-citation-readiness-checker"
-                className="block w-full rounded-xl bg-[#5271FF] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#415CE0]"
-              >
-                Audit Your Site Free →
-              </Link>
-            </div>
-          </div>
+          <CaseStudyToc items={TOC_ITEMS} />
         </aside>
 
         <article className="max-w-[940px] space-y-14 text-base leading-relaxed text-slate-700 dark:text-slate-300">
@@ -1857,7 +1834,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
                   href="/tools/ai-citation-readiness-checker"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415CE0]"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-200 ease-out hover:bg-[#415CE0]"
                 >
                   Run Free Readiness Check
                 </Link>
@@ -1865,13 +1842,13 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   href={study.githubRepoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0F1523] dark:text-white dark:hover:bg-slate-800"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-out hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0F1523] dark:text-white dark:hover:bg-slate-800"
                 >
                   View GitHub CLI &amp; Dataset ↗
                 </a>
                 <Link
                   href="/studio"
-                  className="inline-flex items-center justify-center rounded-xl border border-[#5271FF]/40 bg-white px-5 py-2.5 text-sm font-semibold text-[#5271FF] transition-colors hover:bg-[#5271FF]/5 dark:bg-[#0F1523] dark:text-[#8198FF] dark:hover:bg-[#5271FF]/10"
+                  className="inline-flex items-center justify-center rounded-xl border border-[#5271FF]/40 bg-white px-5 py-2.5 text-sm font-semibold text-[#5271FF] transition-colors duration-200 ease-out hover:bg-[#5271FF]/5 dark:bg-[#0F1523] dark:text-[#8198FF] dark:hover:bg-[#5271FF]/10"
                 >
                   Open DoItWithAI Studio →
                 </Link>
