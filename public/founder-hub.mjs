@@ -9,6 +9,8 @@ const state = {
   wbLargePromise: null,
   pinterest: null,
   pinterestPromise: null,
+  pinterestError: null,
+  wbCoreError: null,
   activeSubtab: "overview",
   sprintQuery: "",
   sprintCategory: "all",
@@ -109,14 +111,17 @@ function ensureCoreLoaded() {
 function ensurePinterestLoaded() {
   if (state.pinterest) return Promise.resolve(state.pinterest);
   if (state.pinterestPromise) return state.pinterestPromise;
+  state.pinterestError = null;
   state.pinterestPromise = fetchJson("/founder-hub/pinterest-growth.json")
     .then((data) => {
       state.pinterest = data;
+      state.pinterestError = null;
       render();
       return data;
     })
-    .catch(() => {
+    .catch((err) => {
       state.pinterestPromise = null;
+      state.pinterestError = err instanceof Error ? err.message : "Could not load pinterest-growth.json.";
       render();
       return null;
     });
@@ -126,14 +131,17 @@ function ensurePinterestLoaded() {
 function ensureWorkbookCoreLoaded() {
   if (state.wbCore) return Promise.resolve(state.wbCore);
   if (state.wbCorePromise) return state.wbCorePromise;
+  state.wbCoreError = null;
   state.wbCorePromise = fetchJson("/founder-hub/workbook-core.json")
     .then((data) => {
       state.wbCore = data;
+      state.wbCoreError = null;
       render();
       return data;
     })
-    .catch(() => {
+    .catch((err) => {
       state.wbCorePromise = null;
+      state.wbCoreError = err instanceof Error ? err.message : "Could not load workbook-core.json.";
       render();
       return null;
     });
@@ -771,10 +779,22 @@ function renderPinterestTab() {
     const loading = el("section", "fh-panel");
     loading.append(
       el("h3", undefined, "Pinterest Growth & Funnel Master Plan"),
-      el("p", "fh-muted", "Loading pinterest-growth.json…"),
     );
+    if (state.pinterestError) {
+      loading.append(el("p", "fh-muted", `Failed to load Pinterest Growth plan (${state.pinterestError}).`));
+      const retry = el("button", "fh-btn fh-btn-primary", "Retry");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        state.pinterestError = null;
+        render();
+        void ensurePinterestLoaded();
+      });
+      loading.append(retry);
+    } else {
+      loading.append(el("p", "fh-muted", "Loading pinterest-growth.json…"));
+      void ensurePinterestLoaded();
+    }
     frag.append(loading);
-    void ensurePinterestLoaded();
     return frag;
   }
 

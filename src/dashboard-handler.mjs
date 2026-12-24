@@ -12,6 +12,7 @@ const allowedAssets = new Set([
   "/founder-hub.css",
   "/founder-hub.mjs",
   "/founder-hub/core.json",
+  "/founder-hub/pinterest-growth.json",
   "/founder-hub/workbook-core.json",
   "/founder-hub/workbook-large.json",
 ]);
