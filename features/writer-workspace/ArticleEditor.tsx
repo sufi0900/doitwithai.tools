@@ -60,6 +60,7 @@ import {
 } from "@/features/readability/engine";
 import { buildInfographicScene } from "@/lib/blog-infographic-studio/canvas-renderer";
 import { loadStudioState } from "@/lib/studio/store";
+import { useNormalizedBrandLogo } from "@/lib/studio/logo-normalizer";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   compressUploadedImageFile,
@@ -555,7 +556,7 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
             const aiVisual = sid ? w.sectionAiImages?.[sid] || null : null;
             const override = w.sectionVisualOverrides?.[node.attrs.sectionId];
             const overrideSrc = override?.dataUrl ? safeImageSrc(override.dataUrl) : "";
-            const activeSiteLogo = (() => {
+            const rawActiveSiteLogo = (() => {
               if (w.brand.logo?.startsWith("data:image/")) return w.brand.logo;
               if (typeof window === "undefined") return undefined;
               try {
@@ -571,6 +572,8 @@ const ArticleEditor = forwardRef<EditorHandle, Props>(
                 return undefined;
               }
             })();
+            const normalizedSiteLogo = useNormalizedBrandLogo(rawActiveSiteLogo);
+            const activeSiteLogo = normalizedSiteLogo?.dataUrl || rawActiveSiteLogo;
             const effectiveInfographicConfig = section?.infographicConfig.nodes.length
               ? {
                   ...section.infographicConfig,

@@ -175,6 +175,8 @@ export default function StudioOverviewClient() {
         brandColorHex?: string;
         logoUrl?: string;
         logoDataUrl?: string;
+        brandIconUrl?: string;
+        brandIconDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -225,6 +227,8 @@ export default function StudioOverviewClient() {
         brandColorHex: activeSite.brandColorHex || payload.brandColorHex || "#5271FF",
         logoUrl: activeSite.logoUrl || (payload as { logoUrl?: string }).logoUrl,
         logoDataUrl: activeSite.logoDataUrl || (payload as { logoDataUrl?: string }).logoDataUrl,
+        brandIconUrl: activeSite.brandIconUrl || (payload as { brandIconUrl?: string }).brandIconUrl,
+        brandIconDataUrl: activeSite.brandIconDataUrl || (payload as { brandIconDataUrl?: string }).brandIconDataUrl,
         coreOfferSummary: activeSite.coreOfferSummary || payload.coreOfferSummary,
         businessModel: payload.businessModel || "Connected Website",
         detectedContentPillars:
@@ -284,6 +288,8 @@ export default function StudioOverviewClient() {
         brandColorHex?: string;
         logoUrl?: string;
         logoDataUrl?: string;
+        brandIconUrl?: string;
+        brandIconDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -341,6 +347,8 @@ export default function StudioOverviewClient() {
         brandColorHex: payload.brandColorHex || activeSite.brandColorHex,
         logoUrl: payload.logoUrl || activeSite.logoUrl,
         logoDataUrl: payload.logoDataUrl || activeSite.logoDataUrl,
+        brandIconUrl: payload.brandIconUrl || activeSite.brandIconUrl,
+        brandIconDataUrl: payload.brandIconDataUrl || activeSite.brandIconDataUrl,
         coreOfferSummary: payload.coreOfferSummary || activeSite.coreOfferSummary,
         businessModel: payload.businessModel || activeSite.businessModel,
         detectedContentPillars:
@@ -420,6 +428,8 @@ export default function StudioOverviewClient() {
             name={activeSite.name}
             logoUrl={activeSite.logoUrl}
             logoDataUrl={activeSite.logoDataUrl}
+            brandIconUrl={activeSite.brandIconUrl}
+            brandIconDataUrl={activeSite.brandIconDataUrl}
             brandColorHex={resolvedBrandHex}
             size="md"
             className="h-full w-full"

@@ -61,6 +61,7 @@ import {
 } from "@/lib/studio/store";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
 import { SocialBrandIcon } from "./SocialBrandIcon";
+import { useNormalizedBrandLogo } from "@/lib/studio/logo-normalizer";
 import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import StudioEmailStructuredPanel from "./StudioEmailStructuredPanel";
 import {
@@ -343,6 +344,12 @@ export default function StudioEmailClient() {
       .slice(0, 8);
   }, [studio.keywords, activeSite]);
 
+  const normalizedEmailSiteLogo = useNormalizedBrandLogo(
+    activeSite?.logoDataUrl || activeSite?.logoUrl,
+  );
+  const cleanedEmailBrandLogo =
+    normalizedEmailSiteLogo?.dataUrl || activeSite?.logoDataUrl || activeSite?.logoUrl;
+
   const headerConfig = useMemo(() => {
     if (!selectedSource) return null;
     const subFallback =
@@ -357,7 +364,7 @@ export default function StudioEmailClient() {
       customSubheadline: subFallback,
       brandName: activeSite?.name,
       brandColor: activeSite?.brandColorHex,
-      logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
+      logoDataUrl: cleanedEmailBrandLogo,
     });
   }, [
     selectedSource,
@@ -366,6 +373,7 @@ export default function StudioEmailClient() {
     subjectText,
     bodyText,
     activeSite,
+    cleanedEmailBrandLogo,
   ]);
 
   const headerPreview = useMemo(
@@ -396,7 +404,7 @@ export default function StudioEmailClient() {
           "Practical insights & action steps for subscribers.",
         brandName: activeSite?.name,
         brandColor: activeSite?.brandColorHex,
-        logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
+        logoDataUrl: cleanedEmailBrandLogo,
       });
       return {
         source: src,

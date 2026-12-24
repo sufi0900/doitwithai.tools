@@ -19,6 +19,8 @@ export interface BrandLogoCandidate {
 export interface ResolvedBrandLogo {
   logoUrl?: string;
   logoDataUrl?: string;
+  brandIconUrl?: string;
+  brandIconDataUrl?: string;
   source?: BrandLogoSource;
 }
 
@@ -366,50 +368,118 @@ export async function fetchSafeBrandLogoDataUrl(
 }
 
 /**
- * Extracts ranked logo candidates from homepage HTML and fetches a CORS-safe data URL
- * for the highest-priority reachable candidate. Always non-blocking and safe.
+ * Extracts ranked SQUARE Brand Icon candidates (apple-touch-icon, high-res link[rel=icon],
+ * SVG favicons, /favicon.ico) — ideal for 24–48px square workspace avatars just like Google Search.
+ */
+export function extractBrandIconCandidates(
+  html: string,
+  origin: string,
+): BrandLogoCandidate[] {
+  const candidates: BrandLogoCandidate[] = [];
+  const seen = new Set<string>();
+
+  const pushCandidate = (
+    rawUrl: string | undefined | null,
+    source: BrandLogoSource,
+    score: number,
+  ) => {
+    const resolved = resolveLogoCandidateUrl(rawUrl, origin);
+    if (!resolved || TRACKING_OR_NOISE_IMG_RE.test(resolved)) return;
+    const key = resolved.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({ url: resolved, source, score });
+  };
+
+  if (html && html.trim().length > 0) {
+    const $ = load(html);
+
+    // 1. High-res Apple Touch Icon (usually crisp 180x180 square brand mark)
+    $('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]').each((_, el) => {
+      const href = $(el).attr("href");
+      const sizes = $(el).attr("sizes");
+      if (!href) return;
+      pushCandidate(href, "apple-touch-icon", 92 + Math.min(8, parseIconSizeScore(sizes)));
+    });
+
+    // 2. Standard <link rel="icon"> / shortcut icon (SVG or high-res PNG preferred)
+    $('link[rel="icon"], link[rel="shortcut icon"]').each((_, el) => {
+      const href = $(el).attr("href");
+      const sizes = $(el).attr("sizes");
+      const type = ($(el).attr("type") || "").toLowerCase();
+      if (!href) return;
+      const isSvg = type.includes("svg") || /\.svg(?:$|\?)/i.test(href);
+      const sizeBonus = parseIconSizeScore(sizes);
+      const score = isSvg ? 96 : 82 + sizeBonus;
+      pushCandidate(href, "link-icon", score);
+    });
+  }
+
+  // 3. Universal /favicon.ico fallback
+  try {
+    const normalizedOrigin = new URL(origin).origin;
+    pushCandidate(`${normalizedOrigin}/favicon.ico`, "favicon", 55);
+  } catch {
+    // ignore malformed origin
+  }
+
+  return candidates.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * Extracts BOTH:
+ *  - Full brand logo / wordmark (`logoUrl` / `logoDataUrl`) for Featured Images & Infographics
+ *  - Square brand icon (`brandIconUrl` / `brandIconDataUrl`) for 24–48px Studio UI badges
+ * Always non-blocking and SSRF-safe.
  */
 export async function resolveBrandLogoFromHtml(params: {
   html: string;
   origin: string;
   fetchDataUrl?: boolean;
 }): Promise<ResolvedBrandLogo> {
-  const candidates = extractBrandLogoCandidates(params.html, params.origin);
-  if (candidates.length === 0) return {};
+  const logoCandidates = extractBrandLogoCandidates(params.html, params.origin);
+  const iconCandidates = extractBrandIconCandidates(params.html, params.origin);
+  if (logoCandidates.length === 0 && iconCandidates.length === 0) return {};
 
   if (params.fetchDataUrl === false) {
-    const top = candidates[0]!;
+    const topLogo = logoCandidates[0];
+    const topIcon = iconCandidates[0];
     return {
-      logoUrl: top.inlineDataUrl ? undefined : top.url,
-      logoDataUrl: top.inlineDataUrl,
-      source: top.source,
+      logoUrl: topLogo?.inlineDataUrl ? undefined : topLogo?.url,
+      logoDataUrl: topLogo?.inlineDataUrl,
+      brandIconUrl: topIcon?.url,
+      source: topLogo?.source || topIcon?.source,
     };
   }
 
-  for (const candidate of candidates.slice(0, 4)) {
-    if (candidate.inlineDataUrl) {
-      return {
-        logoUrl: undefined,
-        logoDataUrl: candidate.inlineDataUrl,
-        source: candidate.source,
-      };
-    }
-    const fetched = await fetchSafeBrandLogoDataUrl(candidate.url);
-    if (fetched) {
-      return {
-        logoUrl: fetched.finalUrl,
-        logoDataUrl: fetched.dataUrl,
-        source: candidate.source,
-      };
-    }
-  }
-
-  // Fallback: return the highest-scoring non-favicon URL even if binary fetch timed out or exceeded size cap
-  const bestExternal = candidates.find((c) => !c.inlineDataUrl);
-  return bestExternal
-    ? {
-        logoUrl: bestExternal.url,
-        source: bestExternal.source,
+  const resolveBest = async (
+    candidates: BrandLogoCandidate[],
+    maxAttempts: number,
+  ): Promise<{ url?: string; dataUrl?: string; source?: BrandLogoSource }> => {
+    for (const candidate of candidates.slice(0, maxAttempts)) {
+      if (candidate.inlineDataUrl) {
+        return { dataUrl: candidate.inlineDataUrl, source: candidate.source };
       }
-    : {};
+      const fetched = await fetchSafeBrandLogoDataUrl(candidate.url);
+      if (fetched) {
+        return { url: fetched.finalUrl, dataUrl: fetched.dataUrl, source: candidate.source };
+      }
+    }
+    const bestExternal = candidates.find((c) => !c.inlineDataUrl);
+    return bestExternal ? { url: bestExternal.url, source: bestExternal.source } : {};
+  };
+
+  // Fetch full logo & square icon in parallel (bounded, fast, non-blocking)
+  const [resolvedLogo, resolvedIcon] = await Promise.all([
+    resolveBest(logoCandidates, 4),
+    resolveBest(iconCandidates, 3),
+  ]);
+
+  return {
+    logoUrl: resolvedLogo.url || resolvedIcon.url,
+    logoDataUrl: resolvedLogo.dataUrl || resolvedIcon.dataUrl,
+    brandIconUrl: resolvedIcon.url || resolvedLogo.url,
+    brandIconDataUrl: resolvedIcon.dataUrl || resolvedLogo.dataUrl,
+    source: resolvedLogo.source || resolvedIcon.source,
+  };
 }

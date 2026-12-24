@@ -67,6 +67,7 @@ import {
   type StudioSocialCampaignSource,
 } from "@/lib/studio/social-infographic-bridge";
 import { saveStructuredSocialRecord } from "@/lib/studio/structured-social-store";
+import { useNormalizedBrandLogo } from "@/lib/studio/logo-normalizer";
 import {
   loadStudioState,
   subscribeStudioState,
@@ -368,6 +369,12 @@ export default function StudioSocialClient() {
       .slice(0, 8);
   }, [studio.keywords, activeSite]);
 
+  const normalizedActiveSiteLogo = useNormalizedBrandLogo(
+    activeSite?.logoDataUrl || activeSite?.logoUrl,
+  );
+  const cleanedBrandLogo =
+    normalizedActiveSiteLogo?.dataUrl || activeSite?.logoDataUrl || activeSite?.logoUrl;
+
   const activeConfig = useMemo(() => {
     if (!selectedSource) return null;
     return buildSocialInfographicConfigFromProject(selectedSource.project, {
@@ -378,7 +385,7 @@ export default function StudioSocialClient() {
       customSubheadline: visualSubheadline,
       brandName: activeSite?.name,
       brandColor: activeSite?.brandColorHex,
-      logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
+      logoDataUrl: cleanedBrandLogo,
     });
   }, [
     selectedSource,
@@ -388,6 +395,7 @@ export default function StudioSocialClient() {
     visualHeadline,
     visualSubheadline,
     activeSite,
+    cleanedBrandLogo,
   ]);
 
   const activePreview = useMemo(
@@ -417,7 +425,7 @@ export default function StudioSocialClient() {
           customSubheadline: visualSubheadline,
           brandName: activeSite?.name,
           brandColor: activeSite?.brandColorHex,
-          logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
+          logoDataUrl: cleanedBrandLogo,
         },
       );
       return {
@@ -456,7 +464,7 @@ export default function StudioSocialClient() {
         paletteId: palId,
         brandName: activeSite?.name,
         brandColor: activeSite?.brandColorHex,
-        logoDataUrl: activeSite?.logoDataUrl || activeSite?.logoUrl,
+        logoDataUrl: cleanedBrandLogo,
       });
       return {
         source: src,

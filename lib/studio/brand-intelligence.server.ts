@@ -535,7 +535,7 @@ export async function runDeepBrandIntelligenceAnalysis(params: {
     html: primaryHtmlForLogo,
     origin,
     fetchDataUrl: true,
-  }).catch(() => ({} as { logoUrl?: string; logoDataUrl?: string }));
+  }).catch(() => ({} as { logoUrl?: string; logoDataUrl?: string; brandIconUrl?: string; brandIconDataUrl?: string }));
   if (resolvedLogo.logoUrl) {
     visualIdentity.logoLightUrl = resolvedLogo.logoUrl;
     visualIdentity.logoSourcePage = pagesHtmlForPalette[0]?.url || origin;
@@ -546,6 +546,12 @@ export async function runDeepBrandIntelligenceAnalysis(params: {
       visualIdentity.logoLightUrl = resolvedLogo.logoDataUrl;
     }
     visualIdentity.logoSourcePage = pagesHtmlForPalette[0]?.url || origin;
+  }
+  if (resolvedLogo.brandIconUrl) {
+    visualIdentity.brandIconUrl = resolvedLogo.brandIconUrl;
+  }
+  if (resolvedLogo.brandIconDataUrl) {
+    visualIdentity.brandIconDataUrl = resolvedLogo.brandIconDataUrl;
   }
   const voiceMetrics = deriveDeterministicVoiceMetrics(sampledPages);
 

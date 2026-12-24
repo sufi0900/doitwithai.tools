@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { extractRoleBasedBrandPalette } from "@/lib/studio/brand-palette.server";
 import {
+  extractBrandIconCandidates,
   extractBrandLogoCandidates,
   resolveLogoCandidateUrl,
 } from "@/lib/studio/brand-logo.server";
+import { processLogoRgbaPixels } from "@/lib/studio/logo-normalizer";
 import { isSafeInfographicImage } from "@/lib/blog-infographic-studio/canvas-renderer";
 import {
   buildBrandProfileV2FromLegacySite,
@@ -1273,4 +1275,64 @@ test("Brand Logo Extractor, SVG Infographic Support & Re-Sync Logo Diff", () => 
   assert.equal(bundle.relevantOffers[0]?.name, "AI SEO Content Engine");
   assert.equal(bundle.visualPalette.primaryHex, "#10B981");
   assert.ok(bundle.voiceRules.some((r) => r.includes("Direct")));
+});
+
+test("Logo Normalizer: strips white outer matte & trims margins while preserving interior white & full-bleed icons", () => {
+  // 1. Simulated Think Higher style logo: 40x20 white canvas with a red 12x10 hollow box containing an interior white 4x4 center
+  const w = 40;
+  const h = 20;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i += 1) {
+    rgba[i * 4] = 255;
+    rgba[i * 4 + 1] = 255;
+    rgba[i * 4 + 2] = 255;
+    rgba[i * 4 + 3] = 255;
+  }
+  // Draw red hollow frame at x=14..25, y=5..14 (leaving x=18..21, y=8..11 pure white inside!)
+  for (let y = 5; y <= 14; y += 1) {
+    for (let x = 14; x <= 25; x += 1) {
+      const isInterior = x >= 18 && x <= 21 && y >= 8 && y <= 11;
+      if (isInterior) continue;
+      const o = (y * w + x) * 4;
+      rgba[o] = 232;
+      rgba[o + 1] = 49;
+      rgba[o + 2] = 42;
+      rgba[o + 3] = 255;
+    }
+  }
+
+  const res = processLogoRgbaPixels(rgba, w, h);
+  assert.equal(res.backgroundRemoved, true);
+  assert.equal(res.trimmed, true);
+  assert.equal(res.isFullBleedIcon, false);
+  // Outer corner (0,0) must now be 100% transparent
+  assert.equal(rgba[3], 0);
+  // Interior white pixel (19, 9) must STILL be 100% opaque (never punched out!)
+  assert.equal(rgba[(9 * w + 19) * 4 + 3], 255);
+  // Tightly cropped around the 12x10 logo instead of 40x20
+  assert.ok(res.cropW <= 18 && res.cropH <= 16);
+
+  // 2. Simulated Ahrefs full-bleed vivid blue square icon (20x20) — must NOT strip its blue background!
+  const aw = 20;
+  const ah = 20;
+  const ahrefsRgba = new Uint8ClampedArray(aw * ah * 4);
+  for (let i = 0; i < aw * ah; i += 1) {
+    ahrefsRgba[i * 4] = 26;
+    ahrefsRgba[i * 4 + 1] = 86;
+    ahrefsRgba[i * 4 + 2] = 219;
+    ahrefsRgba[i * 4 + 3] = 255;
+  }
+  const ahrefsRes = processLogoRgbaPixels(ahrefsRgba, aw, ah);
+  assert.equal(ahrefsRes.isFullBleedIcon, true);
+  assert.equal(ahrefsRes.backgroundRemoved, false);
+  assert.equal(ahrefsRgba[3], 255);
+
+  // 3. Dual-asset extractor prefers square apple-touch-icon for square UI badges
+  const html = `<html><head>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="icon" href="/favicon.ico" />
+  </head><body></body></html>`;
+  const icons = extractBrandIconCandidates(html, "https://thinkhigher.com.au");
+  assert.equal(icons[0]?.source, "apple-touch-icon");
+  assert.equal(icons[0]?.url, "https://thinkhigher.com.au/apple-touch-icon.png");
 });

@@ -22,6 +22,7 @@ import {
   generateBlogInfographicSvg,
 } from "@/lib/blog-infographic-studio/canvas-renderer";
 import { loadStudioState } from "@/lib/studio/store";
+import { useNormalizedBrandLogo } from "@/lib/studio/logo-normalizer";
 import { serializeBlogProjectToJson } from "@/lib/blog-writer/project-storage-db";
 import {
   exportHybridVisualToPngDataUrl,
@@ -81,6 +82,24 @@ export default function AssetDeck({
     revision = articleRevision(p),
     w = workspace(p),
     posts = useMemo(() => socialDrafts(p), [p]);
+
+  const rawDeckLogo = useMemo(() => {
+    if (w.brand.logo?.startsWith("data:image/")) return w.brand.logo;
+    if (typeof window === "undefined") return undefined;
+    try {
+      const st = loadStudioState();
+      const targetUrl = (p.brandSiteUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+      const matched =
+        (targetUrl
+          ? st.sites.find((site) => (site.url || "").trim().toLowerCase().replace(/\/+$/, "") === targetUrl)
+          : undefined) ||
+        st.sites.find((site) => site.id === st.activeSiteId);
+      return matched?.logoDataUrl;
+    } catch {
+      return undefined;
+    }
+  }, [w.brand.logo, p.brandSiteUrl]);
+  const normalizedDeckLogo = useNormalizedBrandLogo(rawDeckLogo);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -299,29 +318,13 @@ export default function AssetDeck({
                       overrideSrc = customOverride?.dataUrl
                         ? safeImageSrc(customOverride.dataUrl)
                         : "",
-                      activeSiteLogo = (() => {
-                        if (w.brand.logo?.startsWith("data:image/")) return w.brand.logo;
-                        if (typeof window === "undefined") return undefined;
-                        try {
-                          const st = loadStudioState();
-                          const targetUrl = (p.brandSiteUrl || "").trim().toLowerCase().replace(/\/+$/, "");
-                          const matched =
-                            (targetUrl
-                              ? st.sites.find((site) => (site.url || "").trim().toLowerCase().replace(/\/+$/, "") === targetUrl)
-                              : undefined) ||
-                            st.sites.find((site) => site.id === st.activeSiteId);
-                          return matched?.logoDataUrl;
-                        } catch {
-                          return undefined;
-                        }
-                      })(),
                       scene = s.infographicConfig.nodes.length
                         ? buildInfographicScene({
                             ...s.infographicConfig,
                             brand: {
                               ...s.infographicConfig.brand,
                               logoDataUrl:
-                                s.infographicConfig.brand?.logoDataUrl || activeSiteLogo,
+                                s.infographicConfig.brand?.logoDataUrl || normalizedDeckLogo?.dataUrl || rawDeckLogo,
                             },
                           })
                         : null,

@@ -438,10 +438,10 @@ export function buildInfographicScene(
   const hasLogo = isSafeInfographicImage(logo);
   if (hasLogo) {
     const lx = W - margin - logoW;
-    if (config.brand?.logoStyle !== "plain")
+    if (config.brand?.logoStyle === "white" || config.brand?.logoStyle === "dark")
       rect(
         { x: lx - 10, y: margin - 10, w: logoW + 20, h: 76 },
-        config.brand?.logoStyle === "dark" ? "#0F172A" : "#FFFFFF",
+        config.brand.logoStyle === "dark" ? "#0F172A" : "#FFFFFF",
         12,
       );
     parts.push(

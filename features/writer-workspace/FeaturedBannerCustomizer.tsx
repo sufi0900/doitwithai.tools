@@ -669,51 +669,53 @@ export function FeaturedBannerPreviewCanvas({
             </>
           )}
 
-          {/* Brand Logo Slot — crisp contrast pill so both dark and white logos remain legible */}
+          {/* Brand Logo Slot — tightly fitted contrast pill with crisp transparent logo scaling */}
           {hasLogo && config.logoDataUrl ? (
             isCentered ? (
               <g>
                 <rect
-                  x="526"
-                  y="54"
-                  width="148"
-                  height="50"
-                  rx="25"
+                  x="496"
+                  y="44"
+                  width="208"
+                  height="64"
+                  rx="32"
                   fill={isLight ? "#0F172A" : "#FFFFFF"}
-                  fillOpacity={isLight ? "0.06" : "0.92"}
+                  fillOpacity={isLight ? "0.06" : "0.94"}
                   stroke={isLight ? "#0F172A" : "#FFFFFF"}
-                  strokeOpacity={isLight ? "0.14" : "0.35"}
+                  strokeOpacity={isLight ? "0.14" : "0.4"}
+                  strokeWidth="1.25"
                 />
                 <image
                   href={config.logoDataUrl}
                   crossOrigin="anonymous"
-                  x="542"
-                  y="62"
-                  width="116"
-                  height="34"
+                  x="514"
+                  y="54"
+                  width="172"
+                  height="44"
                   preserveAspectRatio="xMidYMid meet"
                 />
               </g>
             ) : (
               <g>
                 <rect
-                  x="984"
-                  y="54"
-                  width="156"
-                  height="50"
-                  rx="14"
+                  x="936"
+                  y="46"
+                  width="216"
+                  height="64"
+                  rx="16"
                   fill={isLight ? "#0F172A" : "#FFFFFF"}
-                  fillOpacity={isLight ? "0.06" : "0.92"}
+                  fillOpacity={isLight ? "0.06" : "0.94"}
                   stroke={isLight ? "#0F172A" : "#FFFFFF"}
-                  strokeOpacity={isLight ? "0.14" : "0.35"}
+                  strokeOpacity={isLight ? "0.14" : "0.4"}
+                  strokeWidth="1.25"
                 />
                 <image
                   href={config.logoDataUrl}
                   crossOrigin="anonymous"
-                  x="1000"
-                  y="62"
-                  width="124"
-                  height="34"
+                  x="952"
+                  y="56"
+                  width="184"
+                  height="44"
                   preserveAspectRatio="xMidYMid meet"
                 />
               </g>

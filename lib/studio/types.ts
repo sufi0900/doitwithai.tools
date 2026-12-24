@@ -29,6 +29,8 @@ export interface ConnectedStudioSite {
   brandColorHex: string;
   logoUrl?: string;
   logoDataUrl?: string;
+  brandIconUrl?: string;
+  brandIconDataUrl?: string;
   sourceType: "external-url" | "website-builder" | "brand-profile";
   socialProfiles?: StudioSocialProfile[];
   isolatedSubdomain?: string;

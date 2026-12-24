@@ -43,6 +43,7 @@ import type {
   ConnectedStudioSite,
 } from "@/lib/studio/types";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { normalizeBrandLogoDataUrl } from "@/lib/studio/logo-normalizer";
 import { STUDIO_TOKENS } from "./ui";
 
 type EditSectionTab =
@@ -161,9 +162,11 @@ export function BrandDnaEditorCard({
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === "string" ? reader.result : "";
-      if (!dataUrl) return;
+    reader.onload = async () => {
+      const rawDataUrl = typeof reader.result === "string" ? reader.result : "";
+      if (!rawDataUrl) return;
+      const cleaned = await normalizeBrandLogoDataUrl(rawDataUrl).catch(() => null);
+      const dataUrl = cleaned?.dataUrl || rawDataUrl;
       const nextProfile = mergeUserOverridesIntoBrandProfile(profile, {
         logoDataUrl: dataUrl,
         logoRemoved: false,
@@ -175,7 +178,11 @@ export function BrandDnaEditorCard({
       }));
       void syncSiteToCloud(updatedSite).catch(() => {});
       onSaved?.(updatedSite);
-      setLogoStatus("Brand logo saved & synced across Studio, Featured Images, Infographics & Social Visuals.");
+      setLogoStatus(
+        cleaned?.backgroundRemoved || cleaned?.trimmed
+          ? "Brand logo auto-cleaned (transparent background + tight trim) & synced across Studio."
+          : "Brand logo saved & synced across Studio, Featured Images, Infographics & Social Visuals.",
+      );
     };
     reader.readAsDataURL(file);
   };
@@ -486,6 +493,8 @@ export function BrandDnaEditorCard({
               name={site.name}
               logoUrl={site.logoUrl}
               logoDataUrl={site.logoDataUrl}
+              brandIconUrl={site.brandIconUrl}
+              brandIconDataUrl={site.brandIconDataUrl}
               brandColorHex={primaryHex}
               size="lg"
             />

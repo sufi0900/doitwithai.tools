@@ -155,6 +155,8 @@ export default function StudioWorkspaceHubClient() {
         brandColorHex?: string;
         logoUrl?: string;
         logoDataUrl?: string;
+        brandIconUrl?: string;
+        brandIconDataUrl?: string;
         topicSeed?: string;
         coreOfferSummary?: string;
         businessModel?: string;
@@ -207,6 +209,8 @@ export default function StudioWorkspaceHubClient() {
         brandColorHex: payload.brandColorHex || "#5271FF",
         ...(payload.logoUrl ? { logoUrl: payload.logoUrl } : {}),
         ...(payload.logoDataUrl ? { logoDataUrl: payload.logoDataUrl } : {}),
+        ...(payload.brandIconUrl ? { brandIconUrl: payload.brandIconUrl } : {}),
+        ...(payload.brandIconDataUrl ? { brandIconDataUrl: payload.brandIconDataUrl } : {}),
         sourceType: "external-url",
         coreOfferSummary: payload.coreOfferSummary,
         businessModel: payload.businessModel,
@@ -614,6 +618,8 @@ export default function StudioWorkspaceHubClient() {
                           name={site.name}
                           logoUrl={site.logoUrl}
                           logoDataUrl={site.logoDataUrl}
+                          brandIconUrl={site.brandIconUrl}
+                          brandIconDataUrl={site.brandIconDataUrl}
                           brandColorHex={site.brandColorHex}
                           size="md"
                         />

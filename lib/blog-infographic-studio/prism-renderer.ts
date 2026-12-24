@@ -468,7 +468,7 @@ export function buildPrismScene(
   const logo =
     signature.showLogo !== false &&
     config.brand?.logoDataUrl &&
-    /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(
+    /^data:image\/(?:png|jpeg|jpg|webp|svg\+xml|x-icon|vnd\.microsoft\.icon|gif);base64,[A-Za-z0-9+/=\s]+$/.test(
       config.brand.logoDataUrl,
     )
       ? config.brand.logoDataUrl

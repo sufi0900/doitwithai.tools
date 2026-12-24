@@ -14,6 +14,8 @@ function SiteMark({ site }: { site: ConnectedStudioSite }) {
       name={site.name}
       logoUrl={site.logoUrl}
       logoDataUrl={site.logoDataUrl}
+      brandIconUrl={site.brandIconUrl}
+      brandIconDataUrl={site.brandIconDataUrl}
       brandColorHex={site.brandColorHex}
       size="sm"
       className="h-8 w-8 rounded-lg"

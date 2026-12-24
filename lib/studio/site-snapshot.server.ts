@@ -1018,6 +1018,8 @@ export async function runCombinedSiteSnapshot(input: {
   let brandColors: string[] = [DEFAULT_BRAND_HEX];
   let logoUrl: string | undefined;
   let logoDataUrl: string | undefined;
+  let brandIconUrl: string | undefined;
+  let brandIconDataUrl: string | undefined;
   let homepage: HomepageProfileSignals = { headings: [], bodyExcerpt: "", organizations: [] };
   let siteName = target.hostname.replace(/^www\./i, "");
 
@@ -1092,14 +1094,16 @@ export async function runCombinedSiteSnapshot(input: {
         ).slice(0, 5)
       : fallbackColors;
 
-    // Multi-signal Brand Logo extraction + CORS-safe data URL for Studio UI & Canvas PNG exports
+    // Multi-signal Brand Logo + Square Brand Icon extraction (CORS-safe data URLs)
     const resolvedLogo = await resolveBrandLogoFromHtml({
       html: homeRes.text,
       origin: target.origin,
       fetchDataUrl: true,
-    }).catch(() => ({} as { logoUrl?: string; logoDataUrl?: string }));
+    }).catch(() => ({} as { logoUrl?: string; logoDataUrl?: string; brandIconUrl?: string; brandIconDataUrl?: string }));
     logoUrl = resolvedLogo.logoUrl;
     logoDataUrl = resolvedLogo.logoDataUrl;
+    brandIconUrl = resolvedLogo.brandIconUrl;
+    brandIconDataUrl = resolvedLogo.brandIconDataUrl;
 
     const signals = extractHomepageProfileSignals($);
     const schemaName = signals.organizations.find(({ name }) => name && !isJunkTopicLabel(name))?.name;
@@ -1342,6 +1346,8 @@ export async function runCombinedSiteSnapshot(input: {
     brandColorHex: brandColors[0] || DEFAULT_BRAND_HEX,
     ...(logoUrl ? { logoUrl } : {}),
     ...(logoDataUrl ? { logoDataUrl } : {}),
+    ...(brandIconUrl ? { brandIconUrl } : {}),
+    ...(brandIconDataUrl ? { brandIconDataUrl } : {}),
     topicSeed: aiSynthesis.detectedNiche,
     coreOfferSummary: aiSynthesis.coreOfferSummary,
     businessModel: aiSynthesis.businessModel,

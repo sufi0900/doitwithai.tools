@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, ShieldCheck, SlidersHorizontal, Sparkles, Wand2 } from "lucide-react";
 import { brandColors } from "@/lib/blog-infographic-studio/appearance";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
+import { useNormalizedBrandLogo } from "@/lib/studio/logo-normalizer";
 import { HybridAiVisualRenderer } from "./ai-images/HybridAiVisualRenderer";
 import {
   DEFAULT_BANNER_CUSTOMIZATION,
@@ -89,7 +90,9 @@ export function FeaturedBannerArtwork({
     "#4F6BFF";
   const palette = brandColors(effectiveBrandHex);
   const accent = palette[0] || effectiveBrandHex || "#4F6BFF";
-  const effectiveLogo = w.brand.logo || liveSiteBrand.logo || undefined;
+  const rawEffectiveLogo = w.brand.logo || liveSiteBrand.logo || undefined;
+  const normalizedLogo = useNormalizedBrandLogo(rawEffectiveLogo);
+  const effectiveLogo = normalizedLogo?.dataUrl || rawEffectiveLogo;
 
   let hostLabel = w.brand.name || liveSiteBrand.name || "";
   if (!hostLabel && project.brandSiteUrl) {
@@ -135,7 +138,7 @@ export function FeaturedBannerArtwork({
     }
   });
 
-  // Keep headline, badge, subheadline, brand color, and brand logo in sync when Brand DNA or Alt Text updates
+  // Keep headline, badge, subheadline, brand color, and cleaned transparent brand logo in sync
   useEffect(() => {
     setCustomConfig((prev) => {
       const prevHex = (prev.accentHex || "").trim().toUpperCase();
@@ -144,7 +147,11 @@ export function FeaturedBannerArtwork({
         !DEFAULT_PLACEHOLDER_HEXES.has(accent.toUpperCase())
           ? accent
           : prev.accentHex;
-      const nextLogo = prev.logoDataUrl || effectiveLogo;
+      const nextLogo =
+        normalizedLogo?.dataUrl &&
+        (!prev.logoDataUrl || prev.logoDataUrl === rawEffectiveLogo)
+          ? normalizedLogo.dataUrl
+          : prev.logoDataUrl || effectiveLogo;
       if (
         prev.headline === banner.headline &&
         prev.eyebrow === (banner.badge || prev.eyebrow) &&
@@ -163,7 +170,7 @@ export function FeaturedBannerArtwork({
         logoDataUrl: nextLogo,
       };
     });
-  }, [banner.headline, banner.badge, banner.subheadline, accent, effectiveLogo]);
+  }, [banner.headline, banner.badge, banner.subheadline, accent, effectiveLogo, normalizedLogo?.dataUrl, rawEffectiveLogo]);
 
   const persistConfig = (next: FeaturedBannerCustomization) => {
     setCustomConfig(next);

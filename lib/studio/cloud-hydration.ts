@@ -120,6 +120,14 @@ export async function hydrateOwnedStudioSites(
         row.audit_snapshot?.logoDataUrl ??
         row.audit_snapshot?.brandProfileV2?.visualIdentity?.logoDataUrl ??
         sameSite?.logoDataUrl,
+      brandIconUrl:
+        row.audit_snapshot?.brandIconUrl ??
+        row.audit_snapshot?.brandProfileV2?.visualIdentity?.brandIconUrl ??
+        sameSite?.brandIconUrl,
+      brandIconDataUrl:
+        row.audit_snapshot?.brandIconDataUrl ??
+        row.audit_snapshot?.brandProfileV2?.visualIdentity?.brandIconDataUrl ??
+        sameSite?.brandIconDataUrl,
       sourceType: isBrandProfile
         ? "brand-profile"
         : row.audit_snapshot?.studioBuilderProjectId
