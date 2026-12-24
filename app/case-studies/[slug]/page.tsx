@@ -6,6 +6,7 @@ import {
   getCaseStudyBySlug,
 } from "@/lib/case-studies/registry";
 import { CaseStudyFigure } from "@/components/case-studies/CaseStudyFigure";
+import { CaseStudyFaq } from "@/components/case-studies/CaseStudyFaq";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -62,6 +63,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "6%",
     csrPct: "39%",
     avgWords: "160",
+    risk: "High CSR Risk",
   },
   {
     category: "Free Online Tools & Niche Web Apps",
@@ -69,6 +71,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "25%",
     csrPct: "35%",
     avgWords: "310",
+    risk: "High CSR Risk",
   },
   {
     category: "Vibe-Coded & Newly Launched MVPs",
@@ -76,6 +79,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "50%",
     csrPct: "29%",
     avgWords: "548",
+    risk: "High CSR Risk",
   },
   {
     category: "Design, Media & Creative Web Editors",
@@ -83,6 +87,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "42%",
     csrPct: "29%",
     avgWords: "1,210",
+    risk: "High CSR Risk",
   },
   {
     category: "Browser Audio DAWs & Podcast Web Apps",
@@ -90,6 +95,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "25%",
     csrPct: "25%",
     avgWords: "452",
+    risk: "Elevated CSR Risk",
   },
   {
     category: "Data Engineering, ETL & BI SaaS",
@@ -97,6 +103,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "76%",
     csrPct: "0%",
     avgWords: "1,395",
+    risk: "HTML-First Leader",
   },
   {
     category: "Indie SaaS & Micro-Startups",
@@ -104,6 +111,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "70%",
     csrPct: "0%",
     avgWords: "1,935",
+    risk: "HTML-First Leader",
   },
   {
     category: "Boutique SEO & Digital Agencies",
@@ -111,6 +119,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "60%",
     csrPct: "0%",
     avgWords: "2,268",
+    risk: "HTML-First Leader",
   },
   {
     category: "Indie E-Commerce & D2C Brands",
@@ -118,6 +127,7 @@ const INDUSTRY_CONTRAST_ROWS = [
     cleanPct: "40%",
     csrPct: "0%",
     avgWords: "2,021",
+    risk: "HTML-First Leader",
   },
 ];
 
@@ -132,15 +142,19 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does blocking AI training bots in robots.txt hide my site from ChatGPT or Claude search answers?",
-    a: "Not if you configure them separately. AI training bots (GPTBot, ClaudeBot, Google-Extended) are distinct from AI search and citation bots (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot). In our study, 6.3% of sites block training bots while 98.1% keep citation bots open.",
+    a: "Not necessarily. Search and citation crawlers (such as OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, and PerplexityBot) use separate user-agent tokens from model-training crawlers (such as GPTBot and ClaudeBot). Across our benchmark, 6.3% of sites block at least one training bot while keeping AI search citation bots allowed.",
   },
   {
-    q: "Does fixing CSR, /llms.txt, and JSON-LD schema guarantee AI citations?",
-    a: "No. Technical AI search readiness is Step 1—it ensures crawlers can reliably access, parse, and attribute your live content. Earning citations consistently still depends on domain authority, content depth, topical coverage, and ongoing publishing.",
+    q: "Does fixing CSR and technical AI readiness guarantee ChatGPT or Claude citations?",
+    a: "No. Technical AI search readiness is Step 1—it ensures crawlers can reliably access and parse your content without hitting an empty shell. Earning citations consistently still depends on brand authority, content depth, topical coverage, and ongoing publishing.",
   },
   {
-    q: "How can I check website AI readiness in 10 seconds?",
-    a: "Open your public root homepage, copy your main H1 headline, right-click to open View Page Source, and press Ctrl+F (Cmd+F on Mac). If it returns 0/0 matches, your visible copy depends on client-side JavaScript. To inspect all four technical pillars at once, run our free AI Citation Readiness Checker or our open-source CLI.",
+    q: "How can I check in 10 seconds if my website has a CSR readability problem?",
+    a: "Open your homepage in a browser, right-click, select View Page Source, and press Ctrl+F (or Cmd+F) for your main H1 headline. If it returns 0/0 matches, your core copy relies on client-side JavaScript. You can also run our free AI Citation Readiness Checker or our open-source CLI.",
+  },
+  {
+    q: "What percentage of live websites still use empty CSR shells on their public homepage?",
+    a: "Across 1,129 verified HTTP 200 public root homepages spanning 53 industries, 91.3% (1,031 sites) serve HTML-first pages and 8.7% (98 sites) serve empty CSR shells—more than 4.5 times the 1.9% (22 sites) that intentionally block AI citation bots in robots.txt.",
   },
 ];
 
@@ -282,15 +296,36 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="text-sm text-slate-600 dark:text-slate-400">
-              Authored by{" "}
+            <div className="flex items-center gap-3">
               <Link
                 href={study.author.url}
-                className="font-semibold text-slate-900 hover:text-[#5271FF] dark:text-white dark:hover:text-[#8198FF]"
+                className="shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 transition-opacity hover:opacity-90 dark:ring-slate-700"
               >
-                {study.author.name}
-              </Link>{" "}
-              ({study.author.role})
+                <img
+                  src={
+                    study.author.avatarUrl ||
+                    "/sufian-mustafa-founder-doitwithaitools.png"
+                  }
+                  alt={study.author.name}
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              </Link>
+              <div className="text-sm leading-tight">
+                <div className="text-slate-600 dark:text-slate-400">
+                  Authored by{" "}
+                  <Link
+                    href={study.author.url}
+                    className="font-semibold text-slate-900 transition-colors hover:text-[#5271FF] dark:text-white dark:hover:text-[#8198FF]"
+                  >
+                    {study.author.name}
+                  </Link>
+                </div>
+                <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {study.author.role}
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -365,19 +400,18 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           </div>
         </aside>
 
-        <article className="w-full max-w-[940px] space-y-14 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+        <article className="max-w-[940px] space-y-14 text-base leading-relaxed text-slate-700 dark:text-slate-300">
           {/* SECTION 1: INTRODUCTION */}
           <section id="introduction" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              1. Introduction: What 1,129 Live Websites Actually Revealed
+              Introduction: What 1,129 Live Websites Actually Revealed
             </h2>
             <p>
               Most advice about AI search and JavaScript swings to one of two
               extremes. Either you hear that client-side rendered (CSR) websites
               are completely invisible to ChatGPT and Claude, or someone pastes
-              a high-authority JavaScript-heavy domain into ChatGPT, watches it
-              return an accurate summary, and concludes that rendering no longer
-              matters.
+              a famous JavaScript-heavy brand into ChatGPT, watches it return an
+              accurate summary, and concludes that rendering no longer matters.
             </p>
             <p>
               Both claims are half-truths—and believing either one leads teams
@@ -455,17 +489,17 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <p>
               Even more revealing was what happened when we tested those empty
               CSR shells live inside ChatGPT and Claude. Established,
-              high-authority domains with millions of monthly visits and massive
-              search footprints—such as BandLab and Duolingo—often still appear
-              in AI answers because AI systems fall back to stored search-index
-              copies, separate server-rendered help docs, and third-party web
-              mentions. Smaller, growing SaaS products, portfolios, and newly
-              launched web apps do not have those safety nets. When an AI reader
-              hits their empty JavaScript shell, it stops at the{" "}
-              <code>&lt;title&gt;</code> tag and refuses to guess.
+              high-authority platforms with millions of monthly visits and
+              massive search footprints—such as BandLab and Duolingo—often still
+              appear in AI answers because AI systems fall back to stored
+              search-index copies, separate server-rendered help docs, and
+              third-party web mentions. Smaller, growing SaaS products,
+              portfolios, and newly launched web apps do not have those safety
+              nets. When an AI reader hits their empty JavaScript shell, it
+              stops at the <code>&lt;title&gt;</code> tag and refuses to guess.
             </p>
 
-            <div className="rounded-2xl border-l-4 border-[#5271FF] bg-slate-50 p-5 dark:bg-[#111827]">
+            <div className="rounded-2xl border border-[#5271FF]/25 bg-[#5271FF]/[0.04] p-5 dark:border-[#5271FF]/30 dark:bg-[#111827]">
               <p className="text-sm font-bold text-slate-900 dark:text-white">
                 An Honest Note on Scope
               </p>
@@ -493,57 +527,20 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 2: CSR VS SSR, METHODOLOGY & LIVE WALKTHROUGH */}
           <section id="methodology" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              2. How We Measured Website AI Readiness Across 1,129 Sites
+              How We Measured Website AI Readiness Across 1,129 Sites
             </h2>
             <p>
-              Every domain in this website AI readiness audit was evaluated with
-              our open-source CLI (
-              <a
-                href={study.githubRepoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
-              >
-                ai-search-readiness-kit
-              </a>
-              ) using a standardized{" "}
+              Before diving into the numbers, it helps to see the exact
+              difference between{" "}
               <strong className="text-slate-900 dark:text-white">
-                100-point technical rubric
+                Server-Side Rendering (SSR / HTML-First)
               </strong>{" "}
-              across four equally weighted pillars, then validated through live
-              manual fetch tests in ChatGPT and Claude.
+              and{" "}
+              <strong className="text-slate-900 dark:text-white">
+                Client-Side Rendering (CSR)
+              </strong>{" "}
+              from an AI crawler&apos;s perspective.
             </p>
-
-            <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
-              First, What Are CSR and SSR? (And Why AI Crawlers Care)
-            </h3>
-            <p>
-              Before looking at the benchmark numbers, it helps to understand
-              the two main ways websites deliver content to a visitor—because
-              human browsers and AI crawlers do not read them the same way.
-              Think of a webpage like a restaurant meal:
-            </p>
-            <ul className="list-disc space-y-2 pl-6">
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  SSR (Server-Side Rendering) — Served Ready to Eat:
-                </strong>{" "}
-                When you visit an SSR website, the server prepares the complete
-                HTML page (headlines, copy, links, pricing) and sends it
-                ready-made. Both your browser and an AI crawler can read the
-                entire page immediately on the first request.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  CSR (Client-Side Rendering) — DIY Ingredient Kit:
-                </strong>{" "}
-                When you visit a CSR website, the server sends an almost empty
-                HTML shell (often just a <code>&lt;title&gt;</code> tag and a
-                blank <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code>)
-                along with JavaScript files. Your browser has to download and
-                run that JavaScript to assemble the visible page.
-              </li>
-            </ul>
 
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full border-collapse text-left text-sm">
@@ -551,32 +548,35 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
                     <th className="px-4 py-3 font-semibold">Dimension</th>
                     <th className="px-4 py-3 font-semibold">
-                      Server-Side Rendering (SSR / Static HTML)
+                      HTML-First (SSR / SSG)
                     </th>
                     <th className="px-4 py-3 font-semibold">
-                      Client-Side Rendering (CSR)
+                      Empty CSR Shell (Client-Side JS)
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   <tr>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      What the server sends first
+                      Initial server HTML response
                     </td>
                     <td className="px-4 py-3">
-                      Complete, readable HTML with all visible copy
+                      Complete page copy, <code>&lt;h1&gt;</code>, links, and
+                      structured markup
                     </td>
                     <td className="px-4 py-3">
-                      Mostly empty HTML shell + JavaScript bundle
+                      Minimal shell (<code>&lt;div id=&quot;root&quot;&gt;</code>{" "}
+                      or <code>&lt;div id=&quot;app&quot;&gt;</code>) + JS
+                      bundles
                     </td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                       What a human sees in Chrome
                     </td>
-                    <td className="px-4 py-3">Full webpage immediately</td>
+                    <td className="px-4 py-3">Full styled webpage</td>
                     <td className="px-4 py-3">
-                      Full webpage (after Chrome runs JavaScript)
+                      Full styled webpage (after browser runs JS)
                     </td>
                   </tr>
                   <tr>
@@ -591,33 +591,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       tags)
                     </td>
                   </tr>
-                  <tr>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      Best suited for
-                    </td>
-                    <td className="px-4 py-3">
-                      Public homepages, blogs, pricing, docs, landing pages
-                    </td>
-                    <td className="px-4 py-3">
-                      Private dashboards, logged-in web apps, interactive
-                      editors
-                    </td>
-                  </tr>
                 </tbody>
               </table>
             </div>
 
-            <p>
-              That gap is why a website can look completely normal to you in
-              Chrome while returning{" "}
-              <strong className="text-slate-900 dark:text-white">
-                zero readable lines
-              </strong>{" "}
-              to an AI page reader that does not execute JavaScript.
-            </p>
-
             <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
-              The 4-Pillar Scoring Framework
+              The 4-Pillar Scoring Rubric (100 Points Total)
             </h3>
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full border-collapse text-left text-sm">
@@ -639,8 +618,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
                       <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
                       <code>PerplexityBot</code>) separately from model-training
-                      bots (<code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
-                      <code>Google-Extended</code>).
+                      bots.
                     </td>
                   </tr>
                   <tr>
@@ -652,7 +630,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       Measures visible body words, <code>&lt;h1&gt;</code>–
                       <code>&lt;h3&gt;</code> heading hierarchy,{" "}
                       <code>&lt;main&gt;</code> landmarks, and canonical tags in
-                      raw HTML before JavaScript runs.
+                      the raw server response before JavaScript executes.
                     </td>
                   </tr>
                   <tr>
@@ -673,7 +651,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     <td className="px-4 py-3">
                       Checks for valid JSON-LD markup and connected{" "}
                       <code>@graph</code> / <code>@id</code> entity
-                      relationships linking the brand, site, and page.
+                      relationships.
                     </td>
                   </tr>
                 </tbody>
@@ -681,17 +659,17 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             </div>
 
             <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
-              Dataset Scope &amp; Inclusion Standards
+              Data Hygiene Rules We Enforced
             </h3>
-            <p>
-              To keep the benchmark apples-to-apples across all 53 industries,
-              every URL in the final{" "}
-              <strong className="text-slate-900 dark:text-white">
-                1,129-site dataset
-              </strong>{" "}
-              passed four strict criteria:
-            </p>
             <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong className="text-slate-900 dark:text-white">
+                  100% live HTTP 200 verification:
+                </strong>{" "}
+                Every <code>403</code>, <code>429</code>, <code>503</code>, or
+                WAF bot-challenge screen was excluded so blocked responses never
+                inflate CSR numbers.
+              </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
                   Public root homepages only:
@@ -703,19 +681,11 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Verified <code>HTTP 200</code> responses only:
+                  Honest <code>&lt;noscript&gt;</code> parsing:
                 </strong>{" "}
-                Any domain returning <code>403</code>, <code>429</code>,{" "}
-                <code>503</code>, timeouts, or bot-challenge screens was
-                excluded rather than miscounted as a JavaScript failure.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  Accurate <code>&lt;noscript&gt;</code> handling:
-                </strong>{" "}
-                Short &ldquo;please enable JavaScript&rdquo; notices are
-                stripped, while genuine server-rendered fallback HTML is
-                preserved.
+                Short &ldquo;Please enable JavaScript&rdquo; warnings are
+                stripped, while real server-rendered fallback HTML inside{" "}
+                <code>&lt;noscript&gt;</code> is preserved.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
@@ -840,8 +810,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               . Showing both sides up front keeps the benchmark honest: an empty
               CSR shell does not automatically erase visibility for an
               established, high-traffic domain—and we unpack what that
-              distinction means for established vs. growing sites in Sections 5,
-              6, and 9.
+              distinction means for established vs. growing sites in the
+              sections below.
             </p>
 
             <CaseStudyFigure
@@ -854,13 +824,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 3: ROBOTS VS JAVASCRIPT */}
           <section id="robots-vs-js" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              3. The robots.txt vs. JavaScript Paradox
+              The robots.txt vs. JavaScript Paradox
             </h2>
             <p>
-              Much of the conversation around AI search focuses on{" "}
-              <code>robots.txt</code>—whether site owners are locking AI
-              crawlers out to protect their content. Across 1,129 public
-              homepages, the real data points in the opposite direction.
+              Most AI SEO discussions fixate on <code>robots.txt</code> rules
+              and whether publishers are locking out AI crawlers. Across 1,129
+              live homepages, the real data points in the opposite direction.
             </p>
 
             <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
@@ -871,30 +840,24 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 <strong className="text-slate-900 dark:text-white">
                   98.1% (1,107 sites)
                 </strong>{" "}
-                allow all five major AI citation and search bots in{" "}
+                allow all five major AI search and citation bots in{" "}
                 <code>robots.txt</code>.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  91.3% (1,031 sites)
-                </strong>{" "}
-                serve HTML-first homepages that crawlers can parse without
-                executing JavaScript.
-              </li>
-              <li>
-                Only{" "}
-                <strong className="text-slate-900 dark:text-white">
                   1.9% (22 sites)
                 </strong>{" "}
-                intentionally block one or more AI citation bots—and just{" "}
+                block at least one AI citation bot intentionally.
+              </li>
+              <li>
                 <strong className="text-slate-900 dark:text-white">
                   0.3% (3 sites)
                 </strong>{" "}
-                block all five.
+                block all five AI citation bots.
               </li>
             </ul>
             <p>
-              In short, the vast majority of modern websites already follow the
+              In practice, nearly every public marketing site already follows the
               right baseline practices for crawler access.
             </p>
 
@@ -902,38 +865,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               Search Bots vs. Training Bots: A Distinction Most Teams Miss
             </h3>
             <p>
-              One reason <code>robots.txt</code> discussions get muddy is that
-              many teams treat all AI bots as identical. They are not:
-            </p>
-            <ul className="list-disc space-y-2 pl-6">
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  AI Citation &amp; Search Bots
-                </strong>{" "}
-                (<code>OAI-SearchBot</code>, <code>ChatGPT-User</code>,{" "}
-                <code>Claude-SearchBot</code>, <code>Claude-User</code>,{" "}
-                <code>PerplexityBot</code>) fetch pages to answer live user
-                queries and link back to sources.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  AI Training Bots
-                </strong>{" "}
-                (<code>GPTBot</code>, <code>ClaudeBot</code>,{" "}
-                <code>Google-Extended</code>) collect web data for future model
-                training.
-              </li>
-            </ul>
-            <p>
-              In our dataset,{" "}
+              While only 1.9% block AI citation crawlers,{" "}
               <strong className="text-slate-900 dark:text-white">
                 6.3% (71 sites)
               </strong>{" "}
-              block at least one AI training bot—more than{" "}
-              <strong className="text-slate-900 dark:text-white">3×</strong> the
-              number that block AI search citation bots (1.9%). Publishers are
-              increasingly comfortable drawing a clean line: opting out of model
-              training while staying visible in AI search answers.
+              block at least one AI model-training crawler (such as{" "}
+              <code>GPTBot</code> or <code>ClaudeBot</code>). Separating these
+              user agents lets publishers opt out of model training while
+              staying visible in AI search answers.
             </p>
 
             <h3 className="pt-2 text-xl font-bold text-slate-900 dark:text-white">
@@ -943,21 +882,15 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
-                    <th className="px-4 py-3 font-semibold">
-                      Access / Readability Signal
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Sites (n = 1,129)
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Share
-                    </th>
+                    <th className="px-4 py-3 font-semibold">Readiness Signal</th>
+                    <th className="px-4 py-3 text-right font-semibold">Sites</th>
+                    <th className="px-4 py-3 text-right font-semibold">Share</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   <tr>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      Allow all 5 AI citation bots (<code>robots.txt</code>)
+                      Allow all 5 AI citation bots in robots.txt
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">1,107</td>
                     <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
@@ -965,35 +898,15 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      HTML-first homepages (no-JS readable)
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">1,031</td>
-                    <td className="px-4 py-3 text-right font-semibold text-[#5271FF] tabular-nums dark:text-[#8198FF]">
-                      91.3%
-                    </td>
-                  </tr>
-                  <tr>
                     <td className="px-4 py-3">
-                      Block 1+ AI training bot (<code>robots.txt</code>)
+                      Block 1+ AI training bot (GPTBot / ClaudeBot / etc.)
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">71</td>
                     <td className="px-4 py-3 text-right tabular-nums">6.3%</td>
                   </tr>
-                  <tr className="bg-rose-50/50 dark:bg-rose-950/20">
-                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                      Empty CSR shell (accidental JS block)
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                      98
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-rose-700 tabular-nums dark:text-rose-400">
-                      8.7%
-                    </td>
-                  </tr>
                   <tr>
                     <td className="px-4 py-3">
-                      Block 1+ AI citation bot (<code>robots.txt</code>)
+                      Block 1+ AI citation bot intentionally
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums">22</td>
                     <td className="px-4 py-3 text-right tabular-nums">1.9%</td>
@@ -1003,32 +916,41 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     <td className="px-4 py-3 text-right tabular-nums">3</td>
                     <td className="px-4 py-3 text-right tabular-nums">0.3%</td>
                   </tr>
+                  <tr className="bg-rose-50/50 dark:bg-rose-950/20">
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                      Accidentally serve an Empty CSR Shell homepage
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                      98
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-rose-700 tabular-nums dark:text-rose-400">
+                      8.7%
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
             <p>
-              That contrast is the paradox at the heart of this study:{" "}
+              In other words, accidental JavaScript blocking (98 sites) is{" "}
               <strong className="text-slate-900 dark:text-white">
-                accidental JavaScript blocking (8.7%) is 4.5× more common than
-                intentional <code>robots.txt</code> blocking (1.9%).
+                4.5 times more common
               </strong>{" "}
-              Most of those 98 sites actively invite AI crawlers in—and then
-              unintentionally hand them an empty JavaScript container instead of
-              their actual copy.
+              than intentional <code>robots.txt</code> blocking (22 sites).
             </p>
           </section>
 
           {/* SECTION 4: 53-INDUSTRY BREAKDOWN */}
           <section id="industry-breakdown" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              4. Where Empty CSR Shells Concentrate Across 53 Industries
+              Where Empty CSR Shells Concentrate Across 53 Industries
             </h2>
             <p>
-              An overall CSR rate of 8.7% can make JavaScript rendering sound
-              like a minor edge case—until you slice the 1,129 domains by
-              industry. Empty client-side shells are not spread evenly across
-              the web. They cluster heavily in specific builder ecosystems while
-              mature, SEO-driven categories sit at{" "}
+              Empty CSR shells are not spread evenly across the web. Some
+              categories hit{" "}
+              <strong className="text-slate-900 dark:text-white">
+                25%–39% CSR
+              </strong>
+              , while mature SaaS, SEO agency, and e-commerce verticals sit at{" "}
               <strong className="text-slate-900 dark:text-white">0%</strong>.
             </p>
 
@@ -1039,20 +961,16 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
-                    <th className="px-4 py-3 font-semibold">
-                      Industry Category
+                    <th className="px-4 py-3 font-semibold">Category</th>
+                    <th className="px-4 py-3 text-right font-semibold">Sites</th>
+                    <th className="px-4 py-3 text-right font-semibold">
+                      Clean 25/25
                     </th>
                     <th className="px-4 py-3 text-right font-semibold">
-                      Sites
+                      Empty CSR
                     </th>
                     <th className="px-4 py-3 text-right font-semibold">
-                      Clean 25/25 HTML
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Empty CSR Shell
-                    </th>
-                    <th className="px-4 py-3 text-right font-semibold">
-                      Avg. Raw Words
+                      Avg Words
                     </th>
                   </tr>
                 </thead>
@@ -1092,23 +1010,19 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  HTML-first leaders (0% CSR):
+                  Default SPA scaffolding:
                 </strong>{" "}
-                Data/BI SaaS, indie SaaS, SEO agencies, and D2C brands
-                overwhelmingly publish on server-rendered or static stacks
-                (Next.js App Router, Astro, WordPress, Shopify, Webflow). Their
-                marketing homepages deliver 1,400–2,200+ words of readable HTML
-                on the first byte.
+                Portfolios, browser tools, and vibe-coded MVPs frequently deploy
+                straight from client-only React/Vite templates without
+                pre-rendering the root marketing page.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  High-CSR clusters (25%–39% CSR):
+                  SEO-mature verticals already solved this:
                 </strong>{" "}
-                Portfolios, free browser utilities, and newly launched
-                vibe-coded MVPs are frequently generated as default single-page
-                React/Vite apps where the entire marketing copy lives inside a
-                client-side JavaScript bundle—leaving an average of just 160–548
-                raw HTML words.
+                Data SaaS, indie micro-startups, agencies, and D2C brands rely
+                heavily on organic search acquisition, so their marketing
+                homepages overwhelmingly ship server-rendered or static HTML.
               </li>
             </ul>
 
@@ -1118,25 +1032,22 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  27 Established Brand &amp; Product Marketing Homepages:
+                  27 established brand &amp; product marketing homepages
                 </strong>{" "}
-                High-authority consumer and SaaS domains (such as Duolingo,
-                BandLab, Scratch, Udio, Boomy, Roam Research, and Century 21)
-                whose public marketing copy is rendered client-side.
+                (including BandLab, Duolingo, Scratch, Udio, Boomy, Roam
+                Research, and Century 21).
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  22 Indie Portfolios &amp; Newly Launched MVPs:
+                  22 indie portfolios &amp; newly launched MVPs
                 </strong>{" "}
-                Solo developer portfolios and early-stage web apps (such as{" "}
-                <code>calculatus-world.lovable.app</code>) built with
-                client-only SPA defaults.
+                with limited off-site mentions or cached search footprints.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  49 Interactive Canvas, Map, Tool &amp; Game Roots:
+                  49 interactive canvas, map, or browser tool roots
                 </strong>{" "}
-                Web apps that open straight into a live browser workspace rather
+                where the root URL opens directly into an interactive app rather
                 than a traditional landing page.
               </li>
             </ul>
@@ -1145,20 +1056,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 5: BORROWED CRUTCHES */}
           <section id="borrowed-crutches" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              5. Why High-Authority Domains Survive CSR (The &ldquo;Borrowed
+              Why High-Authority Domains Survive CSR (The &ldquo;Borrowed
               Crutches&rdquo; Effect)
             </h2>
             <p>
-              If you paste a high-authority JavaScript-heavy domain like
-              Duolingo or BandLab into ChatGPT and receive an accurate summary,
-              it is easy to assume CSR no longer affects AI visibility.
-            </p>
-            <p>
-              To test that assumption rigorously, we selected{" "}
-              <strong className="text-slate-900 dark:text-white">
-                four established authority brands from the 27 brand CSR
-                homepages in our dataset
-              </strong>
+              To test how AI assistants actually behave when they encounter an
+              empty CSR shell on a major domain, we took four well-known brands
               —Duolingo, BandLab, Udio, and Boomy—as representative proof cases
               and verified them two ways:
             </p>
@@ -1167,19 +1070,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 <strong className="text-slate-900 dark:text-white">
                   The Raw HTML Check (<code>View Page Source</code>):
                 </strong>{" "}
-                On each homepage, we copied a visible headline straight from the
-                screen, opened the browser&apos;s <code>View Page Source</code>,
-                and searched for it with <code>Ctrl+F</code>. This simple check
-                proves whether the core copy actually exists inside the
-                server&apos;s initial HTML tags (<code>&lt;h1&gt;</code>,{" "}
-                <code>&lt;p&gt;</code>, links) or only appears after JavaScript
+                Inspecting the exact server HTML delivered before JavaScript
                 executes.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Live AI Fetch Tests:
+                  Live Direct URL Reads:
                 </strong>{" "}
-                We then asked{" "}
+                Prompting{" "}
                 <strong className="text-slate-900 dark:text-white">
                   ChatGPT
                 </strong>{" "}
@@ -1193,14 +1091,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <p>
               The results revealed a nuanced reality—neither extreme is true.{" "}
               <strong className="text-slate-900 dark:text-white">
-                Using CSR does not mean AI assistants know 0% about your brand,
-                and using SSR does not automatically guarantee 100% AI
-                citations.
-              </strong>{" "}
-              High-authority domains still appear in AI answers because they
-              lean on three{" "}
-              <strong className="text-slate-900 dark:text-white">
-                &ldquo;borrowed crutches&rdquo;
+                High-authority domains survive CSR because of three borrowed
+                crutches
               </strong>
               :
             </p>
@@ -1216,18 +1108,17 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Separate Server-Rendered Support &amp; Promo Pages:
+                  Separate SSR Help, Pricing &amp; Docs Subdomains:
                 </strong>{" "}
-                Even if a brand&apos;s root homepage is client-side rendered,
-                its Help Center, pricing FAQ, blog, or press pages often run on
-                a separate server-rendered stack that AI crawlers read cleanly.
+                Even when a homepage is CSR, major products often host help
+                centers, blogs, and pricing docs on server-rendered CMS
+                platforms.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Widespread Third-Party Coverage:
+                  Massive Third-Party Coverage:
                 </strong>{" "}
-                Wikipedia entries, App Store listings, G2 reviews, Reddit
-                discussions, and press articles already describe established
+                Wikipedia, app stores, review sites, and press articles describe
                 authority brands in detail, giving AI models external sources to
                 piece together an answer.
               </li>
@@ -1241,12 +1132,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
                     <th className="px-4 py-3 font-semibold">Domain</th>
-                    <th className="px-4 py-3 font-semibold">Raw HTML Check</th>
+                    <th className="px-4 py-3 font-semibold">Raw HTML Words</th>
                     <th className="px-4 py-3 font-semibold">
-                      Direct AI Fetch Result
+                      Direct Fetch Result
                     </th>
                     <th className="px-4 py-3 font-semibold">
-                      How AI Still Answered
+                      How AI Answered Anyway
                     </th>
                   </tr>
                 </thead>
@@ -1270,9 +1161,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                       <code>bandlab.com</code>
                     </td>
-                    <td className="px-4 py-3">
-                      1 word (~25-line shell)
-                    </td>
+                    <td className="px-4 py-3">1 word (~25-line shell)</td>
                     <td className="px-4 py-3">
                       Empty raw shell in <code>view-source</code>
                     </td>
@@ -1290,8 +1179,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       Claude saw only title &amp; meta description
                     </td>
                     <td className="px-4 py-3">
-                      ChatGPT searched separate SSR help, pricing &amp;
-                      announcement pages
+                      ChatGPT used separate SSR help &amp; pricing pages
                     </td>
                   </tr>
                   <tr>
@@ -1303,48 +1191,53 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       Empty marketing shell in raw HTML
                     </td>
                     <td className="px-4 py-3">
-                      ChatGPT leaned on external press &amp; secondary pages
+                      AI relied on secondary pages &amp; third-party mentions
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <ul className="list-disc space-y-2 pl-6">
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  Duolingo (Live Claude Fallback):
-                </strong>{" "}
-                Raw <code>view-source:https://www.duolingo.com</code> delivers
-                metadata, <code>hreflang</code> tags, and an empty{" "}
-                <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code> with
-                zero body copy. When prompted to read the live URL, Claude
-                returned <code>Read duolingo.com Failed</code> and fell back to
-                third-party sources (<code>en.wikipedia.com</code> and{" "}
-                <code>apps.apple.com</code>) to describe Duolingo&apos;s
-                courses, format, and Super Duolingo pricing instead of reading
-                Duolingo&apos;s own homepage.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  BandLab (Stored Copy Evidence):
-                </strong>{" "}
-                Despite serving an empty ~25-line raw HTML shell, Claude still
-                summarized BandLab accurately—and its citation line explained
-                why:{" "}
-                <code>
-                  Source: BandLab homepage (stored copy retrieved December 23,
-                  2026)
-                </code>
-                .
-              </li>
-            </ul>
+            <p>
+              <strong className="text-slate-900 dark:text-white">
+                Duolingo (Live Claude Fallback):
+              </strong>{" "}
+              Raw <code>view-source:https://www.duolingo.com</code> delivers
+              metadata, <code>hreflang</code> tags, and an empty{" "}
+              <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code> with zero
+              body copy. When prompted to read the live URL, Claude returned{" "}
+              <code>Read duolingo.com Failed</code> and fell back to third-party
+              sources (<code>en.wikipedia.com</code> and{" "}
+              <code>apps.apple.com</code>) to describe Duolingo&apos;s courses,
+              format, and Super Duolingo pricing instead of reading
+              Duolingo&apos;s own homepage.
+            </p>
 
             <CaseStudyFigure
               slug={study.slug}
               slot={slotById["fig-3"]}
               figureNumber={6}
             />
+
+            <p>
+              <strong className="text-slate-900 dark:text-white">
+                BandLab (Stored Copy Backed by 18.7M Monthly Visits):
+              </strong>{" "}
+              BandLab&apos;s raw <code>view-source</code> is a ~25-line Angular
+              shell with zero rendered marketing copy, yet Claude still
+              summarized its features cleanly. The opening line reveals why:
+              Claude explicitly stated the answer came from{" "}
+              <em>
+                &ldquo;a stored copy of the homepage, retrieved on 23 December
+                2026&rdquo;
+              </em>
+              —a fallback earned by BandLab&apos;s massive{" "}
+              <strong className="text-slate-900 dark:text-white">
+                18.7M monthly visits
+              </strong>
+              .
+            </p>
+
             <CaseStudyFigure
               slug={study.slug}
               slot={slotById["fig-4"]}
@@ -1367,13 +1260,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 6: ZERO SAFETY NET */}
           <section id="zero-safety-net" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              6. Zero Safety Net: What Happens When Growing &amp; Indie Sites
-              Use CSR
+              Zero Safety Net: What Happens When Growing &amp; Indie Sites Use
+              CSR
             </h2>
             <p>
-              High-authority domains can survive a client-side homepage because
-              millions of monthly visits earn them cached search copies and
-              thousands of third-party mentions.{" "}
               <strong className="text-slate-900 dark:text-white">
                 Smaller SaaS products, solo portfolios, local businesses, and
                 newly launched MVPs have none of those fallbacks.
@@ -1405,7 +1295,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </strong>{" "}
               beyond the HTML <code>&lt;title&gt;</code> tag:
             </p>
-            <blockquote className="rounded-xl border-l-4 border-rose-500 bg-rose-50/50 px-5 py-3.5 text-sm italic text-slate-700 dark:bg-rose-950/20 dark:text-slate-300">
+            <blockquote className="rounded-2xl border border-rose-200 bg-rose-50/50 px-5 py-4 text-sm italic leading-relaxed text-slate-700 dark:border-rose-900/60 dark:bg-rose-950/20 dark:text-slate-300">
               &ldquo;However, the website reader returned zero readable content
               lines. This means I cannot yet confirm its complete features or
               inspect its actual interface.&rdquo;
@@ -1416,11 +1306,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 scratch.mit.edu
               </strong>{" "}
               (4 raw HTML words), where both ChatGPT and Claude failed to read
-              the live homepage directly—Claude replying plainly:{" "}
-              <em>
-                &ldquo;Scratch loads its content with JavaScript, and my page
-                reader doesn&apos;t run it.&rdquo;
-              </em>
+              the live homepage directly—Claude replying plainly that the
+              rendered body never loaded without JavaScript.
             </p>
 
             <CaseStudyFigure
@@ -1433,9 +1320,9 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               The 4,450× Traffic &amp; Authority Gap
             </h3>
             <p>
-              To see why copying a high-authority domain&apos;s frontend
-              architecture backfires for growing products, compare two verified
-              empty CSR shells from our dataset side by side:
+              Comparing a growing developer tool against an established giant
+              explains why copying a mega-brand&apos;s CSR architecture is risky
+              for smaller domains:
             </p>
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
               <table className="w-full border-collapse text-left text-sm">
@@ -1443,21 +1330,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
                     <th className="px-4 py-3 font-semibold">Metric</th>
                     <th className="px-4 py-3 font-semibold">
-                      <code>marimo.app</code> (Growing CSR Web App)
+                      <code>marimo.app</code> (Growing Tool)
                     </th>
                     <th className="px-4 py-3 font-semibold">
-                      <code>bandlab.com</code> (Established Authority Domain)
+                      <code>bandlab.com</code> (Established Giant)
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  <tr>
-                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                      Raw HTML Homepage
-                    </td>
-                    <td className="px-4 py-3">Empty CSR shell (23 words)</td>
-                    <td className="px-4 py-3">Empty CSR shell (1 word)</td>
-                  </tr>
                   <tr>
                     <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                       Est. Monthly Visits (Ahrefs)
@@ -1483,10 +1363,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       Fallback Safety Net
                     </td>
                     <td className="px-4 py-3">
-                      Minimal cached index &amp; external press
+                      Minimal third-party coverage; relies on direct crawlability
                     </td>
                     <td className="px-4 py-3">
-                      Stored search-index copies + massive third-party coverage
+                      Stored search copies, Wikipedia, app stores &amp; press
                     </td>
                   </tr>
                 </tbody>
@@ -1500,37 +1380,21 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             />
 
             <p>
-              This is where the real risk concentrates:{" "}
-              <strong className="text-slate-900 dark:text-white">
-                29% of vibe-coded MVPs
-              </strong>
-              ,{" "}
-              <strong className="text-slate-900 dark:text-white">
-                35% of free online tools
-              </strong>
-              , and{" "}
-              <strong className="text-slate-900 dark:text-white">
-                39% of developer portfolios
-              </strong>{" "}
-              in our audit ship empty CSR shells—precisely the domains that
-              cannot afford to lose direct AI readability.
+              If your site does not have millions of monthly visits and
+              thousands of external mentions acting as a safety net, shipping
+              clean server-rendered HTML on your public marketing pages is the
+              cheapest, highest-leverage insurance you can build.
             </p>
           </section>
 
           {/* SECTION 7: SUNO VS UDIO & BOOMY */}
           <section id="suno-vs-udio" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              7. Same-Niche Proof: Suno (SSR) vs. Udio &amp; Boomy (CSR)
+              Same-Niche Proof: Suno (SSR) vs. Udio &amp; Boomy (CSR)
             </h2>
             <p>
-              To rule out industry bias, we ran a controlled head-to-head
-              comparison across three direct competitors in the exact same
-              vertical—
-              <strong className="text-slate-900 dark:text-white">
-                AI music generation
-              </strong>
-              —where product complexity and user intent are virtually identical.
-              The only major technical difference on their root homepages is
+              To eliminate industry bias, we compared three direct competitors
+              in the exact same AI music generation niche with very different
               rendering architecture.
             </p>
 
@@ -1541,14 +1405,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-[#111827] dark:text-white">
-                    <th className="px-4 py-3 font-semibold">Competitor</th>
+                    <th className="px-4 py-3 font-semibold">Domain</th>
                     <th className="px-4 py-3 font-semibold">Architecture</th>
-                    <th className="px-4 py-3 font-semibold">Raw HTML Words</th>
+                    <th className="px-4 py-3 font-semibold">Raw HTML</th>
+                    <th className="px-4 py-3 font-semibold">Ctrl+F Match</th>
                     <th className="px-4 py-3 font-semibold">
-                      <code>view-source</code> Check
-                    </th>
-                    <th className="px-4 py-3 font-semibold">
-                      Live AI Direct Fetch Result
+                      Live ChatGPT &amp; Claude Result
                     </th>
                   </tr>
                 </thead>
@@ -1587,7 +1449,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     <td className="px-4 py-3">
                       Claude read only <code>&lt;title&gt;</code> &amp; meta
                       description; ChatGPT relied on separate SSR help &amp;
-                      pricing docs
+                      pricing pages
                     </td>
                   </tr>
                   <tr>
@@ -1620,30 +1482,19 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Clean first-fetch extraction requires zero fallback crutches:
+                  Rich web apps can still ship clean SSR homepages:
                 </strong>{" "}
-                When a user or AI search crawler requests <code>suno.com</code>,
-                the complete product positioning, model versions, pricing cues,
-                and FAQ structure are parsed directly from the live HTML—nothing
-                stale, nothing guessed.
+                Suno is a complex, interactive AI music product, yet its public
+                homepage delivers full server-rendered copy that AI crawlers
+                extract in one pass.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  SSR works for complex, interactive web apps too:
+                  First-party accuracy beats fallback guesswork:
                 </strong>{" "}
-                Suno runs a rich audio creation platform behind login while
-                keeping its public root homepage server-rendered. You do not
-                have to choose between an interactive product and an AI-readable
-                marketing layer.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">
-                  Competitive edge in fast-moving verticals:
-                </strong>{" "}
-                When three competitors compete for the same AI search queries,
-                the domain whose live updates, pricing, and feature launches are
-                readable on the first fetch avoids the lag and inaccuracy of
-                cached or third-party fallbacks.
+                When Suno updates pricing, model versions, or features, direct
+                AI readers see the live change immediately instead of relying on
+                older cached snippets.
               </li>
             </ul>
           </section>
@@ -1651,29 +1502,17 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 8: STRUCTURAL HTML, LLMS.TXT & SCHEMA */}
           <section id="structural-gaps" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              8. Beyond CSR: The Structural HTML, /llms.txt &amp; Entity Schema
+              Beyond CSR: The Structural HTML, /llms.txt &amp; Entity Schema
               Gaps
             </h2>
             <p>
-              Shipping server-rendered HTML solves direct fetchability, but it
-              is not the finish line. Across all 1,129 public root homepages,
-              the average overall AI Search Readiness score was{" "}
+              Serving server-rendered HTML is only half the technical story.
+              Across all 1,129 public root homepages, the average overall AI
+              Search Readiness score was{" "}
               <strong className="text-slate-900 dark:text-white">
                 70.9 / 100
-              </strong>
-              —with{" "}
-              <strong className="text-slate-900 dark:text-white">
-                333 domains (29.5%)
               </strong>{" "}
-              earning an A and{" "}
-              <strong className="text-slate-900 dark:text-white">
-                240 domains (21.3%)
-              </strong>{" "}
-              failing with an F. Even among the{" "}
-              <strong className="text-slate-900 dark:text-white">
-                1,031 HTML-first websites
-              </strong>
-              , three secondary technical gaps appear repeatedly.
+              (333 Grade A sites at 29.5%, vs. 240 Grade F sites at 21.3%):
             </p>
 
             <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -1731,8 +1570,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       617 (54.7%)
                     </td>
                     <td className="px-4 py-3">
-                      Leaves AI agents without a curated index of your most
-                      important canonical pages
+                      Misses an explicit, curated Markdown index of key pages
+                      for LLM agents
                     </td>
                   </tr>
                   <tr>
@@ -1759,8 +1598,8 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                       725 (64.2%)
                     </td>
                     <td className="px-4 py-3">
-                      Isolated schema blocks miss the <code>@id</code> links
-                      that tie Organization, WebSite, and Page entities together
+                      Disconnected schema blocks leave Organization, WebSite,
+                      and author entities unlinked
                     </td>
                   </tr>
                 </tbody>
@@ -1773,7 +1612,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Semantic HTML hierarchy (46.4% gap):
+                  Close the 46.4% structural HTML gap:
                 </strong>{" "}
                 Nearly half of the dataset renders readable HTML yet omits a
                 single clear <code>&lt;h1&gt;</code>, wraps core copy in generic{" "}
@@ -1784,14 +1623,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Curated <code>/llms.txt</code> adoption (45.3% live, 54.7%
-                  missing):
+                  Publish a clean <code>/llms.txt</code> file:
                 </strong>{" "}
-                Nearly half of audited domains have already adopted{" "}
-                <code>/llms.txt</code> to point AI crawlers directly toward
-                flagship docs, pricing, and research pages. If you do not have
-                one live yet, you can generate a compliant file in seconds with
-                our{" "}
+                Adoption has already reached 45.3% across live sites. You can
+                generate one in seconds with our{" "}
                 <Link
                   href="/tools/llms-txt-generator"
                   className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
@@ -1802,16 +1637,11 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Connected <code>@graph</code> entity schema (64.2% gap):
+                  Connect your JSON-LD with <code>@graph</code> and{" "}
+                  <code>@id</code>:
                 </strong>{" "}
-                Over 61% of sites output at least one JSON-LD block, but only{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  35.8%
-                </strong>{" "}
-                actually link their <code>Organization</code>,{" "}
-                <code>WebSite</code>, and <code>WebPage</code> nodes via{" "}
-                <code>@graph</code> and <code>@id</code>. Connecting those
-                entities—which you can build cleanly using our free{" "}
+                Linking Organization, WebSite, and page entities cleanly—using
+                our{" "}
                 <Link
                   href="/tools/schema-markup-generator"
                   className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
@@ -1823,10 +1653,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             </ul>
           </section>
 
-          {/* SECTION 9: WHAT WE LEARNED — DO / AVOID */}
+          {/* SECTION 9: WHAT WE LEARNED */}
           <section id="action-checklist" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              9. What We Learned: What To Do (and What To Avoid)
+              What We Learned: What To Do (and What To Avoid)
             </h2>
 
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -1835,30 +1665,26 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Accessibility is the norm, not the exception:
+                  CSR is not an automatic death sentence—but it removes your
+                  control:
                 </strong>{" "}
-                98.1% of public homepages welcome AI citation bots in{" "}
-                <code>robots.txt</code>, and 91.3% already serve HTML-first
-                pages. The real competitive gap sits among the 8.7% hiding
-                behind accidental CSR shells and the 46.4% shipping incomplete
-                HTML structure.
+                Mega-brands with millions of visits survive on stored copies and
+                third-party coverage, while growing domains hit an immediate
+                blank wall.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Authority masks technical debt—until it doesn&apos;t:
+                  Allowing AI bots in <code>robots.txt</code> is not enough:
                 </strong>{" "}
-                High-authority domains can survive CSR through cached search
-                copies and third-party coverage (at the risk of stale
-                information), whereas growing SaaS products, portfolios, and new
-                launches hit a hard wall on direct fetch.
+                98.1% keep the door open, yet 8.7% hand bots an empty shell and
+                46.4% ship structural HTML gaps.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Rendering is only half the technical baseline:
+                  Technical readiness is Step 1, not the whole game:
                 </strong>{" "}
-                Even on SSR homepages, missing <code>/llms.txt</code> (54.7%)
-                and disconnected JSON-LD schema (64.2%) leave easy
-                machine-readability wins on the table.
+                Clean HTML ensures AI systems can read what you publish; brand
+                authority and helpful content earn the citations.
               </li>
             </ul>
 
@@ -1880,9 +1706,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  0/0 matches
+                  0/0 matches?
                 </strong>{" "}
-                means your core copy depends on client-side JavaScript.
+                Your core copy relies on client-side JavaScript—pre-render or
+                server-render your public marketing pages.
               </li>
             </ol>
 
@@ -1897,27 +1724,28 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                     case studies, docs) via{" "}
                     <strong className="text-slate-900 dark:text-white">
                       SSR or static pre-rendering (SSG)
-                    </strong>{" "}
-                    so complete copy ships in raw HTML.
+                    </strong>
+                    .
                   </li>
                   <li>
-                    Allow AI search citation bots (<code>OAI-SearchBot</code>,{" "}
-                    <code>Claude-SearchBot</code>, <code>PerplexityBot</code>)
-                    in{" "}
+                    Allow AI search citation bots in{" "}
                     <Link
                       href="/tools/robots-txt-generator"
                       className="font-semibold text-[#5271FF] underline underline-offset-2 dark:text-[#8198FF]"
                     >
                       robots.txt
                     </Link>{" "}
-                    independently from any training-bot restrictions.
+                    while managing training bots separately if needed.
                   </li>
                   <li>
-                    Enforce clean semantic structure on every public page: one
-                    clear <code>&lt;h1&gt;</code>, a <code>&lt;main&gt;</code>{" "}
-                    landmark, a self-referencing canonical tag,{" "}
-                    <code>/llms.txt</code>, and connected <code>@graph</code>{" "}
-                    JSON-LD schema.
+                    Ship one clear <code>&lt;h1&gt;</code>, a{" "}
+                    <code>&lt;main&gt;</code> landmark, a self-referencing
+                    canonical, <code>/llms.txt</code>, and connected{" "}
+                    <code>@graph</code> JSON-LD.
+                  </li>
+                  <li>
+                    Pair clean technical extractability with original research
+                    and authoritative content publishing.
                   </li>
                 </ul>
               </div>
@@ -1934,14 +1762,13 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   </li>
                   <li>
                     Do not waste engineering effort converting private{" "}
-                    <code>app.*</code>, <code>studio.*</code>, or{" "}
-                    <code>/login</code> dashboards to SSR—keep CSR behind
-                    authentication and SSR on public pages.
+                    <code>app.*</code> or authenticated dashboards to SSR—keep
+                    CSR behind login and use SSR on public landing pages.
                   </li>
                   <li>
-                    Do not treat technical readiness as a guaranteed ranking
-                    switch; it removes crawl friction rather than replacing
-                    domain authority and content depth.
+                    Do not treat technical readiness as a magic ranking switch;
+                    it removes crawl friction rather than replacing authority
+                    and content depth.
                   </li>
                 </ul>
               </div>
@@ -1951,10 +1778,10 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
           {/* SECTION 10: CONCLUSION & NEXT STEPS */}
           <section id="conclusion" className="scroll-mt-24 space-y-5">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              10. Conclusion: Your Next Steps for AI Search Readiness
+              Conclusion: Your Next Steps for AI Search Readiness
             </h2>
             <p>
-              The data across 1,129 live websites and direct ChatGPT and Claude
+              Auditing 1,129 live homepages and pairing the dataset with direct
               fetch tests leaves one clear takeaway:{" "}
               <strong className="text-slate-900 dark:text-white">
                 AI search visibility is a two-part equation.
@@ -1962,16 +1789,14 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               Part one is{" "}
               <strong className="text-slate-900 dark:text-white">
                 technical extractability
-              </strong>
-              —making sure AI crawlers can read your live homepage, entity
-              schema, and discovery files directly on the first fetch without
-              relying on stale cached copies or third-party mentions. Part two
-              is{" "}
+              </strong>{" "}
+              so AI crawlers can read your live pages directly without hitting
+              empty JavaScript shells or relying on stale third-party snippets.
+              Part two is{" "}
               <strong className="text-slate-900 dark:text-white">
-                content authority
-              </strong>
-              —consistently publishing original, well-structured, deeply
-              researched pages that AI engines actually want to cite.
+                consistent, authoritative content
+              </strong>{" "}
+              that gives search engines and LLMs a reason to cite you.
             </p>
 
             <h3 className="pt-1 text-xl font-bold text-slate-900 dark:text-white">
@@ -1989,58 +1814,29 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                 >
                   AI Citation Readiness Checker
                 </Link>{" "}
-                or inspect your entire site locally with our open-source CLI (
-                <a
-                  href={study.githubRepoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
-                >
-                  ai-search-readiness-kit
-                </a>
-                ).
+                or run the open-source CLI locally.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Patch missing technical signals immediately:
+                  Fix raw HTML &amp; entity signals first:
                 </strong>{" "}
-                If your audit flags missing discovery files or disconnected
-                markup, generate clean files in minutes with our free{" "}
-                <Link
-                  href="/tools/llms-txt-generator"
-                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
-                >
-                  /llms.txt Generator
-                </Link>
-                ,{" "}
-                <Link
-                  href="/tools/schema-markup-generator"
-                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
-                >
-                  Schema Markup Generator
-                </Link>
-                , and{" "}
-                <Link
-                  href="/tools/robots-txt-generator"
-                  className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
-                >
-                  robots.txt Generator
-                </Link>
-                .
+                Ensure public marketing pages ship server-rendered copy, clean{" "}
+                <code>&lt;h1&gt;</code> / <code>&lt;main&gt;</code> landmarks,{" "}
+                <code>/llms.txt</code>, and connected <code>@graph</code>{" "}
+                JSON-LD.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">
-                  Turn clean crawlability into recurring citations:
+                  Scale citation-ready content consistently:
                 </strong>{" "}
-                Once your technical foundation is verified, move into{" "}
+                Once your front door is unlocked, build topical authority inside{" "}
                 <Link
                   href="/studio"
                   className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
                 >
                   DoItWithAI Studio
-                </Link>{" "}
-                to research high-intent topics, structure entity-rich articles,
-                and publish authoritative content consistently.
+                </Link>
+                .
               </li>
             </ol>
 
@@ -2063,7 +1859,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   href="/tools/ai-citation-readiness-checker"
                   className="inline-flex items-center justify-center rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415CE0]"
                 >
-                  Run Free AI Readiness Check →
+                  Run Free Readiness Check
                 </Link>
                 <a
                   href={study.githubRepoUrl}
@@ -2071,7 +1867,7 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-[#0F1523] dark:text-white dark:hover:bg-slate-800"
                 >
-                  Explore Open-Source CLI ↗
+                  View GitHub CLI &amp; Dataset ↗
                 </a>
                 <Link
                   href="/studio"
@@ -2083,26 +1879,12 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
             </div>
           </section>
 
-          {/* SECTION 11: FAQ */}
+          {/* SECTION 11: COLLAPSIBLE FAQ */}
           <section id="faq" className="scroll-mt-24 space-y-4">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              11. Frequently Asked Questions
+              Frequently Asked Questions
             </h2>
-            <div className="space-y-3">
-              {FAQ_ITEMS.map((item) => (
-                <div
-                  key={item.q}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#111827]"
-                >
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {item.q}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {item.a}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <CaseStudyFaq items={FAQ_ITEMS} />
           </section>
         </article>
       </div>
