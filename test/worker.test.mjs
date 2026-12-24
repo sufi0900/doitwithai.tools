@@ -78,6 +78,9 @@ test("Founder Hub assets require authenticated owner Access JWT and return 403 u
     "/founder-hub.css",
     "/founder-hub.mjs",
     "/founder-hub/core.json",
+    "/founder-hub/pinterest-growth.json",
+    "/founder-hub/contentgrit.json",
+    "/founder-hub/contentgrit/v8-agency-os.md",
     "/founder-hub/workbook-core.json",
     "/founder-hub/workbook-large.json",
   ]) {

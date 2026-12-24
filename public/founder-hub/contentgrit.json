@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "title": "ContentGrit & V8 AI Agency OS — Complete Master Archive",
+    "subtitle": "All 6 locked ContentGrit, Grit Miner, Content Authority (CA/PCA), and 24/7 AI Employee Agency OS specifications synced verbatim from production-cloudflare/docs.",
+    "updatedAt": "2026-12-24",
+    "status": "Locked Future Flagship Brand (6 Full Docs • Zero Truncation)",
+    "sourceBranch": "production-cloudflare",
+    "totalDocs": 6,
+    "totalSections": 58,
+    "totalSizeKb": 122.0
+  },
+  "executiveCards": [
+    {
+      "label": "Flagship Target Brand",
+      "value": "ContentGrit",
+      "sub": "contentgrit.com (single-brand consolidation)"
+    },
+    {
+      "label": "Archived Specs Synced",
+      "value": "6 Full Docs",
+      "sub": "58 sections • 122 KB verbatim"
+    },
+    {
+      "label": "Brand Palette Lock",
+      "value": "#1A1A1A / #FF8242",
+      "sub": "Graphite + Substack Orange (#FF9E6B dark)"
+    },
+    {
+      "label": "Core Proof Engine",
+      "value": "CA & PCA (0–100)",
+      "sub": "Tamper-proof ca_receipts + Grit Miner"
+    }
+  ],
+  "quickSummary": {
+    "positioning": "GitHub for Content & Growth Teams — \"Plan, craft, and prove high-authority content.\"",
+    "frontDoors": "/grit-miner (Chat-to-Authority), /content-authority (1 free public URL check lead magnet), and /tools/* (100+ free SEO utilities) feeding /studio.",
+    "phasedRoadmap": [
+      [
+        "V1 — Core ContentGrit OS",
+        "3-pillar workspace (Content & Keyword Strategist, Authority Writing Studio + Grit Miner, Built-in CA Proof Engine & Receipts) with <3 min 1-question onboarding."
+      ],
+      [
+        "V2 — Post-V1 Validation",
+        "Content Refresh Specialist, Multi-Platform Social Agents, Chrome CA Research Session Companion (chrome.tabGroups)."
+      ],
+      [
+        "V3 — Network Moat",
+        "Public PCA profiles (contentgrit.com/@username), Verified Feed, Agency Writer Discovery, and Trophies launched after V1/V2 creators hold receipts."
+      ]
+    ],
+    "migrationGuardrails": [
+      "Strict 1-to-1 301 redirects from doitwithai.tools to contentgrit.com (never bulk-redirect to /).",
+      "Execute domain switch first with identical URL slugs before major UI/route overhauls.",
+      "Verify both www and non-www properties in Google Search Console and submit Change of Address.",
+      "Keep doitwithai.tools renewed for 12+ months to preserve link equity and redirect stability.",
+      "Move off-brand legacy pages off the main navigation with 1-to-1 redirects."
+    ],
+    "pricingMatrix": [
+      [
+        "Free",
+        "$0 / mo",
+        "Public /tools/* utilities, 1 free /content-authority check, zero fake paywalls on $0 features."
+      ],
+      [
+        "CA Verify",
+        "~$9–$12 / mo",
+        "Grit Miner extractions (5/hr velocity cap, ~$0.003–$0.008/extraction), CA/PCA receipts, Chrome Companion."
+      ],
+      [
+        "AI Agency OS",
+        "~$29–$79 / mo",
+        "Full 24/7 AI Employee OS: Keyword OS, Article Assembly Line, Social Agents, Brand DNA, and team workflows."
+      ]
+    ]
+  },
+  "documents": [
+    {
+      "id": "consolidation",
+      "shortLabel": "1. Consolidation & 301 Plan",
+      "file": "/founder-hub/contentgrit/consolidation.md",
+      "sourcePath": "docs/CONTENTGRIT_SINGLE_BRAND_CONSOLIDATION_ANNOUNCEMENT.md",
+      "title": "Single-Brand Consolidation: doitwithai.tools -> ContentGrit",
+      "category": "Strategic Decision",
+      "sizeKb": 9.3,
+      "sectionCount": 4,
+      "summary": "Locked Dec 8, 2026 decision to consolidate doitwithai.tools directly into contentgrit.com as one flagship brand, V1-V3 launch sequence, tactical guardrails, and 1-to-1 301 domain migration rules."
+    },
+    {
+      "id": "brand-lock",
+      "shortLabel": "2. Brand Lock & Grit Miner",
+      "file": "/founder-hub/contentgrit/brand-lock.md",
+      "sourcePath": "docs/CONTENTGRIT_BRAND_LOCK_AND_GRIT_MINER_ADDENDUM.md",
+      "title": "ContentGrit Brand Identity Lock, Grit Miner & 3-Tier Matrix",
+      "category": "Brand & Flagship Module",
+      "sizeKb": 15.9,
+      "sectionCount": 6,
+      "summary": "Finalized ContentGrit visual identity (#1A1A1A, #FF8242), 4-step Grit Miner Chat-to-Authority pipeline, natural-cost 3-tier subscription matrix, 100%-content reframing, and 3-second PCA receipt format."
+    },
+    {
+      "id": "v8-4-ca-engine",
+      "shortLabel": "3. V8.4 CA / PCA Proof Engine",
+      "file": "/founder-hub/contentgrit/v8-4-ca-engine.md",
+      "sourcePath": "docs/AI_AGENCY_V8_4_CONTENT_AUTHORITY_AND_STRATEGIC_ADDENDUM.md",
+      "title": "V8.4 Complete: Content Authority (CA), PCA & Chrome Companion",
+      "category": "Core Moat & Proof Engine",
+      "sizeKb": 25.3,
+      "sectionCount": 9,
+      "summary": "Worst-case scale & abuse defense, 2027 North Star ('GitHub for Content & Growth Teams'), CA (0-100) & PCA (0-100) scoring rulebook, Chrome Tab-Group Research Sessions, tamper-proof ca_receipts, and hub-and-spoke packaging."
+    },
+    {
+      "id": "v8-agency-os",
+      "shortLabel": "4. V8.3 AI Agency OS (29 Sections)",
+      "file": "/founder-hub/contentgrit/v8-agency-os.md",
+      "sourcePath": "docs/AI_AGENCY_V8_KEYWORD_OS_AND_SAAS_BACKEND_SPEC.md",
+      "title": "24/7 AI Employee Digital Agency OS (V8.3 Master Architecture Spec)",
+      "category": "Full AI Agent & Engineering Spec",
+      "sizeKb": 56.5,
+      "sectionCount": 29,
+      "summary": "Complete 29-section engineering blueprint: 12-skill Keyword Research OS, 100-point rubrics, Free-to-Paid API stack, Redis + Supabase 2-layer caching, AI Agent Studio, 3-Watchdog QA, 7-step Article Assembly Line, Agency War Room, Social AI Employee OS, and cost hygiene."
+    },
+    {
+      "id": "branding-handoff",
+      "shortLabel": "5. Branding & Architecture Handoff",
+      "file": "/founder-hub/contentgrit/branding-handoff.md",
+      "sourcePath": "docs/CONTENTGRIT_BRANDING_AND_ARCHITECTURE_HANDOFF.md",
+      "title": "ContentGrit Branding & Architecture Handoff",
+      "category": "Design & Positioning",
+      "sizeKb": 6.1,
+      "sectionCount": 5,
+      "summary": "Executive summary, brand name selection process, preliminary palette & typography direction, Node-of-Proof icon concept, and core platform mechanics."
+    },
+    {
+      "id": "research-log",
+      "shortLabel": "6. Founder V8 Research Log",
+      "file": "/founder-hub/contentgrit/research-log.md",
+      "sourcePath": "docs/FOUNDER_HUB_V8_RESEARCH_LOG_ENTRY.md",
+      "title": "Founder Hub V8 Research Log & Chronological Changelog",
+      "category": "Decision History",
+      "sizeKb": 8.9,
+      "sectionCount": 5,
+      "summary": "Chronological founder changelog entries from 5-phase prototype through ContentGrit Brand Lock, V8.4.3 reframing, and V8.4.4 single-brand consolidation."
+    }
+  ]
+}

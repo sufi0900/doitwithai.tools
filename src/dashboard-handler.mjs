@@ -13,6 +13,13 @@ const allowedAssets = new Set([
   "/founder-hub.mjs",
   "/founder-hub/core.json",
   "/founder-hub/pinterest-growth.json",
+  "/founder-hub/contentgrit.json",
+  "/founder-hub/contentgrit/consolidation.md",
+  "/founder-hub/contentgrit/brand-lock.md",
+  "/founder-hub/contentgrit/v8-4-ca-engine.md",
+  "/founder-hub/contentgrit/v8-agency-os.md",
+  "/founder-hub/contentgrit/branding-handoff.md",
+  "/founder-hub/contentgrit/research-log.md",
   "/founder-hub/workbook-core.json",
   "/founder-hub/workbook-large.json",
 ]);

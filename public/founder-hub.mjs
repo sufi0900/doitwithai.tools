@@ -11,6 +11,15 @@ const state = {
   pinterestPromise: null,
   pinterestError: null,
   pinterestSection: "all",
+  contentgrit: null,
+  contentgritPromise: null,
+  contentgritError: null,
+  contentgritDocsCache: {},
+  contentgritDocsLoading: {},
+  contentgritDocsError: {},
+  contentgritDoc: "overview",
+  contentgritQuery: "",
+  contentgritExpandAll: false,
   wbCoreError: null,
   activeSubtab: "overview",
   sprintQuery: "",
@@ -127,6 +136,182 @@ function ensurePinterestLoaded() {
       return null;
     });
   return state.pinterestPromise;
+}
+
+async function fetchText(url) {
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.text();
+}
+
+function parseMarkdownSections(mdText) {
+  const lines = String(mdText || "").replace(/\r\n/g, "\n").split("\n");
+  const introLines = [];
+  const sections = [];
+  let curHeading = null;
+  let curLines = [];
+
+  for (const line of lines) {
+    if (line.startsWith("# ") && !sections.length && curHeading === null && !introLines.length) {
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      if (curHeading !== null) {
+        const body = curLines.join("\n").trim();
+        sections.push({
+          heading: curHeading,
+          raw: `## ${curHeading}\n\n${body}`,
+          blocks: parseMarkdownBlocks(body),
+        });
+      }
+      curHeading = line.slice(3).trim();
+      curLines = [];
+    } else if (curHeading === null) {
+      introLines.push(line);
+    } else {
+      curLines.push(line);
+    }
+  }
+  if (curHeading !== null) {
+    const body = curLines.join("\n").trim();
+    sections.push({
+      heading: curHeading,
+      raw: `## ${curHeading}\n\n${body}`,
+      blocks: parseMarkdownBlocks(body),
+    });
+  }
+  const introBody = introLines.join("\n").trim();
+  return {
+    introBlocks: introBody ? parseMarkdownBlocks(introBody) : [],
+    sections,
+  };
+}
+
+function parseMarkdownBlocks(md) {
+  const lines = String(md || "").split("\n");
+  const blocks = [];
+  let i = 0;
+  const n = lines.length;
+  while (i < n) {
+    const prev = i;
+    const s = lines[i].trim();
+    if (!s || s === "---" || s === "***" || s === "___") {
+      i += 1;
+      continue;
+    }
+    if (s.startsWith("```")) {
+      const code = [];
+      i += 1;
+      while (i < n && !lines[i].trim().startsWith("```")) {
+        code.push(lines[i]);
+        i += 1;
+      }
+      if (i < n) i += 1;
+      blocks.push({ type: "code", text: code.join("\n").trim() });
+      continue;
+    }
+    const hm = /^#{1,6}\s+(.+)$/.exec(s);
+    if (hm) {
+      blocks.push({ type: "h3", text: hm[1].trim() });
+      i += 1;
+      continue;
+    }
+    if (s.includes("|") && i + 1 < n && /^\|?[\s:-]+\|[\s|:-]+$/.test(lines[i + 1].trim())) {
+      const headers = s.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      i += 2;
+      const rows = [];
+      while (i < n && lines[i].trim() && lines[i].includes("|")) {
+        const cells = lines[i].trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+        while (cells.length < headers.length) cells.push("");
+        rows.push(cells.slice(0, headers.length));
+        i += 1;
+      }
+      blocks.push({ type: "table", headers, rows });
+      continue;
+    }
+    if (s.startsWith(">")) {
+      const q = [];
+      while (i < n && lines[i].trim().startsWith(">")) {
+        q.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      blocks.push({ type: "quote", text: q.join(" ").trim() });
+      continue;
+    }
+    if (/^([-*+]|\d+\.)\s+/.test(s)) {
+      const items = [];
+      while (i < n) {
+        const cur = lines[i].trim();
+        const lm = /^([-*+]|\d+\.)\s+(.+)$/.exec(cur);
+        if (lm) {
+          items.push(lm[2].trim());
+          i += 1;
+        } else if (cur && !cur.startsWith("#") && !cur.startsWith("|") && !cur.startsWith("```") && !cur.startsWith(">") && /^\s+/.test(lines[i])) {
+          if (items.length) items[items.length - 1] += " " + cur;
+          i += 1;
+        } else {
+          break;
+        }
+      }
+      blocks.push({ type: "ul", items });
+      continue;
+    }
+    const p = [];
+    while (i < n) {
+      const cur = lines[i].trim();
+      if (!cur || cur === "---" || cur === "***" || cur.startsWith("#") || cur.startsWith("```") || cur.startsWith(">") || /^([-*+]|\d+\.)\s+/.test(cur)) {
+        break;
+      }
+      if (cur.includes("|") && i + 1 < n && /^\|?[\s:-]+\|[\s|:-]+$/.test(lines[i + 1].trim())) {
+        break;
+      }
+      p.push(cur);
+      i += 1;
+    }
+    if (p.length) blocks.push({ type: "p", text: p.join(" ").trim() });
+    if (i === prev) {
+      blocks.push({ type: "p", text: s });
+      i += 1;
+    }
+  }
+  return blocks;
+}
+
+function ensureContentGritLoaded() {
+  if (state.contentgrit) return Promise.resolve(state.contentgrit);
+  if (state.contentgritPromise) return state.contentgritPromise;
+  state.contentgritError = null;
+  state.contentgritPromise = fetchJson("/founder-hub/contentgrit.json")
+    .then((data) => {
+      state.contentgrit = data;
+      state.contentgritError = null;
+      render();
+      return data;
+    })
+    .catch((err) => {
+      state.contentgritPromise = null;
+      state.contentgritError = err instanceof Error ? err.message : "Could not load contentgrit.json.";
+      render();
+      return null;
+    });
+  return state.contentgritPromise;
+}
+
+function ensureContentGritDocLoaded(doc) {
+  if (!doc || state.contentgritDocsCache[doc.id] || state.contentgritDocsLoading[doc.id]) return;
+  state.contentgritDocsLoading[doc.id] = true;
+  delete state.contentgritDocsError[doc.id];
+  fetchText(doc.file)
+    .then((md) => {
+      state.contentgritDocsCache[doc.id] = parseMarkdownSections(md);
+      state.contentgritDocsLoading[doc.id] = false;
+      render();
+    })
+    .catch((err) => {
+      state.contentgritDocsLoading[doc.id] = false;
+      state.contentgritDocsError[doc.id] = err instanceof Error ? err.message : "Fetch error";
+      render();
+    });
 }
 
 function ensureWorkbookCoreLoaded() {
@@ -1068,6 +1253,259 @@ function renderPinterestTab() {
   return frag;
 }
 
+function renderMarkdownBlocks(container, blocks) {
+  for (const b of blocks || []) {
+    if (b.type === "h3") {
+      container.append(el("h4", "fh-card-title", b.text));
+    } else if (b.type === "p") {
+      container.append(el("p", "fh-card-text", b.text));
+    } else if (b.type === "quote") {
+      const q = el("article", "fh-card");
+      q.append(el("p", "fh-card-text", b.text));
+      container.append(q);
+    } else if (b.type === "code") {
+      container.append(el("pre", "fh-pre", b.text));
+    } else if (b.type === "ul") {
+      const ul = el("ul", "fh-list");
+      for (const item of b.items || []) ul.append(el("li", undefined, item));
+      container.append(ul);
+    } else if (b.type === "table") {
+      container.append(makeTable(b.headers || [], b.rows || []));
+    }
+  }
+}
+
+function renderContentGritTab() {
+  const frag = document.createDocumentFragment();
+
+  if (!state.contentgrit) {
+    const loading = el("section", "fh-panel");
+    loading.append(el("h3", undefined, "ContentGrit & V8 AI Agency OS"));
+    if (state.contentgritError) {
+      loading.append(el("p", "fh-muted", `Failed to load ContentGrit archive (${state.contentgritError}).`));
+      const retry = el("button", "fh-btn fh-btn-primary", "Retry");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        state.contentgritError = null;
+        render();
+        void ensureContentGritLoaded();
+      });
+      loading.append(retry);
+    } else {
+      loading.append(el("p", "fh-muted", "Loading contentgrit.json…"));
+      void ensureContentGritLoaded();
+    }
+    frag.append(loading);
+    return frag;
+  }
+
+  const cg = state.contentgrit;
+  const docs = cg.documents || [];
+  const activeDoc = state.contentgritDoc || "overview";
+  const query = (state.contentgritQuery || "").trim().toLowerCase();
+
+  const hero = el("section", "fh-panel");
+  const head = el("div", "fh-panel-head");
+  const hw = el("div");
+  hw.append(
+    el("h3", undefined, cg.meta?.title || "ContentGrit & V8 AI Agency OS"),
+    el("p", "fh-card-text", cg.meta?.subtitle || ""),
+  );
+  const badges = el("div", "fh-badges");
+  badges.append(
+    pill(`Synced ${cg.meta?.updatedAt || "2026-12-24"}`, "emerald"),
+    pill(`${cg.meta?.totalDocs || docs.length} Full Docs • ${cg.meta?.totalSections || 58} Sections`, "brand"),
+  );
+  head.append(hw, badges);
+  hero.append(head);
+
+  if (cg.executiveCards?.length) {
+    const kpiGrid = el("div", "fh-kpi-grid");
+    for (const c of cg.executiveCards) {
+      const card = el("div", "fh-kpi-card");
+      card.append(
+        el("div", "fh-kpi-label", c.label),
+        el("div", "fh-kpi-value", c.value),
+        el("div", "fh-kpi-note", c.sub),
+      );
+      kpiGrid.append(card);
+    }
+    hero.append(kpiGrid);
+  }
+
+  const pills = el("div", "fh-filter-pills");
+  pills.setAttribute("role", "tablist");
+  pills.setAttribute("aria-label", "ContentGrit Archive Documents");
+  const docDefs = [
+    ["overview", "Executive Overview"],
+    ...docs.map((d) => [d.id, d.shortLabel]),
+    ["all", `All ${docs.length} Docs`],
+  ];
+  for (const [id, label] of docDefs) {
+    const btn = el("button", "fh-filter-pill" + (activeDoc === id ? " active" : ""), label);
+    btn.type = "button";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(activeDoc === id));
+    btn.addEventListener("click", () => {
+      state.contentgritDoc = id;
+      render();
+    });
+    pills.append(btn);
+  }
+  hero.append(pills);
+
+  const toolbar = el("div", "fh-toolbar");
+  const input = el("input", "fh-input");
+  input.type = "search";
+  input.placeholder = "Search across all 58 sections (e.g. Grit Miner, Watchdog, Redis, Calendar Agent, PCA, 301)…";
+  input.value = state.contentgritQuery || "";
+  input.addEventListener("input", (e) => {
+    state.contentgritQuery = e.target.value;
+    if (state.contentgritQuery.trim() && state.contentgritDoc === "overview") {
+      state.contentgritDoc = "all";
+    }
+    render();
+    const nextInput = document.querySelector("#founder-hub-root input[type='search']");
+    if (nextInput) {
+      nextInput.focus();
+      const len = nextInput.value.length;
+      nextInput.setSelectionRange(len, len);
+    }
+  });
+  const toggleBtn = el(
+    "button",
+    "fh-btn",
+    state.contentgritExpandAll ? "Collapse All Sections" : "Expand All Sections",
+  );
+  toggleBtn.type = "button";
+  toggleBtn.addEventListener("click", () => {
+    state.contentgritExpandAll = !state.contentgritExpandAll;
+    render();
+  });
+  toolbar.append(input, toggleBtn);
+  hero.append(toolbar);
+  frag.append(hero);
+
+  if (activeDoc === "overview" && !query && cg.quickSummary) {
+    const qs = cg.quickSummary;
+    const sumPanel = el("section", "fh-panel");
+    sumPanel.append(
+      el("h3", undefined, "Locked ContentGrit Strategy & Architecture Summary"),
+      el("p", "fh-card-text", `Positioning: ${qs.positioning || ""}`),
+      el("p", "fh-muted", `Acquisition Front Doors: ${qs.frontDoors || ""}`),
+      el("h4", "fh-card-title", "Phased Launch Roadmap (V1 -> V3)"),
+      makeTable(["Phase", "Locked Scope & Deliverables"], qs.phasedRoadmap || []),
+      el("h4", "fh-card-title", "Working Natural-Cost 3-Tier Subscription Matrix"),
+      makeTable(["Tier", "Target Price", "Included Capabilities & Cost Guardrails"], qs.pricingMatrix || []),
+      el("h4", "fh-card-title", "Non-Negotiable 301 Domain Migration Guardrails"),
+    );
+    const ul = el("ul", "fh-list");
+    for (const g of qs.migrationGuardrails || []) ul.append(el("li", undefined, g));
+    sumPanel.append(ul);
+
+    sumPanel.append(
+      el("h4", "fh-card-title", "All 6 Source Specifications Included in This Archive (Select Any Tab Above to Read in Full)"),
+      makeTable(
+        ["Document", "Category", "Sections", "Size", "Source Path"],
+        docs.map((d) => [d.title, d.category, String(d.sectionCount), `${d.sizeKb} KB`, d.sourcePath]),
+      ),
+    );
+    frag.append(sumPanel);
+    return frag;
+  }
+
+  const targetDocs = activeDoc === "all" || query ? docs : docs.filter((d) => d.id === activeDoc);
+  let matchedTotal = 0;
+  let pendingCount = 0;
+
+  for (const doc of targetDocs) {
+    const parsed = state.contentgritDocsCache[doc.id];
+    if (!parsed) {
+      const panel = el("section", "fh-panel");
+      panel.append(el("h3", undefined, doc.title));
+      if (state.contentgritDocsError[doc.id]) {
+        panel.append(el("p", "fh-muted", `Failed to load ${doc.file} (${state.contentgritDocsError[doc.id]}).`));
+        const retry = el("button", "fh-btn fh-btn-primary", "Retry");
+        retry.type = "button";
+        retry.addEventListener("click", () => {
+          delete state.contentgritDocsError[doc.id];
+          ensureContentGritDocLoaded(doc);
+          render();
+        });
+        panel.append(retry);
+      } else {
+        pendingCount += 1;
+        panel.append(el("p", "fh-muted", `Loading ${doc.sourcePath} (${doc.sizeKb} KB)…`));
+        ensureContentGritDocLoaded(doc);
+      }
+      frag.append(panel);
+      continue;
+    }
+
+    const matchedSections = (parsed.sections || []).filter((sec) => {
+      if (!query) return true;
+      return `${doc.title} ${sec.raw}`.toLowerCase().includes(query);
+    });
+    if (query && matchedSections.length === 0) continue;
+    matchedTotal += matchedSections.length;
+
+    const panel = el("section", "fh-panel");
+    const phead = el("div", "fh-panel-head");
+    const pw = el("div");
+    pw.append(
+      el("h3", undefined, doc.title),
+      el("p", "fh-muted", `${doc.sourcePath} • ${doc.sizeKb} KB • ${parsed.sections.length} sections`),
+      el("p", "fh-card-text", doc.summary || ""),
+    );
+    const pbadges = el("div", "fh-badges");
+    pbadges.append(pill(doc.category, "brand"), pill(`${matchedSections.length} shown`, "emerald"));
+    phead.append(pw, pbadges);
+    panel.append(phead);
+
+    if (!query && parsed.introBlocks?.length) {
+      const introCard = el("article", "fh-card");
+      renderMarkdownBlocks(introCard, parsed.introBlocks);
+      panel.append(introCard);
+    }
+
+    const stack = el("div", "fh-cards-stack");
+    for (let idx = 0; idx < matchedSections.length; idx++) {
+      const sec = matchedSections[idx];
+      const det = el("details", "fh-details");
+      det.open = Boolean(state.contentgritExpandAll || query || (activeDoc !== "all" && idx < 2));
+      det.append(el("summary", undefined, sec.heading));
+      const dbody = el("div", "fh-details-body");
+      renderMarkdownBlocks(dbody, sec.blocks);
+
+      const copyBtn = el("button", "fh-btn", "Copy Section");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => {
+        void navigator.clipboard?.writeText(sec.raw || "");
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Section";
+        }, 1600);
+      });
+      dbody.append(copyBtn);
+      det.append(dbody);
+      stack.append(det);
+    }
+    panel.append(stack);
+    frag.append(panel);
+  }
+
+  if (query && matchedTotal === 0 && pendingCount === 0) {
+    const empty = el("section", "fh-panel");
+    empty.append(
+      el("h3", undefined, "No matching sections"),
+      el("p", "fh-muted", `No ContentGrit or V8 AI Agency OS sections matched "${state.contentgritQuery}".`),
+    );
+    frag.append(empty);
+  }
+
+  return frag;
+}
+
 function render() {
   const root = document.getElementById(ROOT_ID);
   if (!root) return;
@@ -1091,6 +1529,7 @@ function render() {
     ["overview", "Overview & Dec 2026 Timeline"],
     ["flashbacks", "Flashbacks & Memories"],
     ["blueprints", "Blueprints & Ecosystem"],
+    ["contentgrit", "ContentGrit & AI Agency OS"],
     ["pinterest", "Pinterest Growth & Funnel"],
     ["workbooks", "SEO & Keyword Workbooks"],
     ["handbook", "Architecture & Handbook"],
@@ -1112,6 +1551,7 @@ function render() {
   if (state.activeSubtab === "overview") shell.append(renderOverviewTab(state.core));
   else if (state.activeSubtab === "flashbacks") shell.append(renderFlashbacksTab(state.core));
   else if (state.activeSubtab === "blueprints") shell.append(renderBlueprintsTab(state.core));
+  else if (state.activeSubtab === "contentgrit") shell.append(renderContentGritTab());
   else if (state.activeSubtab === "pinterest") shell.append(renderPinterestTab());
   else if (state.activeSubtab === "workbooks") shell.append(renderWorkbooksTab());
   else shell.append(renderHandbookTab(state.core));
