@@ -7,6 +7,7 @@ import {
   resolveLogoCandidateUrl,
 } from "@/lib/studio/brand-logo.server";
 import { processLogoRgbaPixels } from "@/lib/studio/logo-normalizer";
+import { isStaleDeploymentChunkError } from "@/lib/studio/chunk-recovery";
 import { isSafeInfographicImage } from "@/lib/blog-infographic-studio/canvas-renderer";
 import {
   buildBrandProfileV2FromLegacySite,
@@ -1335,4 +1336,10 @@ test("Logo Normalizer: strips white outer matte & trims margins while preserving
   const icons = extractBrandIconCandidates(html, "https://thinkhigher.com.au");
   assert.equal(icons[0]?.source, "apple-touch-icon");
   assert.equal(icons[0]?.url, "https://thinkhigher.com.au/apple-touch-icon.png");
+
+  // 4. Stale deployment chunk error detector catches Webpack/Next.js post-deploy chunk errors cleanly
+  assert.equal(isStaleDeploymentChunkError(new Error("ChunkLoadError: Loading chunk 4821 failed.")), true);
+  assert.equal(isStaleDeploymentChunkError("Failed to fetch dynamically imported module: /_next/static/chunks/abc.js"), true);
+  assert.equal(isStaleDeploymentChunkError("Unexpected token '<'"), true);
+  assert.equal(isStaleDeploymentChunkError(new Error("Validation failed: title is required")), false);
 });

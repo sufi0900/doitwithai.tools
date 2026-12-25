@@ -82,9 +82,20 @@ export async function hydrateOwnedStudioSites(
   }
 
   const run = (async () => {
-    const [rows, keywords] = await Promise.all([fetchCloudSites(), studioCloudKeywords()]);
+    let [rows, keywords] = await Promise.all([fetchCloudSites(), studioCloudKeywords()]);
+    // Single automatic retry on transient post-deploy / token-refresh hiccup
+    if ((!rows || !keywords) && generation === accountStorageGeneration()) {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      if (generation !== accountStorageGeneration()) return;
+      [rows, keywords] = await Promise.all([fetchCloudSites(), studioCloudKeywords()]);
+    }
     if (generation !== accountStorageGeneration()) return;
-    if (!rows || !keywords) throw new Error("Could not load your synced Studio workspace.");
+    if (!rows || !keywords) {
+      // Graceful degraded fallback: if we already have valid cached sites locally, open Studio
+      // immediately instead of bricking the screen (without marking hydration fresh so next load retries).
+      if (currentLocal.sites.length > 0) return;
+      throw new Error("Could not load your synced Studio workspace.");
+    }
 
   const previous = loadStudioState();
   const oldSitesById = new Map(previous.sites.map((site) => [site.id, site]));

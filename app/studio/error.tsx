@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RotateCcw } from "lucide-react";
+import { AlertTriangle, Home, RefreshCw, RotateCcw } from "lucide-react";
+import {
+  attemptOneTimeChunkReload,
+  isStaleDeploymentChunkError,
+} from "@/lib/studio/chunk-recovery";
 
 /**
  * Global Error Boundary for /studio/* routes.
- * Prevents any unhandled panel error from turning the dashboard into a blank screen
- * and gives the user a clean, one-click Retry recovery action.
+ * - Automatically recovers from stale Next.js JS chunk mismatches after fresh deployments
+ *   via a cooldown-guarded reload (no manual hard refresh needed).
+ * - Preserves one-click Retry Panel + full Reload Studio + Workspace Hub escape hatch.
  */
 export default function StudioErrorBoundary({
   error,
@@ -16,9 +21,16 @@ export default function StudioErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [reloadingForUpdate, setReloadingForUpdate] = useState(false);
+
   useEffect(() => {
-    // Log structured error digest without exposing raw internals to the UI
     console.error("[StudioErrorBoundary]", error?.digest || error?.message);
+    if (isStaleDeploymentChunkError(error)) {
+      const triggered = attemptOneTimeChunkReload("studio-error-boundary");
+      if (triggered) {
+        setReloadingForUpdate(true);
+      }
+    }
   }, [error]);
 
   return (
@@ -32,11 +44,14 @@ export default function StudioErrorBoundary({
         </span>
 
         <h1 className="mt-4 text-base font-semibold tracking-tight text-slate-900 dark:text-white">
-          This workspace panel hit a temporary snag
+          {reloadingForUpdate
+            ? "Applying latest Studio update…"
+            : "This workspace panel hit a temporary snag"}
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          Your saved websites, keywords, and articles are safe. Click retry to
-          reload this view, or return to the Workspace Hub.
+          {reloadingForUpdate
+            ? "A new Studio build was just deployed. Reloading fresh assets automatically—your saved data is safe."
+            : "Your saved websites, keywords, and articles are safe. Reload Studio to fetch the latest bundle, retry this panel, or return to the Workspace Hub."}
         </p>
 
         {error?.digest && (
@@ -48,8 +63,16 @@ export default function StudioErrorBoundary({
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => window.location.reload()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]"
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>Reload Studio</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => reset()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
           >
             <RotateCcw size={13} aria-hidden="true" />
             <span>Retry Panel</span>

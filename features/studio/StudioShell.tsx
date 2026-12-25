@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { hydrateOwnedStudioSites } from "@/lib/studio/cloud-hydration";
+import { installStaleChunkAutoRecovery } from "@/lib/studio/chunk-recovery";
 import { useWorkspace } from "@/features/tools-workspace/WorkspaceProvider";
 import RecentUrlsProvider from "@/features/tool-ui/recent-urls/RecentUrlsProvider";
 import {
@@ -180,6 +181,7 @@ const ARTICLE_LIMITS: Record<StudioWorkspaceState["planTier"], number> = {
 export default function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/studio";
   useEffect(() => {
+    const cleanupChunkRecovery = installStaleChunkAutoRecovery();
     const hideCachedStudio = (event: PageTransitionEvent) => {
       if (event.persisted) document.documentElement.dataset.studioSuspended = "true";
     };
@@ -189,6 +191,7 @@ export default function StudioShell({ children }: { children: ReactNode }) {
     window.addEventListener("pagehide", hideCachedStudio);
     window.addEventListener("pageshow", reopenStudio);
     return () => {
+      cleanupChunkRecovery();
       window.removeEventListener("pagehide", hideCachedStudio);
       window.removeEventListener("pageshow", reopenStudio);
     };
@@ -244,12 +247,32 @@ function OwnedStudioFrame({ children }: { children: ReactNode }) {
   return (
     <main className="p-6 text-sm">
       {status === "loading" ? <p role="status">Loading your Studio workspace…</p> : (
-        <div role="alert">
-          <p>Could not load your synced Studio workspace.</p>
-          <button className="mt-2 underline" type="button" onClick={() => {
-            setStatus("loading");
-            setAttempt((value) => value + 1);
-          }}>Try again</button>
+        <div role="alert" className="mx-auto mt-10 max-w-md rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm dark:border-white/10 dark:bg-[#181C24]">
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+            Could not load your synced Studio workspace
+          </p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            This usually happens after a fresh deployment or a brief connection drop.
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <button
+              className="rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF]"
+              type="button"
+              onClick={() => window.location.reload()}
+            >
+              Reload Studio
+            </button>
+            <button
+              className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+              type="button"
+              onClick={() => {
+                setStatus("loading");
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
         </div>
       )}
     </main>
