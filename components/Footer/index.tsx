@@ -35,6 +35,11 @@ const TOOLS_LINKS: FooterLinkItem[] = [
 ];
 
 const LEARNING_LINKS: FooterLinkItem[] = [
+  { href: "/case-studies", label: "Case Studies", badge: "Research" },
+  {
+    href: "/case-studies/ai-search-readiness-benchmark",
+    label: "AI Search Readiness Benchmark",
+  },
   { href: "/ai-seo", label: "AI SEO & GEO Hub" },
   { href: "/ai-tools", label: "AI Tools Reviews" },
   { href: "/ai-code", label: "Build with AI" },

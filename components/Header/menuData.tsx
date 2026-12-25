@@ -49,6 +49,12 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
+        id: 124,
+        title: "Case Studies",
+        path: "/case-studies",
+        newTab: false,
+      },
+      {
         id: 114,
         title: "Do It AI Command Workspace",
         path: "/do-it-ai",

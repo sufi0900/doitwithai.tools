@@ -2,6 +2,7 @@ import { fetchBlogCategorySlugs, fetchURLs } from "./lib/sanity";
 import { publishedPrompts, promptDetails, promptPath } from "../features/prompts/details";
 import registry from "../features/tool-catalog/registry.json";
 import { contentSitemapEntries, toolSitemapEntries } from "../features/guides/content-routes.mjs";
+import { CASE_STUDIES } from "../lib/case-studies/registry";
 
 const baseURL = "https://doitwithai.tools";
 export const revalidate = 3600;
@@ -23,6 +24,7 @@ const staticPaths = [
   "/ai-code",
   "/ai-learn-earn",
   "/free-ai-resources",
+  "/case-studies",
   "/blogs",
   "/about",
   "/contact",
@@ -50,8 +52,16 @@ export default async function sitemap() {
       ...(detail?.publishedAt ? { lastModified: new Date(detail.publishedAt) } : {}),
     };
   });
+  const caseStudyEntries = CASE_STUDIES.map((study) => {
+    const modDate = study.updatedAt || study.publishedAt;
+    return {
+      url: `${baseURL}/case-studies/${study.slug}`,
+      ...(modDate ? { lastModified: new Date(modDate) } : {}),
+    };
+  });
   const entries = [
     ...staticPaths.map((path) => ({ url: `${baseURL}${path}` })),
+    ...caseStudyEntries,
     ...toolEntries,
     ...promptEntries,
     ...guides,
