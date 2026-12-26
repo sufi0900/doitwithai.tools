@@ -170,6 +170,154 @@ function extractBalancedJson(raw: string): string {
   return cleaned;
 }
 
+const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+
+async function callGeminiWithFallback(params: {
+  apiKey: string;
+  model: string;
+  system: string;
+  user: string;
+  maxTokens: number;
+  jsonMode: boolean;
+  doFetch: typeof window.fetch;
+}): Promise<{ rawText: string; usedModel: string }> {
+  const invoke = async (modelId: string) => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      modelId,
+    )}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.3,
+      maxOutputTokens: params.maxTokens,
+      thinkingConfig: { thinkingBudget: 0 },
+    };
+    if (params.jsonMode) {
+      generationConfig.responseMimeType = "application/json";
+    }
+    const res = await params.doFetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: params.system }] },
+        contents: [{ role: "user", parts: [{ text: params.user }] }],
+        generationConfig,
+      }),
+    });
+    const text = await res.text();
+    return { res, text };
+  };
+
+  let usedModel = params.model;
+  let { res, text } = await invoke(usedModel);
+
+  // Automatic 503 / 429 retry fallback to gemini-3.5-flash-lite
+  if ((res.status === 503 || res.status === 429) && usedModel !== GEMINI_FALLBACK_MODEL) {
+    usedModel = GEMINI_FALLBACK_MODEL;
+    ({ res, text } = await invoke(usedModel));
+  }
+
+  if (!res.ok) {
+    let msg = `Gemini API error (${res.status})`;
+    try {
+      const j = JSON.parse(text) as { error?: { message?: string } };
+      if (j.error?.message) msg = j.error.message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  const parsed = JSON.parse(text) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const rawText =
+    parsed.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("") || "";
+  return { rawText, usedModel };
+}
+
+export async function generateByokText(params: {
+  system: string;
+  user: string;
+  maxTokens?: number;
+  nativeFetch?: typeof window.fetch;
+}): Promise<{ text: string; provider: ByokProvider; model: string }> {
+  const creds = getActiveByokCredentials();
+  if (!creds) {
+    requestOpenByokModal();
+    throw new Error(
+      "Add your free Google Gemini, Groq, OpenAI, or OpenRouter API key in the API Keys button (top right) to run AI generation locally.",
+    );
+  }
+
+  const doFetch = params.nativeFetch || window.fetch.bind(window);
+  const maxTokens = params.maxTokens ?? 4096;
+
+  if (creds.provider === "gemini") {
+    const { rawText, usedModel } = await callGeminiWithFallback({
+      apiKey: creds.apiKey,
+      model: creds.model,
+      system: params.system,
+      user: params.user,
+      maxTokens,
+      jsonMode: false,
+      doFetch,
+    });
+    if (!rawText.trim()) {
+      throw new Error("The AI provider returned an empty response. Please try again.");
+    }
+    return { text: rawText.trim(), provider: creds.provider, model: usedModel };
+  }
+
+  const endpoint =
+    creds.provider === "openai"
+      ? "https://api.openai.com/v1/chat/completions"
+      : creds.provider === "groq"
+        ? "https://api.groq.com/openai/v1/chat/completions"
+        : "https://openrouter.ai/api/v1/chat/completions";
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${creds.apiKey}`,
+  };
+  if (creds.provider === "openrouter") {
+    headers["HTTP-Referer"] = "https://doitwithai.tools";
+    headers["X-Title"] = "Local PC AI SEO Toolkit";
+  }
+
+  const res = await doFetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: creds.model,
+      temperature: 0.35,
+      max_tokens: maxTokens,
+      messages: [
+        { role: "system", content: params.system },
+        { role: "user", content: params.user },
+      ],
+    }),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    let msg = `${PROVIDER_META[creds.provider].label} API error (${res.status})`;
+    try {
+      const j = JSON.parse(text) as { error?: { message?: string } };
+      if (j.error?.message) msg = j.error.message;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(msg);
+  }
+  const parsed = JSON.parse(text) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const rawText = (parsed.choices?.[0]?.message?.content || "").trim();
+  if (!rawText) {
+    throw new Error("The AI provider returned an empty response. Please try again.");
+  }
+  return { text: rawText, provider: creds.provider, model: creds.model };
+}
+
 export async function generateByokJson<T = unknown>(params: {
   system: string;
   user: string;
@@ -181,7 +329,7 @@ export async function generateByokJson<T = unknown>(params: {
   if (!creds) {
     requestOpenByokModal();
     throw new Error(
-      "Add your free Google Gemini, Groq, OpenAI, or OpenRouter API key in the API Keys button (top right) to run AI generation offline.",
+      "Add your free Google Gemini, Groq, OpenAI, or OpenRouter API key in the API Keys button (top right) to run AI generation locally.",
     );
   }
 
@@ -196,42 +344,20 @@ export async function generateByokJson<T = unknown>(params: {
     .join("\n\n");
 
   let rawText = "";
+  let usedModel = creds.model;
 
   if (creds.provider === "gemini") {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      creds.model,
-    )}:generateContent?key=${encodeURIComponent(creds.apiKey)}`;
-    const res = await doFetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: fullSystem }] },
-        contents: [{ role: "user", parts: [{ text: params.user }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: maxTokens,
-          responseMimeType: "application/json",
-        },
-      }),
+    const res = await callGeminiWithFallback({
+      apiKey: creds.apiKey,
+      model: creds.model,
+      system: fullSystem,
+      user: params.user,
+      maxTokens,
+      jsonMode: true,
+      doFetch,
     });
-    const text = await res.text();
-    if (!res.ok) {
-      let msg = `Gemini API error (${res.status})`;
-      try {
-        const j = JSON.parse(text) as { error?: { message?: string } };
-        if (j.error?.message) msg = j.error.message;
-      } catch {
-        /* ignore */
-      }
-      throw new Error(msg);
-    }
-    const parsed = JSON.parse(text) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    rawText =
-      parsed.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || "")
-        .join("") || "";
+    rawText = res.rawText;
+    usedModel = res.usedModel;
   } else {
     const endpoint =
       creds.provider === "openai"
@@ -246,7 +372,7 @@ export async function generateByokJson<T = unknown>(params: {
     };
     if (creds.provider === "openrouter") {
       headers["HTTP-Referer"] = "https://doitwithai.tools";
-      headers["X-Title"] = "Offline AI SEO Starter Pack";
+      headers["X-Title"] = "Local PC AI SEO Toolkit";
     }
 
     const res = await doFetch(endpoint, {
@@ -289,11 +415,11 @@ export async function generateByokJson<T = unknown>(params: {
     return {
       data: JSON.parse(jsonStr) as T,
       provider: creds.provider,
-      model: creds.model,
+      model: usedModel,
     };
   } catch {
     throw new Error(
-      "The AI provider returned malformed JSON. Try again or switch to Gemini 2.5 Flash / GPT-4o-mini in API Keys.",
+      "The AI provider returned malformed JSON. Try again or switch to Gemini 3.8 Flash / GPT-4o-mini in API Keys.",
     );
   }
 }

@@ -1,3 +1,4 @@
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
@@ -29,7 +30,13 @@ const json = (
     status,
     headers: { "Cache-Control": "no-store", ...headers },
   });
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePortablePost(request));
+}
+
+async function handlePortablePost(request: NextRequest) {
   let input: z.infer<typeof schema>;
   try {
     input = schema.parse(await readBoundedJson(request, 1000000));

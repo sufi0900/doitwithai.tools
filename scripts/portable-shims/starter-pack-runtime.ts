@@ -19,13 +19,42 @@ const PORTABLE_LIVE_URL_ROUTES = new Set([
   "/api/ai-tools/information-gain-auditor",
   "/api/ai-tools/heading-analyzer",
   "/api/ai-tools/article-import",
+  "/api/ai-tools/article-image",
   "/api/ai-tools/llms-txt/sitemap",
   "/api/ai-tools/broken-links",
   "/api/ai-tools/universal-extract",
-  "/api/ai-tools/schema/analyze",
   "/api/ai-tools/robots-txt/fetch",
   "/api/ai-tools/core-web-vitals/check",
+  "/api/ai-tools/citation-readiness/analyze",
+  "/api/ai-tools/hreflang/fetch",
+  "/api/ai-tools/og-preview/import",
+  "/api/ai-tools/og-preview/image-check",
+  "/api/ai-tools/serp-preview/import",
+  "/api/ai-tools/backlink-verifier",
+  "/api/ai-tools/brand-mentions",
+  "/api/ai-tools/anchor-text-analyzer",
+  "/api/ai-tools/internal-link-anchor-auditor",
+  "/api/ai-tools/link-placement-quality-checker",
+  "/api/ai-tools/semantic-entity-gap-analyzer",
+  "/api/ai-tools/webpage-image-extractor",
+  "/api/ai-tools/social-media-video-thumbnail-grabber",
+  "/api/indexnow",
 ]);
+
+export type PortableApiHandler = (
+  body: Record<string, unknown>,
+  init?: RequestInit,
+  pathWithQuery?: string,
+) => Promise<Response>;
+
+const CUSTOM_API_HANDLERS = new Map<string, PortableApiHandler>();
+
+export function registerPortableApiHandler(
+  pathname: string,
+  handler: PortableApiHandler,
+): void {
+  CUSTOM_API_HANDLERS.set(pathname, handler);
+}
 
 function getApiBaseUrl(): string {
   const meta = (
@@ -42,21 +71,22 @@ function getApiBaseUrl(): string {
   }
 }
 
-async function forwardLiveUrlFetch(
-  pathname: string,
+export async function forwardLiveUrlFetch(
+  pathWithQuery: string,
   init?: RequestInit,
 ): Promise<Response> {
-  const targetUrl = `${getApiBaseUrl()}${pathname}`;
+  const targetUrl = `${getApiBaseUrl()}${pathWithQuery}`;
+  const method = (init?.method || (init?.body ? "POST" : "GET")).toUpperCase();
   const headers = new Headers(init?.headers || undefined);
-  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (method !== "GET" && method !== "HEAD" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   headers.set("Accept", "application/json");
-  // Do NOT send custom X-* headers from file:// — keeps CORS preflight clean & simple.
-  headers.delete("X-Portable-Client");
   try {
     return await nativeFetch(targetUrl, {
-      method: init?.method || "POST",
+      method,
       headers,
-      body: init?.body,
+      body: method === "GET" || method === "HEAD" ? undefined : init?.body,
       mode: "cors",
       credentials: "omit",
       signal: init?.signal,
@@ -116,20 +146,20 @@ w.process = w.process || { env: {} };
 document.documentElement.classList.add("dark");
 document.documentElement.style.colorScheme = "dark";
 
-const nativeFetch = window.fetch.bind(window);
+export const nativeFetch = window.fetch.bind(window);
 
-function jsonResponse(payload: unknown, status = 200): Response {
+export function jsonResponse(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { "Content-Type": "application/json" },
   });
 }
 
-function errorResponse(message: string, status = 422, code = "OFFLINE_ERROR"): Response {
+export function errorResponse(message: string, status = 422, code = "OFFLINE_ERROR"): Response {
   return jsonResponse({ error: { message, code } }, status);
 }
 
-async function readRequestJson(init?: RequestInit): Promise<Record<string, unknown>> {
+export async function readRequestJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return {};
   if (typeof init.body === "string") {
     return JSON.parse(init.body) as Record<string, unknown>;
@@ -137,11 +167,21 @@ async function readRequestJson(init?: RequestInit): Promise<Record<string, unkno
   return {};
 }
 
-async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<Response> {
+async function handleOfflineApi(
+  pathname: string,
+  pathWithQuery: string,
+  init?: RequestInit,
+): Promise<Response> {
   try {
     const body = await readRequestJson(init);
 
-    // 0. Quietly stub background telemetry/broadcast calls (zero noisy console errors)
+    // 0a. Per-tool modular BYOK handlers (zero cross-tool bundle bloat!)
+    const customHandler = CUSTOM_API_HANDLERS.get(pathname);
+    if (customHandler) {
+      return await customHandler(body, init, pathWithQuery);
+    }
+
+    // 0b. Quietly stub background telemetry/broadcast calls (zero noisy console errors)
     if (pathname === "/api/tools/stats") {
       return jsonResponse({ likes: {}, runs: {} });
     }
@@ -390,7 +430,33 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
       const articleText = String(body.articleText || "").slice(0, 28000);
       if (!getActiveByokCredentials()) {
         requestOpenByokModal();
-        return jsonResponse({ fallback: true });
+        if (format === "video-script") {
+        const options = (body.options || {}) as { mode?: string; cta?: string };
+        const mode = options.mode === "shorts" ? "shorts" : "youtube";
+        const { data } = await generateByokJson<unknown>({
+          system:
+            "You are an expert YouTube and short-form video producer. Rewrite the supplied article into a natural spoken video script structured around Problem -> Solution -> Actionable Example. Pair every spoken sentence with a visualType (SCREENSHOT|INFOGRAPHIC|SPLIT COMPARISON|B-ROLL VIDEO|UI WALKTHROUGH|DATA CALLOUT|TALKING HEAD), specific visualDirection, and concise onScreenText.",
+          user: `Article Title: ${title}\nSource: ${source}\nVideo Mode: ${mode === "shorts" ? "60-90s Vertical Shorts/Reels (6 punchy scenes)" : "Comprehensive YouTube Deep-Dive (8-12 scenes)"}\nClosing CTA: ${options.cta || "Read the full article."}\n\nArticle:\n${articleText}`,
+          schemaHint: `{ "scenes": [{ "title": "string", "beats": [{ "spokenSentence": "string", "visualType": "SCREENSHOT|INFOGRAPHIC|SPLIT COMPARISON|B-ROLL VIDEO|UI WALKTHROUGH|DATA CALLOUT|TALKING HEAD", "visualDirection": "string", "onScreenText": "string" }] }] }`,
+          maxTokens: 4500,
+          nativeFetch,
+        });
+        return jsonResponse({ result: data });
+      }
+      if (format === "podcast-script") {
+        const options = (body.options || {}) as { format?: string };
+        const mode = options.format === "solo" ? "solo" : "cohost";
+        const { data } = await generateByokJson<unknown>({
+          system:
+            "You are an experienced podcast producer. Turn the supplied article into a natural, conversational podcast episode script with 4-6 showNotes and 8-14 spoken segments.",
+          user: `Article Title: ${title}\nSource: ${source}\nPodcast Mode: ${mode === "solo" ? "Solo Host Monologue" : "Two Co-Hosts (Host A & Host B)"}\n\nArticle:\n${articleText}`,
+          schemaHint: `{ "showNotes": ["string"], "segments": [{ "speaker": "Host A", "topic": "string", "dialogue": "string", "cue": "string" }] }`,
+          maxTokens: 4500,
+          nativeFetch,
+        });
+        return jsonResponse({ result: data });
+      }
+      return jsonResponse({ fallback: true });
       }
       if (format === "newsletter") {
         const { data } = await generateByokJson<unknown>({
@@ -436,6 +502,32 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
           })),
         }));
         return jsonResponse({ result: { posts: formatted } });
+      }
+      if (format === "video-script") {
+        const options = (body.options || {}) as { mode?: string; cta?: string };
+        const mode = options.mode === "shorts" ? "shorts" : "youtube";
+        const { data } = await generateByokJson<unknown>({
+          system:
+            "You are an expert YouTube and short-form video producer. Rewrite the supplied article into a natural spoken video script structured around Problem -> Solution -> Actionable Example. Pair every spoken sentence with a visualType (SCREENSHOT|INFOGRAPHIC|SPLIT COMPARISON|B-ROLL VIDEO|UI WALKTHROUGH|DATA CALLOUT|TALKING HEAD), specific visualDirection, and concise onScreenText.",
+          user: `Article Title: ${title}\nSource: ${source}\nVideo Mode: ${mode === "shorts" ? "60-90s Vertical Shorts/Reels (6 punchy scenes)" : "Comprehensive YouTube Deep-Dive (8-12 scenes)"}\nClosing CTA: ${options.cta || "Read the full article."}\n\nArticle:\n${articleText}`,
+          schemaHint: `{ "scenes": [{ "title": "string", "beats": [{ "spokenSentence": "string", "visualType": "SCREENSHOT|INFOGRAPHIC|SPLIT COMPARISON|B-ROLL VIDEO|UI WALKTHROUGH|DATA CALLOUT|TALKING HEAD", "visualDirection": "string", "onScreenText": "string" }] }] }`,
+          maxTokens: 4500,
+          nativeFetch,
+        });
+        return jsonResponse({ result: data });
+      }
+      if (format === "podcast-script") {
+        const options = (body.options || {}) as { format?: string };
+        const mode = options.format === "solo" ? "solo" : "cohost";
+        const { data } = await generateByokJson<unknown>({
+          system:
+            "You are an experienced podcast producer. Turn the supplied article into a natural, conversational podcast episode script with 4-6 showNotes and 8-14 spoken segments.",
+          user: `Article Title: ${title}\nSource: ${source}\nPodcast Mode: ${mode === "solo" ? "Solo Host Monologue" : "Two Co-Hosts (Host A & Host B)"}\n\nArticle:\n${articleText}`,
+          schemaHint: `{ "showNotes": ["string"], "segments": [{ "speaker": "Host A", "topic": "string", "dialogue": "string", "cue": "string" }] }`,
+          maxTokens: 4500,
+          nativeFetch,
+        });
+        return jsonResponse({ result: data });
       }
       return jsonResponse({ fallback: true });
     }
@@ -529,14 +621,7 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
 
     // 11. Read-only live URL-fetch routes -> forward to BRAND_CONFIG.apiBaseUrl (CORS-enabled!)
     if (PORTABLE_LIVE_URL_ROUTES.has(pathname)) {
-      if (
-        pathname === "/api/ai-tools/information-gain-auditor" &&
-        typeof body.yourContent === "string" &&
-        body.yourContent.trim().length > 0
-      ) {
-        return forwardLiveUrlFetch(pathname, init);
-      }
-      return forwardLiveUrlFetch(pathname, init);
+      return forwardLiveUrlFetch(pathWithQuery, init);
     }
 
     // 12. Any other unmapped server route -> calm fallback message
@@ -554,17 +639,25 @@ async function handleOfflineApi(pathname: string, init?: RequestInit): Promise<R
 window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   try {
     let pathname = "";
+    let pathWithQuery = "";
     if (typeof input === "string") {
-      if (input.startsWith("/api/")) pathname = input.split("?")[0];
+      if (input.startsWith("/api/")) {
+        pathWithQuery = input;
+        pathname = input.split("?")[0];
+      }
     } else if (input instanceof URL && input.pathname.startsWith("/api/")) {
       pathname = input.pathname;
+      pathWithQuery = `${input.pathname}${input.search}`;
     } else if (typeof Request !== "undefined" && input instanceof Request) {
       const u = new URL(input.url, window.location.href);
-      if (u.pathname.startsWith("/api/")) pathname = u.pathname;
+      if (u.pathname.startsWith("/api/")) {
+        pathname = u.pathname;
+        pathWithQuery = `${u.pathname}${u.search}`;
+      }
     }
 
     if (pathname.startsWith("/api/")) {
-      return handleOfflineApi(pathname, init);
+      return handleOfflineApi(pathname, pathWithQuery || pathname, init);
     }
   } catch {
     /* fall through */

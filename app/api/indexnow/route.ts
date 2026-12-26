@@ -1,3 +1,4 @@
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { NextResponse } from "next/server";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { assertSafeFetchUrl } from "@/features/schema-generator/server/fetch-page";
@@ -88,7 +89,13 @@ function fail(message: string, status = 400) {
   return NextResponse.json({ ok: false, message }, { status });
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: Request) {
+  return withPortableCors(await handlePortablePost(request));
+}
+
+async function handlePortablePost(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (isRateLimited(ip)) return fail("Too many requests from this connection. Please wait a few minutes.", 429);
 

@@ -1,3 +1,4 @@
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
@@ -25,7 +26,13 @@ const cache = new Map<
   { expires: number; result: Awaited<ReturnType<typeof fetchPageSerpData>> }
 >();
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePortablePost(request));
+}
+
+async function handlePortablePost(request: NextRequest) {
   let body: unknown;
   try {
     body = await readBoundedJson(request, 4_000);

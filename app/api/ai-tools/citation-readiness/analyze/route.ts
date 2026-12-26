@@ -1,3 +1,4 @@
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
@@ -21,7 +22,13 @@ function errorResponse(
   );
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  return withPortableCors(await handlePortablePost(request));
+}
+
+async function handlePortablePost(request: NextRequest) {
   let limit;
   try {
     limit = await checkAiToolRateLimit(request, "citation-readiness", {

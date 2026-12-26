@@ -1,3 +1,5 @@
+import { handlePortableCorsOptions, withPortableCors } from "@/lib/ai-tools/portable-cors";
+import { checkAiToolRateLimit } from "@/lib/ai-tools/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { parseHTML } from "linkedom";
 import { zipStored } from "../../../../features/outreach-email/docx";
@@ -56,7 +58,21 @@ function detectPlatformName(rawUrl: string): string {
   }
 }
 
+export const OPTIONS = handlePortableCorsOptions;
+
 export async function POST(request: NextRequest) {
+  try {
+    const limit = await checkAiToolRateLimit(request, "video-thumbnail-grabber", { dailyLimit: 60, burstLimit: 12, allowPlanLimitFallback: true });
+    if (!limit.allowed) {
+      return withPortableCors(NextResponse.json({ error: { message: "Rate limit reached. Please wait a minute before trying again.", code: "RATE_LIMITED" } }, { status: 429 }));
+    }
+  } catch {
+    /* fail open if rate-limit store unavailable */
+  }
+  return withPortableCors(await handlePortablePost(request));
+}
+
+async function handlePortablePost(request: NextRequest) {
   try {
     const body = await request.json();
     const mode = body.mode || "inspect";

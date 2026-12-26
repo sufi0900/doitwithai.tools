@@ -19,6 +19,7 @@
     "lint": "next lint",
     "ai:sync-knowledge": "node --import tsx scripts/sync-site-assistant-knowledge.ts",
     "build:starter-pack": "node scripts/build-starter-pack-zip.mjs",
+    "build:mega-pack": "node scripts/build-mega-pack-zip.mjs",
     "test:foundation": "node --test tests/tool-catalog.test.cjs tests/tools-foundation.test.mjs",
     "test:ai-tools": "node --import tsx --test tests/ai-tools/*.test.ts",
     "test:routes": "node scripts/tools-route-smoke.cjs"
