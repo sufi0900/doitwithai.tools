@@ -203,17 +203,31 @@ function compactGeneratePayload(
       if (sectionVault?.promptBlock) {
         payload.vaultContextBlock = sectionVault.promptBlock.slice(0, 4800);
       }
+      const usedImgSet = new Set(
+        Array.isArray(payload.usedImageUrls)
+          ? (payload.usedImageUrls as unknown[])
+              .filter((u): u is string => typeof u === "string")
+              .map((u) => u.trim().replace(/\/+$/, "").toLowerCase())
+          : [],
+      );
       if (sectionVault?.placementImages?.length) {
         const existingImgs = Array.isArray(payload.vaultPlacementImages)
-          ? (payload.vaultPlacementImages as Array<{ url?: string }>)
+          ? (payload.vaultPlacementImages as Array<{ url?: string }>).filter(
+              (e) => !e?.url || !usedImgSet.has(e.url.trim().replace(/\/+$/, "").toLowerCase()),
+            )
           : [];
         const mergedImgs = [...existingImgs];
         for (const img of sectionVault.placementImages) {
-          if (!mergedImgs.some((e) => e?.url === img.url)) {
+          const norm = img.url.trim().replace(/\/+$/, "").toLowerCase();
+          if (!usedImgSet.has(norm) && !mergedImgs.some((e) => e?.url === img.url)) {
             mergedImgs.push(img);
           }
         }
-        payload.vaultPlacementImages = mergedImgs.slice(0, 4);
+        payload.vaultPlacementImages = mergedImgs.slice(0, 6);
+      } else if (Array.isArray(payload.vaultPlacementImages) && usedImgSet.size > 0) {
+        payload.vaultPlacementImages = (payload.vaultPlacementImages as Array<{ url?: string }>).filter(
+          (e) => !e?.url || !usedImgSet.has(e.url.trim().replace(/\/+$/, "").toLowerCase()),
+        );
       }
       if (typeof payload.globalBrandRules === "string" && payload.globalBrandRules.length > 1750) {
         payload.globalBrandRules = payload.globalBrandRules.slice(0, 1750);

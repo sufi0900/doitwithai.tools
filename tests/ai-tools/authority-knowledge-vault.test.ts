@@ -35,6 +35,11 @@ import {
   requestSchema,
   sanitizeGenerateRequestPayload,
 } from "../../features/writer-workspace/generation.server";
+import {
+  deduplicateArticleImages,
+  ensureClosingCtaLink,
+  tameExcessEmDashes,
+} from "../../features/writer-workspace/markdown-linter";
 
 test("chunkKnowledgeText preserves Markdown headings, timestamps, and stays within target token size", () => {
   const raw = [
@@ -455,4 +460,76 @@ test("formatLivePreviewExcerpt never slices mid-word and prefers complete senten
   assert.equal(wordSafe.truncated, true);
   assert.ok(!wordSafe.text.endsWith("practit"), "Must not cut mid-word");
   assert.ok(wordSafe.text.endsWith("original") || wordSafe.text.endsWith("metrics"), `Ended cleanly: ${wordSafe.text}`);
+});
+
+test("deduplicateArticleImages keeps only the highest-relevance placement and removes duplicate captions", () => {
+  const imgUrl = "https://example.supabase.co/storage/v1/object/public/website-media/chart-2026.png";
+  const result = deduplicateArticleImages([
+    {
+      heading: "Why SEO Is Not Dead",
+      bodyMarkdown: [
+        "Thin keyword pages lost visibility across audited sites.",
+        "",
+        `![Bar chart comparing AI Overview Citation Share: 14.2% to 61.8%](${imgUrl})`,
+        "",
+        "*AI Overview Citation Share by optimization strategy.*",
+      ].join("\n"),
+    },
+    {
+      heading: "The Entity-First BLUF Framework",
+      bodyMarkdown: [
+        "### AI Overview citation share by strategy: reading the benchmark chart from 14.2% to 61.8%",
+        "",
+        `![Bar chart comparing AI Overview Citation Share: 14.2% to 61.8%](${imgUrl})`,
+        "",
+        "*AI Overview Citation Share by optimization strategy.*",
+      ].join("\n"),
+    },
+  ]);
+
+  assert.equal(result.removedCount, 1);
+  assert.ok(!result.sections[0]!.includes(imgUrl), "Section 1 duplicate should be removed");
+  assert.ok(!result.sections[0]!.includes("*AI Overview Citation Share"), "Section 1 duplicate caption should be removed");
+  assert.ok(result.sections[1]!.includes(imgUrl), "Section 2 benchmark-specific section should keep the image");
+});
+
+test("ensureClosingCtaLink converts plain-text closing CTA into a clickable Markdown link", () => {
+  const plainClosing =
+    "Pick your top three informational pages and add a 45-word answer capsule.\n\nIf you want a single workspace for entity-first SEO, explore the AI-powered SEO workspace built for 2026 search strategy.";
+  const patched = ensureClosingCtaLink(plainClosing, "https://doitwithai.tools/studio", "Do It With AI");
+  assert.equal(patched.patched, true);
+  assert.ok(
+    patched.markdown.includes("](https://doitwithai.tools/studio)"),
+    `Expected clickable CTA link, got: ${patched.markdown}`,
+  );
+
+  // Must not double-link if already linked
+  const alreadyLinked = ensureClosingCtaLink(patched.markdown, "https://doitwithai.tools/studio", "Do It With AI");
+  assert.equal(alreadyLinked.patched, false);
+});
+
+test("auditArticleClaimsDeterministically rejects unsourced 85% despite loose digit overlap and tameExcessEmDashes caps em-dashes", () => {
+  const audit = auditArticleClaimsDeterministically({
+    sections: [
+      {
+        heading: "Benchmark Findings",
+        bodyMarkdown:
+          "Bottom-funnel comparison pages grew conversions by 29.2% across our study. Right now, 85% of pages are not citable.",
+      },
+    ],
+    interviewAnswers: [
+      { label: "Expert Interview", text: "In 2025 we tracked 5 sites and saw 29.2% comparison lift." },
+    ],
+  });
+  const verified29 = audit.items.find((i) => i.metricValue.includes("29.2%"));
+  const invented85 = audit.items.find((i) => i.metricValue.includes("85%"));
+  assert.equal(verified29?.status, "verified_interview");
+  assert.equal(invented85?.status, "needs_verification");
+
+  const dashy =
+    "First point — very crisp — works well. Second point — also good — stays readable. Third point — too many dashes — gets smoothed. Fourth — extra — smoothed too.\n| Col | Val |\n| --- | --- |\n| A | — |";
+  const smoothed = tameExcessEmDashes(dashy, 2);
+  assert.ok(smoothed.replacedCount >= 4);
+  // Table cell em-dash must stay untouched
+  assert.ok(smoothed.markdown.includes("| A | — |"));
 });

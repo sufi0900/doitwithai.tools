@@ -1042,6 +1042,14 @@ export function lintSectionMarkdown(
     fixes.push("Trimmed boilerplate AI cliché lead-ins");
   }
 
+  // 11. Em-dash overuse dampener (0 LLM credits): keep at most 2 em-dashes per section
+  //     (1 in closing section) so prose reads like a senior human editor, not AI rhythm.
+  const emRes = tameExcessEmDashes(md, options.isLastSection ? 1 : 2);
+  if (emRes.replacedCount > 0) {
+    md = emRes.markdown;
+    fixes.push(`Smoothed ${emRes.replacedCount} excess em-dash${emRes.replacedCount === 1 ? "" : "es"}`);
+  }
+
   // Collapse excess blank lines
   md = md.replace(/\n{3,}/g, "\n\n").trim();
 
@@ -1049,6 +1057,235 @@ export function lintSectionMarkdown(
     markdown: md,
     fixesApplied: Array.from(new Set(fixes)),
   };
+}
+
+/**
+ * Keeps at most `maxPerSection` em-dashes (`—`) in prose lines of a section, converting
+ * excess mid-sentence em-dashes into clean commas or colons while leaving code blocks,
+ * Markdown tables, headings, and URLs untouched.
+ */
+export function tameExcessEmDashes(
+  markdown: string,
+  maxPerSection = 2,
+): { markdown: string; replacedCount: number } {
+  if (!markdown || !markdown.includes("—")) {
+    return { markdown, replacedCount: 0 };
+  }
+  const lines = markdown.split("\n");
+  let inFence = false;
+  let kept = 0;
+  let replacedCount = 0;
+
+  const out = lines.map((line) => {
+    const trimmed = line.trim();
+    if (/^```/.test(trimmed)) {
+      inFence = !inFence;
+      return line;
+    }
+    if (
+      inFence ||
+      !line.includes("—") ||
+      /^#{1,6}\s/.test(trimmed) ||
+      /^\|.*\|$/.test(trimmed) ||
+      /^!\[/.test(trimmed)
+    ) {
+      return line;
+    }
+
+    // Replace excess paired parenthetical em-dashes first: `word — aside — word` -> `word, aside, word`
+    let next = line.replace(
+      /([A-Za-z0-9)"'])\s*—\s*([^—\n]{4,110}?)\s*—\s*([a-z0-9("'])/g,
+      (full, left: string, inner: string, right: string) => {
+        if (kept + 2 <= maxPerSection) {
+          kept += 2;
+          return full;
+        }
+        replacedCount += 2;
+        return `${left}, ${inner.trim()}, ${right}`;
+      },
+    );
+
+    // Replace remaining excess single em-dashes in prose
+    next = next.replace(/\s*—\s*/g, (full) => {
+      if (kept < maxPerSection) {
+        kept += 1;
+        return full;
+      }
+      replacedCount += 1;
+      return ", ";
+    });
+
+    // Clean any accidental double punctuation like `,,` or `:,`
+    return next
+      .replace(/,\s*,/g, ",")
+      .replace(/([.!?:;]),\s*/g, "$1 ");
+  });
+
+  return { markdown: out.join("\n"), replacedCount };
+}
+
+function normalizeImageUrlKey(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl.trim());
+    return `${u.origin.toLowerCase()}${u.pathname.replace(/\/+$/, "").toLowerCase()}`;
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
+}
+
+/**
+ * Article-wide proof/uploaded image deduplication (0 LLM credits):
+ * Guarantees that the same image URL NEVER appears twice in an article.
+ * When an image URL appears in multiple sections, keeps the single occurrence in the
+ * section whose heading + prose has the strongest semantic overlap with the image's
+ * alt text / caption, and cleanly removes duplicate occurrences along with any
+ * immediately following single-line italic caption (`*...*`).
+ */
+export function deduplicateArticleImages(
+  sections: Array<{ heading: string; bodyMarkdown: string }>,
+): { sections: string[]; removedCount: number } {
+  const imgLineRe = /^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)\s*$/;
+  const occurrencesByUrl = new Map<
+    string,
+    Array<{ secIdx: number; score: number }>
+  >();
+
+  // Pass 1: find all image occurrences and score relevance against each section
+  sections.forEach((sec, secIdx) => {
+    const lines = (sec.bodyMarkdown || "").split("\n");
+    const secText = `${sec.heading || ""} ${sec.bodyMarkdown || ""}`.toLowerCase();
+    for (const line of lines) {
+      const m = line.trim().match(imgLineRe);
+      if (!m) continue;
+      const alt = (m[1] || "").toLowerCase();
+      const urlKey = normalizeImageUrlKey(m[2]!);
+      const tokens = Array.from(
+        new Set(
+          alt
+            .replace(/[^a-z0-9%\s.-]/g, " ")
+            .split(/\s+/)
+            .filter((t) => t.length >= 4 || /\d/.test(t)),
+        ),
+      );
+      let score = 0;
+      const headingLower = (sec.heading || "").toLowerCase();
+      for (const tok of tokens) {
+        if (headingLower.includes(tok)) score += 4;
+        if (secText.includes(tok)) score += 1;
+      }
+      // Bonus if an H3 inside this section specifically mentions chart/benchmark/figure/data
+      if (/^###\s+.*\b(chart|benchmark|figure|visual|screenshot|graph|share|data)\b/im.test(sec.bodyMarkdown || "")) {
+        score += 5;
+      }
+      const list = occurrencesByUrl.get(urlKey) || [];
+      list.push({ secIdx, score });
+      occurrencesByUrl.set(urlKey, list);
+    }
+  });
+
+  // Choose single winning section index for each image URL
+  const winnerSecByUrl = new Map<string, number>();
+  for (const [urlKey, occs] of occurrencesByUrl.entries()) {
+    if (occs.length <= 1) {
+      winnerSecByUrl.set(urlKey, occs[0]!.secIdx);
+    } else {
+      const best = [...occs].sort((a, b) => b.score - a.score || a.secIdx - b.secIdx)[0]!;
+      winnerSecByUrl.set(urlKey, best.secIdx);
+    }
+  }
+
+  // Pass 2: keep only the first occurrence in the winning section; drop all duplicates + trailing italic captions
+  const keptUrls = new Set<string>();
+  let removedCount = 0;
+
+  const updated = sections.map((sec, secIdx) => {
+    const lines = (sec.bodyMarkdown || "").split("\n");
+    const out: string[] = [];
+    let i = 0;
+    let mutated = false;
+
+    while (i < lines.length) {
+      const line = lines[i]!;
+      const m = line.trim().match(imgLineRe);
+      if (m) {
+        const urlKey = normalizeImageUrlKey(m[2]!);
+        const isWinner = winnerSecByUrl.get(urlKey) === secIdx && !keptUrls.has(urlKey);
+        if (isWinner) {
+          keptUrls.add(urlKey);
+          out.push(line);
+          i += 1;
+          continue;
+        }
+        // Duplicate image -> remove it and any immediately following single-line italic caption
+        mutated = true;
+        removedCount += 1;
+        i += 1;
+        // Skip blank lines immediately between removed image and its italic caption
+        let lookahead = i;
+        while (lookahead < lines.length && lines[lookahead]!.trim() === "") {
+          lookahead += 1;
+        }
+        if (
+          lookahead < lines.length &&
+          /^\*[^*\n]{8,240}\*$/.test(lines[lookahead]!.trim())
+        ) {
+          i = lookahead + 1;
+        }
+        continue;
+      }
+      out.push(line);
+      i += 1;
+    }
+
+    return mutated ? out.join("\n").replace(/\n{3,}/g, "\n\n").trim() : sec.bodyMarkdown;
+  });
+
+  return { sections: updated, removedCount };
+}
+
+/**
+ * Guarantees the closing section contains a clickable Markdown CTA link when the
+ * model accidentally renders the final CTA phrase as plain text.
+ */
+export function ensureClosingCtaLink(
+  markdown: string,
+  ctaUrl: string,
+  brandName?: string,
+): { markdown: string; patched: boolean } {
+  const cleanUrl = (ctaUrl || "").trim();
+  if (!markdown?.trim() || !/^https?:\/\//i.test(cleanUrl)) {
+    return { markdown, patched: false };
+  }
+  // Already has a clickable Markdown link
+  if (/(?<!!)\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)/.test(markdown)) {
+    return { markdown, patched: false };
+  }
+
+  const paragraphs = markdown.trim().split(/\n{2,}/);
+  const lastIdx = paragraphs.length - 1;
+  const lastPara = paragraphs[lastIdx] || "";
+
+  // Match a natural action phrase like "explore the AI-powered SEO workspace" or "try our content studio"
+  const actionMatch = lastPara.match(
+    /\b((?:explore|try|start|use|open|check out|run|visit|discover)\s+(?:the\s+|our\s+|your\s+)?[A-Za-z0-9-]+(?:\s+[A-Za-z0-9-]+){1,4})\b/i,
+  );
+  if (actionMatch && actionMatch[1]) {
+    const phrase = actionMatch[1];
+    paragraphs[lastIdx] = lastPara.replace(phrase, `[${phrase}](${cleanUrl})`);
+    return { markdown: paragraphs.join("\n\n"), patched: true };
+  }
+
+  // Fallback: link the brand name if mentioned in the last paragraph
+  if (brandName?.trim()) {
+    const escaped = brandName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const brandRe = new RegExp(`\\b(${escaped})\\b`, "i");
+    if (brandRe.test(lastPara)) {
+      paragraphs[lastIdx] = lastPara.replace(brandRe, `[$1](${cleanUrl})`);
+      return { markdown: paragraphs.join("\n\n"), patched: true };
+    }
+  }
+
+  return { markdown, patched: false };
 }
 
 /**

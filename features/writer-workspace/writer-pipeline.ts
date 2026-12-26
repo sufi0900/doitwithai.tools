@@ -6,6 +6,7 @@ import {
 } from "./fact-ledger";
 import {
   capArticleBlockquotes,
+  deduplicateArticleImages,
   detectTruncatedEnding,
   lintSectionMarkdown,
 } from "./markdown-linter";
@@ -814,6 +815,17 @@ export function createWriterPipeline(
               (match) => [match[1], normalizeUrlKey(match[1])],
             ),
           );
+        const alreadyPlacedImageUrls = Array.from(
+          new Set(
+            p.sections
+              .filter((ps) => ps.id !== section.id)
+              .flatMap((ps) =>
+                [...bodyOf(ps).matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) =>
+                  m[1]!.trim(),
+                ),
+              ),
+          ),
+        );
         const usedInternalUrls = new Set(livePersistedLinks);
         const usedExternalUrls = new Set(livePersistedLinks);
 
@@ -1008,6 +1020,7 @@ export function createWriterPipeline(
             previousEnding: (previousEnding || "").slice(0, 1100),
             verifiedLinks: sectionLinks.slice(0, 20),
             priorSections: priorSecs,
+            ...(alreadyPlacedImageUrls.length ? { usedImageUrls: alreadyPlacedImageUrls.slice(0, 20) } : {}),
             ...(secIdx === 0
               ? {
                   introduction: (
@@ -1155,6 +1168,23 @@ export function createWriterPipeline(
         if (capped.demotedCount > 0) {
           for (let i = 0; i < nextSections.length; i++) {
             const nextMd = capped.sections[i];
+            if (nextMd !== undefined && nextMd !== bodyOf(nextSections[i]!)) {
+              nextSections[i] = setSectionBody(nextSections[i]!, nextMd);
+              sectionsMutated = true;
+            }
+          }
+        }
+      }
+
+      // Article-wide proof image deduplication: keep each uploaded/Vault image URL at most ONCE
+      // in whichever single section has the strongest semantic match with that visual.
+      if (nextSections.length >= 2) {
+        const dedupImgs = deduplicateArticleImages(
+          nextSections.map((s) => ({ heading: s.h2Text, bodyMarkdown: bodyOf(s) })),
+        );
+        if (dedupImgs.removedCount > 0) {
+          for (let i = 0; i < nextSections.length; i++) {
+            const nextMd = dedupImgs.sections[i];
             if (nextMd !== undefined && nextMd !== bodyOf(nextSections[i]!)) {
               nextSections[i] = setSectionBody(nextSections[i]!, nextMd);
               sectionsMutated = true;

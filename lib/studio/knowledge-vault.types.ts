@@ -433,9 +433,19 @@ export function auditArticleClaimsDeterministically(params: {
     /(?:\b\d+(?:\.\d+)?%|\b\d+(?:\.\d+)?x\b|(?:\$|€|£)\s?\d[\d,.]*(?:\s?(?:k|m|b|million|billion))?\b|\b(?:study|survey|benchmark|report|audit)\b[^.?!]{0,90}\b\d+(?:\.\d+)?(?:%|x|\+|,\d{3})\b)/gi;
 
   const normalizeNumTokens = (txt: string): string[] =>
-    (txt.toLowerCase().match(/(?:\$|€|£)?\d+(?:[.,]\d+)?%?|(?:\d+(?:\.\d+)?x)/g) || []).map((t) =>
-      t.replace(/,/g, ""),
-    );
+    (
+      txt
+        .toLowerCase()
+        .replace(/×/g, "x")
+        .match(/(?:\$|€|£)?\d+(?:,\d{3})*(?:\.\d+)?(?:%|x\b)?/g) || []
+    ).map((t) => t.replace(/,/g, "").trim());
+
+  const extractMetricKeyTokens = (rawMetric: string): string[] => {
+    const tokens = normalizeNumTokens(rawMetric);
+    // Prefer specific unit-bearing tokens (%, x, currency) or multi-digit numbers (>= 2 digits)
+    const unitBearing = tokens.filter((t) => /[%x$€£]/.test(t) || t.length >= 2);
+    return unitBearing.length > 0 ? unitBearing : tokens;
+  };
 
   const matchInPool = (
     metric: string,
@@ -443,7 +453,8 @@ export function auditArticleClaimsDeterministically(params: {
     pool?: Array<{ label: string; text: string }>,
   ): string | null => {
     if (!pool || pool.length === 0) return null;
-    const cleanMetric = metric.toLowerCase().replace(/,/g, "").trim();
+    const metricTokens = extractMetricKeyTokens(metric);
+    if (metricTokens.length === 0) return null;
     const sentWords = new Set(
       sentence
         .toLowerCase()
@@ -453,13 +464,19 @@ export function auditArticleClaimsDeterministically(params: {
     );
 
     for (const src of pool) {
-      const srcNums = normalizeNumTokens(src.text);
-      if (srcNums.some((n) => n === cleanMetric || cleanMetric.includes(n))) {
+      const srcNumSet = new Set(normalizeNumTokens(src.text));
+      // Strict exact-token match: EVERY key numeric+unit token in the claim metric
+      // (e.g. "85%", "1.9x", "4200") must exist verbatim in the source text — NEVER loose substring match!
+      const exactMatch = metricTokens.every((tok) => srcNumSet.has(tok));
+      if (exactMatch) {
         return src.label;
       }
-      // Also allow strong lexical overlap (>= 4 shared content words) with a short numeric token
-      const srcLower = src.text.toLowerCase();
-      if (srcLower.includes(cleanMetric)) {
+      // Also allow exact phrase match with lexical context overlap for formatted ranges
+      const cleanMetric = metric.toLowerCase().replace(/×/g, "x").replace(/,/g, "").trim();
+      const srcLower = src.text.toLowerCase().replace(/×/g, "x").replace(/,/g, "");
+      const escaped = cleanMetric.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const boundedRe = new RegExp(`(?<!\\d)${escaped}(?!\\d)`);
+      if (boundedRe.test(srcLower)) {
         let overlap = 0;
         for (const w of sentWords) {
           if (srcLower.includes(w)) overlap += 1;

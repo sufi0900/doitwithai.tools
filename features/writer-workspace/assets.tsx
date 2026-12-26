@@ -740,9 +740,36 @@ export function cmsArticlePayload(p: Project) {
   return { schemaVersion: 1 as const, ...cmsMetadata(p), html: cmsArticleHtml(p), markdown: cmsArticleMarkdown(p) };
 }
 
+export function exportArticleMarkdown(p: Project): string {
+  const base = articleMarkdown(p).trim();
+  const faqs = cmsFaqs(p);
+  if (!faqs.length || /^##\s+frequently\s+asked\s+questions\b/im.test(base)) {
+    return base;
+  }
+  const faqBlocks = [
+    "## Frequently Asked Questions",
+    ...faqs.flatMap(({ question, answer }) => [
+      `### ${question.replace(/\s+/g, " ").trim()}`,
+      answer.trim(),
+    ]),
+  ];
+  return `${base}\n\n${faqBlocks.join("\n\n")}`;
+}
+
 export function htmlArticle(p: Project) {
   const w = workspace(p);
   const body = renderArticleBody(p, projectDocument(p));
+  const faqs = cmsFaqs(p);
+  const hasFaqHeading = /<h2[^>]*>\s*frequently\s+asked\s+questions\s*<\/h2>/i.test(body);
+  const faqHtml =
+    faqs.length && !hasFaqHeading
+      ? `<section aria-label="Frequently Asked Questions"><h2>Frequently Asked Questions</h2>${faqs
+          .map(
+            ({ question, answer }) =>
+              `<h3>${escapeHtml(question)}</h3><p>${escapeHtml(answer)}</p>`,
+          )
+          .join("")}</section>`
+      : "";
   const quizList = w.quizQuestions || [];
   const focusLabel =
     p.keywordCluster?.primaryKeyword ||
@@ -753,7 +780,7 @@ export function htmlArticle(p: Project) {
     ? `<section aria-label="Reader Comprehension Quiz" data-dwell-widget="comprehension-quiz"><h2>Quick Knowledge Check: ${escapeHtml(focusLabel)}</h2>${quizList.map((q, idx) => `<div class="quiz-card"><p><strong>Q${idx + 1}. ${escapeHtml(q.question)}</strong></p><ol>${q.options.map((opt, optIdx) => `<li data-correct="${optIdx === q.correctIndex ? "true" : "false"}">${escapeHtml(opt)}</li>`).join("")}</ol><p><em>Why:</em> ${escapeHtml(q.explanation)}</p></div>`).join("")}</section>`
     : "";
   const combinedSchema = buildArticleSchemaJsonLd(p).combinedGraph;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.metaPack.metaTitle || p.metaPack.h1Title)}</title><meta name="description" content="${escapeHtml(p.metaPack.metaDescription)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">${safeUrl(p.metaPack.canonicalUrl) ? `<link rel="canonical" href="${escapeHtml(safeUrl(p.metaPack.canonicalUrl))}">` : ""}<script type="application/ld+json">${JSON.stringify(combinedSchema).replace(/</g, "\\u003c")}</script><style>body{max-width:800px;margin:40px auto;padding:0 24px;color:#18223b;font:17px/1.75 Arial}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd4e4;padding:10px}pre{white-space:pre-wrap}figure{margin:32px 0}</style></head><body>${body}${quizHtml}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(p.metaPack.metaTitle || p.metaPack.h1Title)}</title><meta name="description" content="${escapeHtml(p.metaPack.metaDescription)}"><meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">${safeUrl(p.metaPack.canonicalUrl) ? `<link rel="canonical" href="${escapeHtml(safeUrl(p.metaPack.canonicalUrl))}">` : ""}<script type="application/ld+json">${JSON.stringify(combinedSchema).replace(/</g, "\\u003c")}</script><style>body{max-width:800px;margin:40px auto;padding:0 24px;color:#18223b;font:17px/1.75 Arial}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd4e4;padding:10px}pre{white-space:pre-wrap}figure{margin:32px 0}</style></head><body>${body}${faqHtml}${quizHtml}</body></html>`;
 }
 async function imageResources(p: Project, safeArticle?: ReturnType<typeof articleModel>) {
   const w = workspace(p);
@@ -1206,7 +1233,7 @@ export async function downloadBundle(
     ),
   );
   add("article/article.html", htmlArticle(canonicalSyncedProject));
-  add("article/article.md", articleMarkdown(canonicalSyncedProject));
+  add("article/article.md", exportArticleMarkdown(canonicalSyncedProject));
   add("project.json", serializeBlogProjectToJson(canonicalSyncedProject));
   try {
     onProgress("Preparing PDF");

@@ -17,6 +17,7 @@ import {
 } from "./internal-linking-engine";
 import { stripUnverifiedLinksFromSection } from "./internal-link-rules";
 import {
+  ensureClosingCtaLink,
   lintSectionMarkdown,
   normalizeClosingHeading,
   rescueMalformedHeadings,
@@ -236,6 +237,7 @@ export const requestSchema = z.object({
     )
     .max(6)
     .optional(),
+  usedImageUrls: z.array(z.string().max(1500)).max(20).optional(),
 });
 
 const planSchema = z.object({
@@ -901,6 +903,12 @@ export function sanitizeGenerateRequestPayload(raw: unknown): unknown {
         ...(typeof img.caption === "string" ? { caption: img.caption.slice(0, 320) } : {}),
       }));
   }
+  if (Array.isArray(p.usedImageUrls)) {
+    p.usedImageUrls = p.usedImageUrls
+      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      .map((x) => x.trim().slice(0, 1500))
+      .slice(0, 20);
+  }
 
   return p;
 }
@@ -1147,7 +1155,7 @@ export function createGenerationHandler(deps: Deps = {}) {
         effectiveSiteDnaSummary && effectiveSiteDnaSummary,
       ].filter(Boolean).map((line) => `\n${line}`).join("");
       const factLedgerHint = data.factLedgerSummary
-        ? `\n${data.factLedgerSummary}`
+        ? `\n${data.factLedgerSummary}\n(State each Fact-Ledger distinction or methodological caveat AT MOST ONCE across the entire article in the single section where it fits best — never repeat the same disclaimer in multiple sections.)`
         : "";
       // Tier-1 Always-On Global Brand Rules (strictly subordinate to Markdown H2/H3 formatting guards)
       const globalRulesHint = data.globalBrandRules?.trim()
@@ -1159,8 +1167,13 @@ export function createGenerationHandler(deps: Deps = {}) {
         : "";
 
       // Per-section Selective Brand Knowledge Vault RAG (runs lazily for interactive section drafts if not already injected by DO)
+      const usedImageNormSet = new Set(
+        (data.usedImageUrls || []).map((u) => u.trim().replace(/\/+$/, "").toLowerCase()),
+      );
       let effectiveVaultBlock = data.vaultContextBlock?.trim() || "";
-      let effectivePlacementImages = [...(data.vaultPlacementImages || [])];
+      let effectivePlacementImages = [...(data.vaultPlacementImages || [])].filter(
+        (img) => !usedImageNormSet.has(img.url.trim().replace(/\/+$/, "").toLowerCase()),
+      );
       const resolvedOwnerId = (deps.ownerUserId || req.headers.get("x-studio-user-id") || "").trim();
       const resolvedSiteId = (data.siteId || req.headers.get("x-studio-site-id") || "").trim();
       if (
@@ -1197,16 +1210,24 @@ export function createGenerationHandler(deps: Deps = {}) {
           });
           if (packed.promptBlock) effectiveVaultBlock = packed.promptBlock;
           for (const img of packed.placementImages) {
-            if (!effectivePlacementImages.some((e) => e.url === img.url)) {
+            const normImg = img.url.trim().replace(/\/+$/, "").toLowerCase();
+            if (
+              !usedImageNormSet.has(normImg) &&
+              !effectivePlacementImages.some((e) => e.url === img.url)
+            ) {
               effectivePlacementImages.push(img);
             }
           }
         }
       }
 
+      const imagePlacementGuardHint =
+        data.operation === "section" && !isDraftingLastSection && (effectivePlacementImages.length > 0 || usedImageNormSet.size > 0)
+          ? `\nIMAGE PLACEMENT DISCIPLINE (STRICT): Embed each real proof image AT MOST ONCE across the entire article, ONLY inside the single section that directly discusses that visual's exact chart/data.${usedImageNormSet.size > 0 ? " NEVER re-insert any image URL already embedded in an earlier section." : ""}`
+          : "";
       const vaultEvidenceHint = effectiveVaultBlock
-        ? `\n${effectiveVaultBlock.slice(0, 4600)}`
-        : "";
+        ? `\n${effectiveVaultBlock.slice(0, 4600)}${imagePlacementGuardHint}`
+        : imagePlacementGuardHint;
       const geoAnswerCapsuleHint =
         data.operation === "section" && !isDraftingLastSection
           ? "\nGEO / AI-SEARCH ANSWER CAPSULE: When this H2 directly answers a core reader question, open the first 2–3 sentences with a crisp 40–60 word self-contained direct answer before expanding into mechanisms, examples, or steps."
@@ -1246,31 +1267,47 @@ export function createGenerationHandler(deps: Deps = {}) {
         data.operation === "plan"
           ? `\nSCOPE-FIRST ARTICLE BUDGET (MANDATORY): Design a complete, self-contained outline sized specifically for ${data.tierWordsMin ?? Math.max(800, Math.round(data.targetWords * 0.85))}–${data.tierWordsMax ?? data.targetWords} words (soft ceiling ${data.tierWordsSoftCeiling ?? (data.tierWordsMax ?? data.targetWords) + 150} words). Output between ${Math.min(3, effectiveMaxSections)} and ${effectiveMaxSections} focused H2 sections (NEVER exceed ${effectiveMaxSections} H2s; at most ${effectiveMaxH3} H3 subheadings per section so every heading gets real prose depth and never produces stacked empty H3s). Make the final H2 a topic-specific closing heading (e.g., "Next Steps for [Topic]" — NEVER generic "Conclusion & Key Takeaways").`
           : "";
+      const dnaCtaMatchGlobal = data.siteEditorialDnaSummary?.match(
+        /Closing CTA Link:\s*([^\n(]+?)\s*\((https?:\/\/[^\s)]+)\)/i,
+      );
+      const resolvedClosingCtaUrl =
+        dnaCtaMatchGlobal?.[2] ||
+        data.primaryCtaUrl ||
+        (data.websiteUrl ? `${data.websiteUrl.replace(/\/+$/, "")}/` : "");
       const sectionPacingHint =
         data.operation === "section"
           ? (() => {
               if (isDraftingLastSection) {
-                const dnaCtaMatch = data.siteEditorialDnaSummary?.match(
-                  /Closing CTA Link:\s*([^\n(]+?)\s*\((https?:\/\/[^\s)]+)\)/i,
-                );
-                const resolvedCtaUrl =
-                  dnaCtaMatch?.[2] ||
-                  data.primaryCtaUrl ||
-                  (data.websiteUrl ? `${data.websiteUrl.replace(/\/+$/, "")}/` : "");
-                const ctaDirective = resolvedCtaUrl
-                  ? `\nCLOSING CTA DESTINATION (REQUIRED): Weave 1 smooth, helpful CTA sentence inline inside the final paragraph containing a clickable Markdown link \`[natural action phrase](${resolvedCtaUrl})\`. Write a fresh, original 3–7 word action phrase in your own words tailored to this article's exact topic (e.g., naming the workflow or next step the reader just learned) — STRICTLY FORBIDDEN copying any scraped page title, H1, meta title, or Title-Case product name verbatim as the anchor, NEVER use generic anchors ("Get started today", "Click here", "Learn more"), and NEVER place a bare link on its own standalone line.`
+                const ctaDirective = resolvedClosingCtaUrl
+                  ? `\nCLOSING CTA DESTINATION (REQUIRED): Weave 1 smooth, helpful CTA sentence inline inside the final paragraph containing a clickable Markdown link \`[natural action phrase](${resolvedClosingCtaUrl})\`. Write a fresh, original 3–7 word action phrase in your own words tailored to this article's exact topic (e.g., naming the workflow or next step the reader just learned) — STRICTLY FORBIDDEN copying any scraped page title, H1, meta title, or Title-Case product name verbatim as the anchor, NEVER use generic anchors ("Get started today", "Click here", "Learn more"), and NEVER place a bare link on its own standalone line.`
                   : "";
                 return `\nCLOSING SECTION STRUCTURE (STRICT): Write ONLY 2–3 short, flowing prose paragraphs (110–180 words total; max 3 paragraphs, 2–4 sentences each). Synthesize the practical takeaway and immediate next step cleanly without introducing new subtopics, worked examples, CSV schemas, tables, bullet/numbered lists, ### H3 headings, **Bold Mini-Headings**, blockquotes, or "Editorial Note" disclaimers.${ctaDirective}`;
               }
               if (!data.section?.words) return "";
-              const secTarget = data.section.words;
-              const secMin = Math.max(110, Math.round(secTarget * 0.85));
-              const secMax = Math.round(secTarget * 1.15);
+              const remainingSectionsCount = Math.max(
+                1,
+                totalPlannedSections - data.priorSections.length,
+              );
+              const budgetCeiling = data.tierWordsMax ?? data.targetWords;
+              const remainingWordsBudget =
+                typeof data.wordsWrittenSoFar === "number" && budgetCeiling > 0
+                  ? Math.max(180, budgetCeiling - data.wordsWrittenSoFar)
+                  : undefined;
+              const fairShare =
+                remainingWordsBudget !== undefined
+                  ? Math.round(remainingWordsBudget / remainingSectionsCount)
+                  : data.section.words;
+              const secTarget = Math.max(
+                160,
+                Math.min(data.section.words, Math.round(fairShare * 1.15)),
+              );
+              const secMin = Math.max(110, Math.round(secTarget * 0.82));
+              const secMax = Math.round(secTarget * 1.12);
               const budgetNote = data.tierWordsMax
-                ? ` Overall article budget: ${data.tierWordsMin ?? 1000}–${data.tierWordsMax} words (soft ceiling ${data.tierWordsSoftCeiling ?? data.tierWordsMax + 150}w; ~${data.wordsWrittenSoFar ?? 0} words written so far).`
+                ? ` Overall article budget: ${data.tierWordsMin ?? 1000}–${data.tierWordsMax} words (strict ceiling ${data.tierWordsSoftCeiling ?? data.tierWordsMax + 150}w; ~${data.wordsWrittenSoFar ?? 0} words written so far; stay strictly <= ${secMax} words for this H2).`
                 : "";
               const structuralCue =
-                " EDITORIAL FORMAT FREEDOM: Use Markdown comparison/decision tables, worked before/after examples, numbered workflows, or an occasional editorial pull-quote (`> ...`, never prefixed with 'Key Takeaway:') organically wherever they genuinely clarify the reader's decision — not on a fixed schedule.";
+                " EDITORIAL FORMAT FREEDOM: Use Markdown comparison/decision tables, worked before/after examples, numbered workflows, or an occasional editorial pull-quote (`> ...`, never prefixed with 'Key Takeaway:') organically wherever they genuinely clarify the reader's decision — not on a fixed schedule. Use at most 1–2 em-dashes (`—`) per section; prefer clean periods, commas, or colons.";
               return `\nSECTION PACING TARGET: Aim naturally for ~${secMin}–${secMax} words for this H2 (target ~${secTarget} words).${budgetNote}${structuralCue} Keep prose dense, concrete, and complete — finish every paragraph, list, and table cleanly rather than padding with filler or cutting thoughts short.`;
             })()
           : "";
@@ -1292,7 +1329,22 @@ export function createGenerationHandler(deps: Deps = {}) {
       const retryInstructions = data.operation === "section" && data.sectionRetry
         ? "\nThe previous response failed heading validation. Copy every requested H3 verbatim as supplied, in order, on its own Markdown line with blank lines before and after. Do NOT wrap the section in outer ```markdown code fences, do NOT renumber or add extra ### headings (use #### for any helper sub-blocks), and inside code blocks use single # comments rather than ###."
         : "";
-      const { requestId, ...context } = data;
+      const { requestId, ...rawContext } = data;
+      // Strip already-placed inline image placement directives from the brief so later sections never duplicate them
+      const context =
+        usedImageNormSet.size > 0 && typeof rawContext.brief === "string"
+          ? {
+              ...rawContext,
+              vaultPlacementImages: effectivePlacementImages,
+              brief: rawContext.brief.replace(
+                /\s*\[Place inline when relevant using exact markdown:\s*!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)\]/gi,
+                (full, url: string) =>
+                  usedImageNormSet.has(url.trim().replace(/\/+$/, "").toLowerCase())
+                    ? " [Visual already placed in an earlier section — reference its data only, do not re-embed image]"
+                    : full,
+              ),
+            }
+          : rawContext;
       const isRewrite = data.operation === "rewrite";
       const requestedUrl = isRewrite && !/\b(?:remove|unlink)\b.{0,24}\b(?:link|url|href)\b/i.test(data.instruction)
         ? data.instruction.match(/https?:\/\/[^\s<>"]+/i)?.[0]?.replace(/[).,;!?]+$/, "")
@@ -1519,6 +1571,7 @@ export function createGenerationHandler(deps: Deps = {}) {
         const allowedInternalUrls = [
           ...(data.websiteUrl ? [data.websiteUrl] : []),
           ...(data.primaryCtaUrl ? [data.primaryCtaUrl] : []),
+          ...(resolvedClosingCtaUrl ? [resolvedClosingCtaUrl] : []),
           ...dnaUrls,
           ...briefUrls,
           ...vaultApprovedUrls,
@@ -1532,7 +1585,15 @@ export function createGenerationHandler(deps: Deps = {}) {
           allowedInternalUrls,
           allowedExternalUrls,
         });
-        (output as z.infer<typeof sectionSchema>).bodyMarkdown = verifiedOut.markdown;
+        let finalSectionMd = verifiedOut.markdown;
+        if (isLastSection && resolvedClosingCtaUrl) {
+          finalSectionMd = ensureClosingCtaLink(
+            finalSectionMd,
+            resolvedClosingCtaUrl,
+            data.brandName,
+          ).markdown;
+        }
+        (output as z.infer<typeof sectionSchema>).bodyMarkdown = finalSectionMd;
       } else if (data.operation === "rewrite") {
         const rawText = (output as z.infer<typeof rewriteSchema>).text;
         if (evidence.length && !evidence.some(({ url }) => rawText.includes(`](${url})`))) {
