@@ -1,0 +1,292 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  auditArticleClaimsDeterministically,
+  buildInformationGainMatrix,
+  chunkKnowledgeText,
+  estimateTokens,
+  extractYoutubeId,
+  formatGlobalBrandRulesBlock,
+  formatInformationGainPromptBlock,
+  formatSelectiveVaultPromptBlock,
+  type RetrievedVaultChunk,
+} from "../../lib/studio/knowledge-vault.types";
+import { STUDIO_PLAN_POLICIES } from "../../lib/billing/studio-plans";
+import {
+  buildHumanEdgeBriefAddendum,
+  estimatePreFlightAuthorityScore,
+} from "../../features/writer-workspace/authority-signals";
+import {
+  buildSiteBrainContext,
+  formatSiteBrainSystemBlock,
+} from "../../lib/studio/site-brain.server";
+
+test("chunkKnowledgeText preserves Markdown headings, timestamps, and stays within target token size", () => {
+  const raw = [
+    "# Client Case Study",
+    "[01:15] We audited 42 local service websites over 90 days and found that slow mobile LCP reduced quote submissions by 31%.",
+    "",
+    "## Migration Outcome",
+    "After replacing oversized hero images and fixing duplicate canonical tags, organic clicks grew by 64% in 60 days across all 12 branches. " +
+      "Every location page received unique proof snippets and local FAQ schema. ".repeat(30),
+  ].join("\n");
+
+  const chunks = chunkKnowledgeText({
+    title: "Q4 Local SEO Case Study",
+    rawText: raw,
+    targetChars: 900,
+    overlapChars: 150,
+  });
+
+  assert.ok(chunks.length >= 2, "Expected multi-section text to split into multiple chunks");
+  assert.equal(chunks[0]?.sectionHeading, "Client Case Study");
+  assert.equal(chunks[0]?.timestampLabel, "01:15");
+  assert.ok(chunks[0]?.content.includes("Source: Q4 Local SEO Case Study > Client Case Study"));
+  assert.ok(
+    chunks.some((c) => c.sectionHeading === "Migration Outcome"),
+    "Expected second heading preserved",
+  );
+  for (const ch of chunks) {
+    assert.ok(ch.tokenEstimate > 10 && ch.tokenEstimate < 900);
+  }
+});
+
+test("formatSelectiveVaultPromptBlock returns empty block when zero chunks match (zero prompt bloat)", () => {
+  const result = formatSelectiveVaultPromptBlock({
+    chunks: [],
+    mode: "section",
+  });
+  assert.equal(result.promptBlock, "");
+  assert.deepEqual(result.usedAssetIds, []);
+  assert.deepEqual(result.placementImages, []);
+});
+
+test("formatSelectiveVaultPromptBlock enforces token budget and extracts allowed R2 placement images", () => {
+  const chunks: RetrievedVaultChunk[] = [
+    {
+      chunkId: "c1",
+      assetId: "a1",
+      assetTitle: "GA4 Traffic Lift Screenshot",
+      assetKind: "image",
+      sourceUrl: null,
+      allowUrlCitation: false,
+      publicImageUrl: "https://media.doitwithai.tools/studio/u1/ga4-lift.png",
+      allowImagePlacement: true,
+      imageAltText: "GA4 chart showing 58% organic click growth over 90 days",
+      sectionHeading: "Visual Proof",
+      timestampLabel: null,
+      content: "Organic clicks grew 58% from 12,400 to 19,600 in 90 days after pruning thin tag pages.",
+      cosineSimilarity: 0.78,
+      ftsRank: 0.31,
+      rrfScore: 0.032,
+    },
+    {
+      chunkId: "c2",
+      assetId: "a2",
+      assetTitle: "Internal Methodology Doc",
+      assetKind: "document",
+      sourceUrl: "https://example.com/method",
+      allowUrlCitation: true,
+      publicImageUrl: null,
+      allowImagePlacement: false,
+      imageAltText: null,
+      sectionHeading: "Step 2",
+      timestampLabel: null,
+      content: "Detailed workflow note. ".repeat(120),
+      cosineSimilarity: 0.65,
+      ftsRank: 0.22,
+      rrfScore: 0.025,
+    },
+    {
+      chunkId: "c3",
+      assetId: "a3",
+      assetTitle: "Oversized Extra Doc",
+      assetKind: "document",
+      sourceUrl: null,
+      allowUrlCitation: false,
+      publicImageUrl: null,
+      allowImagePlacement: false,
+      imageAltText: null,
+      sectionHeading: "Overflow",
+      timestampLabel: null,
+      content: "Overflow content that should respect token cap. ".repeat(120),
+      cosineSimilarity: 0.55,
+      ftsRank: 0.11,
+      rrfScore: 0.018,
+    },
+  ];
+
+  const packed = formatSelectiveVaultPromptBlock({
+    chunks,
+    maxTokens: 280,
+    mode: "section",
+  });
+
+  assert.ok(packed.promptBlock.includes("VERIFIED BRAND KNOWLEDGE VAULT EVIDENCE"));
+  assert.ok(packed.promptBlock.includes("![GA4 chart showing 58% organic click growth over 90 days](https://media.doitwithai.tools/studio/u1/ga4-lift.png)"));
+  assert.equal(packed.placementImages.length, 1);
+  assert.equal(packed.placementImages[0]?.assetId, "a1");
+  assert.ok(packed.usedAssetIds.length < chunks.length, "Expected strict token ceiling to stop adding overflow chunks");
+});
+
+test("formatGlobalBrandRulesBlock stays strictly capped at <= 350 tokens", () => {
+  const block = formatGlobalBrandRulesBlock({
+    editorialRulesText: "Always write in concise direct practitioner English. ".repeat(40),
+    avoidPhrases: ["delve", "game-changer", "unlock", "synergy"],
+    alwaysOnAssets: [
+      { title: "Brand Truths", assetSummary: "Fixed 14-day audit turnaround with zero lock-in contracts." },
+    ],
+    maxTokens: 350,
+  });
+
+  assert.ok(block.includes("CUSTOM BRAND EDITORIAL RULES:"));
+  assert.ok(estimateTokens(block) <= 355, `Expected <=355 tokens, got ${estimateTokens(block)}`);
+});
+
+test("auditArticleClaimsDeterministically distinguishes Vault, Interview, Research, and Needs Verification", () => {
+  const report = auditArticleClaimsDeterministically({
+    sections: [
+      {
+        heading: "Real Client Results",
+        bodyMarkdown: [
+          "Across our 90-day sprint, organic clicks increased by 58% after pruning thin taxonomy archives.",
+          "In our founder interview, cutting form fields from 9 to 3 boosted demo bookings by 2.4x within two weeks.",
+          "According to Google's Core Web Vitals guidelines, targeting an INP under 200ms keeps 75% of mobile visits responsive.",
+          "An unverified industry benchmark claims 89% of marketers triple pipeline overnight with zero effort.",
+        ].join("\n\n"),
+      },
+    ],
+    vaultEvidenceTexts: [
+      {
+        label: "Brand Vault: GA4 Traffic Lift Screenshot",
+        text: "Organic clicks increased by 58% in 90 days after pruning thin taxonomy pages.",
+      },
+    ],
+    interviewAnswers: [
+      {
+        label: "Expert Interview: Real Proof",
+        text: "Cutting form fields boosted demo bookings by 2.4x in two weeks.",
+      },
+    ],
+    researchFacts: [
+      {
+        label: "web.dev Core Web Vitals",
+        text: "Core Web Vitals measures the 75% percentile of mobile and desktop page loads.",
+      },
+    ],
+  });
+
+  assert.equal(report.totalClaimsChecked, 4);
+  assert.equal(report.verifiedCount, 3);
+  assert.equal(report.needsVerificationCount, 1);
+  assert.equal(report.items[0]?.status, "verified_vault");
+  assert.equal(report.items[1]?.status, "verified_interview");
+  assert.equal(report.items[2]?.status, "verified_research");
+  assert.equal(report.items[3]?.status, "needs_verification");
+});
+
+test("extractYoutubeId parses standard, short, embed, live, and rejects non-YouTube URLs", () => {
+  assert.equal(extractYoutubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(extractYoutubeId("https://youtu.be/dQw4w9WgXcQ?t=42"), "dQw4w9WgXcQ");
+  assert.equal(extractYoutubeId("https://www.youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(extractYoutubeId("https://www.youtube.com/embed/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(extractYoutubeId("https://vimeo.com/123456789"), null);
+});
+
+test("buildInformationGainMatrix and formatInformationGainPromptBlock surface consensus vs missing gaps", () => {
+  const matrix = buildInformationGainMatrix({
+    keyword: "technical seo audit",
+    competitorPages: [
+      { h2Headings: ["Crawlability Checks", "Core Web Vitals", "XML Sitemaps"], gapSummary: "No real log-file triage criteria" },
+      { h2Headings: ["Core Web Vitals", "Internal Linking"] },
+    ],
+    competitorAngles: ["Differentiator vs. ahrefs.com: edge-worker caching verification"],
+    observedQuestions: ["How often should you run a technical SEO audit"],
+  });
+
+  assert.equal(matrix.consensusTopics[0], "Core Web Vitals");
+  assert.ok(matrix.missingAngles.some((m) => m.includes("log-file triage")));
+  assert.equal(matrix.fanOutQuestions[0], "How often should you run a technical SEO audit?");
+
+  const promptBlock = formatInformationGainPromptBlock(matrix);
+  assert.ok(promptBlock.includes("INFORMATION GAIN GAPS"));
+  assert.ok(promptBlock.includes("AI Search Fan-Out Sub-Questions"));
+});
+
+test("Pre-flight authority score & brief addendum incorporate 60-Sec Interview, Attachments, and Vault matches", () => {
+  const base = estimatePreFlightAuthorityScore({});
+  const boosted = estimatePreFlightAuthorityScore({
+    authorName: "Sufian Mustafa",
+    humanEdge: {
+      matchedVaultCount: 2,
+      interviewQuestions: [
+        {
+          id: "iq-1",
+          angle: "field_take",
+          label: "First-Hand Take",
+          question: "What failed in real projects?",
+          placeholder: "...",
+          answer: "Publishing 50 thin glossary pages tanked crawl budget on two SaaS sites.",
+        },
+      ],
+      articleAttachments: [
+        {
+          id: "att-1",
+          kind: "document",
+          title: "Q4 Audit Notes",
+          textContent: "Removing thin pages lifted indexed impressions 34%.",
+        },
+      ],
+    },
+  });
+
+  assert.ok(boosted.score > base.score + 20, `Expected strong authority lift, got ${base.score} -> ${boosted.score}`);
+  assert.equal(boosted.humanBacked, true);
+
+  const addendum = buildHumanEdgeBriefAddendum({
+    humanEdge: {
+      interviewQuestions: [
+        {
+          id: "iq-1",
+          angle: "real_proof",
+          label: "Real Proof",
+          question: "Share a real metric",
+          placeholder: "...",
+          answer: "Increased qualified demos by 38% after rewriting H2 answer capsules.",
+        },
+      ],
+    },
+  });
+  assert.ok(addendum.includes("EXPERT 60-SECOND INTERVIEW INSIGHTS"));
+  assert.ok(addendum.includes("Increased qualified demos by 38%"));
+});
+
+test("STUDIO_PLAN_POLICIES enforce Knowledge Vault asset quotas and Vision/Sync tier gating", () => {
+  assert.equal(STUDIO_PLAN_POLICIES.free.limits.knowledgeVaultAssetsPerSite, 2);
+  assert.equal(STUDIO_PLAN_POLICIES.starter.limits.knowledgeVaultAssetsPerSite, 10);
+  assert.equal(STUDIO_PLAN_POLICIES.pro.limits.knowledgeVaultAssetsPerSite, 30);
+  assert.equal(STUDIO_PLAN_POLICIES.agency.limits.knowledgeVaultAssetsPerSite, 100);
+  assert.equal(STUDIO_PLAN_POLICIES.unlimited.limits.knowledgeVaultAssetsPerSite, -1);
+
+  assert.equal(STUDIO_PLAN_POLICIES.free.features.knowledgeVaultVisionImages, false);
+  assert.equal(STUDIO_PLAN_POLICIES.starter.features.knowledgeVaultVisionImages, false);
+  assert.equal(STUDIO_PLAN_POLICIES.pro.features.knowledgeVaultVisionImages, true);
+  assert.equal(STUDIO_PLAN_POLICIES.agency.features.knowledgeVaultVisionImages, true);
+});
+
+test("formatSiteBrainSystemBlock includes Brand Knowledge Vault rules and proof summaries cleanly", () => {
+  const brain = buildSiteBrainContext({
+    siteId: "site-123",
+    siteName: "Acme HVAC",
+    siteUrl: "https://acmehvac.example",
+    niche: "Commercial HVAC Maintenance",
+    audience: "Facility Managers",
+  });
+  brain.globalEditorialRules = "Never promise energy savings over 25% without a manual load calculation.";
+  brain.vaultProofSummaries = ["2026 Hospital Chiller Retrofit Study [hvac, retrofit]: Cut downtime 41%"];
+  brain.vaultAssetCount = 3;
+
+  const block = formatSiteBrainSystemBlock(brain);
+  assert.ok(block.includes("Brand Knowledge Vault Editorial Rules:"));
+  assert.ok(block.includes("Uploaded First-Party Proof Assets (3 indexed in Knowledge Vault):"));
+});

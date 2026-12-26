@@ -604,6 +604,7 @@ RULES:
 - Every discoveryQuery must be a real, copy-ready Google search operator excluding -site:${apexHost} so the user can immediately find real websites to pitch.
 - Every outreachEmail must reference the exact pageTitle and targetUrl naturally and stay concise (under 110 words).
 - Mix strategies across Resource Page, Guest Post, Link Exchange / Partner, Niche Directory, Broken Link Replacement, and Digital PR / Roundup.
+- If the Site Brain lists uploaded First-Party Proof Assets (case studies, benchmarks, docs), reference them naturally as credible data hooks in Digital PR / Guest Post pitches without fabricating unverified stats.
 - Return valid JSON only.`,
             userPrompt: JSON.stringify({
               brandName,
@@ -722,14 +723,25 @@ RULES:
     let pack: OffPagePrOutreachPack | null = null;
     if (isStudioAiConfigured()) {
       try {
+        const prBrain = await loadCanonicalSiteBrain({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteUrl: body.connectedSiteUrl,
+          fallback: {
+            siteName: brandName,
+            niche: body.niche,
+          },
+        }).catch(() => null);
+        const prBrainBlock = prBrain ? `\n${formatSiteBrainSystemBlock(prBrain)}\n` : "";
+
         const { data } = await generateStudioStructured({
           schema: prOutreachSchema,
           schemaName: "studio_offpage_pr_outreach_v2",
           maxOutputTokens: 2600,
           timeoutMs: 26_000,
           temperature: 0.35,
-          systemPrompt:
-            "You are a White-Hat Digital PR & Off-Page SEO Strategist. Produce linkable asset ideas, high-acceptance guest post pitches, and concise human outreach email templates (never spam or paid link schemes) tailored to the brand and target page. Return valid JSON only.",
+          systemPrompt: `You are a White-Hat Digital PR & Off-Page SEO Strategist.${prBrainBlock}
+Produce linkable asset ideas, high-acceptance guest post pitches, and concise human outreach email templates (never spam or paid link schemes) tailored to the brand and target page. When First-Party Proof Assets exist in the Brand Knowledge Vault, turn them into concrete data-backed PR hooks (never invent fake metrics). Return valid JSON only.`,
           userPrompt: JSON.stringify({
             brandName,
             connectedSiteUrl: body.connectedSiteUrl,

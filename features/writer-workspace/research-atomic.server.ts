@@ -45,6 +45,12 @@ import {
   getSiteInventoryStatsForService,
   querySiteInventoryRagForService,
 } from "@/lib/studio/site-inventory.server";
+import {
+  formatSelectiveVaultPromptBlock,
+  loadAlwaysOnBrandRulesForServiceRole,
+  retrieveVaultForServiceRole,
+} from "@/lib/studio/knowledge-vault.server";
+import { buildInformationGainMatrix } from "@/lib/studio/knowledge-vault.types";
 import { parseBrief, parseBriefDirectives } from "./model";
 import {
   classifyBriefAndBuildContract,
@@ -96,6 +102,8 @@ const atomicResearchSchema = z.object({
   toneMode: z.enum(["auto", "custom"]).default("auto"),
   includeWebResearch: z.boolean().default(true),
   refreshSource: writerRefreshSourceSchema.optional(),
+  siteId: z.string().max(120).optional(),
+  excludedVaultAssetIds: z.array(z.string().max(120)).max(50).optional(),
 });
 
 const aiKeywordSchema = z.object({
@@ -459,18 +467,75 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
           brandVoice: overrides.brandVoice ?? prev.brandVoice,
           briefContract: overrides.briefContract ?? prev.briefContract ?? initialContract,
           capabilityLinks: DOITWITHAI_CAPABILITY_CATALOG,
+          informationGainMatrix: overrides.informationGainMatrix ?? prev.informationGainMatrix,
+          globalBrandRulesBlock: overrides.globalBrandRulesBlock ?? prev.globalBrandRulesBlock,
+          vaultOutlineBlock: overrides.vaultOutlineBlock ?? prev.vaultOutlineBlock,
+          vaultEvidenceChunks: overrides.vaultEvidenceChunks ?? prev.vaultEvidenceChunks,
+          vaultPlacementImages: overrides.vaultPlacementImages ?? prev.vaultPlacementImages,
           warnings: overrides.warnings ?? prev.warnings ?? [],
         };
       };
 
       if (data.stage === "brief_policy") {
+        const userIdHeader = req.headers.get("x-studio-user-id")?.trim() || "";
+        const resolvedSiteId = (data.siteId || req.headers.get("x-studio-site-id") || "").trim();
+        let globalBrandRulesBlock: string | undefined;
+        let vaultOutlineBlock: string | undefined;
+        let vaultEvidenceChunks: ResearchPacket["vaultEvidenceChunks"];
+        let vaultPlacementImages: ResearchPacket["vaultPlacementImages"];
+
+        if (userIdHeader && resolvedSiteId) {
+          const [alwaysOn, vaultChunks] = await Promise.all([
+            loadAlwaysOnBrandRulesForServiceRole({
+              userId: userIdHeader,
+              siteId: resolvedSiteId,
+              timeoutMs: 3_000,
+            }),
+            retrieveVaultForServiceRole({
+              userId: userIdHeader,
+              siteId: resolvedSiteId,
+              queryText: `${focusKw} ${topic}`.slice(0, 400),
+              matchCount: 6,
+              minSimilarity: 0.42,
+              useVector: true,
+              excludeAssetIds: data.excludedVaultAssetIds,
+              timeoutMs: 4_000,
+            }),
+          ]);
+          if (alwaysOn.block) globalBrandRulesBlock = alwaysOn.block;
+          if (vaultChunks.length > 0) {
+            const formatted = formatSelectiveVaultPromptBlock({
+              chunks: vaultChunks,
+              maxTokens: 1100,
+              mode: "outline",
+            });
+            if (formatted.promptBlock) vaultOutlineBlock = formatted.promptBlock;
+            vaultEvidenceChunks = vaultChunks.slice(0, 6);
+            if (formatted.placementImages.length > 0) {
+              vaultPlacementImages = formatted.placementImages;
+            }
+          }
+        }
+
+        const initialMatrix = buildInformationGainMatrix({
+          keyword: focusKw,
+          fanOutQuestions,
+        });
+
         return Response.json(
           {
             ok: true,
             stage: data.stage,
             provider: "deterministic",
             cacheHit: false,
-            packet: makeBasePacket({ briefContract: initialContract }),
+            packet: makeBasePacket({
+              briefContract: initialContract,
+              informationGainMatrix: initialMatrix,
+              globalBrandRulesBlock,
+              vaultOutlineBlock,
+              vaultEvidenceChunks,
+              vaultPlacementImages,
+            }),
           },
           { headers: { "Cache-Control": "no-store" } },
         );
@@ -1159,6 +1224,14 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                 lsiEntities: prev.lsiEntities,
               });
 
+              const informationGainMatrix = buildInformationGainMatrix({
+                keyword: focusKw,
+                competitorPages: competitorResearch,
+                competitorAngles: [...declaredAngles, ...(prev.competitorAngles || [])],
+                fanOutQuestions,
+                observedQuestions: grounded.peopleAlsoAsk,
+              });
+
               const resolvedProvider = serpPlanGated
                 ? mergedExternal.length > 0
                   ? "public-reference"
@@ -1193,6 +1266,7 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
                           (webRes.warnings.length ? webRes.warnings.join("; ") : undefined)
                         : undefined,
                     factLedger,
+                    informationGainMatrix,
                     groundedSummary: grounded.groundedSummary || undefined,
                     searchQueriesUsed: grounded.searchQueries,
                     observedQuestions: grounded.peopleAlsoAsk,

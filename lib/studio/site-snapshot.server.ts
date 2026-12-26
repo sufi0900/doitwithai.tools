@@ -737,6 +737,7 @@ Curate ${targetCountLabel} distinct, non-cannibalizing long-tail blog/editorial 
 
 ${modeSteering}
 ${focusTopic ? `SEED ANGLE REQUIREMENT: The user explicitly requested the Seed Angle "${focusTopic}". At least 80% of your selected ideas MUST directly explore distinct sub-topics, practical guides, questions, or comparisons within "${focusTopic}" while staying clear of existing site slugs.` : ""}
+${siteBrain.vaultProofSummaries && siteBrain.vaultProofSummaries.length > 0 ? `PROOF-BACKED AUTHORITY ANGLES: The user has real first-party assets indexed in their Brand Knowledge Vault (see Canonical Site Brain). Where relevant to the niche, include 2–3 high-authority keyword ideas whose articleAngle leverages those proprietary case studies, docs, or videos — while strictly obeying all Domain-Fit and anti-cannibalization rules.` : ""}
 
 DATA-FIRST CURATION MANDATE (QUALITY & DOMAIN FIT BEAT QUOTAS):
 - Inspect \`realSearchCandidates\` carefully — these are real queries harvested from Google, YouTube, People Also Ask, Related Searches, and Google Search Console.

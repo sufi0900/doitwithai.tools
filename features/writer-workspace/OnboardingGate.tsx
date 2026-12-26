@@ -26,6 +26,7 @@ import { listWriterJobs } from "./background-writer-client";
 import { useStudioQuota } from "@/lib/billing/use-studio-quota";
 import QuotaUpgradeModal from "@/features/studio/QuotaUpgradeModal";
 import { WriterLanguagePicker, WriterRefreshField } from "./WriterBriefFields";
+import { AuthorityInterviewPanel } from "./AuthorityInterviewPanel";
 import {
   getEarliestValidSlot,
   getTimeZoneDisplayLabel,
@@ -425,12 +426,17 @@ export function OnboardingGate({
 
         <details
           className={s.onboardingAdvanced}
-          open={Boolean(w.humanEdge?.personalTake || w.humanEdge?.realProofNote)}
+          open={Boolean(
+            w.humanEdge?.personalTake ||
+              w.humanEdge?.realProofNote ||
+              (w.humanEdge?.interviewQuestions?.length || 0) > 0 ||
+              (w.humanEdge?.articleAttachments?.length || 0) > 0,
+          )}
         >
           <summary className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 shrink-0" aria-hidden />
-              <span>Author Prompt &amp; Human Edge (Any Language · +E-E-A-T Boost)</span>
+              <span>Authority Interview, Brand Vault &amp; Human Edge (+E-E-A-T Boost)</span>
             </span>
             <span
               className={
@@ -458,6 +464,17 @@ export function OnboardingGate({
                   : ""}
               </div>
             ) : null}
+
+            <AuthorityInterviewPanel
+              keyword={project.keywordCluster.primaryKeyword}
+              topic={project.rawUserBriefOrSourceText}
+              language={w.language}
+              studioWorkspaceSite={studioWorkspaceSite}
+              humanEdge={w.humanEdge}
+              maxAttachments={liveQuota.policy.limits.articleContextAttachmentsMax || 5}
+              onPatchHumanEdge={(nextEdge) => onPatchWorkspace({ humanEdge: nextEdge })}
+            />
+
             <div>
               <label className={s.label} htmlFor="onboarding-human-take">
                 Your Instructions, First-Hand Insights, or Custom Directives (optional · any language)

@@ -880,6 +880,56 @@ export function ContentScorePanel({
               </div>
             ) : null}
 
+            {w.claimAudit && w.claimAudit.totalClaimsChecked > 0 ? (
+              <div className={styles.scoreVoiceBox}>
+                <strong>
+                  Claim Verification Audit ({w.claimAudit.verifiedCount}/{w.claimAudit.totalClaimsChecked} grounded
+                  {w.claimAudit.needsVerificationCount > 0
+                    ? ` · ${w.claimAudit.needsVerificationCount} to verify`
+                    : " · 100% verified"}
+                  )
+                </strong>
+                <ul className={styles.scoreLogList}>
+                  {w.claimAudit.items.slice(0, 12).map((item) => (
+                    <li key={item.id}>
+                      <em>
+                        [
+                        {item.status === "verified_vault"
+                          ? "Vault"
+                          : item.status === "verified_interview"
+                            ? "Interview"
+                            : item.status === "verified_research"
+                              ? "Research"
+                              : "Verify"}
+                        ]
+                      </em>{" "}
+                      <strong>{item.metricValue}</strong> ({item.sectionHeading}): {item.claimText}
+                      {item.matchedSourceLabel ? ` — ${item.matchedSourceLabel}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {w.research?.vaultEvidenceChunks && w.research.vaultEvidenceChunks.length > 0 ? (
+              <div className={styles.scoreVoiceBox}>
+                <strong>
+                  Brand Knowledge Vault Matches ({w.research.vaultEvidenceChunks.length} chunks)
+                </strong>
+                <ul className={styles.scoreLogList}>
+                  {Array.from(
+                    new Map(
+                      w.research.vaultEvidenceChunks.map((c) => [c.assetId, c]),
+                    ).values(),
+                  ).map((chunk) => (
+                    <li key={chunk.assetId}>
+                      <em>[{chunk.assetKind}]</em> {chunk.assetTitle}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {w.verificationLog?.claimsChecked.length ? (
               <div className={styles.scoreVoiceBox}>
                 <strong>

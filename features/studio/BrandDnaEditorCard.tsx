@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Database,
   ExternalLink,
   Feather,
   Layers,
@@ -22,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { SiteLogoAvatar } from "./SiteLogoAvatar";
+import { BrandKnowledgeVaultPanel } from "./BrandKnowledgeVaultPanel";
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import {
   buildBrandProfileV2FromLegacySite,
@@ -64,6 +66,7 @@ const OFFER_TYPE_OPTIONS: Array<{ value: BrandOfferType; label: string }> = [
 
 type ReportTab =
   | "overview"
+  | "knowledge"
   | "offers"
   | "audiences"
   | "pillars"
@@ -142,6 +145,7 @@ export function BrandDnaEditorCard({
     site.sourceType !== "brand-profile" && Boolean(site.url?.trim()) && !site.url.startsWith("profile://");
 
   const [activeTab, setActiveTab] = useState<ReportTab>("overview");
+  const [vaultAssetCount, setVaultAssetCount] = useState<number | undefined>(undefined);
   const [editTab, setEditTab] = useState<EditSectionTab>("identity");
   const [editing, setEditing] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -469,6 +473,7 @@ export function BrandDnaEditorCard({
     icon: React.ComponentType<{ size?: number | string; className?: string }>;
   }> = [
     { id: "overview", label: "Overview", icon: ShieldCheck },
+    { id: "knowledge", label: "Knowledge Vault", count: vaultAssetCount, icon: Database },
     { id: "offers", label: "Offers & CTAs", count: profile.offers.length, icon: Target },
     { id: "audiences", label: "Audiences", count: profile.audienceSegments.length, icon: Users },
     { id: "pillars", label: "Pillars", count: profile.topicPillars.length, icon: Layers },
@@ -921,7 +926,44 @@ export function BrandDnaEditorCard({
                     )}
                   </div>
                 </div>
+
+                {/* Brand Knowledge Vault & Voice Rules Callout Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/[0.04] px-4 py-3 dark:border-[#5271FF]/25 dark:bg-[#5271FF]/[0.07]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Database size={15} className="shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]" />
+                    <div className="min-w-0 text-xs">
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        Brand Knowledge Vault &amp; Custom Editorial Rules
+                        {typeof vaultAssetCount === "number" && (
+                          <span className="ml-1.5 rounded-full bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9DB2FF]">
+                            {vaultAssetCount} indexed
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                        Upload case studies, PDFs/DOCX, YouTube videos, proof screenshots, or strict voice rules. Selective Hybrid RAG injects only matching proof into Writer, Keyword Research &amp; DoIt AI Chat.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("knowledge")}
+                    className={`${STUDIO_TOKENS.secondaryBtn} shrink-0`}
+                  >
+                    <span>Manage Knowledge Vault</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
               </div>
+            )}
+
+            {/* TAB 1B: BRAND KNOWLEDGE VAULT & VOICE RULES */}
+            {activeTab === "knowledge" && (
+              <BrandKnowledgeVaultPanel
+                site={site}
+                pillars={displayPillars}
+                onCountChange={setVaultAssetCount}
+              />
             )}
 
             {/* TAB 2: OFFERS & CTAS */}

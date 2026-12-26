@@ -1,6 +1,13 @@
 import type { CanonicalBlogProjectState } from "@/lib/blog-writer/canonical-state";
 import type { StudioPlanTier } from "@/lib/billing/studio-plans";
 import type { AuthorAuthorityProfile } from "@/lib/studio/types";
+import type {
+  ArticleClaimAuditReport,
+  ArticleContextAttachment,
+  AuthorityInterviewQuestion,
+  InformationGainMatrix,
+  RetrievedVaultChunk,
+} from "@/lib/studio/knowledge-vault.types";
 import type { WriterAiImageRecord } from "./ai-images/types";
 import type { WriterRefreshSource } from "./refresh-source";
 export type RichNode = {
@@ -280,6 +287,23 @@ export type ResearchPacket = {
   brandVoice?: BrandVoiceProfile;
   briefContract?: CanonicalBriefContract;
   capabilityLinks?: InternalCapabilityRecord[];
+  /** Explicit SERP consensus vs missing angles & AI fan-out questions for Information Gain */
+  informationGainMatrix?: InformationGainMatrix;
+  /** Tier-1 compact always-on global brand rules from Brand Knowledge Vault */
+  globalBrandRulesBlock?: string;
+  /** Tier-2 selective outline-level Brand Knowledge Vault evidence block */
+  vaultOutlineBlock?: string;
+  /** Retrieved Vault chunks eligible for section-level proof & deterministic Claim Verification */
+  vaultEvidenceChunks?: RetrievedVaultChunk[];
+  /** Verified R2 user proof images eligible for organic in-article placement */
+  vaultPlacementImages?: Array<{
+    tag: string;
+    assetId: string;
+    title: string;
+    url: string;
+    altText: string;
+    caption: string;
+  }>;
 };
 
 export type FeaturedBannerState = {
@@ -349,6 +373,10 @@ export type WriterHumanEdge = {
   realProofNote?: string;
   humanEditCount?: number;
   humanEditWordsDelta?: number;
+  interviewQuestions?: AuthorityInterviewQuestion[];
+  articleAttachments?: ArticleContextAttachment[];
+  excludedVaultAssetIds?: string[];
+  matchedVaultCount?: number;
 };
 
 export interface WriterWorkspaceState {
@@ -394,6 +422,7 @@ export interface WriterWorkspaceState {
   email?: { subject: string; body: string; sourceRevision: string };
   quizQuestions?: ComprehensionQuizQuestion[];
   humanEdge?: WriterHumanEdge;
+  claimAudit?: ArticleClaimAuditReport;
 }
 declare module "@/lib/blog-writer/canonical-state" {
   interface CanonicalBlogProjectState {

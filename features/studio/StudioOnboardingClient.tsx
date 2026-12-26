@@ -8,10 +8,14 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Database,
   Globe,
   Loader2,
   Plus,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
 import { upsertConnectedSite } from "@/lib/studio/store";
@@ -20,6 +24,8 @@ import { StudioPipelineProgressCard, type StudioPipelineStep } from "./ui";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import { syncKeywordsToCloud, syncSiteToCloud } from "@/lib/studio/cloud-sync-client";
 import { studioApiPost } from "@/lib/studio/studio-api-client";
+import { extractDocumentTextInBrowser } from "@/lib/studio/client-doc-extractor";
+import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import type {
   AuthorAuthorityProfile,
   AuthorVoiceStance,
@@ -140,6 +146,15 @@ export default function StudioOnboardingClient() {
   const [experienceAngle, setExperienceAngle] = useState("");
   const [voiceStance, setVoiceStance] = useState<AuthorVoiceStance | "">("");
 
+  // Optional starter Brand Knowledge Vault quick-add (collapsible, never blocks onboarding)
+  const [showStarterVault, setShowStarterVault] = useState(false);
+  const [starterRules, setStarterRules] = useState("");
+  const [starterDocTitle, setStarterDocTitle] = useState("");
+  const [starterDocText, setStarterDocText] = useState("");
+  const [starterDocFileName, setStarterDocFileName] = useState("");
+  const [starterUrl, setStarterUrl] = useState("");
+  const [extractingStarterDoc, setExtractingStarterDoc] = useState(false);
+
   const [runningSnapshot, setRunningSnapshot] = useState(false);
   const [connectStage, setConnectStage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -194,6 +209,80 @@ export default function StudioOnboardingClient() {
         : {}),
       ...(voiceStance ? { voiceStance } : {}),
     };
+  };
+
+  const handleStarterDocUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setExtractingStarterDoc(true);
+    setErrorMsg("");
+    try {
+      const extracted = await extractDocumentTextInBrowser(file, 10);
+      setStarterDocTitle(extracted.title);
+      setStarterDocText(extracted.text);
+      setStarterDocFileName(extracted.fileName);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not extract starter document.");
+    } finally {
+      setExtractingStarterDoc(false);
+    }
+  };
+
+  /** Non-blocking best-effort ingestion of optional starter Brand Knowledge Vault assets. */
+  const syncStarterVaultAssets = async (cloudSiteId: string, normalizedSiteUrl?: string) => {
+    const jobs: Array<Promise<unknown>> = [];
+    if (starterRules.trim().length >= 15) {
+      jobs.push(
+        authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            siteId: cloudSiteId,
+            siteUrl: normalizedSiteUrl || undefined,
+            assetKind: "instruction",
+            title: "Global Brand & Editorial Rules",
+            scope: "always_on",
+            rawText: starterRules.trim().slice(0, 2500),
+          }),
+        }).catch(() => {}),
+      );
+    }
+    if (starterDocText.trim().length >= 40) {
+      jobs.push(
+        authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            siteId: cloudSiteId,
+            siteUrl: normalizedSiteUrl || undefined,
+            assetKind: "document",
+            title: starterDocTitle.trim() || "Brand Proof Document",
+            scope: "topic_scoped",
+            rawText: starterDocText.trim(),
+          }),
+        }).catch(() => {}),
+      );
+    }
+    if (/^https?:\/\//i.test(starterUrl.trim())) {
+      jobs.push(
+        authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            siteId: cloudSiteId,
+            siteUrl: normalizedSiteUrl || undefined,
+            assetKind: "url",
+            scope: "topic_scoped",
+            sourceUrl: starterUrl.trim(),
+            allowUrlCitation: false,
+          }),
+        }).catch(() => {}),
+      );
+    }
+    if (jobs.length > 0) {
+      await Promise.allSettled(jobs);
+    }
   };
 
   const handleConnectExistingSite = async (e: React.FormEvent) => {
@@ -295,7 +384,10 @@ export default function StudioOnboardingClient() {
       // Run full Deep Brand Intelligence pass immediately on connect so brand color, offers,
       // audiences, pillars, and voice are ready the moment the user enters Studio.
       setConnectStage("2/2 Deep Brand DNA: colors, offers, audiences & voice...");
-      await runDeepBrandDnaForSite(connectedSite, { forceRefresh: false });
+      await Promise.allSettled([
+        runDeepBrandDnaForSite(connectedSite, { forceRefresh: false }),
+        syncStarterVaultAssets(cloudSiteId, connectedSite.url),
+      ]);
       didNavigate = true;
       router.push("/studio/keywords");
     } catch (err) {
@@ -370,6 +462,7 @@ export default function StudioOnboardingClient() {
 
       const savedProfile: ConnectedStudioSite = { ...newProfile, id: cloudSiteId };
       upsertConnectedSite(savedProfile, []);
+      await syncStarterVaultAssets(cloudSiteId);
       didNavigate = true;
       router.push("/studio/keywords?autoDiscover=1");
     } catch (err) {
@@ -763,6 +856,91 @@ export default function StudioOnboardingClient() {
                 </select>
               </div>
             </div>
+          </div>
+
+          {/* Optional Collapsible Starter Brand Knowledge Vault */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40">
+            <button
+              type="button"
+              onClick={() => setShowStarterVault((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            >
+              <div className="flex items-center gap-2">
+                <Database size={15} className="shrink-0 text-[#5271FF] dark:text-[#9aabff]" />
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    Starter Brand Knowledge Vault &amp; Voice Rules
+                  </span>
+                  <span className="ml-2 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                    Optional · Skip anytime
+                  </span>
+                </div>
+              </div>
+              {showStarterVault ? (
+                <ChevronUp size={15} className="text-slate-400" />
+              ) : (
+                <ChevronDown size={15} className="text-slate-400" />
+              )}
+            </button>
+
+            {showStarterVault && (
+              <div className="space-y-3 border-t border-slate-200/80 px-4 py-3.5 dark:border-slate-800">
+                <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Optionally seed your workspace with custom editorial rules or a flagship case study/PDF right away. You can add unlimited PDFs, YouTube videos, URLs, and proof screenshots anytime in Overview → Knowledge Vault.
+                </p>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                    Global Brand / Editorial Rules{" "}
+                    <span className="font-normal text-slate-400">(always-on across drafts)</span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={starterRules}
+                    onChange={(e) => setStarterRules(e.target.value.slice(0, 2500))}
+                    placeholder="e.g., Write for senior B2B buyers. Never exaggerate ROI. Reference our free audit only once in the conclusion."
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Upload a Proof PDF / DOCX / MD{" "}
+                      <span className="font-normal text-slate-400">(parsed locally)</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-600 transition hover:border-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                      <span className="truncate">
+                        {extractingStarterDoc
+                          ? "Extracting document..."
+                          : starterDocFileName || "Choose PDF, DOCX, TXT, or MD"}
+                      </span>
+                      <Upload size={13} className="shrink-0 text-[#5271FF]" />
+                      <input
+                        type="file"
+                        accept=".pdf,.docx,.md,.markdown,.txt,.csv"
+                        className="sr-only"
+                        onChange={handleStarterDocUpload}
+                      />
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      Reference Docs / Secondary Site URL{" "}
+                      <span className="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={starterUrl}
+                      onChange={(e) => setStarterUrl(e.target.value)}
+                      placeholder="https://docs.yourdomain.com/guide"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#5271FF] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {errorMsg && (

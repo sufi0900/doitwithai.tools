@@ -455,7 +455,8 @@ STRICT RULES:
 2. Front-load the target keyword naturally in recommendedTitle (48–60 chars) and recommendedMetaDescription (135–156 chars with a concrete value hook).
 3. Respect pageType (${report.pageType}): never turn a homepage, service, or tool page into a generic blog post.
 4. Make geoAnswerCapsule50Words a crisp 40–55 word direct answer citing concrete specifics from bodyExcerpt.
-5. Return valid JSON only.`,
+5. Respect any Brand Knowledge Vault Editorial Rules in Site Brain and, if first-party proof assets exist, suggest high-authority missingSubtopics that reinforce E-E-A-T.
+6. Return valid JSON only.`,
           userPrompt: JSON.stringify({
             url: report.pageUrl,
             pageType: report.pageType,

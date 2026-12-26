@@ -54,6 +54,12 @@ export interface StudioPlanPolicy {
     seoIssuesVisibleCount: number;
     promptsVisibleCount: number;
     copilotMsgs: number;
+    /** Authority-First Brand Knowledge Vault limits per connected site (-1 = unlimited) */
+    knowledgeVaultAssetsPerSite: number;
+    knowledgeVaultMaxFileMb: number;
+    authorityInterviewQuestions: number;
+    articleContextAttachmentsMax: number;
+    editorialRulesMaxChars: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -68,6 +74,12 @@ export interface StudioPlanPolicy {
     gscFullInsightsUnlocked: boolean;
     /** Live Google SERP & real-time web research (Serper / Tavily) — exclusive to Pro, Agency & Unlimited */
     liveWebSerpResearch: boolean;
+    /** Knowledge Vault vision image indexing & in-article placement (Pro+) */
+    knowledgeVaultVisionImages: boolean;
+    /** Hybrid pgvector + FTS retrieval (Starter+); Free uses FTS selective RAG */
+    knowledgeVaultHybridVectorRag: boolean;
+    /** Cross-studio Knowledge Vault sync across Keywords, Social, Email, DoIt AI & SEO (Pro+) */
+    knowledgeVaultCrossStudioSync: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -107,6 +119,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       seoIssuesVisibleCount: 3,
       promptsVisibleCount: 10,
       copilotMsgs: 15,
+      knowledgeVaultAssetsPerSite: 2,
+      knowledgeVaultMaxFileMb: 2,
+      authorityInterviewQuestions: 3,
+      articleContextAttachmentsMax: 1,
+      editorialRulesMaxChars: 600,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -120,6 +137,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: false,
       liveWebSerpResearch: false,
+      knowledgeVaultVisionImages: false,
+      knowledgeVaultHybridVectorRag: false,
+      knowledgeVaultCrossStudioSync: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -156,6 +176,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       seoIssuesVisibleCount: -1,
       promptsVisibleCount: 50,
       copilotMsgs: 125,
+      knowledgeVaultAssetsPerSite: 10,
+      knowledgeVaultMaxFileMb: 5,
+      authorityInterviewQuestions: 4,
+      articleContextAttachmentsMax: 2,
+      editorialRulesMaxChars: 1500,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -169,6 +194,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
       liveWebSerpResearch: false,
+      knowledgeVaultVisionImages: false,
+      knowledgeVaultHybridVectorRag: true,
+      knowledgeVaultCrossStudioSync: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -206,6 +234,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       seoIssuesVisibleCount: -1,
       promptsVisibleCount: -1,
       copilotMsgs: 300,
+      knowledgeVaultAssetsPerSite: 30,
+      knowledgeVaultMaxFileMb: 10,
+      authorityInterviewQuestions: 5,
+      articleContextAttachmentsMax: 5,
+      editorialRulesMaxChars: 2500,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -219,6 +252,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
       liveWebSerpResearch: true,
+      knowledgeVaultVisionImages: true,
+      knowledgeVaultHybridVectorRag: true,
+      knowledgeVaultCrossStudioSync: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -255,6 +291,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       seoIssuesVisibleCount: -1,
       promptsVisibleCount: -1,
       copilotMsgs: 1000,
+      knowledgeVaultAssetsPerSite: 100,
+      knowledgeVaultMaxFileMb: 15,
+      authorityInterviewQuestions: 5,
+      articleContextAttachmentsMax: 8,
+      editorialRulesMaxChars: 2500,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -268,6 +309,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
       liveWebSerpResearch: true,
+      knowledgeVaultVisionImages: true,
+      knowledgeVaultHybridVectorRag: true,
+      knowledgeVaultCrossStudioSync: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -304,6 +348,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       seoIssuesVisibleCount: -1,
       promptsVisibleCount: -1,
       copilotMsgs: -1,
+      knowledgeVaultAssetsPerSite: -1,
+      knowledgeVaultMaxFileMb: 20,
+      authorityInterviewQuestions: 5,
+      articleContextAttachmentsMax: 10,
+      editorialRulesMaxChars: 4000,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -317,6 +366,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       gscConnectUnlocked: true,
       gscFullInsightsUnlocked: true,
       liveWebSerpResearch: true,
+      knowledgeVaultVisionImages: true,
+      knowledgeVaultHybridVectorRag: true,
+      knowledgeVaultCrossStudioSync: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,

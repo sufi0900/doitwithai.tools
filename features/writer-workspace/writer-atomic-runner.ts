@@ -136,6 +136,10 @@ export function createAtomicRunner(
               toneMode: wCurrent.toneMode || "auto",
               includeWebResearch: true,
               refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
+              ...(wCurrent.studioWebsite?.id ? { siteId: wCurrent.studioWebsite.id } : {}),
+              ...(wCurrent.humanEdge?.excludedVaultAssetIds?.length
+                ? { excludedVaultAssetIds: wCurrent.humanEdge.excludedVaultAssetIds.slice(0, 50) }
+                : {}),
             }),
           });
           const json = await res.json().catch(() => null);

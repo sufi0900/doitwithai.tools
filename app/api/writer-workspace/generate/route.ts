@@ -21,6 +21,7 @@ export const POST = requireWriterAccount(async (request, owner) => {
     configured: isStudioAiConfigured,
     limit: checkStudioRateLimit,
     search: allowLiveSerp ? executeStudioGroundedSearch : undefined,
+    ownerUserId: owner,
   });
   return handler(request);
 });

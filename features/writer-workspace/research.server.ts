@@ -35,6 +35,12 @@ import type {
 } from "./types";
 
 import { writerRefreshSourceSchema } from "./refresh-source";
+import {
+  formatSelectiveVaultPromptBlock,
+  loadAlwaysOnBrandRulesForServiceRole,
+  retrieveVaultForServiceRole,
+} from "@/lib/studio/knowledge-vault.server";
+import { buildInformationGainMatrix } from "@/lib/studio/knowledge-vault.types";
 
 export const researchRequestSchema = z.object({
   requestId: z.string().min(6).max(100),
@@ -51,6 +57,8 @@ export const researchRequestSchema = z.object({
   toneMode: z.enum(["auto", "custom"]).default("auto"),
   includeWebResearch: z.boolean().default(true),
   refreshSource: writerRefreshSourceSchema.optional(),
+  siteId: z.string().max(120).optional(),
+  excludedVaultAssetIds: z.array(z.string().max(120)).max(50).optional(),
 });
 
 const aiResearchSchema = z.object({
@@ -85,6 +93,8 @@ type ResearchDeps = {
   }) => Promise<StudioGroundedSearchResult>;
   /** Fail-closed live paid SERP flag from server-side plan verification */
   allowLiveSerp?: boolean;
+  /** Authenticated Studio owner user ID for tenant-isolated Brand Knowledge Vault RAG */
+  ownerUserId?: string;
 };
 
 const DOITWITHAI_INTERNAL_CATALOG = DOITWITHAI_CAPABILITY_CATALOG.map((item) => ({
@@ -1180,7 +1190,9 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
 
       const fetcher = deps.fetchPage || fetchPublic;
       const serpPlanGated = deps.allowLiveSerp === false;
-      const [siteResult, groundedResult, webResult] = await Promise.all([
+      const resolvedVaultUserId = (deps.ownerUserId || req.headers.get("x-studio-user-id") || "").trim();
+      const resolvedVaultSiteId = (data.siteId || req.headers.get("x-studio-site-id") || "").trim();
+      const [siteResult, groundedResult, webResult, vaultAlwaysOn, vaultChunks] = await Promise.all([
         targetSite
           ? discoverSiteInternalLinks(
               targetSite,
@@ -1221,7 +1233,43 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
               fetcher,
             )
           : Promise.resolve({ links: [], snippets: [], warnings: [] }),
+        resolvedVaultUserId && resolvedVaultSiteId
+          ? loadAlwaysOnBrandRulesForServiceRole({
+              userId: resolvedVaultUserId,
+              siteId: resolvedVaultSiteId,
+              timeoutMs: 3_000,
+            })
+          : Promise.resolve({ block: "", totalEnabledAssets: 0, topicSummaries: [] as string[] }),
+        resolvedVaultUserId && resolvedVaultSiteId
+          ? retrieveVaultForServiceRole({
+              userId: resolvedVaultUserId,
+              siteId: resolvedVaultSiteId,
+              queryText: `${focusKw} ${topic}`.slice(0, 400),
+              matchCount: 6,
+              minSimilarity: 0.42,
+              useVector: true,
+              excludeAssetIds: data.excludedVaultAssetIds,
+              timeoutMs: 4_000,
+            })
+          : Promise.resolve([]),
       ]);
+
+      const formattedVault =
+        vaultChunks.length > 0
+          ? formatSelectiveVaultPromptBlock({
+              chunks: vaultChunks,
+              maxTokens: 1100,
+              mode: "outline",
+            })
+          : null;
+      const vaultExtras: Partial<ResearchPacket> = {
+        ...(vaultAlwaysOn.block ? { globalBrandRulesBlock: vaultAlwaysOn.block } : {}),
+        ...(formattedVault?.promptBlock ? { vaultOutlineBlock: formattedVault.promptBlock } : {}),
+        ...(vaultChunks.length > 0 ? { vaultEvidenceChunks: vaultChunks.slice(0, 6) } : {}),
+        ...(formattedVault?.placementImages.length
+          ? { vaultPlacementImages: formattedVault.placementImages }
+          : {}),
+      };
 
       const rawExternalLinks: ResearchLinkItem[] = [];
       const seenExt = new Set<string>();
@@ -1410,6 +1458,14 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
           brandVoice,
           briefContract,
           capabilityLinks: DOITWITHAI_CAPABILITY_CATALOG,
+          informationGainMatrix: buildInformationGainMatrix({
+            keyword: focusKw,
+            competitorPages: resolvedBenchmarks.analyzedPages,
+            competitorAngles: declaredCompetitorAngles,
+            fanOutQuestions,
+            observedQuestions: groundedResult.peopleAlsoAsk,
+          }),
+          ...vaultExtras,
           warnings: [
             ...warnings,
             "AI keyword clustering is offline; using deterministic brief analysis.",
@@ -1518,6 +1574,14 @@ export function createResearchHandler(deps: ResearchDeps = {}) {
         brandVoice,
         briefContract,
         capabilityLinks: DOITWITHAI_CAPABILITY_CATALOG,
+        informationGainMatrix: buildInformationGainMatrix({
+          keyword: finalPrimaryKw,
+          competitorPages: resolvedBenchmarks.analyzedPages,
+          competitorAngles: [...declaredCompetitorAngles, ...parsedAi.competitorAngles],
+          fanOutQuestions: mergedQuestions,
+          observedQuestions: groundedResult.peopleAlsoAsk,
+        }),
+        ...vaultExtras,
         warnings,
       };
 

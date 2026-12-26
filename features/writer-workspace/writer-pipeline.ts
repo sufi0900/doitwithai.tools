@@ -52,6 +52,10 @@ import {
   auditAndRepairArticleFactualIntegrity,
   matchSectionLinksByCapability,
 } from "./niche-policies";
+import {
+  auditArticleClaimsDeterministically,
+  formatInformationGainPromptBlock,
+} from "@/lib/studio/knowledge-vault.types";
 
 export const INITIAL_PIPELINE_STAGES: PipelineStageRecord[] = [
   { id: "analyze", label: "Deep Brief & Prompt Analyzer", status: "pending" },
@@ -339,10 +343,46 @@ export function generationContext(p: Project) {
       : {}),
     ...(scoped
       ? {
+          siteId: scoped.id.slice(0, 120),
           websiteUrl: scoped.url.slice(0, 490),
           brandName: scoped.brandName.slice(0, 155),
         }
       : {}),
+    ...(w.humanEdge?.excludedVaultAssetIds?.length
+      ? { excludedVaultAssetIds: w.humanEdge.excludedVaultAssetIds.slice(0, 50) }
+      : {}),
+    ...(research?.globalBrandRulesBlock
+      ? { globalBrandRules: research.globalBrandRulesBlock.slice(0, 1750) }
+      : {}),
+    ...(research?.informationGainMatrix
+      ? {
+          informationGainSummary: formatInformationGainPromptBlock(
+            research.informationGainMatrix,
+          ).slice(0, 2100),
+        }
+      : {}),
+    ...(() => {
+      const attachmentImgs = (w.humanEdge?.articleAttachments || [])
+        .filter((a) => a.kind === "image" && a.allowImagePlacement && a.imageUrl)
+        .map((a, idx) => ({
+          tag: `AIMG${idx + 1}`,
+          title: a.title.slice(0, 160),
+          url: a.imageUrl!,
+          altText: (a.imageAltText || a.title).slice(0, 220),
+          caption: (a.imageCaption || a.title).slice(0, 280),
+        }));
+      const vaultImgs = (research?.vaultPlacementImages || []).map((img) => ({
+        tag: img.tag,
+        title: img.title.slice(0, 160),
+        url: img.url,
+        altText: img.altText.slice(0, 220),
+        caption: img.caption.slice(0, 280),
+      }));
+      const mergedImgs = [...attachmentImgs, ...vaultImgs]
+        .filter((img, idx, arr) => arr.findIndex((o) => o.url === img.url) === idx)
+        .slice(0, 4);
+      return mergedImgs.length > 0 ? { vaultPlacementImages: mergedImgs } : {};
+    })(),
     instruction: (p.customUserInstructions || "").slice(0, 1950),
   };
 }
@@ -492,6 +532,10 @@ export function createWriterPipeline(
           toneMode: wCurrent.toneMode || "auto",
           includeWebResearch: true,
           refreshSource: wCurrent.briefMode === "refresh" ? wCurrent.refreshSource : undefined,
+          ...(wCurrent.studioWebsite?.id ? { siteId: wCurrent.studioWebsite.id } : {}),
+          ...(wCurrent.humanEdge?.excludedVaultAssetIds?.length
+            ? { excludedVaultAssetIds: wCurrent.humanEdge.excludedVaultAssetIds.slice(0, 50) }
+            : {}),
         }),
       });
       const json = await res.json().catch(() => null);
@@ -638,6 +682,9 @@ export function createWriterPipeline(
       abort.signal,
       {
         outline: supplied,
+        ...(wPlan.research?.vaultOutlineBlock
+          ? { vaultContextBlock: wPlan.research.vaultOutlineBlock.slice(0, 4800) }
+          : {}),
         ...(tierPolicy
           ? {
               maxSections: tierPolicy.limits.maxArticleSections,
@@ -1163,6 +1210,52 @@ export function createWriterPipeline(
       enrichmentStatus: "complete",
     });
 
+    // Zero-LLM-Cost Deterministic Claim Verification Audit Gate:
+    // Cross-checks quantitative claims against Brand Knowledge Vault, Expert Interview, and Research Ledger.
+    const auditedSectionsForClaims =
+      auditResult.repairedCount > 0 ? auditResult.updatedSections : projectForAudit.sections;
+    const wAudit = workspace(projectForAudit);
+    const claimAuditReport = auditArticleClaimsDeterministically({
+      sections: auditedSectionsForClaims.map((sec) => ({
+        heading: sec.h2Text,
+        bodyMarkdown: bodyOf(sec),
+      })),
+      vaultEvidenceTexts: (wAudit.research?.vaultEvidenceChunks || []).map((c) => ({
+        label: `Brand Vault: ${c.assetTitle}`,
+        text: c.content,
+      })),
+      interviewAnswers: [
+        ...(wAudit.humanEdge?.interviewQuestions || [])
+          .filter((q) => (q.answer || "").trim().length >= 5)
+          .map((q) => ({ label: `Expert Interview: ${q.label}`, text: q.answer || "" })),
+        ...(wAudit.humanEdge?.realProofNote?.trim()
+          ? [{ label: "Author Proof Note", text: wAudit.humanEdge.realProofNote }]
+          : []),
+        ...(wAudit.humanEdge?.personalTake?.trim()
+          ? [{ label: "Author Directive", text: wAudit.humanEdge.personalTake }]
+          : []),
+        ...(wAudit.humanEdge?.articleAttachments || [])
+          .filter((a) => a.textContent?.trim() || a.imageCaption?.trim())
+          .map((a) => ({
+            label: `Attachment: ${a.title}`,
+            text: `${a.textContent || ""} ${a.imageCaption || ""}`.trim(),
+          })),
+      ],
+      researchFacts: [
+        ...(wAudit.research?.factLedger?.verifiedFacts || []).map((f) => ({
+          label: f.sourceTitle || "Research Fact Ledger",
+          text: `${f.fact} ${f.value || ""}`,
+        })),
+        ...(wAudit.research?.groundedSummary
+          ? [{ label: "Live Research Summary", text: wAudit.research.groundedSummary }]
+          : []),
+        ...(wAudit.research?.evidencePassages || []).map((ev) => ({
+          label: ev.sourceTitle || "Research Source",
+          text: ev.claimOrFact,
+        })),
+      ],
+    });
+
     if (auditResult.repairedCount > 0 || preLinkSanitize.strippedCount > 0) {
       update((now) => ({
         ...now,
@@ -1173,6 +1266,7 @@ export function createWriterPipeline(
         writerWorkspace: {
           ...workspace(now),
           verificationLog: auditResult.report,
+          claimAudit: claimAuditReport,
         },
       }));
     } else {
@@ -1181,6 +1275,7 @@ export function createWriterPipeline(
         writerWorkspace: {
           ...workspace(now),
           verificationLog: auditResult.report,
+          claimAudit: claimAuditReport,
         },
       }));
     }
@@ -1458,6 +1553,7 @@ export function createWriterPipeline(
         {
           studioUnlocked: true,
           verificationLog: failedAudit.report,
+          claimAudit: claimAuditReport,
         },
       );
       const linkChecked = sanitizeProjectInternalLinks(unlockedBase);

@@ -32,6 +32,10 @@ import {
   partitionResearchSources,
   selectSectionExternalEvidence,
 } from "./external-linking-engine";
+import {
+  formatSelectiveVaultPromptBlock,
+  retrieveVaultForServiceRole,
+} from "@/lib/studio/knowledge-vault.server";
 
 const PROMO_DOWNLOAD_URL_RE =
   /\.(?:zip|rar|7z|tar|gz)(?:$|\?)|\/(?:download|free-pack|bundle-zip)\b/i;
@@ -214,6 +218,24 @@ export const requestSchema = z.object({
   /** Read-only neighbouring text so inline edits match voice without full-article context. */
   contextBefore: z.string().max(1500).default(""),
   contextAfter: z.string().max(1500).default(""),
+  /** Authority-First Brand Knowledge Vault & Information Gain fields (all optional & bounded). */
+  siteId: z.string().max(120).optional(),
+  excludedVaultAssetIds: z.array(z.string().max(120)).max(50).optional(),
+  globalBrandRules: z.string().max(1800).optional(),
+  vaultContextBlock: z.string().max(5200).optional(),
+  informationGainSummary: z.string().max(2200).optional(),
+  vaultPlacementImages: z
+    .array(
+      z.object({
+        tag: z.string().max(20).optional(),
+        title: z.string().max(180),
+        url: z.string().url().max(1500),
+        altText: z.string().max(240),
+        caption: z.string().max(320).optional(),
+      }),
+    )
+    .max(4)
+    .optional(),
 });
 
 const planSchema = z.object({
@@ -294,6 +316,7 @@ type Deps = {
   configured?: (model: string) => boolean;
   limit?: typeof checkAiToolRateLimit;
   search?: typeof executeStudioGroundedSearch;
+  ownerUserId?: string;
 };
 
 function normalizePlanCandidate(raw: unknown, maxSections?: number, maxSubheadingsPerSection?: number): unknown {
@@ -855,6 +878,68 @@ export function createGenerationHandler(deps: Deps = {}) {
       const factLedgerHint = data.factLedgerSummary
         ? `\n${data.factLedgerSummary}`
         : "";
+      // Tier-1 Always-On Global Brand Rules (strictly subordinate to Markdown H2/H3 formatting guards)
+      const globalRulesHint = data.globalBrandRules?.trim()
+        ? `\n${data.globalBrandRules.trim().slice(0, 1500)}\n(Apply these brand/editorial rules naturally while preserving clean Markdown headings, valid links, and factual honesty.)`
+        : "";
+      // Explicit Information Gain Gap Matrix (consensus baseline vs missing differentiator angles)
+      const infoGainHint = data.informationGainSummary?.trim()
+        ? `\n${data.informationGainSummary.trim().slice(0, 1900)}`
+        : "";
+
+      // Per-section Selective Brand Knowledge Vault RAG (runs lazily for interactive section drafts if not already injected by DO)
+      let effectiveVaultBlock = data.vaultContextBlock?.trim() || "";
+      let effectivePlacementImages = [...(data.vaultPlacementImages || [])];
+      const resolvedOwnerId = (deps.ownerUserId || req.headers.get("x-studio-user-id") || "").trim();
+      const resolvedSiteId = (data.siteId || req.headers.get("x-studio-site-id") || "").trim();
+      if (
+        data.operation === "section" &&
+        !isDraftingLastSection &&
+        !effectiveVaultBlock &&
+        resolvedOwnerId &&
+        resolvedSiteId &&
+        data.section?.heading
+      ) {
+        const secQuery = [
+          data.section.heading,
+          ...(data.section.subheadings || []).slice(0, 3),
+          data.keyword || "",
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .slice(0, 420);
+        const secChunks = await retrieveVaultForServiceRole({
+          userId: resolvedOwnerId,
+          siteId: resolvedSiteId,
+          queryText: secQuery,
+          matchCount: 3,
+          minSimilarity: 0.42,
+          useVector: true,
+          excludeAssetIds: data.excludedVaultAssetIds,
+          timeoutMs: 3_200,
+        });
+        if (secChunks.length > 0) {
+          const packed = formatSelectiveVaultPromptBlock({
+            chunks: secChunks,
+            maxTokens: 650,
+            mode: "section",
+          });
+          if (packed.promptBlock) effectiveVaultBlock = packed.promptBlock;
+          for (const img of packed.placementImages) {
+            if (!effectivePlacementImages.some((e) => e.url === img.url)) {
+              effectivePlacementImages.push(img);
+            }
+          }
+        }
+      }
+
+      const vaultEvidenceHint = effectiveVaultBlock
+        ? `\n${effectiveVaultBlock.slice(0, 4600)}`
+        : "";
+      const geoAnswerCapsuleHint =
+        data.operation === "section" && !isDraftingLastSection
+          ? "\nGEO / AI-SEARCH ANSWER CAPSULE: When this H2 directly answers a core reader question, open the first 2–3 sentences with a crisp 40–60 word self-contained direct answer before expanding into mechanisms, examples, or steps."
+          : "";
       const semanticHint =
         data.operation === "section" && data.semanticTerms.length
           ? `\nNatural topical terms to cover where genuinely relevant (zero stuffing): ${data.semanticTerms.slice(0, 12).join(", ")}`
@@ -922,11 +1007,11 @@ export function createGenerationHandler(deps: Deps = {}) {
         "\nUNIVERSAL READER-FIRST FORMAT INTELLIGENCE (applies across every topic and industry): Before writing any block, check it from a real human reader's perspective on both desktop and mobile and choose the single clearest, most scannable format for that information: (1) Flowing prose (2–4 crisp sentences per paragraph) for explanations, reasoning, trade-offs, and real-world scenarios — avoid dense walls of text. (2) Clean 2–4 column Markdown tables (zero empty cells, max 4 columns so it never cramps on mobile) whenever presenting multi-attribute comparisons, rubrics, schedules, timelines, pros/cons, thresholds, or structured field/data mappings — NEVER dump unformatted comma-separated lists or raw 6+ column horizontal strings into prose. (3) Numbered lists (`1.`, `2.`, `3.`) for sequential steps or ranked priorities. (4) Bullet lists (`- **Item:** clear detail`; never write literal 'Bold lead-ins:') for checklists, criteria, or non-sequential takeaways. (5) Fenced code blocks (` ```lang `) ONLY when the reader literally needs copyable programming syntax or markup — never wrap plain prose, spreadsheets, or raw comma-separated data in code fences or inline backticks.";
       const task =
         data.operation === "plan"
-          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Ensure the final H2 is a genuine topic-specific closing summary with ZERO H3 subheadings (so it drafts as 2–3 clean, flowing paragraphs ending with a natural clickable CTA; NEVER use generic "Conclusion & Key Takeaways" and NEVER make the closing heading a standalone newsletter signup or promotional CTA). Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${freshnessAnchor}${factLedgerHint}${planScopeBudgetHint}${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
+          ? `Propose a deeply practical article outline and SEO metadata matched to the content archetype and niche policy. Follow the user's brief carefully, retaining supplied H2/H3 wording and respecting any custom section, visual, or conclusion requests. Make H2/H3 headings concrete, task-specific, and non-repetitive. Ensure the final H2 is a genuine topic-specific closing summary with ZERO H3 subheadings (so it drafts as 2–3 clean, flowing paragraphs ending with a natural clickable CTA; NEVER use generic "Conclusion & Key Takeaways" and NEVER make the closing heading a standalone newsletter signup or promotional CTA). Write a natural, human-first introduction that answers the core question and sets realistic scope without mechanical keyword repetition.${freshnessAnchor}${factLedgerHint}${globalRulesHint}${infoGainHint}${vaultEvidenceHint}${planScopeBudgetHint}${policyHint}${voiceHint} Suggest 4 diverse SEO meta titles (48-58 chars, <=580px) and 3 meta descriptions (135-156 chars, <=920px), putting your strongest option in metaTitle/metaDescription. Do not draft full body sections yet.`
           : data.operation === "section" && isDraftingLastSection
-            ? `Write ONLY the concise closing section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Write exactly 2–3 short, natural prose paragraphs (110–180 words total) that synthesize the key strategic takeaway, reinforce the reader's first practical action, and end with 1 smooth, clickable conversion CTA sentence pointing to the site's conversion landing URL. STRICTLY FORBIDDEN in this closing section: new worked examples, CSV/data schemas, code blocks, Markdown tables, bullet or numbered lists, ### H3 subheadings, **Bold Mini-Headings**, blockquotes, raw emojis, horizontal rules (---), "Editorial Note" disclaimers, or AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape").${sectionPacingHint}${voiceHint}${priorMemoryHint}`
+            ? `Write ONLY the concise closing section body in Markdown for H2 "${data.section?.heading || ""}". Do not repeat its H2 heading or include an H1. Write exactly 2–3 short, natural prose paragraphs (110–180 words total) that synthesize the key strategic takeaway, reinforce the reader's first practical action, and end with 1 smooth, clickable conversion CTA sentence pointing to the site's conversion landing URL. STRICTLY FORBIDDEN in this closing section: new worked examples, CSV/data schemas, code blocks, Markdown tables, bullet or numbered lists, ### H3 subheadings, **Bold Mini-Headings**, blockquotes, raw emojis, horizontal rules (---), "Editorial Note" disclaimers, or AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape").${globalRulesHint}${sectionPacingHint}${voiceHint}${priorMemoryHint}`
             : data.operation === "section"
-              ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}" (no H1, no repeated H2). Deliver concrete practitioner depth: explain real mechanisms, trade-offs, actionable steps, and edge cases with varied sentence cadence (mix crisp 7–12 word sentences with 16–24 word explanations). STRICT GROUNDING: NEVER invent URLs (internal or external), fake statistics, or fabricated unnamed-company case studies (e.g. "an e-commerce brand saw a 25% increase"). NEVER repeat formulaic lead-ins ("For example, you can use...", "For instance, you can use...", "Practitioners can...", "By leveraging...") across sections, and ban AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape", "it is important to note"). For comparison/versus sections where options are weighed side-by-side, include a clean 2–4 column Markdown comparison table when it clarifies the trade-off. Follow Google's descriptive anchor-text best practices for every verified internal or external link (natural 2–7 word phrase; never generic "here"/"get started today" or raw title dumps). Cite supplied external evidence only where it genuinely backs a concrete rule, doc, or claim; 0 external links is fine when none fit. Use at most 1–2 editorial pull-quotes (\`> ...\`) across the whole article. Put a blank line before and after every ### subheading. No raw emojis or horizontal rules (---).${formatSelectionContract}${freshnessAnchor}${factLedgerHint}${sectionPacingHint}${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
+              ? `Write only the specified section body in Markdown for H2 "${data.section?.heading || ""}" (no H1, no repeated H2). Deliver concrete practitioner depth: explain real mechanisms, trade-offs, actionable steps, and edge cases with varied sentence cadence (mix crisp 7–12 word sentences with 16–24 word explanations). STRICT GROUNDING: NEVER invent URLs (internal or external), fake statistics, or fabricated unnamed-company case studies (e.g. "an e-commerce brand saw a 25% increase"). NEVER repeat formulaic lead-ins ("For example, you can use...", "For instance, you can use...", "Practitioners can...", "By leveraging...") across sections, and ban AI clichés ("delve", "game-changer", "crucial", "moreover", "in today's digital landscape", "it is important to note"). For comparison/versus sections where options are weighed side-by-side, include a clean 2–4 column Markdown comparison table when it clarifies the trade-off. Follow Google's descriptive anchor-text best practices for every verified internal or external link (natural 2–7 word phrase; never generic "here"/"get started today" or raw title dumps). Cite supplied external evidence only where it genuinely backs a concrete rule, doc, or claim; 0 external links is fine when none fit. Use at most 1–2 editorial pull-quotes (\`> ...\`) across the whole article. Put a blank line before and after every ### subheading. No raw emojis or horizontal rules (---).${geoAnswerCapsuleHint}${formatSelectionContract}${freshnessAnchor}${factLedgerHint}${globalRulesHint}${vaultEvidenceHint}${sectionPacingHint}${policyHint}${sectionAssetHint}${openingStyleHint}${antiStuffingHint}${semanticHint}${introMemoryHint}${priorMemoryHint}${voiceHint}${expectedSubheadingsList}${verifiedLinkHint}`
               : data.operation === "enrichment"
                 ? `Generate a crisp editorial enrichment pack for the drafted article: (1) a concise 45-60 word reader summary preserving key qualifications, (2) a horizontal 16:9 Featured Banner (headline <=100 chars, subheadline <=160 chars, 2-3 word badge <=32 chars, descriptive WCAG altText <=120 chars never starting with 'image of'/'picture of'), (3) 4 relevant reader FAQ Q&A pairs (concise 2-3 sentence answers; never claim they came from Google People Also Ask), (4) descriptive <=120-char altText for each section heading, and (5) concise social hook, key takeaway, discussion prompt, thumbnail headline (<=70 chars), crisp 30-45s short video script (<=550 chars), and bulleted YouTube outline (<=750 chars) strictly grounded in the article and shared Fact Ledger (never contradict article facts, years, or entity acronyms; never use raw emojis).${factLedgerHint}${voiceHint}`
                 : "Rewrite or restructure the selected text/article segment according to the user's instruction. Preserve concrete meaning, voice, Markdown links [anchor](url), numbers, code, and qualifications; make prose natural, concise, and free of AI clichés. Always place a blank newline before and after any ## or ### Markdown heading and return only the updated text.";
@@ -1138,16 +1223,23 @@ export function createGenerationHandler(deps: Deps = {}) {
         const briefUrls = Array.from(
           (data.brief || "").matchAll(/https?:\/\/[^\s)>\]"']+/gi),
         ).map((m) => m[0]!.replace(/[.,;:!?]+$/, ""));
+        const vaultApprovedUrls = [
+          ...effectivePlacementImages.map((img) => img.url),
+          ...Array.from(
+            effectiveVaultBlock.matchAll(/Verified URL:\s*(https?:\/\/[^\s)>\]"']+)/gi),
+          ).map((m) => m[1]!.replace(/[.,;:!?]+$/, "")),
+        ];
         const allowedInternalUrls = [
           ...(data.websiteUrl ? [data.websiteUrl] : []),
           ...(data.primaryCtaUrl ? [data.primaryCtaUrl] : []),
           ...dnaUrls,
           ...briefUrls,
+          ...vaultApprovedUrls,
           ...(data.verifiedLinks || []).filter((l) => l.kind === "internal").map((l) => l.url),
           ...(data.sources || []).map((s) => s.url),
         ];
-        // Internal Linking Only: allow external links ONLY if the user explicitly supplied them in their brief.
-        const allowedExternalUrls = [...briefUrls];
+        // Internal Linking Only: allow external links ONLY if the user explicitly supplied them in their brief or approved them in Brand Knowledge Vault.
+        const allowedExternalUrls = [...briefUrls, ...vaultApprovedUrls];
         const verifiedOut = stripUnverifiedLinksFromSection(linted.markdown, {
           siteOrigin: data.websiteUrl,
           allowedInternalUrls,

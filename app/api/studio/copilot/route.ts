@@ -24,6 +24,10 @@ import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
 } from "@/lib/studio/site-brain.server";
+import {
+  formatSelectiveVaultPromptBlock,
+  retrieveSelectiveBrandKnowledge,
+} from "@/lib/studio/knowledge-vault.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -42,6 +46,7 @@ const requestSchema = z.object({
     .default([]),
   siteContext: z
     .object({
+      siteId: z.string().max(120).optional(),
       name: z.string().max(160).optional(),
       url: z.string().max(500).optional(),
       niche: z.string().max(300).optional(),
@@ -394,10 +399,11 @@ export async function POST(request: Request) {
         STUDIO_PLAN_POLICIES[copilotQuota.planTier].guardrails.maxCopilotOutputTokens + 400,
       ),
     );
-    const copilotSiteBrain = body.siteContext?.url || body.siteContext?.name
+    const copilotSiteBrain = body.siteContext?.siteId || body.siteContext?.url || body.siteContext?.name
       ? await loadCanonicalSiteBrain({
           supabase: auth.supabase,
           userId: auth.userId,
+          siteId: body.siteContext?.siteId,
           siteUrl: body.siteContext?.url,
           fallback: {
             siteName: body.siteContext?.name,
@@ -406,9 +412,41 @@ export async function POST(request: Request) {
           },
         }).catch(() => null)
       : null;
-    const siteBrainBlock = copilotSiteBrain
-      ? `\n\n${formatSiteBrainSystemBlock(copilotSiteBrain)}\n`
-      : "";
+
+    const copilotVaultSiteId =
+      body.siteContext?.siteId ||
+      (copilotSiteBrain?.siteId && copilotSiteBrain.siteId !== "studio-site"
+        ? copilotSiteBrain.siteId
+        : "");
+    const copilotVaultPolicy = STUDIO_PLAN_POLICIES[copilotQuota.planTier];
+    const copilotVaultChunks = copilotVaultSiteId
+      ? await retrieveSelectiveBrandKnowledge({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteId: copilotVaultSiteId,
+          queryText: body.message.slice(0, 400),
+          matchCount: 4,
+          minSimilarity: 0.44,
+          useVector: copilotVaultPolicy.features.knowledgeVaultHybridVectorRag,
+          useServiceRoleRpc: false,
+        }).catch(() => [])
+      : [];
+    const copilotVaultBlock =
+      copilotVaultChunks.length > 0
+        ? formatSelectiveVaultPromptBlock({
+            chunks: copilotVaultChunks,
+            maxTokens: 900,
+            mode: "copilot",
+          }).promptBlock
+        : "";
+
+    const siteBrainBlock = [
+      copilotSiteBrain ? formatSiteBrainSystemBlock(copilotSiteBrain) : "",
+      copilotVaultBlock,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    const wrappedSiteBrainBlock = siteBrainBlock ? `\n\n${siteBrainBlock}\n` : "";
 
     const { data } = await generateStudioStructured({
       schema: copilotReplySchema,
@@ -417,7 +455,7 @@ export async function POST(request: Request) {
       timeoutMs: 12_000,
       deadline: AbortSignal.timeout(24_000),
       temperature: 0.35,
-      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.${siteBrainBlock}
+      systemPrompt: `You are **DoIt AI**, the flagship, site-aware SEO, content, and growth agent inside DoItWithAI Studio.${wrappedSiteBrainBlock}
 
 You fuse three grounded layers:
 1. **User's Live Workspace (Read-Only)**: Connected website Brand DNA, audit issues, saved articles index (count, titles, scores, word counts, exact IDs), tracked keywords, planner items, and—when attached—\`selectedItemContext\` containing the full read-only text of a specific article, social post, or email newsletter.

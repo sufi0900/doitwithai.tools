@@ -123,6 +123,16 @@ function compactGeneratePayload(
   rawBody: string,
   isRetrySection: boolean,
   ragInternalLinks?: Array<{ url: string; title: string; snippet?: string }>,
+  sectionVault?: {
+    promptBlock?: string;
+    placementImages?: Array<{
+      tag?: string;
+      title: string;
+      url: string;
+      altText: string;
+      caption?: string;
+    }>;
+  },
 ): string {
   try {
     const payload = JSON.parse(rawBody) as Record<string, unknown>;
@@ -190,6 +200,30 @@ function compactGeneratePayload(
       if (typeof payload.introduction === "string" && payload.introduction.length > 2450) {
         payload.introduction = payload.introduction.slice(0, 2450);
       }
+      if (sectionVault?.promptBlock) {
+        payload.vaultContextBlock = sectionVault.promptBlock.slice(0, 4800);
+      }
+      if (sectionVault?.placementImages?.length) {
+        const existingImgs = Array.isArray(payload.vaultPlacementImages)
+          ? (payload.vaultPlacementImages as Array<{ url?: string }>)
+          : [];
+        const mergedImgs = [...existingImgs];
+        for (const img of sectionVault.placementImages) {
+          if (!mergedImgs.some((e) => e?.url === img.url)) {
+            mergedImgs.push(img);
+          }
+        }
+        payload.vaultPlacementImages = mergedImgs.slice(0, 4);
+      }
+      if (typeof payload.globalBrandRules === "string" && payload.globalBrandRules.length > 1750) {
+        payload.globalBrandRules = payload.globalBrandRules.slice(0, 1750);
+      }
+      if (typeof payload.vaultContextBlock === "string" && payload.vaultContextBlock.length > 5000) {
+        payload.vaultContextBlock = payload.vaultContextBlock.slice(0, 5000);
+      }
+      if (typeof payload.informationGainSummary === "string" && payload.informationGainSummary.length > 2100) {
+        payload.informationGainSummary = payload.informationGainSummary.slice(0, 2100);
+      }
       if (typeof payload.previousEnding === "string" && payload.previousEnding.length > 980) {
         payload.previousEnding = payload.previousEnding.slice(0, 980);
       }
@@ -203,6 +237,10 @@ function compactGeneratePayload(
       payload.briefContractSummary = "";
       payload.declaredCompetitorDomains = [];
       payload.priorSections = [];
+      payload.vaultContextBlock = undefined;
+      payload.globalBrandRules = undefined;
+      payload.informationGainSummary = undefined;
+      payload.vaultPlacementImages = undefined;
       if (typeof payload.siteEditorialDnaSummary === "string" && payload.siteEditorialDnaSummary.length > 2200) {
         payload.siteEditorialDnaSummary = payload.siteEditorialDnaSummary.slice(0, 2200);
       }
@@ -1115,6 +1153,18 @@ export class WriterJobs extends DurableObject implements WriterJobService {
         let body = init.body;
         if (typeof body === "string" && path.endsWith("/generate")) {
           let ragLinks: Array<{ url: string; title: string; snippet?: string }> | undefined;
+          let sectionVault:
+            | {
+                promptBlock?: string;
+                placementImages?: Array<{
+                  tag?: string;
+                  title: string;
+                  url: string;
+                  altText: string;
+                  caption?: string;
+                }>;
+              }
+            | undefined;
           if (siteId && job.owner) {
             try {
               const peek = JSON.parse(body) as {
@@ -1123,9 +1173,6 @@ export class WriterJobs extends DurableObject implements WriterJobService {
                 section?: { heading?: string; subheadings?: string[] };
               };
               if (peek.operation === "section" && peek.section?.heading) {
-                const { querySiteInventoryRagForService } = await import(
-                  "@/lib/studio/site-inventory.server"
-                );
                 const sectionQuery = [
                   peek.section.heading,
                   ...(peek.section.subheadings || []).slice(0, 3),
@@ -1133,13 +1180,31 @@ export class WriterJobs extends DurableObject implements WriterJobService {
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const hits = await querySiteInventoryRagForService({
-                  userId: job.owner,
-                  siteId,
-                  queryText: sectionQuery,
-                  limit: 16,
-                  timeoutMs: 2_000,
-                });
+                const excludedVaultAssetIds =
+                  job.project.writerWorkspace?.humanEdge?.excludedVaultAssetIds;
+                const [{ querySiteInventoryRagForService }, vaultMod] = await Promise.all([
+                  import("@/lib/studio/site-inventory.server"),
+                  import("@/lib/studio/knowledge-vault.server"),
+                ]);
+                const [hits, vaultChunks] = await Promise.all([
+                  querySiteInventoryRagForService({
+                    userId: job.owner,
+                    siteId,
+                    queryText: sectionQuery,
+                    limit: 16,
+                    timeoutMs: 2_000,
+                  }),
+                  vaultMod.retrieveVaultForServiceRole({
+                    userId: job.owner,
+                    siteId,
+                    queryText: sectionQuery,
+                    matchCount: 3,
+                    minSimilarity: 0.42,
+                    useVector: true,
+                    excludeAssetIds: excludedVaultAssetIds,
+                    timeoutMs: 3_000,
+                  }),
+                ]);
                 if (hits.length > 0) {
                   ragLinks = hits.map((h) => ({
                     url: h.url,
@@ -1147,12 +1212,28 @@ export class WriterJobs extends DurableObject implements WriterJobService {
                     snippet: h.snippet,
                   }));
                 }
+                if (vaultChunks.length > 0) {
+                  const packed = vaultMod.formatSelectiveVaultPromptBlock({
+                    chunks: vaultChunks,
+                    maxTokens: 650,
+                    mode: "section",
+                  });
+                  sectionVault = {
+                    promptBlock: packed.promptBlock || undefined,
+                    placementImages: packed.placementImages,
+                  };
+                }
               }
             } catch {
               // Non-fatal: fall back seamlessly to article-level verifiedLinks pool
             }
           }
-          body = compactGeneratePayload(body, job.step === "draft" && job.attempts > 1, ragLinks);
+          body = compactGeneratePayload(
+            body,
+            job.step === "draft" && job.attempts > 1,
+            ragLinks,
+            sectionVault,
+          );
         }
         const request = new Request(`https://writer.internal${path}`, { ...init, body, headers });
         return runWithTelemetryScope(

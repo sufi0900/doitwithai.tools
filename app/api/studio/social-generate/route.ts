@@ -28,6 +28,11 @@ import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
 } from "@/lib/studio/site-brain.server";
+import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
+import {
+  formatSelectiveVaultPromptBlock,
+  retrieveSelectiveBrandKnowledge,
+} from "@/lib/studio/knowledge-vault.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -44,6 +49,7 @@ const requestSchema = z.object({
   keyTakeaways: z.array(z.string().trim().max(400)).max(10).optional(),
   sectionHeadings: z.array(z.string().trim().max(240)).max(14).optional(),
   canonicalUrl: z.string().trim().max(600).optional(),
+  siteId: z.string().trim().max(120).optional(),
   brandName: z.string().trim().max(160).optional(),
   audience: z.string().trim().max(240).optional(),
   tone: z.string().trim().max(120).optional(),
@@ -891,10 +897,11 @@ export async function POST(request: Request) {
             ? 2800
             : 2600;
 
-      const socialSiteBrain = input.canonicalUrl || input.brandName
+      const socialSiteBrain = input.siteId || input.canonicalUrl || input.brandName
         ? await loadCanonicalSiteBrain({
             supabase: auth.supabase,
             userId: auth.userId,
+            siteId: input.siteId,
             siteUrl: input.canonicalUrl,
             fallback: {
               siteName: input.brandName,
@@ -902,10 +909,47 @@ export async function POST(request: Request) {
             },
           }).catch(() => null)
         : null;
+
+      let socialVaultBlock = "";
+      const socialVaultSiteId =
+        input.siteId ||
+        (socialSiteBrain?.siteId && socialSiteBrain.siteId !== "studio-site"
+          ? socialSiteBrain.siteId
+          : "");
+      if (socialVaultSiteId) {
+        const snap = await getStudioQuotaSnapshotForUser(auth.userId).catch(() => null);
+        const policy = snap ? STUDIO_PLAN_POLICIES[snap.planTier] : null;
+        const canCrossSync =
+          !snap?.enforcementEnabled || Boolean(policy?.features.knowledgeVaultCrossStudioSync);
+        if (canCrossSync) {
+          const chunks = await retrieveSelectiveBrandKnowledge({
+            supabase: auth.supabase,
+            userId: auth.userId,
+            siteId: socialVaultSiteId,
+            queryText: `${input.title} ${input.primaryKeyword || ""}`.slice(0, 320),
+            matchCount: 2,
+            minSimilarity: 0.44,
+            useVector: Boolean(policy?.features.knowledgeVaultHybridVectorRag ?? true),
+            useServiceRoleRpc: false,
+          }).catch(() => []);
+          if (chunks.length > 0) {
+            socialVaultBlock = formatSelectiveVaultPromptBlock({
+              chunks,
+              maxTokens: 500,
+              mode: "social",
+            }).promptBlock;
+          }
+        }
+      }
+
       const baseSystemPrompt = buildPlatformSystemPrompt(input.platform);
-      const groundedSystemPrompt = socialSiteBrain
-        ? `${baseSystemPrompt}\n\n${formatSiteBrainSystemBlock(socialSiteBrain)}`
-        : baseSystemPrompt;
+      const groundedSystemPrompt = [
+        baseSystemPrompt,
+        socialSiteBrain ? formatSiteBrainSystemBlock(socialSiteBrain) : "",
+        socialVaultBlock,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
 
       const { data } = await generateStudioStructured({
         schema,

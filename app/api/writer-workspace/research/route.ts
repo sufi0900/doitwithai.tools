@@ -22,6 +22,7 @@ export const POST = requireWriterAccount(async (request, owner) => {
     limit: checkStudioRateLimit,
     groundedSearch: allowLiveSerp ? executeStudioGroundedSearch : undefined,
     allowLiveSerp,
+    ownerUserId: owner,
   });
   return handler(request);
 });

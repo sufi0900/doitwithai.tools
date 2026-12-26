@@ -57,14 +57,29 @@ export function estimatePreFlightAuthorityScore(params: {
   );
   const hasTake = Boolean((params.humanEdge?.personalTake || "").trim().length >= 8);
   const hasProof = Boolean((params.humanEdge?.realProofNote || "").trim().length >= 5);
+  const answeredInterviewCount = (params.humanEdge?.interviewQuestions || []).filter(
+    (q) => (q.answer || "").trim().length >= 8,
+  ).length;
+  const attachmentCount = (params.humanEdge?.articleAttachments || []).length;
+  const matchedVaultCount = Math.max(0, params.humanEdge?.matchedVaultCount || 0);
 
   let score = 55;
-  if (hasAuthor) score += 10;
-  if (hasTake) score += 18;
-  if (hasProof) score += 9;
+  if (hasAuthor) score += 9;
+  if (hasTake) score += 14;
+  if (hasProof) score += 7;
+  if (answeredInterviewCount > 0) score += Math.min(18, answeredInterviewCount * 7);
+  if (attachmentCount > 0) score += 6;
+  if (matchedVaultCount > 0) score += 6;
+
   return {
-    score: Math.min(94, score),
-    humanBacked: hasAuthor || hasTake || hasProof,
+    score: Math.min(98, score),
+    humanBacked:
+      hasAuthor ||
+      hasTake ||
+      hasProof ||
+      answeredInterviewCount > 0 ||
+      attachmentCount > 0 ||
+      matchedVaultCount > 0,
   };
 }
 
@@ -79,10 +94,46 @@ export function buildHumanEdgeBriefAddendum(params: {
       `[USER PRIORITY DIRECTIVES — READ & OBEY FIRST (may be written in user's native language; apply all structural, hook, competitor, and content instructions while writing the final article in the requested output language)]: ${params.humanEdge.personalTake.trim()}`,
     );
   }
+  const answeredInterview = (params.humanEdge?.interviewQuestions || []).filter(
+    (q) => (q.answer || "").trim().length >= 5,
+  );
+  if (answeredInterview.length > 0) {
+    lines.push(
+      `[EXPERT 60-SECOND INTERVIEW INSIGHTS — WEAVE THESE AUTHENTIC FIRST-HAND EXPERIENCES & NUMBERS NATURALLY INTO RELEVANT SECTIONS WITHOUT INVENTING EXTRA METRICS]:`,
+    );
+    for (const q of answeredInterview.slice(0, 5)) {
+      lines.push(`- ${q.label} (${q.question}): ${(q.answer || "").trim().slice(0, 420)}`);
+    }
+  }
   if (params.humanEdge?.realProofNote?.trim()) {
     lines.push(
       `Original Proof / Real Data / Example (cite authentically without inventing extra stats): ${params.humanEdge.realProofNote.trim()}`,
     );
+  }
+  const attachments = (params.humanEdge?.articleAttachments || []).slice(0, 5);
+  if (attachments.length > 0) {
+    lines.push(`[PER-ARTICLE ATTACHED PROOF & CONTEXT]:`);
+    for (const att of attachments) {
+      if (att.kind === "instruction" && att.textContent?.trim()) {
+        lines.push(`- Article Rule (${att.title}): ${att.textContent.trim().slice(0, 500)}`);
+      } else if (att.kind === "image" && (att.imageUrl || att.imageCaption || att.textContent)) {
+        const placementNote =
+          att.allowImagePlacement && att.imageUrl
+            ? ` [Place inline when relevant using exact markdown: ![${att.imageAltText || att.title}](${att.imageUrl})]`
+            : "";
+        lines.push(
+          `- Visual Proof (${att.title}): ${(att.imageCaption || att.textContent || att.imageAltText || "").slice(0, 320)}${placementNote}`,
+        );
+      } else if (att.textContent?.trim()) {
+        lines.push(
+          `- ${att.kind.toUpperCase()} (${att.title}): ${att.textContent.trim().slice(0, 850)}`,
+        );
+      } else if (att.sourceUrl?.trim()) {
+        lines.push(
+          `- Reference ${att.kind.toUpperCase()} (${att.title}): ${att.sourceUrl.trim()}${att.allowUrlCitation ? " [citation approved by user]" : " [background reference only, do not link]"}`,
+        );
+      }
+    }
   }
   if (ap?.authorName || ap?.authorRole) {
     lines.push(
@@ -117,12 +168,20 @@ export function writerAuthoritySignals(project: Project): {
   const doc = projectDocument(project);
   const usedLinks = [...draftLinkUrls(doc)];
 
-  // 1. Experience (+3 pts): Author Directives / Human Edge notes or first-hand brief signal
+  // 1. Experience (+3 pts): Author Directives / 60-Sec Interview / Knowledge Vault / Human Edge
   const hasPersonalTake = Boolean((w.humanEdge?.personalTake || "").trim().length >= 8);
   const hasRealProof = Boolean((w.humanEdge?.realProofNote || "").trim().length >= 5);
+  const hasInterviewAnswers = (w.humanEdge?.interviewQuestions || []).some(
+    (q) => (q.answer || "").trim().length >= 8,
+  );
+  const hasVaultOrAttachment =
+    (w.humanEdge?.articleAttachments?.length || 0) > 0 ||
+    (w.research?.vaultEvidenceChunks?.length || 0) > 0;
   const experienceMet = Boolean(
     hasPersonalTake ||
       hasRealProof ||
+      hasInterviewAnswers ||
+      hasVaultOrAttachment ||
       w.research?.briefContract?.firstHandExperienceProvided,
   );
 

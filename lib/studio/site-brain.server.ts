@@ -7,6 +7,7 @@ import {
   writeStudioKvJson,
 } from "./cloudflare-bindings.server";
 import type { HarvestedKeywordCandidate } from "./keyword-harvester.server";
+import { loadAlwaysOnBrandRulesBlock } from "./knowledge-vault.server";
 
 /**
  * Canonical Studio-Wide "Site Brain" (Shared Website Memory) + 4-Layer Relevance Firewall.
@@ -45,6 +46,12 @@ export interface SiteBrainContext {
   inScopeVocabulary: string[];
   /** Explicit negative boundaries — what this site does NOT publish about */
   outOfScopeRules: string[];
+  /** Compact always-on custom brand/editorial rules from Brand Knowledge Vault (KV-cached) */
+  globalEditorialRules?: string;
+  /** Compact titles/summaries of topic-scoped Brand Knowledge Vault proof assets (zero chunk bloat) */
+  vaultProofSummaries?: string[];
+  /** Total enabled assets in the site's Brand Knowledge Vault */
+  vaultAssetCount?: number;
   profileSource: "brand_profile_v2" | "studio_site" | "request_fallback";
 }
 
@@ -694,6 +701,16 @@ export function formatSiteBrainSystemBlock(brain: SiteBrainContext): string {
   if (brain.outOfScopeRules.length > 0) {
     lines.push(`- Out-of-Scope Boundaries: ${brain.outOfScopeRules.slice(0, 3).join(" ")}`);
   }
+  if (brain.globalEditorialRules?.trim()) {
+    lines.push(
+      `- Brand Knowledge Vault Editorial Rules: ${brain.globalEditorialRules.replace(/\s+/g, " ").trim().slice(0, 650)}`,
+    );
+  }
+  if (brain.vaultProofSummaries && brain.vaultProofSummaries.length > 0) {
+    lines.push(
+      `- Uploaded First-Party Proof Assets (${brain.vaultAssetCount || brain.vaultProofSummaries.length} indexed in Knowledge Vault): ${brain.vaultProofSummaries.slice(0, 5).join(" | ").slice(0, 620)}`,
+    );
+  }
 
   return lines.join("\n");
 }
@@ -739,7 +756,7 @@ export async function loadCanonicalSiteBrain(params: {
   if (cached && cached.siteName && Array.isArray(cached.inScopeVocabulary)) {
     // Merge any fresh request-level focusTopic or sitemapUrls into cached brain cleanly
     if (params.fallback?.focusTopic || (params.fallback?.sitemapUrls?.length && cached.inScopeVocabulary.length < 10)) {
-      return buildSiteBrainContext({
+      const rebuilt = buildSiteBrainContext({
         siteId: cached.siteId,
         siteName: cached.siteName,
         siteUrl: cached.siteUrl,
@@ -753,6 +770,12 @@ export async function loadCanonicalSiteBrain(params: {
         sitemapUrls: params.fallback?.sitemapUrls,
         focusTopic: params.fallback?.focusTopic,
       });
+      return {
+        ...rebuilt,
+        ...(cached.globalEditorialRules ? { globalEditorialRules: cached.globalEditorialRules } : {}),
+        ...(cached.vaultProofSummaries?.length ? { vaultProofSummaries: cached.vaultProofSummaries } : {}),
+        ...(typeof cached.vaultAssetCount === "number" ? { vaultAssetCount: cached.vaultAssetCount } : {}),
+      };
     }
     return cached;
   }
@@ -840,7 +863,17 @@ export async function loadCanonicalSiteBrain(params: {
     ? (dbSite!.content_pillars as unknown[]).filter((x): x is string => typeof x === "string")
     : [];
 
-  const brain = buildSiteBrainContext({
+  const resolvedSiteIdForVault = dbSite?.id || params.siteId || "";
+  const vaultAlwaysOn =
+    resolvedSiteIdForVault && resolvedSiteIdForVault !== "studio-site"
+      ? await loadAlwaysOnBrandRulesBlock({
+          supabase: params.supabase,
+          userId: params.userId,
+          siteId: resolvedSiteIdForVault,
+        }).catch(() => ({ block: "", totalEnabledAssets: 0, topicSummaries: [] as string[] }))
+      : { block: "", totalEnabledAssets: 0, topicSummaries: [] as string[] };
+
+  const baseBrain = buildSiteBrainContext({
     siteId: dbSite?.id || params.siteId || "studio-site",
     siteName: String(dbSite?.name || params.fallback?.siteName || apexHost || "Connected Website"),
     siteUrl: String(dbSite?.url || params.siteUrl || ""),
@@ -857,6 +890,17 @@ export async function loadCanonicalSiteBrain(params: {
     sitemapUrls: params.fallback?.sitemapUrls,
     focusTopic: params.fallback?.focusTopic,
   });
+
+  const brain: SiteBrainContext = {
+    ...baseBrain,
+    ...(vaultAlwaysOn.block ? { globalEditorialRules: vaultAlwaysOn.block.slice(0, 900) } : {}),
+    ...(vaultAlwaysOn.topicSummaries.length > 0
+      ? { vaultProofSummaries: vaultAlwaysOn.topicSummaries.slice(0, 6) }
+      : {}),
+    ...(vaultAlwaysOn.totalEnabledAssets > 0
+      ? { vaultAssetCount: vaultAlwaysOn.totalEnabledAssets }
+      : {}),
+  };
 
   await writeStudioKvJson(kvKey, brain, 900).catch(() => {}); // 15-minute KV cache
   return brain;

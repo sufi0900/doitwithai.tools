@@ -501,16 +501,43 @@ export function compileCompleteJsonLdGraph(
     caption: `${sec.infographicConfig?.headline || sec.h2Text} (${sec.infographicConfig?.templateName || "Infographic"})`,
   }));
 
+  const ws = project.writerWorkspace;
+  const authorProfile = ws?.studioWebsite?.authorAuthorityProfile;
+  const publisherName =
+    ws?.studioWebsite?.brandName?.trim() ||
+    ws?.brand?.name?.trim() ||
+    (() => {
+      try {
+        return new URL(siteOrigin).hostname.replace(/^www\./i, "");
+      } catch {
+        return "DoItWithAI.tools";
+      }
+    })();
+  const publisherLogoUrl =
+    ws?.brand?.logo && /^https?:\/\//i.test(ws.brand.logo)
+      ? ws.brand.logo
+      : `${siteOrigin}/logo.png`;
+  const resolvedAuthorName =
+    project.authorName?.trim() || authorProfile?.authorName?.trim() || `${publisherName} Editorial Team`;
+  const resolvedAuthorRole =
+    project.authorRoleAndCredentials?.trim() ||
+    authorProfile?.authorRole?.trim() ||
+    `Editorial Lead at ${publisherName}`;
+  const authorKnowsAbout = [
+    project.keywordCluster.primaryKeyword,
+    ...project.keywordCluster.secondaryKeywords.slice(0, 4),
+  ].filter(Boolean);
+
   const graphNodes: Record<string, unknown>[] = [
     // Node 1: Publisher Organization
     {
       "@type": "Organization",
       "@id": `${siteOrigin}/#organization`,
-      name: "DoItWithAI.tools",
+      name: publisherName,
       url: siteOrigin,
       logo: {
         "@type": "ImageObject",
-        url: `${siteOrigin}/logo.png`,
+        url: publisherLogoUrl,
         width: 512,
         height: 512,
       },
@@ -518,11 +545,13 @@ export function compileCompleteJsonLdGraph(
     // Node 2: Author E-E-A-T Person
     {
       "@type": "Person",
-      "@id": `${siteOrigin}/#author-${normalizeSeoSlug(project.authorName || "sufian-mustafa")}`,
-      name: project.authorName || "Sufian Mustafa",
-      jobTitle:
-        project.authorRoleAndCredentials ||
-        "Founder & Lead AI Systems Architect at DoItWithAI.tools",
+      "@id": `${siteOrigin}/#author-${normalizeSeoSlug(resolvedAuthorName)}`,
+      name: resolvedAuthorName,
+      jobTitle: resolvedAuthorRole,
+      ...(authorProfile?.experienceAngle?.trim()
+        ? { description: authorProfile.experienceAngle.trim() }
+        : {}),
+      ...(authorKnowsAbout.length > 0 ? { knowsAbout: authorKnowsAbout } : {}),
       url: `${siteOrigin}/about`,
       worksFor: {
         "@id": `${siteOrigin}/#organization`,
@@ -565,7 +594,7 @@ export function compileCompleteJsonLdGraph(
       datePublished: pubDateIso,
       dateModified: modDateIso,
       author: {
-        "@id": `${siteOrigin}/#author-${normalizeSeoSlug(project.authorName || "sufian-mustafa")}`,
+        "@id": `${siteOrigin}/#author-${normalizeSeoSlug(resolvedAuthorName)}`,
       },
       publisher: {
         "@id": `${siteOrigin}/#organization`,
