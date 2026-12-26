@@ -115,7 +115,8 @@ ${brain ? `\n${formatSiteBrainSystemBlock(brain)}` : ""}`,
       maxOutputTokens: 700,
       temperature: 0.35,
       compact: true,
-      deadline: AbortSignal.timeout(8_000),
+      timeoutMs: 6_000,
+      deadline: AbortSignal.timeout(6_500),
     });
 
     const parsed = llmQuestionsSchema.parse(data);

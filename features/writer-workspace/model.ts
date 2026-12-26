@@ -129,6 +129,9 @@ export function workspace(p: Project): WriterWorkspaceState {
     sectionAiImages: raw?.sectionAiImages || {},
     visualRevisions: raw?.visualRevisions || {},
     email: raw?.email,
+    quizQuestions: Array.isArray(raw?.quizQuestions) ? raw.quizQuestions : undefined,
+    humanEdge: raw?.humanEdge,
+    claimAudit: raw?.claimAudit,
     document: raw?.document,
     trackedTerms: Array.isArray(raw?.trackedTerms) ? raw.trackedTerms.filter((term) => typeof term === "string").slice(0, 20) : [],
   };

@@ -20,6 +20,11 @@ import {
   buildSiteBrainContext,
   formatSiteBrainSystemBlock,
 } from "../../lib/studio/site-brain.server";
+import {
+  blankProject,
+  patchWorkspace,
+  workspace,
+} from "../../features/writer-workspace/model";
 
 test("chunkKnowledgeText preserves Markdown headings, timestamps, and stays within target token size", () => {
   const raw = [
@@ -289,4 +294,47 @@ test("formatSiteBrainSystemBlock includes Brand Knowledge Vault rules and proof 
   const block = formatSiteBrainSystemBlock(brain);
   assert.ok(block.includes("Brand Knowledge Vault Editorial Rules:"));
   assert.ok(block.includes("Uploaded First-Party Proof Assets (3 indexed in Knowledge Vault):"));
+});
+
+test("workspace() and patchWorkspace() preserve humanEdge (interviewQuestions, attachments) and claimAudit across renders", () => {
+  const base = blankProject();
+  const updated = patchWorkspace(base, {
+    humanEdge: {
+      personalTake: "Focus on real Core Web Vitals field data.",
+      realProofNote: "Cut LCP by 42% on 9 client sites.",
+      matchedVaultCount: 2,
+      excludedVaultAssetIds: ["asset-old"],
+      interviewQuestions: [
+        {
+          id: "iq-1",
+          angle: "field_take",
+          label: "First-Hand Take",
+          question: "What conventional SEO advice failed in your tests?",
+          placeholder: "e.g., ...",
+          answer: "Publishing thin glossary pages hurt crawl budget.",
+        },
+      ],
+      articleAttachments: [
+        {
+          id: "att-1",
+          kind: "document",
+          title: "Q4 Study",
+          textContent: "Organic CTR jumped 34.5%.",
+        },
+      ],
+    },
+    claimAudit: {
+      totalClaimsChecked: 2,
+      verifiedCount: 2,
+      needsVerificationCount: 0,
+      items: [],
+    },
+  });
+
+  const readBack = workspace(updated);
+  assert.equal(readBack.humanEdge?.interviewQuestions?.length, 1);
+  assert.equal(readBack.humanEdge?.interviewQuestions?.[0]?.answer, "Publishing thin glossary pages hurt crawl budget.");
+  assert.equal(readBack.humanEdge?.articleAttachments?.length, 1);
+  assert.equal(readBack.humanEdge?.personalTake, "Focus on real Core Web Vitals field data.");
+  assert.equal(readBack.claimAudit?.verifiedCount, 2);
 });
