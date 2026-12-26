@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Providers } from "./providers";
-import { useOnlineStatus } from "./useOnlineStatus";
 import Header from "@/components/Header";
+import GlobalNetworkMonitor from "@/components/GlobalNetworkMonitor";
 import WorkspaceProvider from "@/features/tools-workspace/WorkspaceProvider";
 import { CacheProvider } from "@/React_Query_Caching/CacheProvider";
 import {
@@ -36,23 +36,8 @@ const SiteAssistant = dynamic(
 
 export default function ClientLayoutShell({ children }) {
   const pathname = usePathname() || "/";
-  const isOnline = useOnlineStatus();
-  const [hydrated, setHydrated] = useState(false);
-  const [isOfflineRetrying, setIsOfflineRetrying] = useState(false);
-  const [refreshCount, setRefreshCount] = useState(0);
-
-  const handleOfflineRetry = () => {
-    setIsOfflineRetrying(true);
-    setTimeout(() => {
-      setIsOfflineRetrying(false);
-      if (navigator.onLine) {
-        window.location.reload();
-      }
-    }, 1500);
-  };
 
   useEffect(() => {
-    setHydrated(true);
     stripReloadParamFromUrl();
     return installStaleChunkAutoRecovery();
   }, []);
@@ -97,12 +82,6 @@ export default function ClientLayoutShell({ children }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  useEffect(() => {
-    if (hydrated) {
-      setRefreshCount((prevCount) => prevCount + 1);
-    }
-  }, [hydrated]);
-
   const isHomePage = pathname === "/";
   const isStandaloneWebsiteRoute = false;
   const isDoItAiPage = pathname === "/do-it-ai" || pathname.startsWith("/do-it-ai/");
@@ -124,8 +103,11 @@ export default function ClientLayoutShell({ children }) {
     if (isLockedAppShell || isStudioPage) {
       const prevBodyOverflow = document.body.style.overflow;
       const prevHtmlOverflow = document.documentElement.style.overflow;
-      document.body.style.overflow = "hidden";
-      document.documentElement.style.overflow = "hidden";
+      // Use CSS `clip` instead of `hidden` so browser focus/file-picker events
+      // can NEVER programmatically scroll the locked app viewport off-screen into a blank void.
+      document.body.style.overflow = "clip";
+      document.documentElement.style.overflow = "clip";
+      window.scrollTo(0, 0);
       return () => {
         document.body.style.overflow = prevBodyOverflow;
         document.documentElement.style.overflow = prevHtmlOverflow;
@@ -143,42 +125,7 @@ export default function ClientLayoutShell({ children }) {
 
   return (
     <>
-      {!isOnline && (
-        <div className="fixed bottom-6 left-1/2 z-[1000] mx-4 w-full max-w-md -translate-x-1/2">
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 p-[2px] shadow-2xl">
-            <div className="animate-pulse absolute inset-0 bg-gradient-to-r from-orange-400 via-red-400 to-pink-400 opacity-75"></div>
-
-            <div className="relative rounded-xl bg-gradient-to-br from-orange-50 to-red-50 p-4 dark:from-gray-800 dark:to-gray-900">
-              <div className="flex items-center justify-between space-x-4">
-                <div className="min-w-0 flex-1">
-                  <div className="text-gray-900 dark:text-gray-100">
-                    <p className="text-base font-bold leading-tight">
-                      🔌 You're Offline
-                    </p>
-                    <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">
-                      {refreshCount} components • Using cached content
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex-shrink-0">
-                  <button
-                    onClick={handleOfflineRetry}
-                    disabled={isOfflineRetrying}
-                    className={`relative transform overflow-hidden rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300 active:scale-95 dark:focus:ring-blue-800 ${
-                      isOfflineRetrying
-                        ? "cursor-not-allowed bg-gray-400 text-white"
-                        : "bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg hover:from-blue-700 hover:to-purple-700 hover:shadow-xl"
-                    }`}
-                  >
-                    <span>Retry</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <GlobalNetworkMonitor />
 
       <Providers>
         <WorkspaceProvider>
@@ -191,11 +138,11 @@ export default function ClientLayoutShell({ children }) {
             <main
               className={
                 isStudioPage
-                  ? "h-dvh overflow-hidden"
+                  ? "h-dvh overflow-clip"
                   : isEmbeddedView || isStandaloneWebsiteRoute
                   ? "min-h-screen"
                   : isLockedAppShell
-                    ? "h-dvh pt-[80px] overflow-hidden"
+                    ? "h-dvh pt-[80px] overflow-clip"
                     : isHomePage
                       ? ""
                       : "pt-[80px]"

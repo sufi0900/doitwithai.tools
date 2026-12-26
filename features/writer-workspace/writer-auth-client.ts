@@ -1,6 +1,7 @@
 "use client";
 
 import { browserAccounts, browserAuthStorageKey } from "@/features/tools-workspace/supabase";
+import { runWithOfflineAutoResume } from "@/lib/studio/network-resilience";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 
 export class WriterAuthClientError extends Error {
@@ -185,83 +186,104 @@ export async function writerAuthorizedFetch(
   input: string,
   init: RequestInit = {},
   getClient = browserAccounts,
-  options?: { timeoutMs?: number },
+  options?: {
+    timeoutMs?: number;
+    autoResumeOnOffline?: boolean;
+    resumeLabel?: string;
+    onWaitingForReconnect?: () => void;
+    onResumed?: () => void;
+  },
 ): Promise<Response> {
-  let client: Awaited<ReturnType<typeof getClient>>;
-  try {
-    client = await withTimeout(getClient(), 5_000, sessionUnavailable);
-  } catch {
-    throw sessionUnavailable();
-  }
-  let get: Awaited<ReturnType<SupabaseClient["auth"]["getSession"]>> | undefined;
-  if (client) {
+  const execute = async (): Promise<Response> => {
+    let client: Awaited<ReturnType<typeof getClient>>;
     try {
-      get = await withTimeout(client.auth.getSession(), 5_000, sessionUnavailable);
+      client = await withTimeout(getClient(), 5_000, sessionUnavailable);
     } catch {
       throw sessionUnavailable();
     }
-  }
-  if (get?.error) throw sessionUnavailable();
-  let session = get?.data.session ?? null;
+    let get: Awaited<ReturnType<SupabaseClient["auth"]["getSession"]>> | undefined;
+    if (client) {
+      try {
+        get = await withTimeout(client.auth.getSession(), 5_000, sessionUnavailable);
+      } catch {
+        throw sessionUnavailable();
+      }
+    }
+    if (get?.error) throw sessionUnavailable();
+    let session = get?.data.session ?? null;
 
-  // Proactively recover or refresh if the in-memory session is missing or near expiry
-  if (client && (!session?.access_token || (typeof session.expires_at === "number" && session.expires_at * 1000 <= Date.now() + 30_000))) {
+    // Proactively recover or refresh if the in-memory session is missing or near expiry
+    if (client && (!session?.access_token || (typeof session.expires_at === "number" && session.expires_at * 1000 <= Date.now() + 30_000))) {
+      try {
+        if (session?.access_token) {
+          const refreshed = await refreshWriterSession(client, session);
+          if (refreshed?.access_token) session = refreshed;
+        } else {
+          const refreshed = await withTimeout<Awaited<ReturnType<SupabaseClient["auth"]["refreshSession"]>>>(
+            client.auth.refreshSession(),
+            6_000,
+            sessionUnavailable,
+          );
+          if (!refreshed.error && refreshed.data.session?.access_token) {
+            session = refreshed.data.session;
+          }
+        }
+      } catch {
+        // Fall through and let the server response decide if a retry is needed
+      }
+    }
+
+    const accessToken = session?.access_token || readStoredAccessTokenFallback();
+    const headers = new Headers(init.headers);
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    init.signal?.throwIfAborted();
+
+    const method = (init.method ?? "GET").toUpperCase();
+    const timeoutMs = options?.timeoutMs ?? (method === "GET" || method === "HEAD" ? 12_000 : 25_000);
+    const response = await boundedFetch(input, { ...init, headers }, timeoutMs);
+    if (!client || response.status !== 401) return response;
+
+    const failure = await response.clone().json().catch(() => null);
+    if (failure?.code !== "writer_session_expired" && failure?.code !== "writer_session_missing") {
+      return response;
+    }
+    init.signal?.throwIfAborted();
+    let renewed: Session | null = null;
     try {
       if (session?.access_token) {
-        const refreshed = await refreshWriterSession(client, session);
-        if (refreshed?.access_token) session = refreshed;
+        renewed = await refreshWriterSession(client, session);
       } else {
         const refreshed = await withTimeout<Awaited<ReturnType<SupabaseClient["auth"]["refreshSession"]>>>(
           client.auth.refreshSession(),
-          6_000,
+          8_000,
           sessionUnavailable,
         );
         if (!refreshed.error && refreshed.data.session?.access_token) {
-          session = refreshed.data.session;
+          renewed = refreshed.data.session;
         }
       }
-    } catch {
-      // Fall through and let the server response decide if a retry is needed
+    } catch (error) {
+      const status = (error as { status?: number } | null)?.status;
+      if (status === 400 || status === 401 || status === 403) return response;
+      throw sessionUnavailable();
     }
+    if (!renewed?.access_token) return response;
+    init.signal?.throwIfAborted();
+    headers.set("Authorization", `Bearer ${renewed.access_token}`);
+    // This response is issued by the authorization guard before any article mutation starts.
+    return boundedFetch(input, { ...init, headers }, timeoutMs);
+  };
+
+  if (options?.autoResumeOnOffline === false) {
+    return execute();
   }
 
-  const accessToken = session?.access_token || readStoredAccessTokenFallback();
-  const headers = new Headers(init.headers);
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  init.signal?.throwIfAborted();
-
-  const method = (init.method ?? "GET").toUpperCase();
-  const timeoutMs = options?.timeoutMs ?? (method === "GET" || method === "HEAD" ? 12_000 : 25_000);
-  const response = await boundedFetch(input, { ...init, headers }, timeoutMs);
-  if (!client || response.status !== 401) return response;
-
-  const failure = await response.clone().json().catch(() => null);
-  if (failure?.code !== "writer_session_expired" && failure?.code !== "writer_session_missing") {
-    return response;
-  }
-  init.signal?.throwIfAborted();
-  let renewed: Session | null = null;
-  try {
-    if (session?.access_token) {
-      renewed = await refreshWriterSession(client, session);
-    } else {
-      const refreshed = await withTimeout<Awaited<ReturnType<SupabaseClient["auth"]["refreshSession"]>>>(
-        client.auth.refreshSession(),
-        8_000,
-        sessionUnavailable,
-      );
-      if (!refreshed.error && refreshed.data.session?.access_token) {
-        renewed = refreshed.data.session;
-      }
-    }
-  } catch (error) {
-    const status = (error as { status?: number } | null)?.status;
-    if (status === 400 || status === 401 || status === 403) return response;
-    throw sessionUnavailable();
-  }
-  if (!renewed?.access_token) return response;
-  init.signal?.throwIfAborted();
-  headers.set("Authorization", `Bearer ${renewed.access_token}`);
-  // This response is issued by the authorization guard before any article mutation starts.
-  return boundedFetch(input, { ...init, headers }, timeoutMs);
+  return runWithOfflineAutoResume(execute, {
+    label: options?.resumeLabel || "Studio request",
+    signal: init.signal,
+    maxOfflineWaitMs: 90_000,
+    maxRetries: 1,
+    onWaitingForReconnect: options?.onWaitingForReconnect,
+    onResumed: options?.onResumed,
+  });
 }

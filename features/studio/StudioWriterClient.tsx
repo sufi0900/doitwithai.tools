@@ -73,6 +73,7 @@ import {
   readWriterJob,
   WriterJobApiError,
 } from "@/features/writer-workspace/background-writer-client";
+import { onNetworkRestored } from "@/lib/studio/network-resilience";
 import { isWriterJobActive, writerStepLabels, type WriterJobSummary, type WriterJobView } from "@/features/writer-workspace/background-writer";
 import { blankProject, workspace } from "@/features/writer-workspace/model";
 import { standaloneTopic } from "@/features/writer-workspace/standalone";
@@ -754,10 +755,15 @@ export default function StudioWriterClient() {
     };
     void refreshJobs();
     const unsubscribeJobs = subscribeStudioArticlesChanged(refreshJobs);
+    const unsubscribeNetwork = onNetworkRestored(() => {
+      consecutiveFailures = 0;
+      void refreshJobs();
+    });
     return () => {
       controller.abort();
       clearTimeout(timer);
       unsubscribeJobs();
+      unsubscribeNetwork();
     };
   }, [viewMode]);
 

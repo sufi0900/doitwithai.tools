@@ -1,6 +1,7 @@
 "use client";
 
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { runWithOfflineAutoResume } from "@/lib/studio/network-resilience";
 
 /**
  * Resilient Client API Fetcher for /api/studio/* endpoints.
@@ -97,25 +98,38 @@ export async function studioApiPost<TResponse>(
   options: StudioApiRequestOptions = {},
 ): Promise<StudioApiResult<TResponse>> {
   const timeoutMs = Math.min(Math.max(options.timeoutMs ?? 35_000, 3_000), 90_000);
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
-  const onExternalAbort = () => controller.abort();
-  options.signal?.addEventListener("abort", onExternalAbort, { once: true });
-
   const idempotencyKey = options.idempotencyKey || createIdempotencyKey("post");
 
   try {
-    const res = await authorizedWebsiteFetch(url, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
-        ...(options.headers || {}),
+    const res = await runWithOfflineAutoResume(
+      async () => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+        const onExternalAbort = () => controller.abort();
+        options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+        try {
+          return await authorizedWebsiteFetch(url, {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Content-Type": "application/json",
+              "Idempotency-Key": idempotencyKey,
+              ...(options.headers || {}),
+            },
+            body: JSON.stringify(body),
+          });
+        } finally {
+          window.clearTimeout(timer);
+          options.signal?.removeEventListener("abort", onExternalAbort);
+        }
       },
-      body: JSON.stringify(body),
-    });
+      {
+        label: "Studio action",
+        signal: options.signal,
+        maxOfflineWaitMs: 90_000,
+        maxRetries: 1,
+      },
+    );
 
     const payload = await parseJsonSafe(res);
     if (!res.ok || payload?.ok === false) {
@@ -144,9 +158,6 @@ export async function studioApiPost<TResponse>(
         retryable: true,
       },
     };
-  } finally {
-    window.clearTimeout(timer);
-    options.signal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -155,21 +166,35 @@ export async function studioApiGet<TResponse>(
   options: Omit<StudioApiRequestOptions, "idempotencyKey"> = {},
 ): Promise<StudioApiResult<TResponse>> {
   const timeoutMs = Math.min(Math.max(options.timeoutMs ?? 20_000, 3_000), 60_000);
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
-  const onExternalAbort = () => controller.abort();
-  options.signal?.addEventListener("abort", onExternalAbort, { once: true });
 
   try {
-    const res = await authorizedWebsiteFetch(url, {
-      method: "GET",
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        ...(options.headers || {}),
+    const res = await runWithOfflineAutoResume(
+      async () => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+        const onExternalAbort = () => controller.abort();
+        options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+        try {
+          return await authorizedWebsiteFetch(url, {
+            method: "GET",
+            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+              ...(options.headers || {}),
+            },
+          });
+        } finally {
+          window.clearTimeout(timer);
+          options.signal?.removeEventListener("abort", onExternalAbort);
+        }
       },
-    });
+      {
+        label: "Loading Studio data",
+        signal: options.signal,
+        maxOfflineWaitMs: 60_000,
+        maxRetries: 1,
+      },
+    );
 
     const payload = await parseJsonSafe(res);
     if (!res.ok || payload?.ok === false) {
@@ -198,8 +223,5 @@ export async function studioApiGet<TResponse>(
         retryable: true,
       },
     };
-  } finally {
-    window.clearTimeout(timer);
-    options.signal?.removeEventListener("abort", onExternalAbort);
   }
 }

@@ -6,6 +6,7 @@ import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements
 import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import {
+  extractArticleAttachmentOnly,
   ingestBrandKnowledgeAsset,
   invalidateSiteBrainKvForVault,
   listBrandKnowledgeAssets,
@@ -30,6 +31,7 @@ const ingestBodySchema = z.object({
   imageMimeType: z.string().max(60).optional(),
   allowImagePlacement: z.boolean().optional(),
   imageNotes: z.string().max(1200).optional(),
+  extractOnly: z.boolean().optional(),
 });
 
 const patchBodySchema = z.object({
@@ -117,6 +119,33 @@ export async function POST(request: Request) {
       "Vision Image Indexing & Auto-Placement is available on Pro and Agency plans. Upgrade to upload proprietary screenshots and charts to your Brand Knowledge Vault.",
       403,
     );
+  }
+
+  // Lightweight extraction-only mode for per-article attachments (does not create permanent Vault rows or consume Vault slots)
+  if (body.extractOnly) {
+    try {
+      const extracted = await extractArticleAttachmentOnly({
+        userId: auth.userId,
+        siteId: body.siteId,
+        assetKind: body.assetKind,
+        title: body.title,
+        rawText: body.rawText,
+        sourceUrl: body.sourceUrl,
+        imageBase64: body.imageBase64,
+        imageMimeType: body.imageMimeType,
+        imageNotes: body.imageNotes,
+      });
+      return NextResponse.json(
+        { ok: true, extracted },
+        { status: 200, headers: privateResponseHeaders },
+      );
+    } catch (err) {
+      return studioErrorResponse(
+        "INVALID_INPUT",
+        err instanceof Error ? err.message : "Failed to process attachment.",
+        422,
+      );
+    }
   }
 
   // Enforce max Vault assets per connected site

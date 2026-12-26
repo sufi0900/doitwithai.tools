@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -154,6 +154,7 @@ export default function StudioOnboardingClient() {
   const [starterDocFileName, setStarterDocFileName] = useState("");
   const [starterUrl, setStarterUrl] = useState("");
   const [extractingStarterDoc, setExtractingStarterDoc] = useState(false);
+  const starterDocInputRef = useRef<HTMLInputElement | null>(null);
 
   const [runningSnapshot, setRunningSnapshot] = useState(false);
   const [connectStage, setConnectStage] = useState("");
@@ -909,20 +910,27 @@ export default function StudioOnboardingClient() {
                       Upload a Proof PDF / DOCX / MD{" "}
                       <span className="font-normal text-slate-400">(parsed locally)</span>
                     </label>
-                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-600 transition hover:border-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                    <input
+                      ref={starterDocInputRef}
+                      type="file"
+                      accept=".pdf,.docx,.md,.markdown,.txt,.csv"
+                      className="hidden"
+                      tabIndex={-1}
+                      onChange={handleStarterDocUpload}
+                    />
+                    <button
+                      type="button"
+                      disabled={extractingStarterDoc}
+                      onClick={() => starterDocInputRef.current?.click()}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-600 transition hover:border-[#5271FF] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    >
                       <span className="truncate">
                         {extractingStarterDoc
                           ? "Extracting document..."
                           : starterDocFileName || "Choose PDF, DOCX, TXT, or MD"}
                       </span>
                       <Upload size={13} className="shrink-0 text-[#5271FF]" />
-                      <input
-                        type="file"
-                        accept=".pdf,.docx,.md,.markdown,.txt,.csv"
-                        className="sr-only"
-                        onChange={handleStarterDocUpload}
-                      />
-                    </label>
+                    </button>
                   </div>
 
                   <div>

@@ -25,6 +25,11 @@ import {
   patchWorkspace,
   workspace,
 } from "../../features/writer-workspace/model";
+import {
+  getNetworkResilienceSnapshot,
+  isNetworkError,
+  trackPendingNetworkResume,
+} from "../../lib/studio/network-resilience";
 
 test("chunkKnowledgeText preserves Markdown headings, timestamps, and stays within target token size", () => {
   const raw = [
@@ -337,4 +342,29 @@ test("workspace() and patchWorkspace() preserve humanEdge (interviewQuestions, a
   assert.equal(readBack.humanEdge?.articleAttachments?.length, 1);
   assert.equal(readBack.humanEdge?.personalTake, "Focus on real Core Web Vitals field data.");
   assert.equal(readBack.claimAudit?.verifiedCount, 2);
+});
+
+test("network-resilience classifies genuine network failures vs user aborts and tracks pending tasks", () => {
+  assert.equal(isNetworkError(new TypeError("Failed to fetch")), true);
+  assert.equal(isNetworkError(new Error("net::ERR_INTERNET_DISCONNECTED")), true);
+  assert.equal(isNetworkError(new Error("Load failed")), true);
+
+  const ac = new AbortController();
+  ac.abort();
+  assert.equal(isNetworkError(new DOMException("Aborted", "AbortError"), ac.signal), false);
+  assert.equal(isNetworkError(new Error("Invalid PDF format")), false);
+
+  const release1 = trackPendingNetworkResume("Uploading visual proof");
+  const release2 = trackPendingNetworkResume("Indexing Brand Vault");
+  const mid = getNetworkResilienceSnapshot();
+  assert.equal(mid.pendingCount, 2);
+  assert.equal(mid.pendingLabel, "Uploading visual proof");
+
+  release1();
+  assert.equal(getNetworkResilienceSnapshot().pendingCount, 1);
+  assert.equal(getNetworkResilienceSnapshot().pendingLabel, "Indexing Brand Vault");
+
+  release2();
+  assert.equal(getNetworkResilienceSnapshot().pendingCount, 0);
+  assert.equal(getNetworkResilienceSnapshot().pendingLabel, null);
 });

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as cheerio from "cheerio";
 import { z } from "zod";
@@ -14,7 +14,11 @@ import {
   readStudioKvJson,
   writeStudioKvJson,
 } from "./cloudflare-bindings.server";
-import { uploadStudioMediaToR2 } from "./media-storage.server";
+import {
+  sanitizeMediaSegment,
+  uploadStudioMediaToR2,
+  validateStudioMediaUpload,
+} from "./media-storage.server";
 import { normalizeApexHost } from "./domain-lock";
 import {
   chunkKnowledgeText,
@@ -58,9 +62,14 @@ function formatPgVector(vec: number[]): string {
   return `[${vec.map((n) => (Number.isFinite(n) ? Number(n.toFixed(6)) : 0)).join(",")}]`;
 }
 
+const GEMINI_EMBEDDING_MODELS = [
+  "gemini-embedding-001",
+  "text-embedding-004",
+] as const;
+
 /**
  * Generates a 768-dimensional semantic embedding using:
- *  1. Google Gemini `text-embedding-004` (primary — ultra-cheap / free tier)
+ *  1. Google Gemini `gemini-embedding-001` (primary 768d, fallback `text-embedding-004`)
  *  2. AWS Bedrock `amazon.titan-embed-text-v2:0` (768d failover)
  *  3. Graceful `null` fallback (Supabase RPC seamlessly falls back to Postgres FTS!)
  */
@@ -71,32 +80,34 @@ export async function generateStudioEmbedding768(
   const clean = (text || "").replace(/\s+/g, " ").trim().slice(0, 6000);
   if (clean.length < 4) return null;
 
-  // 1. Primary: Google Gemini text-embedding-004 (768 dimensions)
   const geminiKeys = getStudioGeminiKeys();
-  for (const key of geminiKeys.slice(0, 2)) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "models/text-embedding-004",
-            content: { parts: [{ text: clean }] },
-            taskType,
-            outputDimensionality: 768,
-          }),
-          signal: AbortSignal.timeout(8_000),
-        },
-      );
-      if (!res.ok) continue;
-      const json = (await res.json()) as { embedding?: { values?: number[] } };
-      const values = json?.embedding?.values;
-      if (Array.isArray(values) && values.length === 768) {
-        return values;
+  for (const model of GEMINI_EMBEDDING_MODELS) {
+    for (const key of geminiKeys.slice(0, 2)) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: `models/${model}`,
+              content: { parts: [{ text: clean }] },
+              taskType,
+              outputDimensionality: 768,
+            }),
+            signal: AbortSignal.timeout(4_500),
+          },
+        );
+        if (res.status === 404) break; // model retired/unavailable -> move to next model
+        if (!res.ok) continue;
+        const json = (await res.json()) as { embedding?: { values?: number[] } };
+        const values = json?.embedding?.values;
+        if (Array.isArray(values) && values.length === 768) {
+          return values;
+        }
+      } catch {
+        /* try next key / failover */
       }
-    } catch {
-      /* try next key / failover */
     }
   }
 
@@ -119,7 +130,7 @@ export async function generateStudioEmbedding768(
               dimensions: 768,
               normalize: true,
             }),
-            signal: AbortSignal.timeout(8_000),
+            signal: AbortSignal.timeout(4_500),
           },
         );
         if (!res.ok) continue;
@@ -134,6 +145,161 @@ export async function generateStudioEmbedding768(
   }
 
   return null;
+}
+
+/**
+ * High-speed batch 768d embeddings for document ingestion.
+ * Uses Gemini `batchEmbedContents` (1 single HTTP request for up to 36 chunks in ~350ms!)
+ * with a strict overall time budget so Cloudflare Workers never stall or time out.
+ */
+export async function generateStudioEmbeddingsBatch768(
+  texts: string[],
+  taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY" = "RETRIEVAL_DOCUMENT",
+  budgetMs = 7_500,
+): Promise<Array<number[] | null>> {
+  if (texts.length === 0) return [];
+  const cleaned = texts.map((t) => (t || "").replace(/\s+/g, " ").trim().slice(0, 6000));
+  const deadline = Date.now() + budgetMs;
+
+  // 1. Primary: Gemini batchEmbedContents (single round-trip for all chunks!)
+  const geminiKeys = getStudioGeminiKeys();
+  for (const model of GEMINI_EMBEDDING_MODELS) {
+    if (Date.now() >= deadline) break;
+    for (const key of geminiKeys.slice(0, 2)) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1_000) break;
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              requests: cleaned.map((text) => ({
+                model: `models/${model}`,
+                content: { parts: [{ text: text || "empty" }] },
+                taskType,
+                outputDimensionality: 768,
+              })),
+            }),
+            signal: AbortSignal.timeout(Math.min(6_500, remaining)),
+          },
+        );
+        if (res.status === 404) break;
+        if (!res.ok) continue;
+        const json = (await res.json()) as {
+          embeddings?: Array<{ values?: number[] }>;
+        };
+        if (Array.isArray(json?.embeddings) && json.embeddings.length === texts.length) {
+          return json.embeddings.map((item) =>
+            Array.isArray(item?.values) && item.values.length === 768 ? item.values : null,
+          );
+        }
+      } catch {
+        /* try next key / model */
+      }
+    }
+  }
+
+  // 2. Bounded failover: AWS Bedrock Titan v2 (max 8 chunks within remaining budget)
+  const bedrockKeys = getStudioBedrockKeys();
+  if (bedrockKeys.length > 0 && Date.now() + 1_200 < deadline) {
+    const region = getStudioBedrockRegion();
+    const apiKey = bedrockKeys[0]!;
+    const results: Array<number[] | null> = new Array(texts.length).fill(null);
+    const limit = Math.min(texts.length, 8);
+    await Promise.all(
+      cleaned.slice(0, limit).map(async (text, idx) => {
+        const remaining = deadline - Date.now();
+        if (remaining < 1_000 || text.length < 4) return;
+        try {
+          const res = await fetch(
+            `https://bedrock-runtime.${region}.amazonaws.com/model/amazon.titan-embed-text-v2%3A0/invoke`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${apiKey}`,
+              },
+              body: JSON.stringify({
+                inputText: text,
+                dimensions: 768,
+                normalize: true,
+              }),
+              signal: AbortSignal.timeout(Math.min(4_000, remaining)),
+            },
+          );
+          if (!res.ok) return;
+          const json = (await res.json()) as { embedding?: number[] };
+          if (Array.isArray(json?.embedding) && json.embedding.length === 768) {
+            results[idx] = json.embedding;
+          }
+        } catch {
+          /* leave null -> Postgres FTS fallback */
+        }
+      }),
+    );
+    return results;
+  }
+
+  return new Array(texts.length).fill(null);
+}
+
+/**
+ * Uploads a Brand Knowledge visual proof image to Cloudflare R2 (when bound with a public URL),
+ * or seamlessly falls back to the existing public Supabase `website-media` bucket (<= 3 MB)
+ * so real screenshots/charts always get a permanent public HTTPS URL for thumbnails & auto-placement.
+ */
+async function uploadKnowledgeProofImage(params: {
+  userId: string;
+  siteId: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}): Promise<{ r2Key: string; publicImageUrl: string | null }> {
+  const upload = await uploadStudioMediaToR2({
+    userId: params.userId,
+    siteId: params.siteId,
+    kind: "article-image",
+    mimeType: params.mimeType,
+    bytes: params.bytes,
+  });
+
+  if (upload.publicUrl) {
+    return { r2Key: upload.r2Key, publicImageUrl: upload.publicUrl };
+  }
+
+  // Fallback to existing public Supabase Storage bucket `website-media` (max 3 MB)
+  const validation = validateStudioMediaUpload({
+    mimeType: params.mimeType,
+    sizeBytes: params.bytes.byteLength,
+  });
+  if (!("reason" in validation) && params.bytes.byteLength <= 3_000_000) {
+    try {
+      const service = createSupabaseServiceClient();
+      if (service) {
+        const safeUser = sanitizeMediaSegment(params.userId, "guest");
+        const safeSite = sanitizeMediaSegment(params.siteId, "site");
+        const storagePath = `knowledge-vault/${safeUser}/${safeSite}/${randomUUID()}.${validation.extension}`;
+        const { error } = await service.storage
+          .from("website-media")
+          .upload(storagePath, params.bytes, {
+            contentType: params.mimeType.toLowerCase(),
+            cacheControl: "31536000",
+            upsert: false,
+          });
+        if (!error) {
+          const { data } = service.storage.from("website-media").getPublicUrl(storagePath);
+          if (data?.publicUrl) {
+            return { r2Key: `supabase:website-media/${storagePath}`, publicImageUrl: data.publicUrl };
+          }
+        }
+      }
+    } catch {
+      /* fail open — Vision facts still index cleanly */
+    }
+  }
+
+  return { r2Key: upload.r2Key, publicImageUrl: null };
 }
 
 /**
@@ -358,46 +524,53 @@ Return ONLY raw JSON matching:
 }
 Never invent numbers not visible in the image or user notes.`;
 
-  for (const key of geminiKeys.slice(0, 2)) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  { text: prompt },
-                  {
-                    inline_data: {
-                      mime_type: params.mimeType,
-                      data: params.base64Data,
+  const visionModels = ["gemini-flash-latest", "gemini-flash-lite-latest"] as const;
+  for (const model of visionModels) {
+    for (const key of geminiKeys.slice(0, 2)) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    { text: prompt },
+                    {
+                      inline_data: {
+                        mime_type: params.mimeType,
+                        data: params.base64Data,
+                      },
                     },
-                  },
-                ],
+                  ],
+                },
+              ],
+              generationConfig: {
+                temperature: 0.2,
+                maxOutputTokens: 1024,
+                responseMimeType: "application/json",
               },
-            ],
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 1024,
-              responseMimeType: "application/json",
-            },
-          }),
-          signal: AbortSignal.timeout(18_000),
-        },
-      );
-      if (!res.ok) continue;
-      const json = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const raw = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-      const parsed = visionAnalysisSchema.safeParse(JSON.parse(raw));
-      if (parsed.success) return parsed.data;
-    } catch {
-      /* fall through to deterministic fallback */
+            }),
+            signal: AbortSignal.timeout(12_000),
+          },
+        );
+        if (!res.ok) continue;
+        const json = (await res.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const raw = (json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "")
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+        if (!raw) continue;
+        const parsed = visionAnalysisSchema.safeParse(JSON.parse(raw));
+        if (parsed.success) return parsed.data;
+      } catch {
+        /* fall through to deterministic fallback */
+      }
     }
   }
   return fallback;
@@ -448,7 +621,7 @@ async function enrichTextAssetMetadata(params: {
       maxOutputTokens: 900,
       temperature: 0.15,
       compact: true,
-      deadline: AbortSignal.timeout(12_000),
+      deadline: AbortSignal.timeout(8_500),
     });
     return assetEnrichmentSchema.parse(data);
   } catch {
@@ -494,19 +667,125 @@ export async function listBrandKnowledgeAssets(params: {
   supabase: SupabaseClient;
   userId: string;
   siteId: string;
+  includeArticleOnly?: boolean;
 }): Promise<KnowledgeAssetRecord[]> {
-  const { data, error } = await params.supabase
+  let query = params.supabase
     .from("studio_knowledge_assets")
     .select(
       "id,user_id,site_id,title,asset_kind,scope,source_url,allow_url_citation,r2_key,public_image_url,allow_image_placement,image_alt_text,image_caption,topic_tags,pillar_label,asset_summary,atomic_facts,char_count,chunk_count,status,error_message,enabled,created_at,updated_at",
     )
     .eq("user_id", params.userId)
-    .eq("site_id", params.siteId)
+    .eq("site_id", params.siteId);
+
+  if (!params.includeArticleOnly) {
+    query = query.neq("scope", "article_only");
+  }
+
+  const { data, error } = await query
     .order("updated_at", { ascending: false })
     .limit(120);
 
   if (error || !Array.isArray(data)) return [];
   return data.map((r) => mapAssetRow(r as Record<string, unknown>));
+}
+
+/**
+ * Lightweight extraction-only mode for Per-Article Attachments in Content Writer
+ * when the user does NOT check "Also save permanently to Brand Knowledge Vault".
+ * Extracts URL text, YouTube transcript, or uploads proof image + Vision facts
+ * without creating permanent Vault rows or consuming Vault asset slots.
+ */
+export async function extractArticleAttachmentOnly(params: {
+  userId: string;
+  siteId: string;
+  assetKind: KnowledgeAssetKind;
+  title?: string;
+  rawText?: string;
+  sourceUrl?: string;
+  imageBase64?: string;
+  imageMimeType?: string;
+  imageNotes?: string;
+}): Promise<{
+  title: string;
+  extractedText: string;
+  sourceUrl: string | null;
+  publicImageUrl: string | null;
+  imageAltText: string | null;
+  imageCaption: string | null;
+  assetSummary: string;
+  atomicFacts: string[];
+}> {
+  let finalTitle = (params.title || "").trim();
+  let finalSourceUrl = (params.sourceUrl || "").trim() || null;
+  let extractedText = (params.rawText || "").trim();
+  let publicImageUrl: string | null = null;
+  let imageAltText: string | null = null;
+  let imageCaption: string | null = null;
+  let assetSummary = "";
+  let atomicFacts: string[] = [];
+
+  if (params.assetKind === "url") {
+    if (!finalSourceUrl) throw new Error("Provide a valid public http(s) URL.");
+    if (!extractedText || extractedText.length < 60) {
+      const scraped = await extractReadableTextFromPublicUrl(finalSourceUrl);
+      finalSourceUrl = scraped.finalUrl;
+      if (!finalTitle) finalTitle = scraped.title;
+      extractedText = scraped.text;
+    }
+  } else if (params.assetKind === "video") {
+    if (finalSourceUrl && (!extractedText || extractedText.length < 60)) {
+      const yt = await extractYoutubeTranscriptServer(finalSourceUrl);
+      if (!finalTitle) finalTitle = yt.title;
+      extractedText = yt.transcriptText;
+    }
+    if (!extractedText || extractedText.length < 40) {
+      throw new Error("Provide a YouTube URL with captions or paste the video transcript.");
+    }
+  } else if (params.assetKind === "image") {
+    if (!params.imageBase64 || !params.imageMimeType) {
+      throw new Error("Image file payload and MIME type are required.");
+    }
+    const cleanB64 = params.imageBase64.replace(/^data:[^;]+;base64,/, "");
+    const bytes = Uint8Array.from(Buffer.from(cleanB64, "base64"));
+    const stored = await uploadKnowledgeProofImage({
+      userId: params.userId,
+      siteId: params.siteId,
+      mimeType: params.imageMimeType,
+      bytes,
+    });
+    publicImageUrl = stored.publicImageUrl;
+    if (!finalTitle) finalTitle = "Article Visual Proof";
+
+    const vision = await analyzeVaultImageWithVision({
+      title: finalTitle,
+      userNotes: params.imageNotes || extractedText,
+      mimeType: params.imageMimeType,
+      base64Data: cleanB64,
+    });
+    assetSummary = vision.summary;
+    atomicFacts = vision.atomicFacts;
+    imageAltText = vision.altText;
+    imageCaption = vision.caption;
+    extractedText = [
+      `Visual Evidence: ${finalTitle}`,
+      vision.summary,
+      vision.atomicFacts.length ? `Visible Facts:\n- ${vision.atomicFacts.join("\n- ")}` : "",
+      params.imageNotes ? `Author Notes: ${params.imageNotes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  return {
+    title: finalTitle || finalSourceUrl || `Article ${params.assetKind}`,
+    extractedText: extractedText.slice(0, 12_000),
+    sourceUrl: finalSourceUrl,
+    publicImageUrl,
+    imageAltText,
+    imageCaption,
+    assetSummary: assetSummary || extractedText.slice(0, 320),
+    atomicFacts,
+  };
 }
 
 /**
@@ -571,15 +850,14 @@ export async function ingestBrandKnowledgeAsset(params: {
     }
     const cleanB64 = params.imageBase64.replace(/^data:[^;]+;base64,/, "");
     const bytes = Uint8Array.from(Buffer.from(cleanB64, "base64"));
-    const upload = await uploadStudioMediaToR2({
+    const upload = await uploadKnowledgeProofImage({
       userId: params.userId,
       siteId: params.siteId,
-      kind: "article-image",
       mimeType: params.imageMimeType,
       bytes,
     });
     r2Key = upload.r2Key;
-    publicImageUrl = upload.publicUrl || null;
+    publicImageUrl = upload.publicImageUrl;
     if (!finalTitle) finalTitle = "Brand Visual Evidence";
 
     const vision = await analyzeVaultImageWithVision({
@@ -673,33 +951,29 @@ export async function ingestBrandKnowledgeAsset(params: {
     throw new Error(assetErr?.message || "Failed to save knowledge asset.");
   }
 
-  // Generate embeddings in bounded batches (concurrency 4) when enabled
-  const chunkRows: Array<Record<string, unknown>> = [];
-  const BATCH = 4;
-  for (let i = 0; i < chunks.length; i += BATCH) {
-    const slice = chunks.slice(i, i + BATCH);
-    const embeddings = await Promise.all(
-      slice.map((ch) =>
-        params.enableVectorEmbeddings
-          ? generateStudioEmbedding768(ch.content, "RETRIEVAL_DOCUMENT")
-          : Promise.resolve(null),
-      ),
-    );
-    slice.forEach((ch, idx) => {
-      const emb = embeddings[idx];
-      chunkRows.push({
-        asset_id: insertedAsset.id,
-        user_id: params.userId,
-        site_id: params.siteId,
-        chunk_index: ch.chunkIndex,
-        section_heading: ch.sectionHeading,
-        timestamp_label: ch.timestampLabel || null,
-        content: ch.content,
-        token_estimate: ch.tokenEstimate,
-        ...(emb ? { embedding: formatPgVector(emb) } : {}),
-      });
-    });
-  }
+  // Generate 768d embeddings in a single fast batch request (strict 7.5s total budget -> FTS fallback)
+  const embeddings = params.enableVectorEmbeddings
+    ? await generateStudioEmbeddingsBatch768(
+        chunks.map((c) => c.content),
+        "RETRIEVAL_DOCUMENT",
+        7_500,
+      )
+    : new Array<number[] | null>(chunks.length).fill(null);
+
+  const chunkRows: Array<Record<string, unknown>> = chunks.map((ch, idx) => {
+    const emb = embeddings[idx];
+    return {
+      asset_id: insertedAsset.id,
+      user_id: params.userId,
+      site_id: params.siteId,
+      chunk_index: ch.chunkIndex,
+      section_heading: ch.sectionHeading,
+      timestamp_label: ch.timestampLabel || null,
+      content: ch.content,
+      token_estimate: ch.tokenEstimate,
+      ...(emb ? { embedding: formatPgVector(emb) } : {}),
+    };
+  });
 
   if (chunkRows.length > 0) {
     const { error: chunkErr } = await params.supabase

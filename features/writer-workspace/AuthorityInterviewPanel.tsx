@@ -31,6 +31,7 @@ import {
   extractDocumentTextInBrowser,
   readImageFileAsDataUrl,
 } from "@/lib/studio/client-doc-extractor";
+import { onNetworkRestored } from "@/lib/studio/network-resilience";
 import { writerAuthorizedFetch } from "./writer-auth-client";
 import s from "./workspace.module.css";
 
@@ -109,11 +110,17 @@ export function AuthorityInterviewPanel({
   const [attAllowCite, setAttAllowCite] = useState(false);
   const [attImageBase64, setAttImageBase64] = useState("");
   const [attImageMime, setAttImageMime] = useState("");
+  const [attImageFileName, setAttImageFileName] = useState("");
   const [attImageCaption, setAttImageCaption] = useState("");
   const [attAllowPlace, setAttAllowPlace] = useState(true);
+  const [attDocMeta, setAttDocMeta] = useState<{ name: string; chars: number } | null>(null);
   const [saveToVault, setSaveToVault] = useState(false);
   const [attBusy, setAttBusy] = useState(false);
+  const [attBusyLabel, setAttBusyLabel] = useState("Processing...");
   const [attError, setAttError] = useState("");
+  const [attNotice, setAttNotice] = useState("");
+  const docFileInputRef = useRef<HTMLInputElement | null>(null);
+  const imgFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setSpeechSupported(Boolean(getSpeechRecognitionCtor()));
@@ -279,6 +286,21 @@ export function AuthorityInterviewPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, studioWorkspaceSite?.id]);
 
+  // Auto-recover interview questions & Brand Vault matches if internet dropped while loading
+  useEffect(() => {
+    return onNetworkRestored(() => {
+      const cleanKw = keyword.trim();
+      if (cleanKw.length < 3) return;
+      if (existingQuestionCountRef.current === 0) {
+        lastAutoQuestionKwRef.current = "";
+        void fetchInterviewQuestions(cleanKw, false);
+      }
+      if (studioWorkspaceSite?.id) {
+        lastVaultQueryRef.current = "";
+      }
+    });
+  }, [keyword, studioWorkspaceSite?.id, fetchInterviewQuestions]);
+
   const updateQuestionAnswer = (questionId: string, answer: string) => {
     onUpdateHumanEdge((prev) => ({
       ...prev,
@@ -373,15 +395,21 @@ export function AuthorityInterviewPanel({
     e.target.value = "";
     if (!file) return;
     setAttBusy(true);
+    setAttBusyLabel(`Reading ${file.name}...`);
     setAttError("");
+    setAttNotice("");
     try {
       const extracted = await extractDocumentTextInBrowser(file, 10);
       setAttText(extracted.text);
+      setAttDocMeta({ name: extracted.fileName, chars: extracted.extractedChars });
       if (!attTitle.trim()) setAttTitle(extracted.title);
+      setAttNotice(`Loaded ${extracted.fileName} (${extracted.extractedChars.toLocaleString()} chars) — click "Attach to Article" below.`);
     } catch (err) {
+      setAttDocMeta(null);
       setAttError(err instanceof Error ? err.message : "Could not read file.");
     } finally {
       setAttBusy(false);
+      setAttBusyLabel("Processing...");
     }
   };
 
@@ -390,21 +418,27 @@ export function AuthorityInterviewPanel({
     e.target.value = "";
     if (!file) return;
     setAttBusy(true);
+    setAttBusyLabel(`Loading ${file.name}...`);
     setAttError("");
+    setAttNotice("");
     try {
       const img = await readImageFileAsDataUrl(file, 5);
       setAttImageBase64(img.base64DataUrl);
       setAttImageMime(img.mimeType);
+      setAttImageFileName(img.fileName);
       if (!attTitle.trim()) setAttTitle(img.title);
+      setAttNotice(`Image "${img.fileName}" ready — click "Attach to Article" to analyze & embed.`);
     } catch (err) {
       setAttError(err instanceof Error ? err.message : "Could not read image.");
     } finally {
       setAttBusy(false);
+      setAttBusyLabel("Processing...");
     }
   };
 
   const handleAddAttachment = async () => {
     setAttError("");
+    setAttNotice("");
     if (attachments.length >= maxAttachments) {
       setAttError(`Up to ${maxAttachments} per-article attachments are supported on your current plan.`);
       return;
@@ -424,42 +458,115 @@ export function AuthorityInterviewPanel({
     }
 
     setAttBusy(true);
+    setAttBusyLabel(
+      attTab === "image"
+        ? "Uploading & analyzing image..."
+        : attTab === "url"
+          ? "Extracting page content..."
+          : attTab === "video"
+            ? "Extracting YouTube transcript..."
+            : saveToVault
+              ? "Indexing into Brand Vault..."
+              : "Attaching...",
+    );
+
     try {
+      let resolvedTitle = attTitle.trim();
       let resolvedImageUrl: string | undefined;
       let resolvedAlt: string | undefined;
       let resolvedCaption = attImageCaption.trim() || undefined;
       let resolvedText = attText.trim() || undefined;
+      let resolvedUrl = attUrl.trim() || undefined;
 
-      if (studioWorkspaceSite?.id && (saveToVault || attTab === "image")) {
-        const res = await writerAuthorizedFetch("/api/studio/knowledge-vault", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            siteId: studioWorkspaceSite.id,
-            siteUrl: studioWorkspaceSite.url || undefined,
-            assetKind: attTab,
-            title: attTitle.trim() || undefined,
-            scope: saveToVault ? (attTab === "instruction" ? "always_on" : "topic_scoped") : "article_only",
-            rawText: attText.trim() || undefined,
-            sourceUrl: attUrl.trim() || undefined,
-            allowUrlCitation: attAllowCite,
-            imageBase64: attTab === "image" ? attImageBase64 : undefined,
-            imageMimeType: attTab === "image" ? attImageMime : undefined,
-            allowImagePlacement: attTab === "image" ? attAllowPlace : false,
-            imageNotes: attImageCaption.trim() || undefined,
-          }),
-        });
+      // Call server whenever:
+      // 1) User checked "Also save permanently to Brand Knowledge Vault", OR
+      // 2) Attachment is an Image (needs storage + Gemini Vision), URL (needs page scraping),
+      //    or Video without pasted transcript (needs YouTube transcript extraction).
+      const needsServerProcessing =
+        Boolean(studioWorkspaceSite?.id) &&
+        (saveToVault ||
+          attTab === "image" ||
+          attTab === "url" ||
+          (attTab === "video" && (!resolvedText || resolvedText.length < 40)));
+
+      if (needsServerProcessing && studioWorkspaceSite?.id) {
+        const res = await writerAuthorizedFetch(
+          "/api/studio/knowledge-vault",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              siteId: studioWorkspaceSite.id,
+              siteUrl: studioWorkspaceSite.url || undefined,
+              assetKind: attTab,
+              title: resolvedTitle || undefined,
+              scope: saveToVault
+                ? attTab === "instruction"
+                  ? "always_on"
+                  : "topic_scoped"
+                : "article_only",
+              extractOnly: !saveToVault,
+              rawText: attText.trim() || undefined,
+              sourceUrl: attUrl.trim() || undefined,
+              allowUrlCitation: attAllowCite,
+              imageBase64: attTab === "image" ? attImageBase64 : undefined,
+              imageMimeType: attTab === "image" ? attImageMime : undefined,
+              allowImagePlacement: attTab === "image" ? attAllowPlace : false,
+              imageNotes: attImageCaption.trim() || undefined,
+            }),
+          },
+          undefined,
+          {
+            timeoutMs: 30_000,
+            resumeLabel:
+              attTab === "image"
+                ? "Uploading visual proof"
+                : saveToVault
+                  ? "Indexing into Brand Vault"
+                  : "Extracting attachment",
+            onWaitingForReconnect: () =>
+              setAttBusyLabel("Connection lost — waiting to reconnect & resume..."),
+            onResumed: () =>
+              setAttBusyLabel("Connection restored — resuming attachment..."),
+          },
+        );
         const data = await res.json().catch(() => ({}));
-        if (res.ok && data.asset) {
+        if (!res.ok) {
+          setAttError(
+            data?.error ||
+              data?.message ||
+              (saveToVault
+                ? "Could not save attachment to Brand Knowledge Vault."
+                : "Could not process this attachment. Check the input and try again."),
+          );
+          return;
+        }
+
+        if (data.asset) {
+          if (!resolvedTitle && data.asset.title) resolvedTitle = String(data.asset.title);
           resolvedImageUrl = data.asset.publicImageUrl || undefined;
           resolvedAlt = data.asset.imageAltText || undefined;
           resolvedCaption = resolvedCaption || data.asset.imageCaption || data.asset.assetSummary;
-          if (!resolvedText && Array.isArray(data.asset.atomicFacts) && data.asset.atomicFacts.length > 0) {
-            resolvedText = data.asset.atomicFacts.join(" • ");
+          if (!resolvedText) {
+            const parts: string[] = [];
+            if (data.asset.assetSummary) parts.push(String(data.asset.assetSummary));
+            if (Array.isArray(data.asset.atomicFacts) && data.asset.atomicFacts.length > 0) {
+              parts.push(data.asset.atomicFacts.join(" • "));
+            }
+            if (parts.length > 0) resolvedText = parts.join("\n");
           }
-        } else if (attTab === "image" && !res.ok) {
-          setAttError(data?.error || "Could not upload image proof.");
-          return;
+          // Refresh live vault preview chips since a new asset was saved
+          lastVaultQueryRef.current = "";
+        } else if (data.extracted) {
+          if (!resolvedTitle && data.extracted.title) resolvedTitle = String(data.extracted.title);
+          if (data.extracted.sourceUrl) resolvedUrl = String(data.extracted.sourceUrl);
+          resolvedImageUrl = data.extracted.publicImageUrl || undefined;
+          resolvedAlt = data.extracted.imageAltText || undefined;
+          resolvedCaption =
+            resolvedCaption || data.extracted.imageCaption || data.extracted.assetSummary;
+          if (data.extracted.extractedText) {
+            resolvedText = String(data.extracted.extractedText);
+          }
         }
       }
 
@@ -467,12 +574,12 @@ export function AuthorityInterviewPanel({
         id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         kind: attTab,
         title:
-          attTitle.trim() ||
+          resolvedTitle ||
           (attTab === "url" || attTab === "video"
-            ? attUrl.trim().slice(0, 80)
+            ? (resolvedUrl || "").slice(0, 80)
             : `Article ${attTab}`),
         ...(resolvedText ? { textContent: resolvedText.slice(0, 4500) } : {}),
-        ...(attUrl.trim() ? { sourceUrl: attUrl.trim() } : {}),
+        ...(resolvedUrl ? { sourceUrl: resolvedUrl } : {}),
         ...(attTab === "url" || attTab === "video" ? { allowUrlCitation: attAllowCite } : {}),
         ...(resolvedImageUrl ? { imageUrl: resolvedImageUrl } : {}),
         ...(resolvedAlt ? { imageAltText: resolvedAlt } : {}),
@@ -489,14 +596,22 @@ export function AuthorityInterviewPanel({
       setAttTitle("");
       setAttText("");
       setAttUrl("");
+      setAttDocMeta(null);
       setAttImageBase64("");
       setAttImageMime("");
+      setAttImageFileName("");
       setAttImageCaption("");
       setSaveToVault(false);
+      setAttNotice(
+        saveToVault
+          ? `Attached "${nextItem.title}" & saved to Brand Knowledge Vault.`
+          : `Attached "${nextItem.title}" to this article.`,
+      );
     } catch (err) {
       setAttError(err instanceof Error ? err.message : "Could not attach context.");
     } finally {
       setAttBusy(false);
+      setAttBusyLabel("Processing...");
     }
   };
 
@@ -724,19 +839,36 @@ export function AuthorityInterviewPanel({
                 key={att.id}
                 className="flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 text-[11px] dark:border-white/10 dark:bg-[#14171D]"
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
-                    {att.kind}
-                  </span>
-                  <span className="truncate font-medium text-slate-800 dark:text-slate-100">
-                    {att.title}
-                  </span>
-                  {att.allowImagePlacement && att.imageUrl && (
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                      Auto-Place
+                  <div className="flex min-w-0 items-center gap-2">
+                    {att.kind === "image" && att.imageUrl && (
+                      <img
+                        src={att.imageUrl}
+                        alt={att.imageAltText || att.title}
+                        className="h-7 w-9 shrink-0 rounded border border-slate-200 object-cover dark:border-white/15"
+                      />
+                    )}
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+                      {att.kind}
                     </span>
-                  )}
-                </div>
+                    <span className="truncate font-medium text-slate-800 dark:text-slate-100">
+                      {att.title}
+                    </span>
+                    {att.textContent && (
+                      <span className="hidden shrink-0 text-[10px] tabular-nums text-slate-400 sm:inline">
+                        {att.textContent.length.toLocaleString()} chars
+                      </span>
+                    )}
+                    {att.saveToBrandVault && (
+                      <span className="shrink-0 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#93A8FF]">
+                        In Vault
+                      </span>
+                    )}
+                    {att.allowImagePlacement && att.imageUrl && (
+                      <span className="shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                        Auto-Place
+                      </span>
+                    )}
+                  </div>
                 <button
                   type="button"
                   onClick={() => removeAttachment(att.id)}
@@ -796,16 +928,33 @@ export function AuthorityInterviewPanel({
             {(attTab === "document" || attTab === "instruction") && (
               <div className="space-y-2">
                 {attTab === "document" && (
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:border-[#3B5BDB] dark:border-white/15 dark:text-slate-300">
-                    <Upload size={12} />
-                    <span>Upload PDF, DOCX, MD, or TXT</span>
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
+                      ref={docFileInputRef}
                       type="file"
                       accept=".pdf,.docx,.md,.markdown,.txt,.csv"
-                      className="sr-only"
+                      className="hidden"
+                      tabIndex={-1}
                       onChange={handleAttachmentDocFile}
                     />
-                  </label>
+                    <button
+                      type="button"
+                      disabled={attBusy}
+                      onClick={() => docFileInputRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-200"
+                    >
+                      <Upload size={12} />
+                      <span>
+                        {attDocMeta ? "Replace PDF / DOCX / MD / TXT" : "Upload PDF, DOCX, MD, or TXT"}
+                      </span>
+                    </button>
+                    {attDocMeta && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <Check size={10} />
+                        {attDocMeta.name} ({attDocMeta.chars.toLocaleString()} chars)
+                      </span>
+                    )}
+                  </div>
                 )}
                 <textarea
                   rows={3}
@@ -834,6 +983,15 @@ export function AuthorityInterviewPanel({
                   }
                   className={s.input}
                 />
+                {attTab === "video" && (
+                  <textarea
+                    rows={2}
+                    value={attText}
+                    onChange={(e) => setAttText(e.target.value)}
+                    placeholder="Optional: paste transcript manually only if this YouTube video has captions disabled..."
+                    className={s.area}
+                  />
+                )}
                 <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
                   <input
                     type="checkbox"
@@ -847,16 +1005,36 @@ export function AuthorityInterviewPanel({
 
             {attTab === "image" && (
               <div className="space-y-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:border-[#3B5BDB] dark:border-white/15 dark:text-slate-300">
-                  <Upload size={12} />
-                  <span>{attImageBase64 ? "Image ready — replace" : "Upload Screenshot or Chart (PNG/JPG/WebP)"}</span>
+                <div className="flex flex-wrap items-center gap-2.5">
                   <input
+                    ref={imgFileInputRef}
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    className="sr-only"
+                    className="hidden"
+                    tabIndex={-1}
                     onChange={handleAttachmentImageFile}
                   />
-                </label>
+                  {attImageBase64 && (
+                    <img
+                      src={attImageBase64}
+                      alt="Attachment preview"
+                      className="h-11 w-16 rounded-lg border border-slate-200 object-cover dark:border-white/15"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={attBusy}
+                    onClick={() => imgFileInputRef.current?.click()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-200"
+                  >
+                    <Upload size={12} />
+                    <span>
+                      {attImageBase64
+                        ? `Replace (${attImageFileName || "image"})`
+                        : "Upload Screenshot or Chart (PNG/JPG/WebP)"}
+                    </span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={attImageCaption}
@@ -886,6 +1064,10 @@ export function AuthorityInterviewPanel({
               </label>
             )}
 
+            {attNotice && !attError && (
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">{attNotice}</p>
+            )}
+
             {attError && (
               <p className="text-[11px] text-rose-600 dark:text-rose-400">{attError}</p>
             )}
@@ -898,7 +1080,7 @@ export function AuthorityInterviewPanel({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#364FC7] disabled:opacity-50 dark:bg-[#5271FF]"
               >
                 {attBusy ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
-                <span>{attBusy ? "Processing..." : "Attach to Article"}</span>
+                <span>{attBusy ? attBusyLabel : "Attach to Article"}</span>
               </button>
             </div>
           </div>

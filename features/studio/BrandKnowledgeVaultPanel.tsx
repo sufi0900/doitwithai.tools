@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -34,6 +34,7 @@ import {
   extractDocumentTextInBrowser,
   readImageFileAsDataUrl,
 } from "@/lib/studio/client-doc-extractor";
+import { onNetworkRestored } from "@/lib/studio/network-resilience";
 import { writerAuthorizedFetch } from "@/features/writer-workspace/writer-auth-client";
 import { STUDIO_TOKENS } from "./ui";
 
@@ -129,6 +130,8 @@ export function BrandKnowledgeVaultPanel({
   const [submitting, setSubmitting] = useState(false);
   const [busyAssetId, setBusyAssetId] = useState<string | null>(null);
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
+  const docFileInputRef = useRef<HTMLInputElement | null>(null);
+  const imgFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadVault = useCallback(async () => {
     setLoading(true);
@@ -155,6 +158,12 @@ export function BrandKnowledgeVaultPanel({
 
   useEffect(() => {
     void loadVault();
+  }, [loadVault]);
+
+  useEffect(() => {
+    return onNetworkRestored(() => {
+      void loadVault();
+    });
   }, [loadVault]);
 
   const resetComposer = (nextKind: KnowledgeAssetKind = composerKind) => {
@@ -601,16 +610,23 @@ export function BrandKnowledgeVaultPanel({
                         Parsed locally in your browser (max {plan?.maxFileMb ?? 10} MB) — only clean semantic chunks are stored.
                       </p>
                     </div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-[#181C24] dark:text-slate-200">
+                    <input
+                      ref={docFileInputRef}
+                      type="file"
+                      accept=".pdf,.docx,.md,.markdown,.txt,.csv,.json"
+                      className="hidden"
+                      tabIndex={-1}
+                      onChange={handleDocumentFileChange}
+                    />
+                    <button
+                      type="button"
+                      disabled={extractingFile}
+                      onClick={() => docFileInputRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/15 dark:bg-[#181C24] dark:text-slate-200"
+                    >
                       {extractingFile ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                       <span>{extractingFile ? "Extracting..." : "Choose File"}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,.docx,.md,.markdown,.txt,.csv,.json"
-                        className="sr-only"
-                        onChange={handleDocumentFileChange}
-                      />
-                    </label>
+                    </button>
                   </div>
 
                   <div>
@@ -725,16 +741,23 @@ export function BrandKnowledgeVaultPanel({
                         </p>
                       </div>
                     </div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-[#181C24] dark:text-slate-200">
+                    <input
+                      ref={imgFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      tabIndex={-1}
+                      onChange={handleImageFileChange}
+                    />
+                    <button
+                      type="button"
+                      disabled={extractingFile}
+                      onClick={() => imgFileInputRef.current?.click()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/15 dark:bg-[#181C24] dark:text-slate-200"
+                    >
                       {extractingFile ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                       <span>{imageBase64 ? "Replace Image" : "Upload Image"}</span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
-                        onChange={handleImageFileChange}
-                      />
-                    </label>
+                    </button>
                   </div>
 
                   <div>
