@@ -22,6 +22,7 @@ import {
 } from "../../lib/studio/site-brain.server";
 import {
   blankProject,
+  formatLivePreviewExcerpt,
   patchWorkspace,
   workspace,
 } from "../../features/writer-workspace/model";
@@ -437,4 +438,21 @@ test("sanitizeGenerateRequestPayload prevents 422 crashes on extreme Agency + Au
   assert.equal(parsed.vaultPlacementImages?.length, 6);
   assert.ok((parsed.priorSections[0]?.anchorsUsed?.[0]?.length ?? 0) <= 260);
   assert.ok((parsed.priorSections[0]?.linkLeadIns?.[0]?.length ?? 0) <= 140);
+});
+
+test("formatLivePreviewExcerpt never slices mid-word and prefers complete sentences", () => {
+  const sample =
+    "Rewriting content on the same URL preserves every backlink pointing to that page — a cause-and-effect relationship that makes URL stability one of the highest-leverage decisions in any migration. Get that wrong, and you can lose link equity accumulated over years in a single deployment. Done right, the transition from legacy keyword content preserves authority.";
+
+  const res = formatLivePreviewExcerpt(sample, 340);
+  assert.equal(res.truncated, true);
+  // Must end at a complete sentence ("deployment.") rather than mid-word ("conte")
+  assert.ok(res.text.endsWith("deployment."), `Unexpected ending: ${res.text}`);
+
+  const singleLongSentence =
+    "Entity-first optimization connects structured topic clusters, verified internal links, original practitioner metrics, and semantic clarity across every heading without cutting words in half";
+  const wordSafe = formatLivePreviewExcerpt(singleLongSentence, 95);
+  assert.equal(wordSafe.truncated, true);
+  assert.ok(!wordSafe.text.endsWith("practit"), "Must not cut mid-word");
+  assert.ok(wordSafe.text.endsWith("original") || wordSafe.text.endsWith("metrics"), `Ended cleanly: ${wordSafe.text}`);
 });

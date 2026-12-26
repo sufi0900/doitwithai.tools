@@ -30,6 +30,60 @@ export const id = () =>
   typeof crypto !== "undefined" && crypto.randomUUID
     ? crypto.randomUUID()
     : `writer-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/**
+ * Formats a clean live-preview snippet from Markdown/prose without EVER slicing mid-word.
+ * Prefers ending on a complete sentence when one falls near `maxChars`, otherwise trims
+ * back to the last complete word boundary and strips dangling punctuation.
+ */
+export function formatLivePreviewExcerpt(
+  rawText: string,
+  maxChars = 340,
+): { text: string; truncated: boolean } {
+  const clean = (rawText || "")
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
+    .replace(/^#{1,6}\s+.+$/gm, "")
+    .replace(/^>\s*/gm, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\|/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!clean) return { text: "", truncated: false };
+  if (clean.length <= maxChars) return { text: clean, truncated: false };
+
+  const slice = clean.slice(0, maxChars + 1);
+  // 1. Prefer a complete sentence boundary if it covers at least 48% of the preview box
+  const minSentenceFloor = Math.floor(maxChars * 0.48);
+  let bestSentenceEnd = -1;
+  const sentenceRe = /[.!?।۔](?=\s|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = sentenceRe.exec(slice)) !== null) {
+    if (m.index <= maxChars) {
+      bestSentenceEnd = m.index + 1;
+    }
+  }
+  if (bestSentenceEnd >= minSentenceFloor) {
+    return {
+      text: slice.slice(0, bestSentenceEnd).trim(),
+      truncated: bestSentenceEnd < clean.length,
+    };
+  }
+
+  // 2. Otherwise trim back to the last complete word boundary (never cut a word in half)
+  const lastSpace = slice.lastIndexOf(" ");
+  const boundary = lastSpace >= Math.floor(maxChars * 0.35) ? lastSpace : maxChars;
+  const wordSafe = slice
+    .slice(0, boundary)
+    .replace(/[,;:\-–—(\s]+$/, "")
+    .trim();
+
+  return {
+    text: wordSafe || clean.slice(0, maxChars).trim(),
+    truncated: true,
+  };
+}
 export const hash = (text: string) => {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++)

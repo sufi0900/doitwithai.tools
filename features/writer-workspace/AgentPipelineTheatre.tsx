@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { bodyOf, workspace } from "./model";
+import { bodyOf, formatLivePreviewExcerpt, workspace } from "./model";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import { isSectionWritten } from "./jobs";
 import {
@@ -269,15 +269,10 @@ export function AgentPipelineTheatre({
             ? "Complete"
             : "Writing";
 
-  const excerpt = latest
-    ? bodyOf(latest)
-        .replace(/^#{1,6} .+$/gm, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[*_`]/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 340)
-    : "";
+  const excerptInfo = latest
+    ? formatLivePreviewExcerpt(bodyOf(latest), 340)
+    : { text: "", truncated: false };
+  const excerpt = excerptInfo.text;
   const evidenceCount = research?.externalLinks?.length ?? 0;
   const internalLinks = research?.internalLinks?.length
     ? research.internalLinks
@@ -380,7 +375,12 @@ export function AgentPipelineTheatre({
           {socialHookPreview ? (
             <div className={styles.serpMiniCard}>
               <strong>Social Hook Preview</strong>
-              <p dir="auto">{socialHookPreview.slice(0, 180)}</p>
+              <p dir="auto">
+                {(() => {
+                  const p = formatLivePreviewExcerpt(socialHookPreview, 180);
+                  return p.truncated ? `${p.text}…` : p.text;
+                })()}
+              </p>
             </div>
           ) : (
             <div className={styles.scannerRow}>
@@ -404,7 +404,11 @@ export function AgentPipelineTheatre({
             <h3 dir="auto">{latest.h2Text}</h3>
             <p dir="auto">
               {excerpt}
-              <WorkingDots active={busy} />
+              {busy ? (
+                <WorkingDots active={busy} />
+              ) : excerptInfo.truncated ? (
+                "…"
+              ) : null}
             </p>
           </>
         );
@@ -443,7 +447,12 @@ export function AgentPipelineTheatre({
           >
             <span className={styles.bannerBadge}>{badge}</span>
             <h3 dir="auto">{headline}</h3>
-            <p dir="auto">{subheadline.slice(0, 140)}</p>
+            <p dir="auto">
+              {(() => {
+                const p = formatLivePreviewExcerpt(subheadline, 140);
+                return p.truncated ? `${p.text}…` : p.text;
+              })()}
+            </p>
           </div>
           <p className={styles.scannerHint}>
             {featuredBanner?.altScore ? (
@@ -616,7 +625,12 @@ export function AgentPipelineTheatre({
             <div className={styles.serpMiniCard}>
               <strong dir="auto">{previewTitle}</strong>
               <small>/{project.metaPack.urlSlug || "article-slug"}</small>
-              <p dir="auto">{project.metaPack.metaDescription.slice(0, 145)}</p>
+              <p dir="auto">
+                {(() => {
+                  const p = formatLivePreviewExcerpt(project.metaPack.metaDescription, 145);
+                  return p.truncated ? `${p.text}…` : p.text;
+                })()}
+              </p>
             </div>
           )}
           {project.sections.length > 0 ? (
