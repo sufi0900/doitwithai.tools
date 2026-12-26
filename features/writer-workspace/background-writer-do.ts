@@ -224,8 +224,30 @@ function compactGeneratePayload(
       if (typeof payload.informationGainSummary === "string" && payload.informationGainSummary.length > 2100) {
         payload.informationGainSummary = payload.informationGainSummary.slice(0, 2100);
       }
-      if (typeof payload.previousEnding === "string" && payload.previousEnding.length > 980) {
-        payload.previousEnding = payload.previousEnding.slice(0, 980);
+      if (typeof payload.previousEnding === "string" && payload.previousEnding.length > 1150) {
+        payload.previousEnding = payload.previousEnding.slice(0, 1150);
+      }
+      if (Array.isArray(payload.verifiedLinks) && payload.verifiedLinks.length > 20) {
+        payload.verifiedLinks = payload.verifiedLinks.slice(0, 20);
+      }
+      if (Array.isArray(payload.priorSections)) {
+        payload.priorSections = payload.priorSections.slice(0, 12).map((ps: any) => ({
+          heading: typeof ps?.heading === "string" ? ps.heading.slice(0, 240) : "",
+          openingSentence: typeof ps?.openingSentence === "string" ? ps.openingSentence.slice(0, 320) : "",
+          summary: typeof ps?.summary === "string" ? ps.summary.slice(0, 450) : "",
+          ...(Array.isArray(ps?.coveredConcepts)
+            ? { coveredConcepts: ps.coveredConcepts.map((c: unknown) => String(c || "").slice(0, 160)).filter(Boolean).slice(0, 8) }
+            : {}),
+          ...(Array.isArray(ps?.linksInserted)
+            ? { linksInserted: ps.linksInserted.map((u: unknown) => String(u || "").slice(0, 1500)).filter(Boolean).slice(0, 6) }
+            : {}),
+          ...(Array.isArray(ps?.anchorsUsed)
+            ? { anchorsUsed: ps.anchorsUsed.map((a: unknown) => String(a || "").slice(0, 260)).filter(Boolean).slice(0, 6) }
+            : {}),
+          ...(Array.isArray(ps?.linkLeadIns)
+            ? { linkLeadIns: ps.linkLeadIns.map((l: unknown) => String(l || "").slice(0, 140)).filter(Boolean).slice(0, 6) }
+            : {}),
+        }));
       }
     }
     if (payload.operation === "enrichment") {

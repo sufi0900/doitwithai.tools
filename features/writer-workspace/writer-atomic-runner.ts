@@ -119,19 +119,20 @@ export function createAtomicRunner(
               requestId: id(),
               stage: subStep,
               existingPacket: wCurrent.research || undefined,
-              brief:
+              brief: (
                 p.rawUserBriefOrSourceText ||
-                `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
-              keyword: p.keywordCluster.primaryKeyword,
-              websiteUrl: targetSite,
+                `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`
+              ).slice(0, 31_000),
+              keyword: (p.keywordCluster.primaryKeyword || "").slice(0, 230),
+              websiteUrl: targetSite.slice(0, 490),
               ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
               ...(resolveCompetitorDomains(wCurrent).length
                 ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
                 : {}),
-              audience: p.keywordCluster.targetAudience,
-              tone: wCurrent.toneMode === "custom" ? p.keywordCluster.toneOfVoice : "auto",
-              language: wCurrent.language,
-              targetWords: wCurrent.targetWords,
+              audience: (p.keywordCluster.targetAudience || "").slice(0, 680),
+              tone: (wCurrent.toneMode === "custom" ? p.keywordCluster.toneOfVoice : "auto").slice(0, 180),
+              language: (wCurrent.language || "English").slice(0, 58),
+              targetWords: Math.max(500, Math.min(6000, Math.round(wCurrent.targetWords || 1600))),
               lengthMode: wCurrent.lengthMode || "auto",
               toneMode: wCurrent.toneMode || "auto",
               includeWebResearch: true,

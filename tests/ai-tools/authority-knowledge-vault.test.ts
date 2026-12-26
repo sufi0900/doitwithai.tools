@@ -30,6 +30,10 @@ import {
   isNetworkError,
   trackPendingNetworkResume,
 } from "../../lib/studio/network-resilience";
+import {
+  requestSchema,
+  sanitizeGenerateRequestPayload,
+} from "../../features/writer-workspace/generation.server";
 
 test("chunkKnowledgeText preserves Markdown headings, timestamps, and stays within target token size", () => {
   const raw = [
@@ -367,4 +371,70 @@ test("network-resilience classifies genuine network failures vs user aborts and 
   release2();
   assert.equal(getNetworkResilienceSnapshot().pendingCount, 0);
   assert.equal(getNetworkResilienceSnapshot().pendingLabel, null);
+});
+
+test("sanitizeGenerateRequestPayload prevents 422 crashes on extreme Agency + Authority-First payloads", () => {
+  const extremePayload = {
+    operation: "section",
+    requestId: "req-stress-test-12345",
+    brief: "A".repeat(45_000),
+    keyword: "is seo dead or evolving in 2026 " + "x".repeat(300),
+    audience: "Marketing leads " + "y".repeat(900),
+    targetWords: 4500,
+    maxSections: 12,
+    section: {
+      id: "sec-2",
+      heading: "H".repeat(350),
+      subheadings: Array.from({ length: 12 }, (_, i) => `Subheading ${i} ` + "s".repeat(300)),
+      words: 1200,
+    },
+    outline: Array.from({ length: 14 }, (_, i) => ({
+      id: `sec-${i + 1}`,
+      heading: `Section ${i + 1} ` + "h".repeat(300),
+      subheadings: ["Sub 1", "", "Sub 2"],
+      words: 1100,
+    })),
+    priorSections: [
+      {
+        heading: "Why SEO Is Dead Is a Myth " + "z".repeat(300),
+        openingSentence: "O".repeat(500),
+        summary: "S".repeat(800),
+        coveredConcepts: Array.from({ length: 12 }, (_, i) => `Concept ${i} ` + "c".repeat(220)),
+        linksInserted: [
+          "https://xsxrriejjnxjkbffwdxh.supabase.co/storage/v1/object/public/website-media/knowledge-vault/" + "a".repeat(400),
+        ],
+        anchorsUsed: [
+          "AI Overview Citation Benchmark 2026 showing 61% organic click lift across 14 SaaS websites with verifiable structured proof tables and schema " + "b".repeat(200),
+        ],
+        linkLeadIns: ["Long hyphenated-multi-clause-opening-phrase-that-exceeds-eighty-characters-easily " + "d".repeat(120)],
+      },
+    ],
+    verifiedLinks: Array.from({ length: 30 }, (_, i) => ({
+      url: i === 0 ? "not-a-valid-url" : `https://doitwithai.tools/guide-${i}`,
+      title: `Guide ${i} ` + "t".repeat(400),
+      kind: "internal",
+      snippet: "p".repeat(700),
+    })),
+    vaultPlacementImages: [
+      { title: "Invalid", url: "/relative/bad.png", altText: "bad" },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        tag: `VIMG${i + 1}`,
+        title: `Chart ${i + 1} ` + "i".repeat(250),
+        url: `https://xsxrriejjnxjkbffwdxh.supabase.co/storage/v1/object/public/website-media/chart-${i}.png`,
+        altText: "Alt " + "a".repeat(350),
+        caption: "Cap " + "k".repeat(450),
+      })),
+    ],
+  };
+
+  const sanitized = sanitizeGenerateRequestPayload(extremePayload);
+  const parsed = requestSchema.parse(sanitized);
+
+  assert.equal(parsed.brief.length, 32_000);
+  assert.equal(parsed.targetWords, 4500);
+  assert.equal(parsed.outline.length, 12);
+  assert.equal(parsed.verifiedLinks.length, 20);
+  assert.equal(parsed.vaultPlacementImages?.length, 6);
+  assert.ok((parsed.priorSections[0]?.anchorsUsed?.[0]?.length ?? 0) <= 260);
+  assert.ok((parsed.priorSections[0]?.linkLeadIns?.[0]?.length ?? 0) <= 140);
 });

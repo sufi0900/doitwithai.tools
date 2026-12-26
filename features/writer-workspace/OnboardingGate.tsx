@@ -259,7 +259,11 @@ export function OnboardingGate({
         .filter((line) => line && !nextBrief.includes(line));
       if (missingLines.length > 0) {
         // Place USER PRIORITY DIRECTIVES at the very top so every AI stage obeys them first.
-        nextBrief = [missingLines.join("\n"), nextBrief].filter(Boolean).join("\n\n");
+        // Keep combined brief comfortably inside the 32,000-char pipeline ceiling.
+        nextBrief = [missingLines.join("\n"), nextBrief]
+          .filter(Boolean)
+          .join("\n\n")
+          .slice(0, 30_500);
       }
     }
 

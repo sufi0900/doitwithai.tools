@@ -27,10 +27,10 @@ const sectionShape = z.object({
 const startProject = z.object({
   projectId,
   brandSiteUrl: z.string().max(500),
-  rawUserBriefOrSourceText: z.string().max(16_000),
-  keywordCluster: z.object({ primaryKeyword: z.string().max(160) }).passthrough(),
+  rawUserBriefOrSourceText: z.string().max(32_000),
+  keywordCluster: z.object({ primaryKeyword: z.string().max(240) }).passthrough(),
   metaPack: object,
-  sections: z.array(sectionShape).max(10),
+  sections: z.array(sectionShape).max(12),
 }).passthrough();
 
 const actionRequest = z.discriminatedUnion("action", [
@@ -92,8 +92,27 @@ export const GET = requireWriterAccount(async (request, owner) => {
 export const POST = requireWriterAccount(async (request, owner) => {
   let action = "validate";
   try {
-    const parsed = actionRequest.safeParse(await readBoundedJson(request, 1_400_000));
-    if (!parsed.success) return json({ code: "writer_job_invalid", error: "Review your brief or outline before starting. Use a valid article with up to ten sections and eight subheadings per section." }, 422);
+    const rawBody = (await readBoundedJson(request, 2_000_000)) as Record<string, unknown> | null;
+    if (rawBody && typeof rawBody === "object" && rawBody.project && typeof rawBody.project === "object") {
+      const proj = rawBody.project as Record<string, unknown>;
+      if (typeof proj.rawUserBriefOrSourceText === "string" && proj.rawUserBriefOrSourceText.length > 31_800) {
+        proj.rawUserBriefOrSourceText = proj.rawUserBriefOrSourceText.slice(0, 31_800);
+      }
+      if (typeof proj.brandSiteUrl === "string" && proj.brandSiteUrl.length > 500) {
+        proj.brandSiteUrl = proj.brandSiteUrl.slice(0, 500);
+      }
+      if (proj.keywordCluster && typeof proj.keywordCluster === "object") {
+        const kc = proj.keywordCluster as Record<string, unknown>;
+        if (typeof kc.primaryKeyword === "string" && kc.primaryKeyword.length > 240) {
+          kc.primaryKeyword = kc.primaryKeyword.slice(0, 240);
+        }
+      }
+      if (Array.isArray(proj.sections) && proj.sections.length > 12) {
+        proj.sections = proj.sections.slice(0, 12);
+      }
+    }
+    const parsed = actionRequest.safeParse(rawBody);
+    if (!parsed.success) return json({ code: "writer_job_invalid", error: "Review your brief or outline before starting. Use a valid article with up to twelve sections and eight subheadings per section." }, 422);
     const body = parsed.data;
     action = body.action;
     const jobs = writerJobs(owner);

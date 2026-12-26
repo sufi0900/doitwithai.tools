@@ -117,7 +117,7 @@ const item = z.object({
   id: z.string().max(100).optional(),
   heading: z.string().min(1).max(240),
   subheadings: z.array(z.string().min(1).max(240)).max(8),
-  words: z.number().min(100).max(800).optional(),
+  words: z.number().min(100).max(1800).optional(),
 });
 
 export const requestSchema = z.object({
@@ -126,32 +126,32 @@ export const requestSchema = z.object({
   proofreadSections: z
     .array(
       z.object({
-        heading: z.string().max(220),
-        bodyMarkdown: z.string().max(12000),
+        heading: z.string().max(240),
+        bodyMarkdown: z.string().max(18000),
       }),
     )
     .max(12)
     .optional(),
   primaryCtaUrl: z.string().max(600).optional(),
-  primaryCtaLabel: z.string().max(140).optional(),
+  primaryCtaLabel: z.string().max(160).optional(),
   siteHasDownloadables: z.boolean().optional(),
-  brief: z.string().min(3).max(16000),
-  keyword: z.string().max(200).default(""),
-  audience: z.string().max(550).default(""),
-  tone: z.string().max(180).default("Clear and helpful"),
+  brief: z.string().min(3).max(32000),
+  keyword: z.string().max(240).default(""),
+  audience: z.string().max(700).default(""),
+  tone: z.string().max(200).default("Clear and helpful"),
   language: z.string().max(60).default("English"),
   refreshUrl: z.string().url().max(1500).optional(),
-  targetWords: z.number().min(500).max(5000).default(1600),
-  maxSections: z.number().int().min(2).max(10).optional(),
-  maxSubheadingsPerSection: z.number().int().min(1).max(6).optional(),
-  tierWordsMin: z.number().int().min(500).max(5000).optional(),
-  tierWordsMax: z.number().int().min(600).max(5000).optional(),
-  tierWordsSoftCeiling: z.number().int().min(700).max(5500).optional(),
-  wordsWrittenSoFar: z.number().int().min(0).max(20000).optional(),
-  outline: z.array(item).max(10).default([]),
+  targetWords: z.number().min(500).max(6000).default(1600),
+  maxSections: z.number().int().min(2).max(12).optional(),
+  maxSubheadingsPerSection: z.number().int().min(1).max(8).optional(),
+  tierWordsMin: z.number().int().min(500).max(6000).optional(),
+  tierWordsMax: z.number().int().min(600).max(6000).optional(),
+  tierWordsSoftCeiling: z.number().int().min(700).max(6500).optional(),
+  wordsWrittenSoFar: z.number().int().min(0).max(40000).optional(),
+  outline: z.array(item).max(12).default([]),
   section: item.optional(),
   sectionRetry: z.boolean().default(false),
-  previousEnding: z.string().max(1000).default(""),
+  previousEnding: z.string().max(1200).default(""),
   sources: z
     .array(
       z.object({
@@ -186,16 +186,16 @@ export const requestSchema = z.object({
         heading: z.string().max(240),
         openingSentence: z.string().max(320),
         summary: z.string().max(450),
-        coveredConcepts: z.array(z.string().max(140)).max(8).optional(),
-        linksInserted: z.array(z.string().max(300)).max(6).optional(),
-        anchorsUsed: z.array(z.string().max(140)).max(6).optional(),
-        linkLeadIns: z.array(z.string().max(80)).max(6).optional(),
+        coveredConcepts: z.array(z.string().max(160)).max(8).optional(),
+        linksInserted: z.array(z.string().max(1500)).max(6).optional(),
+        anchorsUsed: z.array(z.string().max(260)).max(6).optional(),
+        linkLeadIns: z.array(z.string().max(140)).max(6).optional(),
       }),
     )
-    .max(10)
+    .max(12)
     .default([]),
-  openingStyle: z.string().max(140).default(""),
-  primaryKeywordUsesSoFar: z.number().min(0).max(100).default(0),
+  openingStyle: z.string().max(180).default(""),
+  primaryKeywordUsesSoFar: z.number().min(0).max(200).default(0),
   semanticTerms: z.array(z.string().max(160)).max(24).default([]),
   brandVoiceSummary: z.string().max(1200).default(""),
   siteEditorialDnaSummary: z.string().max(2400).default(""),
@@ -227,14 +227,14 @@ export const requestSchema = z.object({
   vaultPlacementImages: z
     .array(
       z.object({
-        tag: z.string().max(20).optional(),
+        tag: z.string().max(24).optional(),
         title: z.string().max(180),
         url: z.string().url().max(1500),
         altText: z.string().max(240),
         caption: z.string().max(320).optional(),
       }),
     )
-    .max(4)
+    .max(6)
     .optional(),
 });
 
@@ -246,14 +246,14 @@ const planSchema = z.object({
   introduction: z.string().max(2500),
   titles: z.array(z.string().min(3).max(100)).min(2).max(4),
   descriptions: z.array(z.string().min(40).max(220)).min(2).max(3),
-  sections: z.array(item).min(2).max(10),
+  sections: z.array(item).min(2).max(12),
 });
 
 const sectionSchema = z.object({
-  bodyMarkdown: z.string().min(120).max(18000),
+  bodyMarkdown: z.string().min(40).max(24000),
 });
 
-const rewriteSchema = z.object({ text: z.string().min(1).max(24000) });
+const rewriteSchema = z.object({ text: z.string().min(1).max(28000) });
 
 const enrichmentSchema = z.object({
   quickAnswer50Words: z.string().min(40).max(500),
@@ -279,7 +279,7 @@ const enrichmentSchema = z.object({
         altText: z.string().min(15).max(160),
       }),
     )
-    .max(10),
+    .max(12),
   socialPack: z.object({
     hook: z.string().min(10).max(320),
     keyTakeaway: z.string().min(15).max(400),
@@ -668,14 +668,285 @@ function normalizeEnrichmentCandidate(raw: unknown): unknown {
   };
 }
 
+function isValidHttpUrl(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 8 || trimmed.length > 1500 || !/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function clampStr(val: unknown, max: number): string | undefined {
+  if (typeof val !== "string") return undefined;
+  return val.length > max ? val.slice(0, max) : val;
+}
+
+function clampNum(val: unknown, min: number, max: number, roundInt = false): number | undefined {
+  if (typeof val !== "number" || !Number.isFinite(val)) return undefined;
+  const clamped = Math.max(min, Math.min(max, val));
+  return roundInt ? Math.round(clamped) : clamped;
+}
+
+function sanitizeOutlineItemCandidate(raw: unknown, fallbackHeading: string): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const heading = (typeof obj.heading === "string" ? obj.heading.trim() : "").slice(0, 240) || fallbackHeading;
+  const subheadings = Array.isArray(obj.subheadings)
+    ? obj.subheadings
+        .map((s) => (typeof s === "string" ? s.trim().slice(0, 240) : ""))
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  const words = clampNum(obj.words, 100, 1800, true);
+  return {
+    ...(typeof obj.id === "string" && obj.id.trim() ? { id: obj.id.trim().slice(0, 100) } : {}),
+    heading,
+    subheadings,
+    ...(words !== undefined ? { words } : {}),
+  };
+}
+
+/**
+ * Defensive pre-validation payload sanitizer for `/api/writer-workspace/generate`.
+ * Guarantees that rich power-user briefs (Expert Interview + 5 Attachments + Brand Vault +
+ * RAG links + Vision images + Agency 12-section outlines + multi-section memory) NEVER
+ * trip an unexpected Zod 422 due to field overflow or malformed URLs.
+ */
+export function sanitizeGenerateRequestPayload(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const p: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+
+  const stringCaps: Record<string, number> = {
+    requestId: 100,
+    primaryCtaUrl: 600,
+    primaryCtaLabel: 160,
+    brief: 32000,
+    keyword: 240,
+    audience: 700,
+    tone: 200,
+    language: 60,
+    previousEnding: 1200,
+    researchSummary: 6500,
+    openingStyle: 180,
+    brandVoiceSummary: 1200,
+    siteEditorialDnaSummary: 2400,
+    factLedgerSummary: 2800,
+    websiteUrl: 500,
+    brandName: 180,
+    briefContractSummary: 2400,
+    archetype: 80,
+    introduction: 2500,
+    sectionAssetDirective: 650,
+    selection: 28000,
+    instruction: 2000,
+    contextBefore: 1500,
+    contextAfter: 1500,
+    siteId: 120,
+    globalBrandRules: 1800,
+    vaultContextBlock: 5200,
+    informationGainSummary: 2200,
+  };
+  for (const [key, max] of Object.entries(stringCaps)) {
+    const val = clampStr(p[key], max);
+    if (val !== undefined) p[key] = val;
+  }
+  if (typeof p.brief === "string" && p.brief.trim().length < 3) {
+    p.brief = "Write a comprehensive practical guide.";
+  }
+
+  if (p.refreshUrl !== undefined) {
+    p.refreshUrl = isValidHttpUrl(p.refreshUrl) ? p.refreshUrl.trim() : undefined;
+  }
+
+  const tw = clampNum(p.targetWords, 500, 6000, true);
+  if (tw !== undefined) p.targetWords = tw;
+  const ms = clampNum(p.maxSections, 2, 12, true);
+  if (ms !== undefined) p.maxSections = ms;
+  const mh = clampNum(p.maxSubheadingsPerSection, 1, 8, true);
+  if (mh !== undefined) p.maxSubheadingsPerSection = mh;
+  const tmin = clampNum(p.tierWordsMin, 500, 6000, true);
+  if (tmin !== undefined) p.tierWordsMin = tmin;
+  const tmax = clampNum(p.tierWordsMax, 600, 6000, true);
+  if (tmax !== undefined) p.tierWordsMax = tmax;
+  const tsoft = clampNum(p.tierWordsSoftCeiling, 700, 6500, true);
+  if (tsoft !== undefined) p.tierWordsSoftCeiling = tsoft;
+  const wsf = clampNum(p.wordsWrittenSoFar, 0, 40000, true);
+  if (wsf !== undefined) p.wordsWrittenSoFar = wsf;
+  const pku = clampNum(p.primaryKeywordUsesSoFar, 0, 200, true);
+  if (pku !== undefined) p.primaryKeywordUsesSoFar = pku;
+
+  if (Array.isArray(p.outline)) {
+    p.outline = p.outline
+      .slice(0, 12)
+      .map((entry, idx) => sanitizeOutlineItemCandidate(entry, `Section ${idx + 1}`))
+      .filter(Boolean);
+  }
+  if (p.section !== undefined) {
+    p.section = sanitizeOutlineItemCandidate(p.section, "Section") ?? undefined;
+  }
+  if (Array.isArray(p.proofreadSections)) {
+    p.proofreadSections = p.proofreadSections
+      .slice(0, 12)
+      .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
+      .map((s) => ({
+        heading: (typeof s.heading === "string" ? s.heading : "").slice(0, 240),
+        bodyMarkdown: (typeof s.bodyMarkdown === "string" ? s.bodyMarkdown : "").slice(0, 18000),
+      }));
+  }
+  if (Array.isArray(p.sources)) {
+    p.sources = p.sources
+      .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === "object" && isValidHttpUrl((s as any).url)))
+      .slice(0, 8)
+      .map((s) => ({
+        url: String(s.url).trim().slice(0, 1500),
+        title: (typeof s.title === "string" ? s.title : String(s.url)).slice(0, 300),
+        text: (typeof s.text === "string" ? s.text : "").slice(0, 8000),
+      }));
+  }
+  if (Array.isArray(p.verifiedLinks)) {
+    p.verifiedLinks = p.verifiedLinks
+      .filter((l): l is Record<string, unknown> => Boolean(l && typeof l === "object" && isValidHttpUrl((l as any).url)))
+      .slice(0, 20)
+      .map((l) => ({
+        url: String(l.url).trim().slice(0, 1500),
+        title: (typeof l.title === "string" ? l.title : String(l.url)).slice(0, 300),
+        kind: l.kind === "external" ? "external" : "internal",
+        ...(typeof l.snippet === "string" ? { snippet: l.snippet.slice(0, 480) } : {}),
+        ...(typeof l.capabilities === "string" ? { capabilities: l.capabilities.slice(0, 360) } : {}),
+        ...(typeof l.nonCapabilities === "string" ? { nonCapabilities: l.nonCapabilities.slice(0, 360) } : {}),
+      }));
+  }
+  if (Array.isArray(p.priorSections)) {
+    p.priorSections = p.priorSections
+      .filter((ps): ps is Record<string, unknown> => Boolean(ps && typeof ps === "object"))
+      .slice(0, 12)
+      .map((ps) => ({
+        heading: (typeof ps.heading === "string" ? ps.heading : "").slice(0, 240),
+        openingSentence: (typeof ps.openingSentence === "string" ? ps.openingSentence : "").slice(0, 320),
+        summary: (typeof ps.summary === "string" ? ps.summary : "").slice(0, 450),
+        ...(Array.isArray(ps.coveredConcepts)
+          ? {
+              coveredConcepts: ps.coveredConcepts
+                .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+                .map((x) => x.trim().slice(0, 160))
+                .slice(0, 8),
+            }
+          : {}),
+        ...(Array.isArray(ps.linksInserted)
+          ? {
+              linksInserted: ps.linksInserted
+                .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+                .map((x) => x.trim().slice(0, 1500))
+                .slice(0, 6),
+            }
+          : {}),
+        ...(Array.isArray(ps.anchorsUsed)
+          ? {
+              anchorsUsed: ps.anchorsUsed
+                .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+                .map((x) => x.trim().slice(0, 260))
+                .slice(0, 6),
+            }
+          : {}),
+        ...(Array.isArray(ps.linkLeadIns)
+          ? {
+              linkLeadIns: ps.linkLeadIns
+                .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+                .map((x) => x.trim().slice(0, 140))
+                .slice(0, 6),
+            }
+          : {}),
+      }));
+  }
+  if (Array.isArray(p.semanticTerms)) {
+    p.semanticTerms = p.semanticTerms
+      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      .map((x) => x.trim().slice(0, 160))
+      .slice(0, 24);
+  }
+  if (Array.isArray(p.declaredCompetitorDomains)) {
+    p.declaredCompetitorDomains = p.declaredCompetitorDomains
+      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      .map((x) => x.trim().slice(0, 250))
+      .slice(0, 15);
+  }
+  if (Array.isArray(p.excludedVaultAssetIds)) {
+    p.excludedVaultAssetIds = p.excludedVaultAssetIds
+      .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      .map((x) => x.trim().slice(0, 120))
+      .slice(0, 50);
+  }
+  if (Array.isArray(p.chatHistory)) {
+    p.chatHistory = p.chatHistory
+      .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === "object"))
+      .slice(0, 3)
+      .map((c) => ({
+        question: (typeof c.question === "string" ? c.question : "").slice(0, 500),
+        answer: (typeof c.answer === "string" ? c.answer : "").slice(0, 900),
+      }));
+  }
+  if (Array.isArray(p.vaultPlacementImages)) {
+    p.vaultPlacementImages = p.vaultPlacementImages
+      .filter((img): img is Record<string, unknown> => Boolean(img && typeof img === "object" && isValidHttpUrl((img as any).url)))
+      .slice(0, 6)
+      .map((img) => ({
+        ...(typeof img.tag === "string" ? { tag: img.tag.slice(0, 24) } : {}),
+        title: (typeof img.title === "string" && img.title.trim() ? img.title.trim() : "Brand Visual").slice(0, 180),
+        url: String(img.url).trim().slice(0, 1500),
+        altText: (typeof img.altText === "string" && img.altText.trim() ? img.altText.trim() : "Brand visual proof").slice(0, 240),
+        ...(typeof img.caption === "string" ? { caption: img.caption.slice(0, 320) } : {}),
+      }));
+  }
+
+  return p;
+}
+
+function normalizeSectionCandidate(raw: unknown): unknown {
+  if (typeof raw === "string") {
+    return { bodyMarkdown: raw.trim().slice(0, 24000) };
+  }
+  if (!raw || typeof raw !== "object") return raw;
+  const obj = raw as Record<string, unknown>;
+  const body =
+    (typeof obj.bodyMarkdown === "string" && obj.bodyMarkdown) ||
+    (typeof obj.body_markdown === "string" && obj.body_markdown) ||
+    (typeof obj.markdown === "string" && obj.markdown) ||
+    (typeof obj.content === "string" && obj.content) ||
+    (typeof obj.text === "string" && obj.text) ||
+    "";
+  return { bodyMarkdown: body.trim().slice(0, 24000) };
+}
+
+function normalizeRewriteCandidate(raw: unknown): unknown {
+  if (typeof raw === "string") {
+    return { text: raw.trim().slice(0, 28000) };
+  }
+  if (!raw || typeof raw !== "object") return raw;
+  const obj = raw as Record<string, unknown>;
+  const text =
+    (typeof obj.text === "string" && obj.text) ||
+    (typeof obj.markdown === "string" && obj.markdown) ||
+    (typeof obj.bodyMarkdown === "string" && obj.bodyMarkdown) ||
+    (typeof obj.content === "string" && obj.content) ||
+    "";
+  return { text: text.trim().slice(0, 28000) };
+}
+
 export function createGenerationHandler(deps: Deps = {}) {
   return async (req: Request) => {
     let release: (() => Promise<void>) | undefined;
     const startedAt = Date.now();
     let stepName = "unknown";
+    let stagePhase: "input" | "model_output" = "input";
     try {
-      const data = requestSchema.parse(await readBoundedJson(req, 200_000));
+      const rawJson = await readBoundedJson(req, 350_000);
+      const data = requestSchema.parse(sanitizeGenerateRequestPayload(rawJson));
       stepName = data.operation;
+      stagePhase = "model_output";
       if (data.operation === "proofread") {
         const report = await runSinglePassFinalProofreader({
           title: data.keyword || data.brief.slice(0, 120),
@@ -1094,7 +1365,19 @@ export function createGenerationHandler(deps: Deps = {}) {
                     ),
                   ),
               }
-            : baseFormat;
+            : data.operation === "section"
+              ? {
+                  ...baseFormat,
+                  parse: (value: unknown) =>
+                    sectionSchema.parse(normalizeSectionCandidate(value)),
+                }
+              : data.operation === "rewrite"
+                ? {
+                    ...baseFormat,
+                    parse: (value: unknown) =>
+                      rewriteSchema.parse(normalizeRewriteCandidate(value)),
+                  }
+                : baseFormat;
       const sectionMaxTokens = isDraftingLastSection
         ? 420
         : totalPlannedSections >= 8
@@ -1180,7 +1463,11 @@ export function createGenerationHandler(deps: Deps = {}) {
           ? normalizePlanCandidate(result.output_parsed, effectiveMaxSections, effectiveMaxH3)
           : data.operation === "enrichment"
             ? normalizeEnrichmentCandidate(result.output_parsed)
-            : result.output_parsed;
+            : data.operation === "section"
+              ? normalizeSectionCandidate(result.output_parsed)
+              : data.operation === "rewrite"
+                ? normalizeRewriteCandidate(result.output_parsed)
+                : result.output_parsed;
       const output = schema.parse(rawParsed);
       if (data.operation === "plan") {
         const planOut = output as z.infer<typeof planSchema>;
@@ -1293,7 +1580,9 @@ export function createGenerationHandler(deps: Deps = {}) {
         return Response.json(
           {
             error:
-              "The brief or response could not be validated. Use up to 16,000 characters, four references and ten sections; retry if the model response was incomplete.",
+              stagePhase === "model_output"
+                ? "The AI model returned an incomplete section response. Click Retry step — your completed sections are safely saved."
+                : "Some brief or outline fields could not be validated. Review your inputs and click Retry step.",
             errorCode: "VALIDATION_422",
             diagnosticReason: issueSummary.slice(0, 300),
             stepName,

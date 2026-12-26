@@ -87,17 +87,17 @@ const atomicResearchSchema = z.object({
     .enum(["brief_policy", "internal_links", "web_research", "keyword_intent"])
     .default("brief_policy"),
   existingPacket: z.record(z.string(), z.unknown()).optional(),
-  brief: z.string().min(3).max(16000),
-  keyword: z.string().max(160).default(""),
+  brief: z.string().min(3).max(32000),
+  keyword: z.string().max(240).default(""),
   websiteUrl: z.string().max(500).default(""),
   workspaceSiteLocked: z.boolean().default(false),
   forceRefreshSiteDna: z.boolean().default(false),
   conversionGoalOverride: z.string().max(240).optional(),
   declaredCompetitorDomains: z.array(z.string().max(250)).max(15).default([]),
-  audience: z.string().max(500).default(""),
-  tone: z.string().max(100).default("auto"),
+  audience: z.string().max(700).default(""),
+  tone: z.string().max(200).default("auto"),
   language: z.string().max(60).default("English"),
-  targetWords: z.number().min(500).max(4000).default(1600),
+  targetWords: z.number().min(500).max(6000).default(1600),
   lengthMode: z.enum(["auto", "custom"]).default("auto"),
   toneMode: z.enum(["auto", "custom"]).default("auto"),
   includeWebResearch: z.boolean().default(true),
@@ -338,7 +338,17 @@ export function createAtomicResearchHandler(deps: AtomicResearchDeps = {}) {
   return async (req: Request) => {
     let release: (() => Promise<void>) | undefined;
     try {
-      const data = atomicResearchSchema.parse(await readBoundedJson(req, 128_000));
+      const rawResearch = (await readBoundedJson(req, 350_000)) as Record<string, unknown>;
+      if (rawResearch && typeof rawResearch === "object") {
+        if (typeof rawResearch.brief === "string") rawResearch.brief = rawResearch.brief.slice(0, 31_800);
+        if (typeof rawResearch.keyword === "string") rawResearch.keyword = rawResearch.keyword.slice(0, 240);
+        if (typeof rawResearch.audience === "string") rawResearch.audience = rawResearch.audience.slice(0, 700);
+        if (typeof rawResearch.tone === "string") rawResearch.tone = rawResearch.tone.slice(0, 200);
+        if (typeof rawResearch.targetWords === "number" && Number.isFinite(rawResearch.targetWords)) {
+          rawResearch.targetWords = Math.max(500, Math.min(6000, Math.round(rawResearch.targetWords)));
+        }
+      }
+      const data = atomicResearchSchema.parse(rawResearch);
       const limit = await (deps.limit || checkAiToolRateLimit)(
         req,
         "writer-workspace",

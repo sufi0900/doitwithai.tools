@@ -292,26 +292,26 @@ export function generationContext(p: Project) {
     `Write an article titled ${p.metaPack.h1Title || p.projectTitle || "Guide"}.`
   )
     .trim()
-    .slice(0, 15_500);
+    .slice(0, 30_000);
   const validRefreshUrl =
     refreshSource?.url && safeUrl(refreshSource.url) && refreshSource.url.length <= 1500
       ? refreshSource.url
       : undefined;
   return {
     brief: safeBrief.length >= 3 ? safeBrief : "Write a comprehensive practical guide.",
-    keyword: (p.keywordCluster.primaryKeyword || "").trim().slice(0, 155),
-    audience: (p.keywordCluster.targetAudience || "").trim().slice(0, 480),
-    tone: (resolvedTone || "Clear and helpful").trim().slice(0, 140),
+    keyword: (p.keywordCluster.primaryKeyword || "").trim().slice(0, 220),
+    audience: (p.keywordCluster.targetAudience || "").trim().slice(0, 680),
+    tone: (resolvedTone || "Clear and helpful").trim().slice(0, 180),
     language: (w.language || "English").trim().slice(0, 58),
-    targetWords: Math.max(500, Math.min(5000, Math.round(resolvedTargetWords || 1600))),
-    outline: p.sections.slice(0, 10).map((s, idx) => ({
+    targetWords: Math.max(500, Math.min(6000, Math.round(resolvedTargetWords || 1600))),
+    outline: p.sections.slice(0, 12).map((s, idx) => ({
       id: (s.id || `sec-${idx + 1}`).slice(0, 96),
-      heading: (s.h2Text || `Section ${idx + 1}`).trim().slice(0, 175) || `Section ${idx + 1}`,
+      heading: (s.h2Text || `Section ${idx + 1}`).trim().slice(0, 235) || `Section ${idx + 1}`,
       subheadings: s.subHeadings
-        .map((h) => h.h3Text.trim().slice(0, 175))
+        .map((h) => h.h3Text.trim().slice(0, 235))
         .filter(Boolean)
         .slice(0, 8),
-      words: Math.max(100, Math.min(800, Math.round(s.targetWordCount || 300))),
+      words: Math.max(100, Math.min(1800, Math.round(s.targetWordCount || 300))),
     })),
     ...(validRefreshUrl ? { refreshUrl: validRefreshUrl } : {}),
     sources: (refreshSource ? [refreshSource, ...prioritizedSources] : prioritizedSources)
@@ -512,22 +512,24 @@ export function createWriterPipeline(
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(42000)]),
         body: JSON.stringify({
           requestId,
-          brief:
+          brief: (
             p.rawUserBriefOrSourceText ||
-            `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`,
-          keyword: p.keywordCluster.primaryKeyword,
-          websiteUrl: targetSite,
+            `Write an article titled ${p.metaPack.h1Title || p.projectTitle}.`
+          ).slice(0, 31_000),
+          keyword: (p.keywordCluster.primaryKeyword || "").slice(0, 230),
+          websiteUrl: targetSite.slice(0, 490),
           ...(wCurrent.studioWebsite ? { workspaceSiteLocked: true } : {}),
           ...(resolveCompetitorDomains(wCurrent).length
             ? { declaredCompetitorDomains: resolveCompetitorDomains(wCurrent).slice(0, 10) }
             : {}),
-          audience: p.keywordCluster.targetAudience,
-          tone:
+          audience: (p.keywordCluster.targetAudience || "").slice(0, 680),
+          tone: (
             wCurrent.toneMode === "custom"
               ? p.keywordCluster.toneOfVoice
-              : "auto",
-          language: wCurrent.language,
-          targetWords: wCurrent.targetWords,
+              : "auto"
+          ).slice(0, 180),
+          language: (wCurrent.language || "English").slice(0, 58),
+          targetWords: Math.max(500, Math.min(6000, Math.round(wCurrent.targetWords || 1600))),
           lengthMode: wCurrent.lengthMode || "auto",
           toneMode: wCurrent.toneMode || "auto",
           includeWebResearch: true,
@@ -808,7 +810,7 @@ export function createWriterPipeline(
         const livePersistedLinks = p.sections
           .filter((ps) => ps.id !== section.id)
           .flatMap((ps) =>
-            [...bodyOf(ps).matchAll(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
+            [...bodyOf(ps).matchAll(/(?<!!)\[[^\]]+\]\((https?:\/\/[^)]+)\)/g)].flatMap(
               (match) => [match[1], normalizeUrlKey(match[1])],
             ),
           );
@@ -878,14 +880,17 @@ export function createWriterPipeline(
             ]
               .filter(Boolean)
               .join("\n");
+            // Match prose hyperlinks ONLY — exclude Markdown images `![alt](url)` so long
+            // WCAG image alt text & storage URLs never pollute anchor tracking or trip validation.
             const linkMatches = Array.from(
-              fullSecText.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g),
+              fullSecText.matchAll(/(?<!!)\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g),
             );
             const linksInserted = linkMatches
-              .map((m) => m[2])
+              .map((m) => m[2].trim().slice(0, 1480))
+              .filter(Boolean)
               .slice(0, 6);
             const anchorsUsed = linkMatches
-              .map((m) => m[1].trim())
+              .map((m) => m[1].trim().slice(0, 220))
               .filter(Boolean)
               .slice(0, 6);
             // Capture the opening 4 words of each sentence containing a link so later sections
@@ -894,34 +899,40 @@ export function createWriterPipeline(
               new Set(
                 fullSecText
                   .split(/(?<=[.!?])\s+|\n+/)
-                  .filter((sent) => /\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(sent))
+                  .filter((sent) => /(?<!!)\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(sent))
                   .map((sent) =>
                     sent
                       .replace(/^[#>*\-\d.\s]+/, "")
-                      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                      .replace(/(?<!!)\[([^\]]+)\]\([^)]+\)/g, "$1")
                       .trim()
                       .split(/\s+/)
                       .slice(0, 4)
-                      .join(" "),
+                      .join(" ")
+                      .slice(0, 120),
                   )
                   .filter((lead) => lead.length >= 6),
               ),
             ).slice(0, 6);
             const rawBody = fullSecText
+              .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
               .replace(/[#*_`>]/g, "")
               .replace(/\s+/g, " ")
               .trim();
             const firstSent = rawBody.match(/^[^.!?]{12,240}[.!?]/)?.[0] || rawBody.slice(0, 180);
             return {
-              heading: ps.h2Text,
+              heading: (ps.h2Text || "Section").trim().slice(0, 235),
               openingSentence: firstSent.slice(0, 280),
               summary: rawBody.slice(0, 360),
-              coveredConcepts: ps.subHeadings.map((h) => h.h3Text).slice(0, 5),
+              coveredConcepts: ps.subHeadings
+                .map((h) => h.h3Text.trim().slice(0, 140))
+                .filter(Boolean)
+                .slice(0, 5),
               linksInserted,
               anchorsUsed,
               ...(linkLeadIns.length ? { linkLeadIns } : {}),
             };
-          });
+          })
+          .slice(0, 12);
 
         const contract = wNow.research?.briefContract;
         const siteDna = wNow.research?.siteEditorialDna;
@@ -976,10 +987,13 @@ export function createWriterPipeline(
           abort.signal,
           {
             section: {
-              id: section.id,
-              heading: section.h2Text,
-              subheadings: section.subHeadings.map((h) => h.h3Text),
-              words: Math.max(120, Math.min(800, section.targetWordCount)),
+              id: (section.id || "sec").slice(0, 96),
+              heading: (section.h2Text || "Section").trim().slice(0, 235),
+              subheadings: section.subHeadings
+                .map((h) => h.h3Text.trim().slice(0, 235))
+                .filter(Boolean)
+                .slice(0, 8),
+              words: Math.max(120, Math.min(1800, Math.round(section.targetWordCount || 300))),
             },
             wordsWrittenSoFar,
             ...(sectionTierPolicy
@@ -991,8 +1005,8 @@ export function createWriterPipeline(
                   tierWordsSoftCeiling: sectionTierPolicy.limits.articleWordsSoftCeiling,
                 }
               : {}),
-            previousEnding,
-            verifiedLinks: sectionLinks,
+            previousEnding: (previousEnding || "").slice(0, 1100),
+            verifiedLinks: sectionLinks.slice(0, 20),
             priorSections: priorSecs,
             ...(secIdx === 0
               ? {
