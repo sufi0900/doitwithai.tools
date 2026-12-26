@@ -10,6 +10,10 @@ import { useOnlineStatus } from "./useOnlineStatus";
 import Header from "@/components/Header";
 import WorkspaceProvider from "@/features/tools-workspace/WorkspaceProvider";
 import { CacheProvider } from "@/React_Query_Caching/CacheProvider";
+import {
+  installStaleChunkAutoRecovery,
+  stripReloadParamFromUrl,
+} from "@/lib/studio/chunk-recovery";
 
 const ConditionalGlobalHeader = dynamic(
   () => import("@/components/Header/ConditionalGlobalHeader"),
@@ -49,6 +53,8 @@ export default function ClientLayoutShell({ children }) {
 
   useEffect(() => {
     setHydrated(true);
+    stripReloadParamFromUrl();
+    return installStaleChunkAutoRecovery();
   }, []);
 
   useEffect(() => {

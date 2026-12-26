@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { AlertTriangle, Home, RefreshCw, RotateCcw } from "lucide-react";
 import {
   attemptOneTimeChunkReload,
+  forceHardRefresh,
   isStaleDeploymentChunkError,
 } from "@/lib/studio/chunk-recovery";
 
@@ -53,11 +53,11 @@ export default function RootErrorBoundary({
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => void forceHardRefresh()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B5BDB] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]"
           >
             <RefreshCw size={13} aria-hidden="true" />
-            <span>Reload Page</span>
+            <span>Retry (Hard Refresh)</span>
           </button>
           <button
             type="button"
@@ -67,13 +67,17 @@ export default function RootErrorBoundary({
             <RotateCcw size={13} aria-hidden="true" />
             <span>Try Again</span>
           </button>
-          <Link
+          <a
             href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              void forceHardRefresh("/");
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
           >
             <Home size={13} aria-hidden="true" />
-            <span>Home</span>
-          </Link>
+            <span>Back to Home</span>
+          </a>
         </div>
       </div>
     </div>
