@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   Check,
   Database,
   FileText,
@@ -22,16 +21,17 @@ import {
   Video,
 } from "lucide-react";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
-import type {
-  ArticleContextAttachment,
-  AuthorityInterviewQuestion,
+import {
+  buildDeterministicInterviewQuestions,
+  type ArticleContextAttachment,
+  type AuthorityInterviewQuestion,
 } from "@/lib/studio/knowledge-vault.types";
 import type { WriterHumanEdge } from "./types";
 import {
   extractDocumentTextInBrowser,
   readImageFileAsDataUrl,
 } from "@/lib/studio/client-doc-extractor";
-import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { writerAuthorizedFetch } from "./writer-auth-client";
 import s from "./workspace.module.css";
 
 interface MatchedVaultItem {
@@ -75,7 +75,7 @@ export function AuthorityInterviewPanel({
   studioWorkspaceSite,
   humanEdge,
   maxAttachments = 5,
-  onPatchHumanEdge,
+  onUpdateHumanEdge,
 }: {
   keyword: string;
   topic: string;
@@ -83,11 +83,12 @@ export function AuthorityInterviewPanel({
   studioWorkspaceSite?: ConnectedStudioSite | null;
   humanEdge?: WriterHumanEdge;
   maxAttachments?: number;
-  onPatchHumanEdge: (next: WriterHumanEdge) => void;
+  onUpdateHumanEdge: (updater: (prev: WriterHumanEdge) => WriterHumanEdge) => void;
 }) {
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [questionsKeywordLoaded, setQuestionsKeywordLoaded] = useState("");
-  const [questionsError, setQuestionsError] = useState("");
+  const lastAutoQuestionKwRef = useRef("");
+  const interviewReqSeqRef = useRef(0);
 
   // Native Web Speech API dictation state
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -130,6 +131,104 @@ export function AuthorityInterviewPanel({
   const attachments = edge.articleAttachments || [];
   const excludedIds = new Set(edge.excludedVaultAssetIds || []);
 
+  const hasTypedAnswers = questions.some((q) => (q.answer || "").trim().length > 0);
+  const hasTypedAnswersRef = useRef(hasTypedAnswers);
+  hasTypedAnswersRef.current = hasTypedAnswers;
+  const existingQuestionCountRef = useRef(questions.length);
+  existingQuestionCountRef.current = questions.length;
+
+  const fetchInterviewQuestions = useCallback(
+    async (explicitKeyword?: string, forceRefresh = false) => {
+      const cleanKw = (explicitKeyword ?? keyword).trim();
+      if (cleanKw.length < 3) return;
+      if (!forceRefresh && lastAutoQuestionKwRef.current === cleanKw.toLowerCase() && existingQuestionCountRef.current >= 3) {
+        return;
+      }
+
+      const seq = ++interviewReqSeqRef.current;
+      lastAutoQuestionKwRef.current = cleanKw.toLowerCase();
+      setLoadingQuestions(true);
+      try {
+        const res = await writerAuthorizedFetch(
+          "/api/writer-workspace/interview-questions",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              keyword: cleanKw,
+              topic: topic.slice(0, 240) || cleanKw,
+              siteId: studioWorkspaceSite?.id || undefined,
+              siteUrl: studioWorkspaceSite?.url || undefined,
+              siteName: studioWorkspaceSite?.name || undefined,
+              niche: studioWorkspaceSite?.niche || undefined,
+              language,
+            }),
+          },
+          undefined,
+          { timeoutMs: 12_000 },
+        );
+        const data = await res.json().catch(() => ({}));
+        if (seq !== interviewReqSeqRef.current) return;
+
+        const incoming: AuthorityInterviewQuestion[] =
+          res.ok && Array.isArray(data.questions) && data.questions.length >= 3
+            ? (data.questions as AuthorityInterviewQuestion[]).map((q) => ({
+                ...q,
+                answer: "",
+              }))
+            : buildDeterministicInterviewQuestions(cleanKw, 4).map((q) => ({
+                ...q,
+                answer: "",
+              }));
+
+        setQuestionsKeywordLoaded(cleanKw);
+        onUpdateHumanEdge((prev) => ({
+          ...prev,
+          interviewQuestions: incoming,
+        }));
+      } catch {
+        if (seq !== interviewReqSeqRef.current) return;
+        // Zero-failure fallback: always display crisp keyword-specific authority prompts immediately
+        const fallbackQs = buildDeterministicInterviewQuestions(cleanKw, 4).map((q) => ({
+          ...q,
+          answer: "",
+        }));
+        setQuestionsKeywordLoaded(cleanKw);
+        onUpdateHumanEdge((prev) => ({
+          ...prev,
+          interviewQuestions: fallbackQs,
+        }));
+      } finally {
+        if (seq === interviewReqSeqRef.current) {
+          setLoadingQuestions(false);
+        }
+      }
+    },
+    [keyword, topic, studioWorkspaceSite, language, onUpdateHumanEdge],
+  );
+
+  // Auto-generate 60-Second Expert Interview questions automatically whenever a keyword is present
+  // (e.g., arriving from Keyword Research, Planner, or typing a new keyword — never wipes typed answers!)
+  useEffect(() => {
+    const cleanKw = keyword.trim();
+    if (cleanKw.length < 3) return;
+    if (lastAutoQuestionKwRef.current === cleanKw.toLowerCase()) return;
+    // If the user already typed answers for this article, let them click Refresh manually rather than wiping answers
+    if (existingQuestionCountRef.current >= 3 && hasTypedAnswersRef.current) return;
+    // If questions were already loaded on a previous visit and match the current keyword, remember it
+    if (existingQuestionCountRef.current >= 3 && !questionsKeywordLoaded) {
+      lastAutoQuestionKwRef.current = cleanKw.toLowerCase();
+      setQuestionsKeywordLoaded(cleanKw);
+      return;
+    }
+
+    const delayMs = existingQuestionCountRef.current === 0 && !lastAutoQuestionKwRef.current ? 150 : 750;
+    const timer = window.setTimeout(() => {
+      void fetchInterviewQuestions(cleanKw, false);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [keyword, questionsKeywordLoaded, fetchInterviewQuestions]);
+
   // Debounced live Brand Knowledge Vault preview when keyword changes
   useEffect(() => {
     const cleanKw = keyword.trim();
@@ -144,87 +243,49 @@ export function AuthorityInterviewPanel({
       lastVaultQueryRef.current = queryKey;
       setLoadingVault(true);
       try {
-        const res = await authorizedWebsiteFetch("/api/studio/knowledge-vault/preview-matches", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            siteId: studioWorkspaceSite.id,
-            keyword: cleanKw,
-            topic: topic.slice(0, 240),
-          }),
-        });
+        const res = await writerAuthorizedFetch(
+          "/api/studio/knowledge-vault/preview-matches",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              siteId: studioWorkspaceSite.id,
+              keyword: cleanKw,
+              topic: topic.slice(0, 240),
+            }),
+          },
+          undefined,
+          { timeoutMs: 10_000 },
+        );
         const data = await res.json().catch(() => ({}));
         if (res.ok && Array.isArray(data.matches)) {
           const matches = data.matches as MatchedVaultItem[];
           setVaultMatches(matches);
-          const activeCount = matches.filter((m) => !excludedIds.has(m.assetId)).length;
-          if (activeCount !== (edge.matchedVaultCount || 0)) {
-            onPatchHumanEdge({
-              ...edge,
-              matchedVaultCount: activeCount,
-            });
-          }
+          onUpdateHumanEdge((prev) => {
+            const excl = new Set(prev.excludedVaultAssetIds || []);
+            const activeCount = matches.filter((m) => !excl.has(m.assetId)).length;
+            if (activeCount === (prev.matchedVaultCount || 0)) return prev;
+            return { ...prev, matchedVaultCount: activeCount };
+          });
         }
       } catch {
         /* non-blocking preview */
       } finally {
         setLoadingVault(false);
       }
-    }, 650);
+    }, 550);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, studioWorkspaceSite?.id]);
 
-  const fetchInterviewQuestions = useCallback(async () => {
-    const cleanKw = keyword.trim();
-    if (cleanKw.length < 2) {
-      setQuestionsError("Enter a Primary SEO Keyword above first to tailor your 60-second interview.");
-      return;
-    }
-    setLoadingQuestions(true);
-    setQuestionsError("");
-    try {
-      const res = await authorizedWebsiteFetch("/api/writer-workspace/interview-questions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          keyword: cleanKw,
-          topic: topic.slice(0, 240) || cleanKw,
-          siteId: studioWorkspaceSite?.id || undefined,
-          siteUrl: studioWorkspaceSite?.url || undefined,
-          siteName: studioWorkspaceSite?.name || undefined,
-          niche: studioWorkspaceSite?.niche || undefined,
-          language,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !Array.isArray(data.questions)) {
-        setQuestionsError(data?.error || "Could not generate tailored interview questions.");
-        return;
-      }
-      const nextQuestions = (data.questions as AuthorityInterviewQuestion[]).map((q) => ({
-        ...q,
-        answer: "",
-      }));
-      setQuestionsKeywordLoaded(cleanKw);
-      onPatchHumanEdge({
-        ...edge,
-        interviewQuestions: nextQuestions,
-      });
-    } catch (err) {
-      setQuestionsError(err instanceof Error ? err.message : "Could not generate interview questions.");
-    } finally {
-      setLoadingQuestions(false);
-    }
-  }, [keyword, topic, studioWorkspaceSite, language, edge, onPatchHumanEdge]);
-
   const updateQuestionAnswer = (questionId: string, answer: string) => {
-    const updated = questions.map((q) => (q.id === questionId ? { ...q, answer } : q));
-    onPatchHumanEdge({
-      ...edge,
-      interviewQuestions: updated,
-    });
+    onUpdateHumanEdge((prev) => ({
+      ...prev,
+      interviewQuestions: (prev.interviewQuestions || []).map((q) =>
+        q.id === questionId ? { ...q, answer } : q,
+      ),
+    }));
   };
 
   const toggleVoiceDictation = (questionId: string) => {
@@ -270,9 +331,15 @@ export function AuthorityInterviewPanel({
       }
       const spoken = chunks.join(" ").trim();
       if (!spoken) return;
-      const current = questions.find((q) => q.id === questionId)?.answer || "";
-      const merged = current ? `${current.trim()} ${spoken}` : spoken;
-      updateQuestionAnswer(questionId, merged.slice(0, 600));
+      onUpdateHumanEdge((prev) => ({
+        ...prev,
+        interviewQuestions: (prev.interviewQuestions || []).map((q) => {
+          if (q.id !== questionId) return q;
+          const current = q.answer || "";
+          const merged = current ? `${current.trim()} ${spoken}` : spoken;
+          return { ...q, answer: merged.slice(0, 600) };
+        }),
+      }));
     };
 
     recognition.onerror = () => setListeningQuestionId(null);
@@ -288,14 +355,16 @@ export function AuthorityInterviewPanel({
   };
 
   const toggleVaultMatchSelection = (assetId: string) => {
-    const nextExcluded = new Set(edge.excludedVaultAssetIds || []);
-    if (nextExcluded.has(assetId)) nextExcluded.delete(assetId);
-    else nextExcluded.add(assetId);
-    const activeCount = vaultMatches.filter((m) => !nextExcluded.has(m.assetId)).length;
-    onPatchHumanEdge({
-      ...edge,
-      excludedVaultAssetIds: Array.from(nextExcluded),
-      matchedVaultCount: activeCount,
+    onUpdateHumanEdge((prev) => {
+      const nextExcluded = new Set(prev.excludedVaultAssetIds || []);
+      if (nextExcluded.has(assetId)) nextExcluded.delete(assetId);
+      else nextExcluded.add(assetId);
+      const activeCount = vaultMatches.filter((m) => !nextExcluded.has(m.assetId)).length;
+      return {
+        ...prev,
+        excludedVaultAssetIds: Array.from(nextExcluded),
+        matchedVaultCount: activeCount,
+      };
     });
   };
 
@@ -361,9 +430,8 @@ export function AuthorityInterviewPanel({
       let resolvedCaption = attImageCaption.trim() || undefined;
       let resolvedText = attText.trim() || undefined;
 
-      // Save to Brand Knowledge Vault if explicitly requested, OR upload image to R2 with article_only scope
       if (studioWorkspaceSite?.id && (saveToVault || attTab === "image")) {
-        const res = await authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+        const res = await writerAuthorizedFetch("/api/studio/knowledge-vault", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -413,10 +481,10 @@ export function AuthorityInterviewPanel({
         saveToBrandVault: saveToVault,
       };
 
-      onPatchHumanEdge({
-        ...edge,
-        articleAttachments: [...attachments, nextItem],
-      });
+      onUpdateHumanEdge((prev) => ({
+        ...prev,
+        articleAttachments: [...(prev.articleAttachments || []), nextItem],
+      }));
 
       setAttTitle("");
       setAttText("");
@@ -433,17 +501,21 @@ export function AuthorityInterviewPanel({
   };
 
   const removeAttachment = (id: string) => {
-    onPatchHumanEdge({
-      ...edge,
-      articleAttachments: attachments.filter((a) => a.id !== id),
-    });
+    onUpdateHumanEdge((prev) => ({
+      ...prev,
+      articleAttachments: (prev.articleAttachments || []).filter((a) => a.id !== id),
+    }));
   };
 
   const answeredCount = questions.filter((q) => (q.answer || "").trim().length >= 5).length;
+  const keywordChangedSinceLoad =
+    Boolean(questionsKeywordLoaded) &&
+    keyword.trim().length >= 3 &&
+    questionsKeywordLoaded.toLowerCase() !== keyword.trim().toLowerCase();
 
   return (
     <div className="space-y-4">
-      {/* 1. 60-Second Keyword Authority Interview */}
+      {/* 1. Auto-Loaded 60-Second Keyword Authority Interview */}
       <div className="rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/[0.03] p-3.5 dark:border-[#5271FF]/25 dark:bg-[#5271FF]/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -452,7 +524,13 @@ export function AuthorityInterviewPanel({
               <span className="text-xs font-semibold text-slate-900 dark:text-white">
                 60-Second Expert Interview
               </span>
-              {answeredCount > 0 && (
+              {loadingQuestions && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#93A8FF]">
+                  <Loader2 size={10} className="animate-spin" />
+                  Tailoring for keyword...
+                </span>
+              )}
+              {!loadingQuestions && answeredCount > 0 && (
                 <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                   {answeredCount}/{questions.length} answered
                 </span>
@@ -464,37 +542,50 @@ export function AuthorityInterviewPanel({
               )}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Answer 1–2 quick keyword-specific questions (type or speak) to inject lived human authority competitors cannot copy.
+              {keyword.trim().length >= 3
+                ? `Answer 1–2 quick prompts below (type or speak) to ground "${keyword.trim()}" in real human authority.`
+                : "Enter a Primary SEO Keyword above — tailored authority prompts will load automatically here."}
             </p>
           </div>
-          <button
-            type="button"
-            disabled={loadingQuestions || keyword.trim().length < 2}
-            onClick={() => void fetchInterviewQuestions()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B5BDB]/30 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB] hover:text-white disabled:opacity-50 dark:border-[#5271FF]/40 dark:bg-[#14171D] dark:text-[#93A8FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
-          >
-            {loadingQuestions ? (
-              <Loader2 size={12} className="animate-spin" />
-            ) : questions.length > 0 ? (
-              <RefreshCw size={12} />
-            ) : (
-              <Sparkles size={12} />
-            )}
-            <span>
-              {loadingQuestions
-                ? "Generating..."
-                : questions.length > 0 && questionsKeywordLoaded === keyword.trim()
-                  ? "Refresh Questions"
-                  : "Generate 60-Sec Questions"}
-            </span>
-          </button>
+
+          {keyword.trim().length >= 3 && (
+            <button
+              type="button"
+              disabled={loadingQuestions}
+              onClick={() => void fetchInterviewQuestions(keyword.trim(), true)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#3B5BDB]/30 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB] hover:text-white disabled:opacity-50 dark:border-[#5271FF]/40 dark:bg-[#14171D] dark:text-[#93A8FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
+            >
+              {loadingQuestions ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <RefreshCw size={12} />
+              )}
+              <span>
+                {loadingQuestions
+                  ? "Generating..."
+                  : keywordChangedSinceLoad
+                    ? "Refresh for New Keyword"
+                    : questions.length > 0
+                      ? "Regenerate"
+                      : "Generate Questions"}
+              </span>
+            </button>
+          )}
         </div>
 
-        {questionsError && (
-          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-rose-600 dark:text-rose-400">
-            <AlertTriangle size={12} />
-            {questionsError}
-          </p>
+        {/* Loading Skeleton when auto-tailoring on arrival */}
+        {loadingQuestions && questions.length === 0 && (
+          <div className="mt-3 space-y-2" aria-busy="true">
+            {[1, 2, 3].map((row) => (
+              <div
+                key={row}
+                className="animate-pulse rounded-lg border border-slate-200/70 bg-white/80 p-3 dark:border-white/[0.08] dark:bg-[#14171D]/80"
+              >
+                <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
+                <div className="mt-2 h-8 w-full rounded bg-slate-100 dark:bg-white/[0.05]" />
+              </div>
+            ))}
+          </div>
         )}
 
         {questions.length > 0 && (

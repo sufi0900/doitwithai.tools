@@ -264,7 +264,7 @@ export default function StudioWriterClient() {
   const [activeProjectId, setActiveProjectId] = useState<string>("");
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatusFilter, setTableStatusFilter] = useState<
-    "all" | "scheduled" | "in-progress" | "written" | "published" | "trash"
+    "all" | "brief" | "in-progress" | "scheduled" | "written" | "published" | "trash"
   >("all");
   const [trashedArticles, setTrashedArticles] = useState<StudioArticleEntry[]>([]);
   const [trashConfirmTarget, setTrashConfirmTarget] = useState<StudioArticleEntry | null>(null);
@@ -830,6 +830,7 @@ export default function StudioWriterClient() {
   );
 
   const statusCounts = useMemo(() => {
+    let brief = 0;
     let scheduled = 0;
     let inProgress = 0;
     let written = 0;
@@ -838,9 +839,10 @@ export default function StudioWriterClient() {
       if (a.job?.status === "scheduled") scheduled++;
       else if (a.status === "published") published++;
       else if (a.status === "written") written++;
+      else if (a.status === "brief" && !isWriterJobActive(a.job?.status)) brief++;
       else inProgress++;
     }
-    return { scheduled, inProgress, written, published, all: articles.length, trash: trashedArticles.length };
+    return { brief, scheduled, inProgress, written, published, all: articles.length, trash: trashedArticles.length };
   }, [articles, trashedArticles.length]);
 
   const filteredTableArticles = useMemo(() => {
@@ -856,13 +858,21 @@ export default function StudioWriterClient() {
       });
     }
     return articles.filter((a) => {
+      if (
+        tableStatusFilter === "brief" &&
+        (a.job?.status === "scheduled" ||
+          isWriterJobActive(a.job?.status) ||
+          a.status !== "brief")
+      ) {
+        return false;
+      }
       if (tableStatusFilter === "scheduled" && a.job?.status !== "scheduled") {
         return false;
       }
       if (
         tableStatusFilter === "in-progress" &&
         (a.job?.status === "scheduled" ||
-          (a.status !== "in-progress" && a.status !== "brief"))
+          (a.status !== "in-progress" && !isWriterJobActive(a.job?.status)))
       ) {
         return false;
       }
@@ -1426,14 +1436,19 @@ export default function StudioWriterClient() {
             tabs={[
               { id: "all", label: "All", count: statusCounts.all },
               {
-                id: "scheduled",
-                label: "Scheduled",
-                count: statusCounts.scheduled,
+                id: "brief",
+                label: "Briefs",
+                count: statusCounts.brief,
               },
               {
                 id: "in-progress",
                 label: "In Progress",
                 count: statusCounts.inProgress,
+              },
+              {
+                id: "scheduled",
+                label: "Scheduled",
+                count: statusCounts.scheduled,
               },
               { id: "written", label: "Written", count: statusCounts.written },
               {
@@ -1510,12 +1525,20 @@ export default function StudioWriterClient() {
                   <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">
                     {articles.length === 0
                       ? "No articles written yet"
-                      : "No matching articles found"}
+                      : tableStatusFilter === "brief"
+                        ? "No unstarted briefs in queue"
+                        : tableStatusFilter === "in-progress"
+                          ? "No articles actively in progress"
+                          : "No matching articles found"}
                   </p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {articles.length === 0
                       ? "Start writing a new article or choose a keyword idea to generate your first SEO draft."
-                      : "Try clearing your search query or switching status filter tabs above."}
+                      : tableStatusFilter === "brief"
+                        ? "Keywords sent to Writer appear here until you launch drafting, then move automatically to In Progress."
+                        : tableStatusFilter === "in-progress"
+                          ? "Only actively generating, paused, or partially drafted articles appear here. Unstarted briefs live in the Briefs tab."
+                          : "Try clearing your search query or switching status filter tabs above."}
                   </p>
                   <button
                     type="button"
@@ -1860,9 +1883,11 @@ export default function StudioWriterClient() {
                     ? "View Progress"
                     : target.job?.status === "failed"
                       ? "Review Article"
-                      : target.status === "in-progress" || target.status === "brief"
-                        ? "Resume Draft"
-                        : "Open in Editor";
+                      : target.status === "brief"
+                        ? "Open Brief & Write"
+                        : target.status === "in-progress"
+                          ? "Resume Draft"
+                          : "Open in Editor";
 
                   return (
                     <>

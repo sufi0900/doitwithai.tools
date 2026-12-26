@@ -61,7 +61,7 @@ const STUDIO_ARTICLES_STORAGE_PING_KEY = "doitwithai_studio_articles_ping_v1";
 const WRITTEN_MIN_WORDS = 300;
 
 export const ARTICLE_STATUS_LABELS: Record<StudioArticleStatus, string> = {
-  brief: "Brief saved",
+  brief: "Brief",
   "in-progress": "In progress",
   written: "Written",
   published: "Published",

@@ -627,3 +627,53 @@ export function formatInformationGainPromptBlock(matrix?: InformationGainMatrix 
   }
   return lines.join("\n").slice(0, 2000);
 }
+
+/**
+ * Shared pure deterministic fallback for the 60-Second Keyword Authority Interview.
+ * Used both server-side (on LLM timeout) and client-side (if offline/transient failure)
+ * so the onboarding interview ALWAYS shows crisp keyword-specific questions.
+ */
+export function buildDeterministicInterviewQuestions(
+  keyword: string,
+  count = 4,
+): AuthorityInterviewQuestion[] {
+  const kw = (keyword || "").trim() || "this topic";
+  const base: AuthorityInterviewQuestion[] = [
+    {
+      id: "iq-1",
+      angle: "field_take",
+      label: "First-Hand Take",
+      question: `What conventional advice about "${kw}" have you seen fail—or outperform—in real projects?`,
+      placeholder: "e.g., Most guides recommend X, but in our tests Y worked noticeably better because...",
+    },
+    {
+      id: "iq-2",
+      angle: "real_proof",
+      label: "Real Proof / Example",
+      question: `Do you have a real client outcome, metric, or specific before/after example related to "${kw}"?`,
+      placeholder: "e.g., On a recent project, changing X improved results from A to B in 30 days...",
+    },
+    {
+      id: "iq-3",
+      angle: "common_mistake",
+      label: "Costly Mistake",
+      question: `What is the #1 mistake practitioners or beginners make when tackling "${kw}"?`,
+      placeholder: "e.g., Skipping step X or over-optimizing Y before validating...",
+    },
+    {
+      id: "iq-4",
+      angle: "geo_angle",
+      label: "Modern Edge / Nuance",
+      question: `What recent shift or nuance around "${kw}" are top search results still missing right now?`,
+      placeholder: "e.g., Competitors still ignore how AI search / modern buyers evaluate...",
+    },
+    {
+      id: "iq-5",
+      angle: "decision_shortcut",
+      label: "Quick Win",
+      question: `If a reader only implements ONE action on "${kw}" today, what delivers the fastest impact?`,
+      placeholder: "e.g., Audit your top 5 pages first and fix...",
+    },
+  ];
+  return base.slice(0, Math.max(3, Math.min(count, 5)));
+}

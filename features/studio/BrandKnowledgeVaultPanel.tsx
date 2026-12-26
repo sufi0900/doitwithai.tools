@@ -34,7 +34,7 @@ import {
   extractDocumentTextInBrowser,
   readImageFileAsDataUrl,
 } from "@/lib/studio/client-doc-extractor";
-import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { writerAuthorizedFetch } from "@/features/writer-workspace/writer-auth-client";
 import { STUDIO_TOKENS } from "./ui";
 
 interface VaultPlanInfo {
@@ -134,7 +134,7 @@ export function BrandKnowledgeVaultPanel({
     setLoading(true);
     setError("");
     try {
-      const res = await authorizedWebsiteFetch(
+      const res = await writerAuthorizedFetch(
         `/api/studio/knowledge-vault?siteId=${encodeURIComponent(site.id)}`,
       );
       const data = await res.json().catch(() => ({}));
@@ -245,7 +245,7 @@ export function BrandKnowledgeVaultPanel({
 
     setSubmitting(true);
     try {
-      const res = await authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+      const res = await writerAuthorizedFetch("/api/studio/knowledge-vault", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -299,7 +299,7 @@ export function BrandKnowledgeVaultPanel({
     setBusyAssetId(asset.id);
     setError("");
     try {
-      const res = await authorizedWebsiteFetch("/api/studio/knowledge-vault", {
+      const res = await writerAuthorizedFetch("/api/studio/knowledge-vault", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -332,7 +332,7 @@ export function BrandKnowledgeVaultPanel({
         siteId: site.id,
         ...(site.url ? { siteUrl: site.url } : {}),
       });
-      const res = await authorizedWebsiteFetch(`/api/studio/knowledge-vault?${params.toString()}`, {
+      const res = await writerAuthorizedFetch(`/api/studio/knowledge-vault?${params.toString()}`, {
         method: "DELETE",
       });
       const data = await res.json().catch(() => ({}));

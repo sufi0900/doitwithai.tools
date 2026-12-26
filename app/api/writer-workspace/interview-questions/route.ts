@@ -15,7 +15,10 @@ import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
 } from "@/lib/studio/site-brain.server";
-import type { AuthorityInterviewQuestion } from "@/lib/studio/knowledge-vault.types";
+import {
+  buildDeterministicInterviewQuestions,
+  type AuthorityInterviewQuestion,
+} from "@/lib/studio/knowledge-vault.types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 25;
@@ -50,51 +53,6 @@ const llmQuestionsSchema = z.object({
     .max(5),
 });
 
-function buildDeterministicInterviewQuestions(
-  keyword: string,
-  count: number,
-): AuthorityInterviewQuestion[] {
-  const kw = keyword.trim();
-  const base: AuthorityInterviewQuestion[] = [
-    {
-      id: "iq-1",
-      angle: "field_take",
-      label: "First-Hand Take",
-      question: `What conventional advice about "${kw}" have you seen fail—or outperform—in real projects?`,
-      placeholder: "e.g., Most guides recommend X, but in our tests Y worked noticeably better because...",
-    },
-    {
-      id: "iq-2",
-      angle: "real_proof",
-      label: "Real Proof / Example",
-      question: `Do you have a real client outcome, metric, or specific before/after example related to "${kw}"?`,
-      placeholder: "e.g., On a client site last quarter, changing X lifted results from A to B in 30 days...",
-    },
-    {
-      id: "iq-3",
-      angle: "common_mistake",
-      label: "Costly Mistake",
-      question: `What is the #1 mistake practitioners or beginners make when tackling "${kw}"?`,
-      placeholder: "e.g., Skipping step X or over-optimizing Y before validating...",
-    },
-    {
-      id: "iq-4",
-      angle: "geo_angle",
-      label: "2027 Edge / Nuance",
-      question: `What recent shift or nuance around "${kw}" are top search results still missing right now?`,
-      placeholder: "e.g., Competitors still ignore how AI search / modern buyers evaluate...",
-    },
-    {
-      id: "iq-5",
-      angle: "decision_shortcut",
-      label: "Quick Win",
-      question: `If a reader only implements ONE action on "${kw}" today, what delivers the fastest impact?`,
-      placeholder: "e.g., Audit your top 5 pages first and fix...",
-    },
-  ];
-  return base.slice(0, Math.max(3, Math.min(count, 5)));
-}
-
 export async function POST(request: Request) {
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) {
@@ -108,8 +66,8 @@ export async function POST(request: Request) {
     return studioErrorResponse("INVALID_INPUT", "Provide a target keyword (2–180 characters).", 422);
   }
 
-  const quota = await getStudioQuotaSnapshotForUser(auth.userId);
-  const policy = STUDIO_PLAN_POLICIES[quota.planTier];
+  const quota = await getStudioQuotaSnapshotForUser(auth.userId).catch(() => null);
+  const policy = quota ? STUDIO_PLAN_POLICIES[quota.planTier] : STUDIO_PLAN_POLICIES.starter;
   const questionCount = policy.limits.authorityInterviewQuestions || 4;
 
   const cacheSeed = `${auth.userId}:${body.siteId || body.siteUrl || "default"}:${body.keyword.toLowerCase()}:${questionCount}`;
@@ -157,7 +115,7 @@ ${brain ? `\n${formatSiteBrainSystemBlock(brain)}` : ""}`,
       maxOutputTokens: 700,
       temperature: 0.35,
       compact: true,
-      deadline: AbortSignal.timeout(10_000),
+      deadline: AbortSignal.timeout(8_000),
     });
 
     const parsed = llmQuestionsSchema.parse(data);

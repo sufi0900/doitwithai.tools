@@ -6,6 +6,8 @@ import {
   ArrowRight,
   Award,
   CalendarClock,
+  ChevronDown,
+  ChevronUp,
   LockKeyhole,
   PenLine,
   SlidersHorizontal,
@@ -102,6 +104,19 @@ export function OnboardingGate({
     [clock.nowMs, clientTimeZone],
   );
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  // Expanded by default so users arriving from Keyword Research immediately see tailored 60-Second Authority prompts
+  const [authorityPanelOpen, setAuthorityPanelOpen] = useState(true);
+  const humanEdgeRef = useRef(w.humanEdge || {});
+  humanEdgeRef.current = w.humanEdge || {};
+  const updateHumanEdge = React.useCallback(
+    (updater: (prev: NonNullable<typeof w.humanEdge>) => NonNullable<typeof w.humanEdge>) => {
+      const next = updater(humanEdgeRef.current);
+      if (next === humanEdgeRef.current) return;
+      humanEdgeRef.current = next;
+      onPatchWorkspace({ humanEdge: next });
+    },
+    [onPatchWorkspace],
+  );
   const actionInFlightRef = useRef(false);
   const liveQuota = useStudioQuota();
   const maxPlanWords = liveQuota.policy.limits.articleWordsMax;
@@ -424,32 +439,38 @@ export function OnboardingGate({
           </div>
         </div>
 
-        <details
-          className={s.onboardingAdvanced}
-          open={Boolean(
-            w.humanEdge?.personalTake ||
-              w.humanEdge?.realProofNote ||
-              (w.humanEdge?.interviewQuestions?.length || 0) > 0 ||
-              (w.humanEdge?.articleAttachments?.length || 0) > 0,
-          )}
-        >
-          <summary className="flex flex-wrap items-center justify-between gap-2">
+        <div className={s.onboardingAdvanced}>
+          <button
+            type="button"
+            aria-expanded={authorityPanelOpen}
+            onClick={() => setAuthorityPanelOpen((prev) => !prev)}
+            className="flex w-full flex-wrap items-center justify-between gap-2 text-left text-xs font-semibold text-slate-800 dark:text-slate-100"
+          >
             <span className="inline-flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 shrink-0" aria-hidden />
+              <Award className="w-3.5 h-3.5 shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]" aria-hidden />
               <span>Authority Interview, Brand Vault &amp; Human Edge (+E-E-A-T Boost)</span>
             </span>
-            <span
-              className={
-                preFlight.humanBacked
-                  ? "rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
-                  : "rounded-full border border-slate-300/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
-              }
-            >
-              {preFlight.humanBacked
-                ? `Human-Backed Draft · Est. Authority ${preFlight.score}/100`
-                : `Standard AI Draft · Est. Authority ~${preFlight.score}/100`}
+            <span className="inline-flex items-center gap-2">
+              <span
+                className={
+                  preFlight.humanBacked
+                    ? "rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+                    : "rounded-full border border-slate-300/80 bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+                }
+              >
+                {preFlight.humanBacked
+                  ? `Human-Backed Draft · Est. Authority ${preFlight.score}/100`
+                  : `Standard AI Draft · Est. Authority ~${preFlight.score}/100`}
+              </span>
+              {authorityPanelOpen ? (
+                <ChevronUp className="w-4 h-4 shrink-0 text-slate-400" aria-hidden />
+              ) : (
+                <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" aria-hidden />
+              )}
             </span>
-          </summary>
+          </button>
+
+          {authorityPanelOpen && (
           <div className="mt-3 grid gap-3">
             {activeAuthorProfile?.authorName || activeAuthorProfile?.experienceAngle ? (
               <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
@@ -472,7 +493,7 @@ export function OnboardingGate({
               studioWorkspaceSite={studioWorkspaceSite}
               humanEdge={w.humanEdge}
               maxAttachments={liveQuota.policy.limits.articleContextAttachmentsMax || 5}
-              onPatchHumanEdge={(nextEdge) => onPatchWorkspace({ humanEdge: nextEdge })}
+              onUpdateHumanEdge={updateHumanEdge}
             />
 
             <div>
@@ -485,12 +506,10 @@ export function OnboardingGate({
                 className={s.area}
                 value={w.humanEdge?.personalTake || ""}
                 onChange={(e) =>
-                  onPatchWorkspace({
-                    humanEdge: {
-                      ...(w.humanEdge || {}),
-                      personalTake: e.target.value,
-                    },
-                  })
+                  updateHumanEdge((prev) => ({
+                    ...prev,
+                    personalTake: e.target.value,
+                  }))
                 }
                 placeholder="Write naturally in English, Hindi, Urdu, or any language — e.g., 'Make 4 sections with a contrarian hook, analyze ahrefs.com as a competitor, and include my lesson from testing 12 client sites.'"
               />
@@ -505,18 +524,17 @@ export function OnboardingGate({
                 className={s.input}
                 value={w.humanEdge?.realProofNote || ""}
                 onChange={(e) =>
-                  onPatchWorkspace({
-                    humanEdge: {
-                      ...(w.humanEdge || {}),
-                      realProofNote: e.target.value,
-                    },
-                  })
+                  updateHumanEdge((prev) => ({
+                    ...prev,
+                    realProofNote: e.target.value,
+                  }))
                 }
                 placeholder="e.g. Cut bounce rate 28% across 12 client pages, or quote from our Q3 test"
               />
             </div>
           </div>
-        </details>
+          )}
+        </div>
 
         <details className={s.onboardingAdvanced}>
           <summary>
