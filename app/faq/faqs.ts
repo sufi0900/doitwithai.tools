@@ -61,6 +61,30 @@ export const faqsData: FaqItem[] = [
   },
   {
     category: "Studio & Content",
+    question: "How does the Brand Knowledge Vault & Selective Hybrid RAG work?",
+    answer:
+      "Each connected website has its own isolated Brand Knowledge Vault where you can upload PDFs, DOCX guides, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots. Instead of dumping every document into the prompt, Selective Hybrid RAG (pgvector + Postgres full-text search) injects only the exact chunks relevant to each H2/H3 section—keeping unrelated files completely excluded so drafts stay focused and accurate.",
+  },
+  {
+    category: "Studio & Content",
+    question: "What is the 60-Second Expert Interview and Per-Article Proof feature?",
+    answer:
+      "Before drafting, Studio automatically generates keyword-specific practitioner questions that you can answer in under 60 seconds by typing or using native Voice-to-Text dictation. You can also attach one-off PDFs, DOCX files, URLs, YouTube videos, or screenshots for a specific article—with a 1-click option to save any proof permanently to your Brand Knowledge Vault.",
+  },
+  {
+    category: "Studio & Content",
+    question: "How do Vision AI Proof Images work, and can they get duplicated in an article?",
+    answer:
+      "On Pro and Agency plans, Vision AI inspects your uploaded product screenshots, analytics dashboards, and charts to extract key takeaways and metrics automatically. During drafting, a strict single-placement guard ensures each real proof image is auto-embedded at most once in the highest-relevance section—never repeated across the article.",
+  },
+  {
+    category: "Studio & Content",
+    question: "How do the Deterministic Claim Verification Audit and Information Gain Gap Matrix prevent hallucinations?",
+    answer:
+      "Before outlining, the Information Gain Gap Matrix contrasts live SERP consensus against missing first-hand angles so your article says something genuinely new. After drafting, the deterministic Claim Verification Audit cross-checks exact numbers and units against your Brand Knowledge Vault, Expert Interview answers, and Research Ledger—flagging any unsourced statistic as Needs Verification before you publish.",
+  },
+  {
+    category: "Studio & Content",
     question: "What is the Brand Strategist AI Agent (/studio/do-it-ai)?",
     answer:
       "The Brand Strategist AI Agent at /studio/do-it-ai is your site-aware AI partner inside Studio. Unlike a standard chat box, it knows your connected Brand DNA, saved articles, keyword clusters, and live web signals—helping you plan topical authority roadmaps, audit content gaps, refine positioning, and turn strategy directly into publish-ready assets.",
@@ -109,11 +133,11 @@ export const faqsData: FaqItem[] = [
     category: "Tools & Portable Apps",
     question: "What is Do It AI (/do-it-ai), and how many tools are included?",
     answer:
-      "Do It AI at doitwithai.tools/do-it-ai is our unified command workspace connected to 90+ specialized SEO, AEO/GEO, content, and visual tools. From one interface you can audit live URLs, inspect pixel-accurate SERP titles, generate JSON-LD schema, create infographics, and run multi-step SEO workflows without switching tabs.",
+      "Do It AI at doitwithai.tools/do-it-ai is our unified command workspace connected to 100+ specialized SEO, AEO/GEO, content, and visual tools. From one interface you can audit live URLs, inspect pixel-accurate SERP titles, generate JSON-LD schema, create infographics, and run multi-step SEO workflows without switching tabs.",
   },
   {
     category: "Tools & Portable Apps",
-    question: "Can I download and run your 90+ AI SEO tools locally on my PC?",
+    question: "Can I download and run your 100+ AI SEO tools locally on my PC?",
     answer:
       "Yes. Every tool in our catalog is available as a standalone portable web application at /tools/downloadable-ai-tools. Download the 1-click .ZIP package, extract it, and double-click Run-Tool.html in Chrome, Edge, or Safari—no Node.js, no terminal commands, and no complex installation required.",
   },
@@ -125,7 +149,7 @@ export const faqsData: FaqItem[] = [
   },
   {
     category: "Tools & Portable Apps",
-    question: "Are the 650+ SEO, Content, and LinkedIn prompt packs free to use?",
+    question: "Are the 950+ SEO, Content, and LinkedIn prompt packs free to use?",
     answer:
       "Yes. Our curated prompt library at /prompts—covering On-Page SEO, E-E-A-T writing, technical audits, and B2B LinkedIn authority—is free to browse, copy, and customize for your own client or brand workflows.",
   },
@@ -135,7 +159,7 @@ export const faqsData: FaqItem[] = [
     category: "Pricing & Privacy",
     question: "Is Do It With AI Tools free to start, or do I need a credit card?",
     answer:
-      "You can start completely free with zero credit card required. Our 90+ standalone SEO tools, prompt packs, and starter Studio workflows are free to explore right away. Paid Studio plans unlock higher monthly generation quotas, multi-site Brand DNA workspaces, deep automated audits, and priority AI execution.",
+      "You can start completely free with zero credit card required. Our 100+ standalone SEO tools, 950+ prompt packs, and Free Studio tier (2 monthly articles, 2 Brand Knowledge Vault assets, 60-Second Expert Interview, Claim Verification Audit, 1-click WordPress publishing, and Search Console sync) are ready to use right away. Paid Studio plans unlock higher monthly quotas, Hybrid Vector RAG capacity, Vision AI Proof Images, Live Google SERP research, and multi-site scale.",
   },
   {
     category: "Pricing & Privacy",

@@ -56,6 +56,34 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     agency: "Live Google SERP + Competitor Gaps",
   },
   {
+    label: "Brand Knowledge Vault (Per-Site RAG)",
+    free: "2 assets (2 MB · Keyword RAG)",
+    starter: "10 assets (5 MB · Hybrid Vector RAG)",
+    pro: "30 assets (10 MB · Hybrid Vector RAG)",
+    agency: "100 assets (10 MB · Hybrid Vector RAG)",
+  },
+  {
+    label: "60-Second Expert Interview & Per-Article Proof",
+    free: "3 Qs · 1 attachment",
+    starter: "4 Qs · 2 attachments",
+    pro: "5 Qs (Voice-to-Text) · 5 attachments",
+    agency: "5 Qs (Voice-to-Text) · 5 attachments",
+  },
+  {
+    label: "Vision Proof Images (Auto-Embed 1x)",
+    free: false,
+    starter: false,
+    pro: "Included (Vision AI + 1x auto-embed)",
+    agency: "Included (Vision AI + 1x auto-embed)",
+  },
+  {
+    label: "Cross-Studio Vault Sync & Claim Verification Audit",
+    free: "Claim Audit included",
+    starter: "Claim Audit included",
+    pro: "Claim Audit + Cross-Studio Sync",
+    agency: "Claim Audit + Cross-Studio Sync",
+  },
+  {
     label: "WordPress 1-Click Gutenberg + Media Upload",
     free: "1 site (Included)",
     starter: "1 site (Included)",
@@ -119,11 +147,11 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     agency: "50/mo per tool + AI Fixes",
   },
   {
-    label: "650+ SEO Prompt Vault",
+    label: "950+ SEO Prompt Vault",
     free: "10 prompts",
     starter: "50 prompts",
-    pro: "All 650+ unlocked",
-    agency: "All 650+ + Custom Saved",
+    pro: "All 950+ unlocked",
+    agency: "All 950+ + Custom Saved",
   },
   {
     label: "DoIt AI Brand Copilot",
@@ -142,6 +170,10 @@ const PRICING_FAQS = [
   {
     q: "Which plans include Live Google SERP & Real-Time Web Research?",
     a: "Free and Starter use Standard Studio Research — combining your connected website's Brand DNA, live XML sitemap internal linking, brief directives, and verified public references for clean, hallucination-free drafts. Pro and Agency unlock full Live Google SERP & Real-Time Web Research, including live competitor H2 & word-count gap analysis, People Also Ask questions, and real-time authoritative web citations.",
+  },
+  {
+    q: "How do the Brand Knowledge Vault, Expert Interview, and Claim Verification Audit work across tiers?",
+    a: "Every plan—including Free—includes the 60-Second Expert Interview, per-article proof attachments, and the deterministic exact-number Claim Verification Audit. Free includes 2 Brand Knowledge Vault assets/site (Keyword RAG), Starter expands to 10 assets/site with Hybrid Vector RAG, Pro unlocks 30 assets/site plus Vision AI Proof Images (auto-placed once) and Cross-Studio Vault Sync, and Agency scales to 100 assets/site across 15 client domains.",
   },
   {
     q: "How does monthly word capacity work across plans?",

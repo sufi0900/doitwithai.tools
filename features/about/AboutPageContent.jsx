@@ -32,7 +32,7 @@ const ECOSYSTEM_PILLARS = [
     step: "01 · PRIMARY PILLAR",
     title: "High-Authority AI Content Studio",
     description:
-      "Replace generic AI filler with E-E-A-T articles grounded in your Brand DNA, verified proof points, live SERP pixel checks, and AI Overview answer blocks.",
+      "Replace generic AI filler with E-E-A-T articles grounded in your per-site Brand Knowledge Vault (Selective Hybrid RAG), 60-Second Expert Interviews, single-placement Vision proof images, and deterministic claim verification.",
     href: "/ai-content-writer",
     cta: "Explore Content Studio",
     icon: PenTool,
@@ -102,7 +102,7 @@ const WHY_CHOOSE_FEATURES = [
     icon: ShieldCheck,
     title: "Authority Over Generic AI Slop",
     description:
-      "Generic prompts flood the web with forgettable drafts. Our Studio pairs your synced Brand DNA with real E-E-A-T structure so every piece earns human trust and search authority.",
+      "Generic prompts flood the web with forgettable drafts. Studio combines your Brand Knowledge Vault (Selective Hybrid RAG), 60-Second Expert Interviews, real Vision proof visuals, and deterministic exact-number claim verification so every article earns real human trust.",
   },
   {
     icon: Layers,

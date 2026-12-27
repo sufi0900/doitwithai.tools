@@ -14,6 +14,7 @@ import {
   BarChart3,
   Code2,
   Compass,
+  Database,
   FileSearch,
   FileText,
   Globe,
@@ -27,6 +28,7 @@ import {
   ScanSearch,
   Search,
   Send,
+  ShieldCheck,
   SlidersHorizontal,
   UploadCloud,
   type LucideIcon,
@@ -48,9 +50,9 @@ const EASE_SMOOTH: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const BEATS: BeatConfig[] = [
   {
     step: "01",
-    shortLabel: "Sync Site & Brand DNA",
-    pillarTitle: "Site Memory",
-    pillarDetail: "Brand voice, buyer profile, author entity & 42 sitemap URLs",
+    shortLabel: "Sync Site & Knowledge Vault",
+    pillarTitle: "Site Memory & Vault",
+    pillarDetail: "Brand DNA, Knowledge Vault (PDFs, URLs, YouTube, images) & 42 sitemap URLs",
     durationMs: 6500,
     icon: Globe,
   },
@@ -66,7 +68,7 @@ const BEATS: BeatConfig[] = [
     step: "03",
     shortLabel: "Create Authority Content",
     pillarTitle: "Authority Layer",
-    pillarDetail: "Brand-aware proof, sitemap links, visuals & built-in business CTAs",
+    pillarDetail: "60-sec Expert Interview, Selective RAG proof, claim audit & built-in CTAs",
     durationMs: 7400,
     icon: PenTool,
   },
@@ -82,25 +84,25 @@ const BEATS: BeatConfig[] = [
 
 const SITE_METRICS = [
   { label: "Sitemap URLs", value: "42" },
+  { label: "Vault Assets", value: "14" },
   { label: "Topic Clusters", value: "18" },
-  { label: "Author Profiles", value: "3" },
 ];
 
 const BRAND_TRAITS = [
   {
     icon: SlidersHorizontal,
-    label: "Editorial voice",
-    value: "Direct, operator-first B2B SaaS engineering tone",
+    label: "Editorial voice & rules",
+    value: "Direct, operator-first B2B SaaS tone with always-on Brand Rules",
+  },
+  {
+    icon: Database,
+    label: "Brand Knowledge Vault (Selective RAG)",
+    value: "PDFs, DOCX, URLs, YouTube transcripts & proof charts isolated per site",
   },
   {
     icon: Network,
     label: "Internal link graph",
     value: "42 live pages indexed for contextual anchor insertion",
-  },
-  {
-    icon: Compass,
-    label: "Target reader & entities",
-    value: "SaaS founders, technical SEOs & growth teams",
   },
 ];
 
@@ -398,7 +400,7 @@ function CreateAuthorityContentStage({ reduced }: { reduced: boolean }) {
         <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5 text-[#4361EE] dark:text-[#93B4FF]">
             <span className={`h-1.5 w-1.5 rounded-full bg-[#5271FF] ${reduced ? "" : "animate-pulse"}`} />
-            Drafting in Brand Voice
+            Selective RAG + 60s Interview
           </span>
           <span className="font-mono">2,420 words</span>
         </div>
@@ -484,16 +486,16 @@ function CreateAuthorityContentStage({ reduced }: { reduced: boolean }) {
       {/* Clean Single-Line Article Assets Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/90 px-5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0B1222] dark:text-slate-300">
         <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.85} aria-hidden="true" />
+          12/12 claims verified
+        </span>
+        <span className="inline-flex items-center gap-1.5">
           <ImageIcon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
-          1200×630 Discover cover
+          Vision proof 1x · 1200×630 cover
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Link2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
-          4 sitemap links · Built-in business CTA
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Code2 className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" strokeWidth={1.85} aria-hidden="true" />
-          Article + FAQ JSON-LD
+          4 sitemap links · Business CTA
         </span>
       </div>
     </div>

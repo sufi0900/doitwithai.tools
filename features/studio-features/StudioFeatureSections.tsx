@@ -9,6 +9,7 @@ import {
   BarChart3,
   Bot,
   CalendarDays,
+  Database,
   FileText,
   Filter,
   Globe,
@@ -17,6 +18,7 @@ import {
   LayoutTemplate,
   Library,
   Link2,
+  Mic,
   PenTool,
   RefreshCw,
   Search,
@@ -1443,6 +1445,83 @@ export function WriterDeepDiveFeatureSection() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Authority & Knowledge Vault Architecture Strip */}
+      <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#4361EE] dark:text-[#93B4FF]">
+              Authority &amp; Knowledge Vault Architecture
+            </p>
+            <h3 className="mt-1 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-xl">
+              Grounded in your private proof—never generic web rewrites
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <Link
+              href="/studio/overview"
+              className="inline-flex items-center gap-1 text-[#4361EE] hover:text-[#3B5BDB] dark:text-[#93B4FF]"
+            >
+              <span>Open Brand Vault</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/ai-content-writer"
+              className="inline-flex items-center gap-1 text-slate-600 hover:text-[#4361EE] dark:text-slate-300 dark:hover:text-[#93B4FF]"
+            >
+              <span>See Writer Deep-Dive</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              icon: Database,
+              title: "Brand Knowledge Vault & Selective RAG",
+              detail:
+                "Upload PDFs, DOCX, URLs, YouTube transcripts & always-on rules per site. Hybrid pgvector + FTS retrieves only exact section matches.",
+            },
+            {
+              icon: Mic,
+              title: "60-Second Expert Interview",
+              detail:
+                "Auto-generated practitioner prompts with native Voice-to-Text plus per-article PDF, URL, video, or image attachments.",
+            },
+            {
+              icon: ImageIcon,
+              title: "Vision Proof Images (Placed 1x)",
+              detail:
+                "Vision AI reads uploaded screenshots and charts, extracts key metrics, and embeds each real proof image once in its matching H3.",
+            },
+            {
+              icon: ShieldCheck,
+              title: "Deterministic Claim Audit",
+              detail:
+                "Cross-checks exact numbers against your Vault, Expert Interview & Research Ledger—flagging unsourced stats before publishing.",
+            },
+          ].map((card) => {
+            const CardIcon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B1222]"
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-lg border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#4361EE] dark:text-[#93B4FF]">
+                  <CardIcon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
+                  {card.title}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {card.detail}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

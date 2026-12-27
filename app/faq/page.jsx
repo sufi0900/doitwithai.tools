@@ -19,30 +19,30 @@ function generateOGImageURL(params) {
 }
 
 const pageTitle =
-  "FAQ: AI SEO Studio, AEO/GEO, Brand DNA & 90+ Portable Tools | doitwithai.tools";
+  "FAQ: Authority AI SEO Studio, Brand Knowledge Vault, AEO/GEO & 100+ Tools | doitwithai.tools";
 const pageDescription =
-  "Clear answers to frequently asked questions about Do It With AI Tools: Brand DNA Studio, AI Content Writer, AEO & GEO citations, /llms.txt, @graph schema, and 90+ downloadable AI SEO tools.";
+  "Clear answers about Do It With AI Studio: Brand Knowledge Vault (Selective Hybrid RAG), 60-Second Expert Interview, Claim Verification Audit, AEO & GEO citations, /llms.txt, @graph schema, and 100+ free AI SEO tools.";
 
 export const metadata = {
   title: pageTitle,
   description: pageDescription,
   author: "Sufian Mustafa",
   keywords:
-    "Do It With AI FAQ, AI SEO Studio FAQ, AEO vs GEO, llms.txt FAQ, @graph JSON-LD schema, AI Content Writer Google penalty, portable AI SEO tools BYOK",
+    "Do It With AI FAQ, AI SEO Studio FAQ, Brand Knowledge Vault RAG, 60-Second Expert Interview AI Writer, Claim Verification Audit, AEO vs GEO, llms.txt FAQ, @graph JSON-LD schema, portable AI SEO tools BYOK",
   openGraph: {
     title: pageTitle,
     description: pageDescription,
     images: [
       {
         url: generateOGImageURL({
-          title: "Frequently Asked Questions — AI SEO Studio, AEO & GEO",
+          title: "Frequently Asked Questions — Authority AI SEO Studio, AEO & GEO",
           category: "FAQ",
           ctaText: "Explore Answers",
-          features: "Studio,Brand DNA,AEO & GEO,90+ Tools",
+          features: "Knowledge Vault,Claim Audit,AEO & GEO,100+ Tools",
         }),
         width: 1200,
         height: 630,
-        alt: "Do It With AI Tools FAQ — AI SEO Studio, AEO/GEO & Portable Tools",
+        alt: "Do It With AI Tools FAQ — Authority AI SEO Studio, Brand Knowledge Vault & 100+ Tools",
       },
     ],
     url: `${getBaseUrl()}/faq`,
@@ -55,10 +55,10 @@ export const metadata = {
     title: pageTitle,
     description: pageDescription,
     image: generateOGImageURL({
-      title: "Frequently Asked Questions — AI SEO Studio, AEO & GEO",
+      title: "Frequently Asked Questions — Authority AI SEO Studio, AEO & GEO",
       category: "FAQ",
       ctaText: "Explore Answers",
-      features: "Studio,Brand DNA,AEO & GEO,90+ Tools",
+      features: "Knowledge Vault,Claim Audit,AEO & GEO,100+ Tools",
     }),
   },
   robots: "index, follow",

@@ -66,7 +66,7 @@ export default function AboutPage() {
         name: "About Do It With AI",
         url: PAGE_URL,
         description:
-          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio with 1-click WordPress publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO, Do It AI, and 100+ free browser tools.",
+          "The story, mission, and editorial standards behind Do It With AI — an all-in-one Authority Content Studio combining Brand DNA, a per-site Brand Knowledge Vault (Selective Hybrid RAG), 60-Second Expert Interviews, deterministic Claim Verification, 1-click WordPress publishing, live Google Search Console sync, SEO workbenches, and 100+ free browser tools.",
         mainEntity: { "@id": `${BASE_URL}/#organization` },
         breadcrumb: { "@id": `${PAGE_URL}#breadcrumb` },
       },
@@ -78,7 +78,7 @@ export default function AboutPage() {
         url: BASE_URL,
         logo: `${BASE_URL}/logoForHeader.png`,
         description:
-          "Authority-first AI Content & SEO Studio uniting Brand DNA authoring, 1-click WordPress Gutenberg publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO workbenches, 10+ channel social distribution, Do It AI, and 100+ free browser SEO tools.",
+          "Authority-first AI Content & SEO Studio uniting Brand DNA, per-site Brand Knowledge Vault (Selective Hybrid RAG), 60-Second Expert Interviews, Vision AI proof images, deterministic Claim Verification, 1-click WordPress Gutenberg publishing, live Google Search Console sync, On-Page/Technical/Off-Page SEO workbenches, 10+ channel social distribution, Do It AI, and 100+ free browser SEO tools.",
         founder: {
           "@type": "Person",
           name: "Sufian Mustafa",
@@ -137,7 +137,7 @@ export default function AboutPage() {
             name: "How is Do It With AI different from generic AI writing tools?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Instead of generating thin, generic drafts from blank prompts, Do It With AI syncs your Brand DNA, product facts, live sitemap, and Google Search Console queries to score articles on 90-point Core SEO + 10-point E-E-A-T signals, publishes directly to WordPress in 1 click, and repurposes published pieces natively across 10+ social and email channels.",
+              text: "Instead of generating thin, generic drafts from blank prompts, Do It With AI grounds every article in your connected Brand DNA, per-site Brand Knowledge Vault (PDFs, DOCX, URLs, YouTube transcripts & proof screenshots via Selective Hybrid RAG), a 60-Second Expert Interview, and a deterministic exact-number Claim Verification Audit—then publishes directly to WordPress in 1 click and repurposes across 10+ social and email channels.",
             },
           },
           {

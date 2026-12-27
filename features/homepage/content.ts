@@ -86,7 +86,13 @@ export const HOMEPAGE_FAQS: HomepageFaqItem[] = [
     question:
       "How is Do It With AI Studio different from ChatGPT or generic AI writers?",
     answer:
-      "Blank AI chats start from zero on every prompt and produce generic drafts. Do It With AI Studio connects to your live website once—learning your voice, topics, existing pages, and search performance—so every article, internal link, visual, and SEO fix is built specifically for your business.",
+      "Blank AI chats start from zero on every prompt and produce generic drafts. Do It With AI Studio connects to your live website and per-site Brand Knowledge Vault once—combining Selective Hybrid RAG, a 60-Second Expert Interview, real sitemap links, and deterministic claim verification so every article is built around verified business proof.",
+  },
+  {
+    question:
+      "Can I train Studio on my own PDFs, case studies, YouTube videos, and screenshots?",
+    answer:
+      "Yes. Upload PDFs, DOCX files, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots to your per-site Brand Knowledge Vault. Selective Hybrid RAG retrieves only the exact chunks matching each article section (zero prompt bloat), while Vision AI extracts metrics from your real screenshots and embeds them once in the highest-relevance section on Pro and Agency plans.",
   },
   {
     question: "What is included in the Free plan, and do I need a credit card?",

@@ -58,7 +58,7 @@ function PricingSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": `${pageUrl}#breadcrumbs` },
         inLanguage: "en-US",
-        dateModified: "2026-12-14",
+        dateModified: "2026-12-27",
       },
       {
         "@type": "BreadcrumbList",
@@ -84,7 +84,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "2 articles/month (up to 2,400 words total), 1-click WordPress Gutenberg publishing, Google Search Console live sync (top 5 queries), 1 connected website, and 100+ free SEO tools.",
+              "2 articles/month (up to 2,400 words total), 2 Brand Knowledge Vault assets/site, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress Gutenberg publishing, Google Search Console live sync (top 5 queries), 1 connected website, and 100+ free SEO tools.",
           },
           {
             "@type": "Offer",
@@ -94,7 +94,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "10 articles/month (up to 20,000 words total), 1-click WordPress publishing, full Google Search Console insights, 30 AI visuals, keyword clustering, and live SEO audits.",
+              "10 articles/month (up to 20,000 words total), 10 Brand Knowledge Vault assets/site with Hybrid Vector RAG, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress publishing, full Google Search Console insights, 30 AI visuals, keyword clustering, and live SEO audits.",
           },
           {
             "@type": "Offer",
@@ -104,7 +104,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "25 articles/month (up to 87,500 words total), Live Google SERP & real-time competitor gap research, 3 connected websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel Social Studio, Email Newsletter, AI SEO fixes, and Editorial Planner.",
+              "25 articles/month (up to 87,500 words total), 30 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Voice-to-Text Expert Interview, Live Google SERP competitor gap research, 3 connected websites, 1-click WordPress publishing, 10-channel Social Studio, Email Newsletter, and Editorial Planner.",
           },
           {
             "@type": "Offer",
@@ -114,7 +114,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "75 articles/month (up to 337,500 words total), Live Google SERP & real-time web research, 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
+              "75 articles/month (up to 337,500 words total), 100 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
           },
         ],
       },
@@ -136,6 +136,14 @@ function PricingSchema() {
             acceptedAnswer: {
               "@type": "Answer",
               text: "Free and Starter plans use Standard Studio Research powered by your connected website's Brand DNA, live XML sitemap internal linking, brief directives, and verified public references. Pro and Agency plans unlock Live Google SERP & Real-Time Web Research with live competitor H2 & word-count gap analysis, People Also Ask questions, and real-time authoritative web citations.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do the Brand Knowledge Vault, Expert Interview, and Claim Verification Audit work across tiers?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Every plan—including Free—includes the 60-Second Expert Interview, per-article proof attachments, and the deterministic exact-number Claim Verification Audit. Free includes 2 Brand Knowledge Vault assets/site (Keyword RAG), Starter expands to 10 assets/site with Hybrid Vector RAG, Pro unlocks 30 assets/site plus Vision AI Proof Images (auto-placed once) and Cross-Studio Vault Sync, and Agency scales to 100 assets/site across 15 client domains.",
             },
           },
           {

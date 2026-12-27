@@ -48,25 +48,25 @@ const MANUAL_WRITER_PILLS: FloatingPillItem[] = [
 
 const STUDIO_WRITER_PILLS: FloatingPillItem[] = [
   {
-    text: "Brand DNA, author profile & sitemap stay synced",
+    text: "Brand DNA, Knowledge Vault & sitemap stay synced",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "0.4s",
   },
   {
-    text: "Live Google SERPs, PAA & NLP terms in one brief",
+    text: "60-sec voice Expert Interview & SERP gap matrix",
     positionClass: "top-[22%] -left-2 sm:-left-4",
     floatClass: "whynot-float-1",
     delay: "1.8s",
   },
   {
-    text: "Real sitemap links & verified citations woven in",
+    text: "Selective RAG facts, real links & verified claims",
     positionClass: "top-[46%] -right-2 sm:-right-4",
     floatClass: "whynot-float-4",
     delay: "3s",
   },
   {
-    text: "Built-in AI photos, SVG charts & 1200×630 cover",
+    text: "Real Vision proof images, AI charts & 1200×630 cover",
     positionClass: "bottom-[12%] -left-2 sm:-left-4",
     floatClass: "whynot-float-3",
     delay: "4.2s",
@@ -114,25 +114,25 @@ const MANUAL_STUDIO_PILLS: FloatingPillItem[] = [
 
 const CONNECTED_STUDIO_PILLS: FloatingPillItem[] = [
   {
-    text: "Your website, voice & existing pages stay synced",
+    text: "Your website, Brand Knowledge Vault & sitemap stay synced",
     positionClass: "top-3 -right-2 sm:top-4 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "0.4s",
   },
   {
-    text: "Keywords, writer, SEO audits & social in one hub",
+    text: "60-sec expert insights, SEO audits & social in one hub",
     positionClass: "top-[22%] -left-2 sm:-left-4",
     floatClass: "whynot-float-1",
     delay: "1.8s",
   },
   {
-    text: "Live Search Console & SERP gaps built right in",
+    text: "Live Search Console, SERP gaps & verified claim audit",
     positionClass: "top-[46%] -right-2 sm:-right-4",
     floatClass: "whynot-float-4",
     delay: "3s",
   },
   {
-    text: "Real site links, AI visuals & 1-click WordPress",
+    text: "Real site links, Vision proof visuals & 1-click WordPress",
     positionClass: "bottom-[12%] -left-2 sm:-left-4",
     floatClass: "whynot-float-3",
     delay: "4.2s",

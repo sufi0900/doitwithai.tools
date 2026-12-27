@@ -26,7 +26,7 @@ export const revalidate = 3600;
 const pageUrl = "https://doitwithai.tools/features";
 const title = "Do It With AI Studio Features — Complete AI SEO Platform";
 const description =
-  "Explore every tool inside Do It With AI Studio: Brand DNA, keyword research, AI content writing, 10 social channels, WordPress publishing, and SEO audits.";
+  "Explore every tool inside Do It With AI Studio: Brand DNA & Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification Audit, keyword research, AI writing, 10 social channels, WordPress publishing, and SEO audits.";
 
 export const metadata: Metadata = {
   title,
@@ -34,6 +34,10 @@ export const metadata: Metadata = {
   keywords: [
     "Do It With AI Studio Features",
     "AI SEO Platform",
+    "Brand Knowledge Vault Selective RAG",
+    "60-Second Expert Interview AI Writer",
+    "Claim Verification AI Content Writer",
+    "Vision AI Proof Images",
     "AI SEO Content Writer",
     "WordPress 1-Click Gutenberg Publishing",
     "Google Search Console AI SEO Sync",
@@ -84,18 +88,22 @@ function StudioFeaturesSchema() {
           "@type": "AggregateOffer",
           priceCurrency: "USD",
           lowPrice: "0",
-          highPrice: "79",
+          highPrice: "49",
           offerCount: "4",
+          url: "https://doitwithai.tools/pricing",
           offers: [
-            { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-            { "@type": "Offer", name: "Starter", price: "19", priceCurrency: "USD" },
-            { "@type": "Offer", name: "Pro", price: "39", priceCurrency: "USD" },
-            { "@type": "Offer", name: "Agency", price: "79", priceCurrency: "USD" },
+            { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+            { "@type": "Offer", name: "Starter", price: "9", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+            { "@type": "Offer", name: "Pro", price: "19", priceCurrency: "USD", availability: "https://schema.org/InStock" },
+            { "@type": "Offer", name: "Agency", price: "49", priceCurrency: "USD", availability: "https://schema.org/InStock" },
           ],
         },
         featureList: [
-          "Overview, Brand DNA, Live XML Sitemap & Google Search Console OAuth Sync",
-          "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & Yoast/Rank Math/AIOSEO Meta Sync",
+          "Overview, Brand DNA, Per-Site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images) & Live XML Sitemap Sync",
+          "Selective Hybrid RAG (pgvector + Postgres FTS) for Zero-Bloat Section Grounding & Cross-Studio Vault Sync",
+          "60-Second Voice-to-Text Expert Interview, Per-Article Proof Attachments & Information Gain Gap Matrix",
+          "Deterministic Exact-Number Claim Verification Audit & Single-Placement Vision AI Proof Image Auto-Embed",
+          "Google Search Console OAuth Sync & 1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
           "AI SEO Content Writer with 0-100 Content Score & Built-In Readability Controls",
           "Automatic Sitemap Internal Linking & Live Google SERP Competitor Research",

@@ -85,27 +85,27 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "brand-dna",
     badge: "Foundation",
-    title: "Overview, Brand DNA, Sitemap & Search Console Sync",
-    tagline: "Connect your website once so every Studio module works from your real voice and live URLs.",
+    title: "Overview, Brand DNA, Knowledge Vault & Search Console Sync",
+    tagline: "Connect your website and upload your brand proof once so every Studio module stays grounded.",
     description:
-      "Studio scans your domain to capture your Brand DNA—positioning, audience, tone, and editorial guardrails—indexes every live URL from your XML sitemap, and connects via Google Search Console OAuth so keyword ideation, internal linking, clicks, and cannibalization checks stay grounded in live site data.",
+      "Studio scans your domain to capture Brand DNA, indexes your XML sitemap, connects Google Search Console OAuth, and hosts your per-site Brand Knowledge Vault (PDFs, DOCX, URLs, YouTube transcripts, always-on editorial rules, and Vision proof images) powered by Selective Hybrid RAG.",
     href: "/studio/overview",
-    ctaLabel: "Open Overview & Brand DNA",
+    ctaLabel: "Open Overview & Brand Vault",
     highlights: [
-      "Multi-website workspace hub with strict per-site isolation",
-      "Automatic Brand DNA & Author Profile extraction from your live domain",
-      "XML Sitemap & Google Search Console OAuth sync for real queries and clicks",
-      "Start with a connected site or jump straight into Quick Article mode",
+      "Per-site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images)",
+      "Selective Hybrid RAG (pgvector + Postgres FTS) pulls only matching section facts with zero bloat",
+      "Automatic Brand DNA, logo, Author Profile & XML Sitemap sync per connected domain",
+      "Google Search Console OAuth sync for real queries, clicks, CTR & cannibalization checks",
     ],
     workflowSteps: [
       { label: "1. Connect Domain", detail: "Enter your URL or connect Google Search Console OAuth." },
-      { label: "2. Sync Sitemap & GSC", detail: "Map existing pages, real Search Console queries, and brand voice." },
-      { label: "3. Shared Context", detail: "Writer, Keywords, Social, and DoIt AI inherit your live site profile." },
+      { label: "2. Load Brand Vault", detail: "Upload PDFs, case studies, YouTube links, rules, and proof charts." },
+      { label: "3. Selective RAG", detail: "Writer, Social, Newsletters & Copilot retrieve only exact topic matches." },
     ],
     metrics: [
-      { label: "Context", value: "Site-Wide" },
+      { label: "Retrieval", value: "Hybrid RAG" },
+      { label: "Isolation", value: "Per-Site" },
       { label: "GSC Sync", value: "OAuth Live" },
-      { label: "Source", value: "Sitemap + GSC" },
     ],
   },
   {
@@ -137,26 +137,26 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "writer",
     badge: "Flagship Engine",
-    title: "AI SEO Content Writer & Infographic Studio",
-    tagline: "Research-backed long-form articles built for Google Search, AI Overviews, and leads.",
+    title: "Authority-First AI Content Writer & Visual Studio",
+    tagline: "Human-backed, claim-verified long-form articles built for Google Search, AI Overviews, and leads.",
     description:
-      "Draft complete, publication-ready articles grounded in your Brand DNA and synced XML sitemap—with automatic internal links, Live Google SERP competitor gap research on Pro & Agency, inline AI diff edits, built-in readability control, an expanding library of editable SVG infographic templates, and 1-Click WordPress Gutenberg publishing.",
+      "Draft publication-ready articles grounded in your Brand DNA, Selective Hybrid RAG Brand Knowledge Vault, 60-Second Voice-to-Text Expert Interview, Information Gain Gap Matrix, single-placement Vision proof images, deterministic Claim Verification Audit, and 1-Click WordPress Gutenberg publishing.",
     href: "/studio/writer",
     ctaLabel: "Open Content Writer",
     highlights: [
-      "Brand DNA & automatic sitemap internal links on all plans + Live Google SERP on Pro & Agency",
-      "Live 0–100 Content Score with NLP topic coverage, meta pixel checks & readability control",
-      "Built-in Infographic Studio (growing editable vector library) + AI editorial photos + covers",
-      "1-Click WordPress Gutenberg Publishing (Draft or Live) + HTML/MD/DOCX/PDF exports",
+      "60-Second Voice-to-Text Expert Interview & Per-Article Proof Attachments (1-click save to Vault)",
+      "Information Gain Gap Matrix + Live Google SERP competitor analysis on Pro & Agency",
+      "Deterministic Exact-Number Claim Verification Audit + Single-Placement Vision Proof Images",
+      "1-Click WordPress Gutenberg Publishing (Draft or Live) + Editable SVG Infographics & AI Photos",
     ],
     workflowSteps: [
-      { label: "1. Brief & Outline", detail: "Lock search intent, headings, and author directives." },
-      { label: "2. Draft & Visuals", detail: "Generate grounded copy, links, photos, and SVG infographics." },
-      { label: "3. Publish or Export", detail: "Push 1-Click to WordPress or export clean HTML, MD, DOCX, or PDF." },
+      { label: "1. Interview & Proof", detail: "Answer 60-sec expert prompts or attach PDFs, URLs, videos & charts." },
+      { label: "2. Selective RAG Draft", detail: "Generate grounded copy with real sitemap links, proof images & CTAs." },
+      { label: "3. Verify & Publish", detail: "Pass Claim Verification Audit, then publish 1-Click to WordPress." },
     ],
     metrics: [
+      { label: "Claim Audit", value: "Deterministic" },
       { label: "WordPress", value: "1-Click Blocks" },
-      { label: "Exports", value: "HTML/MD/DOCX" },
       { label: "Languages", value: "50+ (RTL)" },
     ],
   },
@@ -605,6 +605,16 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
     question: "Can I publish directly to WordPress and connect Google Search Console?",
     answer:
       "Yes—both 1-Click WordPress Gutenberg Publishing and Google Search Console OAuth sync are included starting on the Free plan. Connect WordPress to push Draft or Live posts with automatic Media Library image uploads and Yoast/Rank Math/AIOSEO meta sync, and connect Google Search Console to pull real queries, clicks, CTR, and page-level cannibalization checks.",
+  },
+  {
+    question: "How does the Brand Knowledge Vault & Selective Hybrid RAG work across Studio?",
+    answer:
+      "Each connected website has its own isolated Brand Knowledge Vault where you can upload PDFs, DOCX files, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots. Selective Hybrid RAG (pgvector + Postgres full-text search) retrieves only the exact chunks relevant to each article section so unrelated files never bloat or derail drafts—and Pro/Agency plans sync your Vault across Social Studio, Newsletters, and DoIt AI Copilot.",
+  },
+  {
+    question: "What are the 60-Second Expert Interview and Deterministic Claim Verification Audit?",
+    answer:
+      "Before drafting, Studio generates keyword-specific practitioner prompts you can answer in 60 seconds via typing or Voice-to-Text to inject real first-hand E-E-A-T insights. After drafting, the deterministic Claim Verification Audit cross-checks exact numbers and units against your Brand Vault, Expert Interview, and Research Ledger—flagging any unverified statistic as Needs Verification before you publish.",
   },
   {
     question: "What export formats are available across Writer and Visual Studios?",

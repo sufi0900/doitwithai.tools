@@ -4,6 +4,7 @@ import { ArrowRight, Mail, Share2 } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { BrandAuthorityCtaSection } from "@/features/writer-landing/v2/BrandAuthorityCtaSection";
+import { AuthorityProofEngineSection } from "@/features/writer-landing/v2/AuthorityProofEngineSection";
 import { SerpCompetitorGapSection } from "@/features/writer-landing/v2/SerpCompetitorGapSection";
 import { AnimatedPipelineV2 } from "@/features/writer-landing/v2/AnimatedPipelineV2";
 import { ReadabilityHumanFlowSection } from "@/features/writer-landing/v2/ReadabilityHumanFlowSection";
@@ -22,7 +23,7 @@ const origin = "https://doitwithai.tools";
 const pageUrl = `${origin}/ai-content-writer`;
 const title = "AI SEO Content Writer for Organic Growth & CTR | Do It With AI";
 const description =
-  "An AI content writer built around your business so you can publish brand-personalized articles that build authority and rank across Google and AI search.";
+  "An authority-first AI content writer grounded in your Brand Knowledge Vault, 60-second expert interviews, real visual proof, and claim verification—built to rank across Google and AI search.";
 const heroHeadline =
   "AI SEO Content Writer Built to Grow Your Business on Google & AI.";
 
@@ -31,11 +32,12 @@ export const metadata: Metadata = {
   description,
   keywords: [
     "AI SEO Content Writer",
-    "Brand-Personalized AI Content Writer",
-    "Business AI Content Writer",
-    "Authority Article Writer",
-    "Organic Growth & CTR Optimization",
-    "AI Search Visibility",
+    "Authority-First AI Content Writer",
+    "Brand Knowledge Vault RAG",
+    "60-Second Expert Interview AI Writer",
+    "Claim Verification AI Content Writer",
+    "Information Gain Gap Matrix",
+    "Vision AI Proof Images",
     "Automated Sitemap Internal Linking",
     "1-Click WordPress Gutenberg Publishing",
     "Do It With AI Studio",
@@ -88,7 +90,22 @@ const faqs = [
   {
     question: "How does this AI content writer beat generic AI tools for real businesses?",
     answer:
-      "Every plan grounds drafts in your connected website's Brand DNA, live XML sitemap internal links, built-in business CTAs, Author Profile, and native-language directives—eliminating generic filler and fabricated links. Pro and Agency plans add Live Google SERP competitor gap research and real-time verified sources.",
+      "Every plan grounds drafts in your connected website's Brand DNA, Brand Knowledge Vault, live XML sitemap internal links, built-in business CTAs, and 60-Second Expert Interview insights—eliminating generic filler and fabricated links. Pro and Agency plans add Live Google SERP competitor gap research, Vision AI proof images, and cross-studio vault sync.",
+  },
+  {
+    question: "How does the Brand Knowledge Vault & Selective Hybrid RAG work without bloating prompts?",
+    answer:
+      "Upload PDFs, DOCX guides, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots once per website. Instead of dumping every file into the prompt, Selective Hybrid RAG (pgvector + Postgres full-text search) retrieves only the exact chunks matching each H2/H3 section while keeping unrelated files strictly excluded and isolated per domain.",
+  },
+  {
+    question: "What is the 60-Second Expert Interview and do I have to fill it out every time?",
+    answer:
+      "Before drafting, Studio automatically generates keyword-specific practitioner questions so you can type or dictate (Voice-to-Text) real client results, opinions, or examples in under 60 seconds. It is completely optional, and you can also attach one-off per-article PDFs, URLs, or screenshots with a 1-click option to save them permanently to your Brand Vault.",
+  },
+  {
+    question: "How does Studio verify statistics and handle my uploaded screenshots or charts?",
+    answer:
+      "Every generated draft runs through a deterministic exact-number Claim Verification Audit that cross-checks numeric claims against your Brand Knowledge Vault, Expert Interview answers, and live Research Ledger—flagging any unsourced stat as Needs Verification before you publish. On Pro and Agency plans, Vision AI reads your uploaded screenshots and charts and embeds each proof image at most once in the highest-relevance section.",
   },
   {
     question: "Can I try the AI Content Writer for free?",
@@ -153,14 +170,16 @@ function WriterSchema() {
         creator: { "@id": `${origin}/#organization` },
         publisher: { "@id": `${origin}/#organization` },
         featureList: [
-          "Brand-Aware Business Context & Brand DNA Voice",
-          "Automatic XML Sitemap Internal Linking & Built-In Business CTAs",
+          "Per-Site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images)",
+          "Selective Hybrid RAG (pgvector + Postgres FTS) for Zero-Bloat Section Grounding",
+          "60-Second Voice-to-Text Expert Interview & Per-Article Proof Attachments",
+          "Information Gain Gap Matrix & Deterministic Exact-Number Claim Verification Audit",
+          "Single-Placement Vision AI Proof Image Auto-Embed (Pro & Agency)",
+          "Brand-Aware Business Context, Automatic XML Sitemap Internal Linking & Built-In Business CTAs",
           "Live Google SERP Competitor Gap Analysis & NLP Entity Coverage (Pro & Agency)",
-          "Built-In Readability Highlight Inspector & 1-Click Polish",
-          "0-100 Content Score, Pixel-Checked Meta CTR & AI Overview Answer Blocks",
+          "Built-In Readability Highlight Inspector, 0-100 Content Score & Pixel-Checked Meta CTR",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
-          "Inline Article AI Diff Editor & Custom Visual Studio",
-          "50+ Publishing Languages with RTL Support",
+          "Inline Article AI Diff Editor, Custom Visual Studio & 50+ Publishing Languages with RTL Support",
         ],
         offers: {
           "@type": "AggregateOffer",
@@ -219,7 +238,7 @@ function WriterSchema() {
         hasPart: [{ "@id": pageUrl + "#faq" }],
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-21",
+        dateModified: "2026-12-27",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title", "#writer-description"],
@@ -270,9 +289,9 @@ export default function AiContentWriterPage() {
               <span className={s.heroBrandAccent}>Grow Your Business on Google &amp; AI.</span>
             </h1>
             <p id="writer-description">
-              Connect your website once so our AI learns your business—helping you publish authority
-              articles in your own voice, link your key pages naturally, and turn organic readers
-              into real leads.
+              Connect your website and Brand Knowledge Vault once, add 60 seconds of real human
+              insight, and publish authority articles grounded in your own voice, real visual
+              proof, and verified facts—ready to rank across Google and AI search.
             </p>
             <WriterHeroActions />
           </div>
@@ -289,6 +308,9 @@ export default function AiContentWriterPage() {
         <div className="mt-16 space-y-14 sm:mt-20 sm:space-y-20">
           {/* 3. Brand DNA, Automatic Sitemap Links & Built-In Business CTAs */}
           <BrandAuthorityCtaSection />
+
+          {/* 3b. Brand Knowledge Vault, 60-Second Expert Interview & Claim Verification */}
+          <AuthorityProofEngineSection />
 
           {/* 4. Live Google SERP Competitor Analysis & NLP Entity Coverage */}
           <SerpCompetitorGapSection />
