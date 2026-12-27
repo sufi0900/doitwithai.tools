@@ -18,6 +18,7 @@ export default function RootLayout({ children }) {
         <script src="/dashboard.mjs" type="module"></script>
         <script src="/monetization-control.mjs" type="module"></script>
         <script src="/founder-hub.mjs" type="module"></script>
+        <script src="/portfolio-hub.mjs" type="module"></script>
       </body>
     </html>
   );

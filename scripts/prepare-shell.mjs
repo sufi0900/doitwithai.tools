@@ -4,7 +4,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 // Serve its document with the dashboard modules and without Next hydration.
 const html = (await readFile("out/index.html", "utf8"))
   .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attributes) =>
-    /\bsrc="\/(?:dashboard|telemetry-breakdown|monetization-control|founder-hub)\.mjs"/.test(attributes) ? tag : "",
+    /\bsrc="\/(?:dashboard|telemetry-breakdown|monetization-control|founder-hub|portfolio-hub)\.mjs"/.test(attributes) ? tag : "",
   )
   .replace(/<link\b[^>]*\bhref="\/_next\/[^"]*"[^>]*>/gi, "");
 
@@ -12,11 +12,13 @@ if (
   !html.includes('id="metrics"') ||
   !html.includes('src="/dashboard.mjs"') ||
   !html.includes('src="/telemetry-breakdown.mjs"') ||
-  !html.includes('src="/founder-hub.mjs"')
+  !html.includes('src="/founder-hub.mjs"') ||
+  !html.includes('src="/portfolio-hub.mjs"')
 ) {
   throw new Error("Export does not contain the Studio Admin dashboard shell.");
 }
 await mkdir(".preview/assets/founder-hub/contentgrit", { recursive: true });
+await mkdir(".preview/assets/portfolio-hub", { recursive: true });
 await writeFile(".preview/assets/index.html", html);
 for (const file of [
   "dashboard.css",
@@ -38,6 +40,8 @@ for (const file of [
   "founder-hub/contentgrit/research-log.md",
   "founder-hub/workbook-core.json",
   "founder-hub/workbook-large.json",
+  "portfolio-hub.mjs",
+  "portfolio-hub/data.json",
 ]) {
   await copyFile("out/" + file, ".preview/assets/" + file);
 }

@@ -22,6 +22,8 @@ const allowedAssets = new Set([
   "/founder-hub/contentgrit/research-log.md",
   "/founder-hub/workbook-core.json",
   "/founder-hub/workbook-large.json",
+  "/portfolio-hub.mjs",
+  "/portfolio-hub/data.json",
 ]);
 const allowedDays = new Set(["7", "14", "30"]);
 const headers = {

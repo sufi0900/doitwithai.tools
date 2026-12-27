@@ -45,7 +45,7 @@ test("rejects unsupported dates, writes, and unknown routes", async () => {
 
 test("all dashboard assets go through the Worker and receive private headers", async () => {
   const env = { ASSETS: { fetch: () => new Response("asset") } };
-  for (const path of ["/", "/dashboard.css", "/dashboard.mjs", "/founder-hub.css", "/founder-hub.mjs", "/founder-hub/core.json"]) {
+  for (const path of ["/", "/dashboard.css", "/dashboard.mjs", "/founder-hub.css", "/founder-hub.mjs", "/founder-hub/core.json", "/portfolio-hub.mjs", "/portfolio-hub/data.json"]) {
     const response = await request(path, "GET", env);
     assert.equal(await response.text(), "asset");
     assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
@@ -83,6 +83,8 @@ test("Founder Hub assets require authenticated owner Access JWT and return 403 u
     "/founder-hub/contentgrit/v8-agency-os.md",
     "/founder-hub/workbook-core.json",
     "/founder-hub/workbook-large.json",
+    "/portfolio-hub.mjs",
+    "/portfolio-hub/data.json",
   ]) {
     const blocked = await guarded.fetch(new Request("https://admin.example" + path), adminEnv);
     assert.equal(blocked.status, 403);
