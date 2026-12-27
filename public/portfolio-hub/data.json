@@ -1,0 +1,604 @@
+{
+  "meta": {
+    "title": "Portfolio Hub — sufianmustafa.com Living Archive",
+    "subtitle": "Complete chronological build log, founder Q&A, 7-project architecture map, two-domain SEO blog backlog, and unified multi-AI handoff playbook for sufianmustafa.com.",
+    "lastUpdated": "2026-12-28",
+    "owner": "Sufian Mustafa",
+    "portfolioDomain": "https://sufianmustafa.com",
+    "portfolioRepo": "https://github.com/sufi0900/sufianmustafa.com",
+    "masterSeoDoc": "https://docs.google.com/document/d/1oq5dsx-8IKNllOP1plDxxjRoXWE5Bfm3BjPTEFiHLFA/edit",
+    "isolationNote": "Strictly isolated from Founder Hub (doitwithai.tools). Dedicated exclusively to Sufian Mustafa's personal brand, portfolio, architecture specs, and engineering blog."
+  },
+  "kpis": [
+    {
+      "label": "Locked Identity",
+      "value": "Founder & AI SEO Builder",
+      "note": "Optional 'Growth Engineer' for AI startup pitches"
+    },
+    {
+      "label": "Flagship Projects",
+      "value": "7 / 7 Shipped",
+      "note": "Deep-dive case studies + dedicated architecture specs"
+    },
+    {
+      "label": "Architecture Diagrams",
+      "value": "28 Native SVGs",
+      "note": "Zero rx='999' · 28/28 mermaidSource QA parity"
+    },
+    {
+      "label": "Published Blogs",
+      "value": "3 Live / 45 Planned",
+      "note": "3-part AI Hallucination series live on /blogs"
+    },
+    {
+      "label": "Production Desktop Releases",
+      "value": "DeskPilot + DeskBridge",
+      "note": "v5.13.0 & v3.20 with dedicated Vercel sites & repos"
+    },
+    {
+      "label": "Two-Domain SEO Split",
+      "value": "14 vs. 45 Topics",
+      "note": "Zero keyword cannibalization across domains"
+    }
+  ],
+  "identity": {
+    "h1Thesis": "Sufian Mustafa learns deeply and builds real systems with AI.",
+    "primaryTitle": "Founder & AI SEO Builder",
+    "stack": [
+      "Next.js ^14.1.4 (App Router)",
+      "React ^18.2.0",
+      "Tailwind CSS",
+      "Cloudflare Workers (@opennextjs/cloudflare)",
+      "Cloudflare R2 (assets.sufianmustafa.com)",
+      "Git-native SSR Blog Engine (app/blogs/postsData.js)"
+    ],
+    "fourPillars": [
+      {
+        "title": "AI SEO & Search Authority",
+        "detail": "Entity-first technical SEO, topical authority architecture, SSR JSON-LD @graph, forensic multi-site audits, and LIONXE 400-point scoring."
+      },
+      {
+        "title": "Full-Stack AI SaaS & Web",
+        "detail": "Production Next.js, TypeScript, Supabase, and Cloudflare Workers systems engineered for low-latency edge delivery and atomic metering."
+      },
+      {
+        "title": "AI Agents, Chatbots & Applied AI",
+        "detail": "Local 9B LLM tool-calling agents (DeskPilot), OAuth 2.1 MCP servers (Bizoveya), real-time voice/3D interfaces (Voxfolio), and deterministic hallucination guardrails."
+      },
+      {
+        "title": "Systems Thinking & Distribution",
+        "detail": "Two-domain SEO architecture, zero-cannibalization content funnels, living documentation, and productized open-source software launches."
+      }
+    ],
+    "guardrails": [
+      "100% First-Person Honesty: Only attribute real, verified builds, tests, commits, and measured timings to Sufian. Never fabricate numbers or fake testimonials.",
+      "DoItWithAI.tools Scope Lock: NEVER mention 'AI Website Builder' in portfolio copy, architecture specs, or blogs.",
+      "Enterprise Audit Anonymization: Keep enterprise-87-site-audit 100% anonymized. Never expose the private client brand name, domain, or identifying details.",
+      "Public Frontier-Lab Patterns Only: Cite official engineering guides and peer-reviewed papers. Never claim or reference leaked system prompts.",
+      "Zero AI-Slop & Smooth UI Motion: Uniform 1px full borders (never border-l-4 or border-t-4 accents), strict Light/Dark theme parity, unnumbered headings, and purposeful micro-interactions."
+    ]
+  },
+  "timeline": [
+    {
+      "phase": "Phase 0",
+      "date": "2026-12",
+      "category": "Strategy",
+      "title": "Founder Knowledge Synthesis & Positioning Lock",
+      "commit": "Foundation",
+      "summary": "Consolidated Sufian's full background, voice notes, engineering philosophy, and active product portfolio into a unified personal brand strategy.",
+      "deliverables": [
+        "Locked primary title: 'Founder & AI SEO Builder' with H1 thesis: 'Sufian Mustafa learns deeply and builds real systems with AI.'",
+        "Established 4-pillar skills architecture separating AI SEO, Full-Stack AI SaaS, Applied AI Agents, and Systems Thinking.",
+        "Codified non-negotiable honesty, anonymization, and zero-AI-slop visual standards."
+      ]
+    },
+    {
+      "phase": "Phase 1",
+      "date": "2026-12",
+      "category": "Portfolio",
+      "title": "7 Flagship Project Deep Dives (/projects/[slug])",
+      "commit": "Portfolio Core",
+      "summary": "Built and refined 7 flagship case study pages covering DoItWithAI.tools, PC Voice Agent, Personal PC Control System, Bizoveya, Voxfolio 3D, LIONXE Framework, and Enterprise 87-Site Forensic Audit.",
+      "deliverables": [
+        "Structured each project around concrete engineering constraints, architecture decisions, and real measurable outcomes.",
+        "Kept enterprise-87-site-audit strictly anonymized (226k-URL forensic audit) and removed all references to deprecated website builder concepts."
+      ]
+    },
+    {
+      "phase": "Phase 2",
+      "date": "2026-12-26",
+      "category": "Architecture",
+      "title": "7-Project / 28-Diagram Architecture Rollout & 4-Phase Refactor",
+      "commit": "837ffedf -> de6e8799",
+      "summary": "Shipped dedicated /projects/[slug]/architecture blueprint pages for all 7 flagship projects with 28 interactive native vector SVG diagrams, followed by a 4-phase engineering refactor.",
+      "deliverables": [
+        "Phase 1 (837ffedf, 732b993c): Extracted shared ArchitectureSpecLayout with sticky left chapter rail (-2,824 net lines).",
+        "Phase 2 (3d86d177): Unified hover, click, typography, and flow interaction engine across all 28 diagrams.",
+        "Phase 3 (2a4a4e6e): Added opt-in interactive FileTreeExplorer for codebases (5 code projects; omitted for LIONXE & 87-site audit).",
+        "Phase 4 (de6e8799): Verified 28/28 mermaidSource parity QA and zero rx='999' pill-node artifacts."
+      ]
+    },
+    {
+      "phase": "Phase 3",
+      "date": "2026-12-27",
+      "category": "SEO & Content",
+      "title": "Two-Domain Master SEO Blog & Keyword Strategy Lock",
+      "commit": "Master Doc",
+      "summary": "Architected a strict zero-cannibalization blog strategy dividing practitioner SEO/marketing content from deep engineering build logs.",
+      "deliverables": [
+        "Assigned 14 practitioner SEO, AI visibility, and social marketing master guides to doitwithai.tools/blog (with Person schema pointing to sufianmustafa.com).",
+        "Assigned 45 engineering, local LLM agent, MCP, Cloudflare/Supabase, forensic audit, and LIONXE topics exclusively to sufianmustafa.com/blogs."
+      ]
+    },
+    {
+      "phase": "Phase 4",
+      "date": "2026-12-27",
+      "category": "Blog Engine",
+      "title": "Git-Native SSR /blogs Engine & Blog #1 Launch",
+      "commit": "2b87f9ac & 94e14c1f",
+      "summary": "Upgraded /blogs and /blogs/[slug] to a native SSR engine backed by app/blogs/postsData.js with native JSON-LD @graph and sitemap registration, published Part 1 of the AI Hallucination series, and removed the live construction notice banner.",
+      "deliverables": [
+        "Published Part 1: 'How to Reduce LLM Hallucinations in AI Agents' (how-to-reduce-llm-hallucinations-in-ai-agents).",
+        "Generated studio-grade 16:9 .webp visuals hosted on Cloudflare R2 (assets.sufianmustafa.com).",
+        "Commit 94e14c1f: Removed the temporary optimization/live-construction banner from the live site."
+      ]
+    },
+    {
+      "phase": "Phase 5",
+      "date": "2026-12-27",
+      "category": "Blog & Linking",
+      "title": "Blog #2 (Context Rot) + renderRichText() Inline Link Parser",
+      "commit": "d3da51d9 & d585074a",
+      "summary": "Published Part 2 of the AI Hallucination series and built an inline Markdown link parser so blog paragraphs seamlessly cross-link to portfolio projects, architecture specs, and sibling articles.",
+      "deliverables": [
+        "Published Part 2: 'Why AI Hallucinations Spike in Long Chats (Context Rot Explained)' (why-ai-hallucinations-spike-in-long-chats).",
+        "Commit d585074a: Implemented renderRichText() supporting inline [label](href) links across blog copy, callouts, and bidirectional cross-links."
+      ]
+    },
+    {
+      "phase": "Phase 6",
+      "date": "2026-12-27",
+      "category": "Releases",
+      "title": "DeskPilot v5.13.0 & DeskBridge v3.20 Production Software Integration",
+      "commit": "0df6d41b",
+      "summary": "Updated portfolio project pages, architecture specs, JSON-LD SoftwareApplication schema, and live blog posts to link directly to the newly shipped production websites and GitHub repositories for DeskPilot and DeskBridge.",
+      "deliverables": [
+        "Integrated DeskPilot (https://deskpilot-web.vercel.app/, sufi0900/deskpilot, sufi0900/deskpilot-web) into pc-voice-agent and Blog #1/#2.",
+        "Integrated DeskBridge (https://deskbridge-web.vercel.app/, sufi0900/deskbridge, sufi0900/deskbridge-web) into personal-pc-control-system.",
+        "Added internal links from blog articles into project deep dives and /architecture blueprint routes."
+      ]
+    },
+    {
+      "phase": "Phase 7",
+      "date": "2026-12-28",
+      "category": "Blog & Nav",
+      "title": "Blog #3 (Tool-Call Hallucinations) + Primary Navbar Promotion",
+      "commit": "9e59740c & 4fbe9b0c",
+      "summary": "Completed the 3-part AI Hallucination engineering series with Part 3 on tool-call hallucinations, packaged 16:9 .webp visuals, and promoted the Blogs link to the primary top navigation bar.",
+      "deliverables": [
+        "Commit 9e59740c: Published Part 3 ('Stop AI Agents Hallucinating Tool Calls', +270 -0 in postsData.js) with bidirectional links from Part 2 and blog-3-tool-calls-visuals-webp.zip (189.1 kB).",
+        "Commit 4fbe9b0c: Moved Blogs (/blogs) out of the 'More' dropdown into the primary top navigation bar (Navbar.jsx +1 -1, navbar.css +5 -4)."
+      ]
+    },
+    {
+      "phase": "Phase 8",
+      "date": "2026-12-28",
+      "category": "Editorial & Docs",
+      "title": "Unified Blog Editorial Standard & Standalone Portfolio Hub",
+      "commit": "Active Sprint",
+      "summary": "Codified Sufian's permanent fact-check-first, deeply personalized, search-intent-driven blog editorial standard and built this isolated Portfolio Hub inside Studio Admin as a living archive for Gemini and any other AI.",
+      "deliverables": [
+        "Locked 4-part Unified Blog Editorial Standard in permanent memory and Portfolio Hub.",
+        "Shipped standalone /#portfolio-hub dashboard tab under FOUNDER & DOCS with zero impact on Founder Hub."
+      ]
+    }
+  ],
+  "discussions": [
+    {
+      "id": "qa-01",
+      "category": "Positioning",
+      "question": "How should sufianmustafa.com position Sufian across AI engineering, SEO, and SaaS without sounding generic?",
+      "answer": "Lock the primary title to 'Founder & AI SEO Builder' (with 'Growth Engineer' reserved for AI startup pitches) and lead with the H1 thesis: 'Sufian Mustafa learns deeply and builds real systems with AI.' Anchor all proof around 4 pillars (AI SEO & Search Authority, Full-Stack AI SaaS, Applied AI Agents, Systems Thinking) backed by 7 real shipped systems and 28 interactive architecture diagrams.",
+      "decision": "Positioning locked across homepage, projects, and Person JSON-LD schema."
+    },
+    {
+      "id": "qa-02",
+      "category": "Honesty & Privacy",
+      "question": "What are the strict boundaries on claims, client work, and DoItWithAI.tools features?",
+      "answer": "Enforce 100% first-person honesty: only cite verified code, tests, commits, and real timings (e.g., DeskPilot's 1,000+ tests and 3–5s warm turns on Core i7 + AMD RX 580 8 GB). Keep the 87-site / 226k-URL enterprise audit 100% anonymized (never reveal the private client name), and never mention 'AI Website Builder' for DoItWithAI.tools.",
+      "decision": "Permanent hard guardrail across all portfolio copy, blogs, and AI handoffs."
+    },
+    {
+      "id": "qa-03",
+      "category": "Architecture",
+      "question": "How should technical architecture pages be built so they look like studio-grade engineering specs instead of AI-generated walls of text?",
+      "answer": "Standardize all 7 projects on a shared ArchitectureSpecLayout with a sticky left chapter rail, native vector SVG diagrams (zero rx='999' pill boxes, unified hover/click/flow engine, 28/28 mermaidSource parity), and an opt-in FileTreeExplorer for codebases. Apply uniform 1px borders and strict Light/Dark theme parity.",
+      "decision": "Completed 4-phase refactor (-2,824 net lines) across all 7 projects and 28 diagrams."
+    },
+    {
+      "id": "qa-04",
+      "category": "SEO Strategy",
+      "question": "How do we publish blogs on both doitwithai.tools and sufianmustafa.com without competing against ourselves in Google?",
+      "answer": "Enforce a strict two-domain audience split: doitwithai.tools/blog owns 14 practitioner SEO, AI content writing, topical authority, and social/Pinterest marketing guides (authored by Sufian Mustafa with Person schema linking to sufianmustafa.com). sufianmustafa.com/blogs owns 45 deep engineering, local LLM agent, MCP, Cloudflare/Supabase, forensic audit, and LIONXE topics aimed at developers, CTOs, and technical clients.",
+      "decision": "Two-domain anti-cannibalization matrix locked in Master Google Doc."
+    },
+    {
+      "id": "qa-05",
+      "category": "Releases & Linking",
+      "question": "Now that PC Voice Agent and Personal PC Control System are packaged into production software (DeskPilot & DeskBridge) with live Vercel sites and GitHub repos, how should they be wired into the portfolio and blogs?",
+      "answer": "Add direct production download URLs and both app/web GitHub repo links to the project pages, architecture specs, and SoftwareApplication JSON-LD. Upgrade the blog renderer with renderRichText() so blog paragraphs naturally link inline to DeskPilot, DeskBridge, their /architecture specs, and sibling articles.",
+      "decision": "Shipped in commits d585074a and 0df6d41b across projects and Blogs #1–#3."
+    },
+    {
+      "id": "qa-06",
+      "category": "AI Research Ethics",
+      "question": "When writing about AI agent reliability and hallucination guardrails, how should we reference frontier lab patterns?",
+      "answer": "Ground every external reference exclusively in public frontier-lab engineering guides (Anthropic, OpenAI, Google DeepMind) and peer-reviewed papers (e.g., Lost in the Middle, Gorilla/BFCL, Chroma Context Rot). Never reference or claim leaked system prompts.",
+      "decision": "Applied strictly across all 3 published AI Hallucination articles (5 verified primary sources each)."
+    },
+    {
+      "id": "qa-07",
+      "category": "Navigation UX",
+      "question": "Should Blogs remain hidden inside the 'More' dropdown in the portfolio header?",
+      "answer": "No. With the 3-part AI Hallucination series live and 45 engineering articles planned, hiding /blogs in a secondary dropdown hurts both user discovery and internal link equity. Promote Blogs directly to the primary top navigation bar.",
+      "decision": "Shipped in commit 4fbe9b0c (Navbar.jsx & navbar.css)."
+    },
+    {
+      "id": "qa-08",
+      "category": "Editorial Workflow",
+      "question": "Whenever Sufian shares a new raw blog idea, how should AI process and publish it?",
+      "answer": "Never publish blindly. Run a 3-stage pipeline: (1) Fact-check every claim and autonomously fix, tighten, or remove weak points; (2) Deeply personalize by connecting Sufian's voice, past discussions, shipped projects, and architecture specs with authoritative external research; (3) Convert the raw conversational thought into the nearest high-demand Google search keyword & semantic intent naturally, then ship with bespoke 16:9 .webp visuals and bidirectional internal links.",
+      "decision": "Locked as permanent Unified Blog Editorial Standard."
+    },
+    {
+      "id": "qa-09",
+      "category": "Documentation",
+      "question": "Where should all sufianmustafa.com history, founder discussions, keyword backlogs, and editorial playbooks live so both Gemini and any other AI have full continuity?",
+      "answer": "Create a standalone 'Portfolio Hub' tab (/#portfolio-hub) under FOUNDER & DOCS in the zero-trust Studio Admin console, completely isolated from Founder Hub (doitwithai.tools). Store structured JSON data so every future implementation phase, blog, and decision can be appended cleanly and copied as a Multi-AI Handoff Prompt.",
+      "decision": "Built and deployed as /#portfolio-hub on codex/studio-admin-standalone."
+    }
+  ],
+  "decisionsRegister": [
+    {
+      "area": "Domain Authority Split",
+      "rule": "doitwithai.tools/blog = 14 practitioner SEO/marketing guides; sufianmustafa.com/blogs = 45 engineering/AI/audit/LIONXE articles.",
+      "status": "Locked"
+    },
+    {
+      "area": "Blog Data & Rendering",
+      "rule": "Git-native SSR via app/blogs/postsData.js with renderRichText() inline [label](href) links, native JSON-LD @graph, and sitemap registration.",
+      "status": "Active"
+    },
+    {
+      "area": "Visual & Image Craft",
+      "rule": "Bespoke 16:9 .webp (1344x756) visuals packaged in downloadable .zip for Cloudflare R2 (assets.sufianmustafa.com/blogs/<slug>/). Zero AI-slop templates.",
+      "status": "Locked"
+    },
+    {
+      "area": "Architecture Blueprints",
+      "rule": "Shared ArchitectureSpecLayout, sticky left chapter rail, native vector SVGs, zero rx='999', 28/28 mermaidSource parity, opt-in FileTreeExplorer.",
+      "status": "Completed"
+    },
+    {
+      "area": "GitHub Delivery Reporting",
+      "rule": "Always report pushes in English with an Antigravity-style diff summary (+insertions -deletions per file + totals) and zero horizontal rules.",
+      "status": "Locked"
+    }
+  ],
+  "projects": [
+    {
+      "slug": "doitwithai-tools",
+      "name": "DoItWithAI.tools",
+      "category": "AI SaaS & SEO",
+      "status": "Production",
+      "chapters": 11,
+      "diagrams": 4,
+      "fileTree": true,
+      "liveUrl": "https://doitwithai.tools",
+      "portfolioUrl": "https://sufianmustafa.com/projects/doitwithai-tools",
+      "archUrl": "https://sufianmustafa.com/projects/doitwithai-tools/architecture",
+      "repos": ["sufi0900/doitwithai.tools"],
+      "stack": ["Next.js", "TypeScript", "Cloudflare Workers", "Supabase", "pgvector", "Creem"],
+      "summary": "AI SEO & Authority Content Writer Studio paired with 100+ free client-side/edge SEO utilities, 950+ curated prompts, multi-provider LLM routing, and Cloudflare Analytics Engine telemetry.",
+      "guardrail": "STRICT: Never mention 'AI Website Builder' in any portfolio copy, architecture spec, or blog post."
+    },
+    {
+      "slug": "pc-voice-agent",
+      "name": "DeskPilot (PC Voice Agent) v5.13.0",
+      "category": "Local AI Agent",
+      "status": "Production Release",
+      "chapters": 11,
+      "diagrams": 4,
+      "fileTree": true,
+      "liveUrl": "https://deskpilot-web.vercel.app/",
+      "portfolioUrl": "https://sufianmustafa.com/projects/pc-voice-agent",
+      "archUrl": "https://sufianmustafa.com/projects/pc-voice-agent/architecture",
+      "repos": ["sufi0900/deskpilot", "sufi0900/deskpilot-web"],
+      "stack": ["Node.js", "Electron", "Ollama (qwen3.5:9b-q4_K_M)", "Win32 Automation", "Voice Pipeline"],
+      "summary": "Local voice-controlled Windows desktop AI agent running on consumer hardware (Core i7 + AMD RX 580 8 GB, 3–5s warm turns, num_ctx: 4096) with 1,000+ automated tests.",
+      "guardrail": "Verified primitives: universal-intent-classifier.cjs, buildActiveToolsForTurn (2–5 tools/turn), unverifiedDesktopClaim(), adapter-capability-contracts.cjs, pause_for_handoff, manifest.json."
+    },
+    {
+      "slug": "personal-pc-control-system",
+      "name": "DeskBridge (Personal PC Control System) v3.20",
+      "category": "Systems & Remote Control",
+      "status": "Production Release",
+      "chapters": 11,
+      "diagrams": 4,
+      "fileTree": true,
+      "liveUrl": "https://deskbridge-web.vercel.app/",
+      "portfolioUrl": "https://sufianmustafa.com/projects/personal-pc-control-system",
+      "archUrl": "https://sufianmustafa.com/projects/personal-pc-control-system/architecture",
+      "repos": ["sufi0900/deskbridge", "sufi0900/deskbridge-web"],
+      "stack": ["Node.js", "Tailscale Mesh", "Win32 Native Control", "WebSocket", "Zero-Trust Auth"],
+      "summary": "Zero-trust remote Windows PC control software enabling secure mobile-to-desktop automation, file transfer, and system management over encrypted Tailscale tunnels.",
+      "guardrail": "Always link both production site (deskbridge-web.vercel.app) and repositories (sufi0900/deskbridge, sufi0900/deskbridge-web)."
+    },
+    {
+      "slug": "bizoveya",
+      "name": "Bizoveya",
+      "category": "AI SaaS & MCP",
+      "status": "Shipped Architecture",
+      "chapters": 11,
+      "diagrams": 4,
+      "fileTree": true,
+      "liveUrl": "",
+      "portfolioUrl": "https://sufianmustafa.com/projects/bizoveya",
+      "archUrl": "https://sufianmustafa.com/projects/bizoveya/architecture",
+      "repos": ["sufi0900/bizoveya"],
+      "stack": ["Next.js 15", "pnpm Monorepo", "Vercel AI SDK v7", "Supabase", "OAuth 2.1 MCP Server"],
+      "summary": "Dual-app pnpm monorepo business site builder, AI campaign and agent governance platform, and OAuth 2.1 Model Context Protocol (MCP) server.",
+      "guardrail": "Highlight OAuth 2.1 MCP governance and multi-tenant isolation."
+    },
+    {
+      "slug": "voxfolio-3d",
+      "name": "Voxfolio 3D",
+      "category": "Voice & 3D Web",
+      "status": "Shipped",
+      "chapters": 11,
+      "diagrams": 4,
+      "fileTree": true,
+      "liveUrl": "",
+      "portfolioUrl": "https://sufianmustafa.com/projects/voxfolio-3d",
+      "archUrl": "https://sufianmustafa.com/projects/voxfolio-3d/architecture",
+      "repos": ["sufi0900/voxfolio-3d"],
+      "stack": ["Next.js 15", "React Three Fiber", "WebGL", "AssemblyAI AudioWorklet", "177 Tests"],
+      "summary": "Real-time voice-interactive 3D portfolio experience powered by low-latency AssemblyAI AudioWorklet streaming and React Three Fiber WebGL rendering with 177 automated tests.",
+      "guardrail": "Verified test count: 177 tests."
+    },
+    {
+      "slug": "lionxe-framework",
+      "name": "LIONXE™ Audit Framework",
+      "category": "SEO Methodology",
+      "status": "Published Standard",
+      "chapters": 10,
+      "diagrams": 4,
+      "fileTree": false,
+      "liveUrl": "",
+      "portfolioUrl": "https://sufianmustafa.com/projects/lionxe-framework",
+      "archUrl": "https://sufianmustafa.com/projects/lionxe-framework/architecture",
+      "repos": [],
+      "stack": ["4 Pillars", "16 Criteria", "400-Point Scoring", "4-Gate Methodology"],
+      "summary": "Independent, vendor-neutral 4-pillar, 16-criterion, 400-point technical SEO and AI-search readiness audit methodology.",
+      "guardrail": "10 chapters (opt-in FileTreeExplorer omitted since it is a methodology/specification, not a code repo)."
+    },
+    {
+      "slug": "enterprise-87-site-audit",
+      "name": "Enterprise 87-Site Forensic Audit",
+      "category": "Forensic SEO",
+      "status": "Anonymized Case Study",
+      "chapters": 10,
+      "diagrams": 4,
+      "fileTree": false,
+      "liveUrl": "",
+      "portfolioUrl": "https://sufianmustafa.com/projects/enterprise-87-site-audit",
+      "archUrl": "https://sufianmustafa.com/projects/enterprise-87-site-audit/architecture",
+      "repos": [],
+      "stack": ["226k URLs Audited", "87 Sites", "Forensic Crawl Analysis", "Canonical & Indexation Math"],
+      "summary": "Large-scale forensic technical SEO audit spanning 87 interconnected sites and 226,000+ URLs diagnosing crawl waste, canonical conflicts, and indexation bottlenecks.",
+      "guardrail": "STRICT: 100% anonymized. NEVER expose private client brand name, domain, or identifying metadata."
+    }
+  ],
+  "publishedBlogs": [
+    {
+      "part": "Part 1",
+      "slug": "how-to-reduce-llm-hallucinations-in-ai-agents",
+      "title": "How to Reduce LLM Hallucinations in AI Agents",
+      "date": "2026-12-27",
+      "commit": "2b87f9ac",
+      "keyword": "how to reduce LLM hallucinations in AI agents",
+      "r2Prefix": "https://assets.sufianmustafa.com/blogs/how-to-reduce-llm-hallucinations-in-ai-agents/",
+      "crossLinks": [
+        "/projects/pc-voice-agent",
+        "/projects/pc-voice-agent/architecture",
+        "/blogs/why-ai-hallucinations-spike-in-long-chats"
+      ],
+      "summary": "Production blueprint for eliminating unverified agent claims using deterministic pre/post-execution guards, capability contracts, and DeskPilot v5.13.0 patterns."
+    },
+    {
+      "part": "Part 2",
+      "slug": "why-ai-hallucinations-spike-in-long-chats",
+      "title": "Why AI Hallucinations Spike in Long Chats (Context Rot Explained)",
+      "date": "2026-12-27",
+      "commit": "d3da51d9",
+      "keyword": "why AI hallucinations spike in long chats / context rot",
+      "r2Prefix": "https://assets.sufianmustafa.com/blogs/why-ai-hallucinations-spike-in-long-chats/",
+      "crossLinks": [
+        "/blogs/how-to-reduce-llm-hallucinations-in-ai-agents",
+        "/blogs/stop-ai-agents-hallucinating-tool-calls",
+        "/projects/pc-voice-agent/architecture"
+      ],
+      "summary": "Deep dive into context rot, lost-in-the-middle attention degradation, and rolling state compaction in 4,096-token local 9B LLM agents."
+    },
+    {
+      "part": "Part 3",
+      "slug": "stop-ai-agents-hallucinating-tool-calls",
+      "title": "Stop AI Agents Hallucinating Tool Calls",
+      "date": "2026-12-28",
+      "commit": "9e59740c",
+      "keyword": "stop AI agents hallucinating tool calls",
+      "r2Prefix": "https://assets.sufianmustafa.com/blogs/stop-ai-agents-hallucinating-tool-calls/",
+      "crossLinks": [
+        "/blogs/why-ai-hallucinations-spike-in-long-chats",
+        "/blogs/how-to-reduce-llm-hallucinations-in-ai-agents",
+        "/projects/pc-voice-agent",
+        "/projects/pc-voice-agent/architecture"
+      ],
+      "summary": "Six-layer deterministic defense against phantom function calls, schema drift, and fake success states: intent routing, dynamic 2–5 tool binding, capability contracts, and handoff gates."
+    }
+  ],
+  "seoBacklog": [
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Local AI Agents & Reliability (DeskPilot)",
+      "priority": "Live",
+      "topic": "3-Part AI Hallucination Engineering Series (Guards, Context Rot, Tool Calls)",
+      "targetKeyword": "reduce LLM hallucinations in AI agents / context rot / tool-call hallucinations",
+      "audience": "AI Engineers, CTOs, Technical Clients"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Local AI Agents & Reliability (DeskPilot)",
+      "priority": "P0",
+      "topic": "Running a 9B Local Voice Agent in 4K Context on an 8GB GPU (3–5s Warm Turns)",
+      "targetKeyword": "local 9B LLM voice agent 8GB GPU architecture",
+      "audience": "AI Engineers, Indie Builders"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Local AI Agents & Reliability (DeskPilot)",
+      "priority": "P0",
+      "topic": "Dynamic Tool Pruning (buildActiveToolsForTurn): Why Giving an LLM 40 Tools Breaks Accuracy",
+      "targetKeyword": "dynamic tool selection AI agent accuracy",
+      "audience": "AI Engineers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Zero-Trust Desktop Control (DeskBridge)",
+      "priority": "P1",
+      "topic": "Zero-Trust Remote PC Control Over Tailscale + Win32 Without Opening Ports",
+      "targetKeyword": "zero trust remote desktop control Tailscale Win32",
+      "audience": "Systems Engineers, Security Builders"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "AI SaaS Engineering (DoItWithAI.tools)",
+      "priority": "P0",
+      "topic": "Multi-Tenant pgvector RAG Pipeline on Next.js + Supabase + Cloudflare Workers",
+      "targetKeyword": "multi-tenant pgvector RAG Next.js Supabase Cloudflare",
+      "audience": "Full-Stack AI Engineers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "AI SaaS Engineering (DoItWithAI.tools)",
+      "priority": "P1",
+      "topic": "Atomic LLM Credit Metering & Multi-Provider Failover on Cloudflare Workers",
+      "targetKeyword": "atomic AI credit metering Cloudflare Workers Supabase",
+      "audience": "SaaS Founders, Backend Engineers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "AI SaaS Engineering (DoItWithAI.tools)",
+      "priority": "P1",
+      "topic": "Native SSR JSON-LD @graph Architecture in Next.js App Router (Zero Client Hydration)",
+      "targetKeyword": "Next.js App Router native SSR JSON-LD graph",
+      "audience": "Technical SEOs, Next.js Developers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "MCP & Agent Governance (Bizoveya)",
+      "priority": "P1",
+      "topic": "Building a Production OAuth 2.1 MCP Server with Next.js 15 & Vercel AI SDK v7",
+      "targetKeyword": "OAuth 2.1 MCP server Next.js Supabase",
+      "audience": "AI Platform Engineers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Voice & 3D Web (Voxfolio 3D)",
+      "priority": "P2",
+      "topic": "Streaming Low-Latency Voice via AssemblyAI AudioWorklet into React Three Fiber WebGL",
+      "targetKeyword": "AssemblyAI AudioWorklet React Three Fiber real-time voice",
+      "audience": "Creative Technologists, Frontend Engineers"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Forensic SEO & LIONXE™",
+      "priority": "P0",
+      "topic": "Forensic Crawl Math from a 226,000-URL / 87-Site Enterprise Audit (Anonymized)",
+      "targetKeyword": "enterprise technical SEO audit 200k URLs crawl budget",
+      "audience": "Enterprise SEO Leads, Technical Directors"
+    },
+    {
+      "domain": "sufianmustafa.com/blogs",
+      "cluster": "Forensic SEO & LIONXE™",
+      "priority": "P1",
+      "topic": "LIONXE™ 4-Gate / 400-Point Audit Standard: Scoring Sites for Both Google & AI Search",
+      "targetKeyword": "technical SEO AI search audit scoring framework",
+      "audience": "Technical SEOs, Agency Directors"
+    },
+    {
+      "domain": "doitwithai.tools/blog",
+      "cluster": "Practitioner SEO & AI Visibility (14 Master Guides)",
+      "priority": "P0",
+      "topic": "AI Content Writing, Topical Authority & AI-Detector Myths Master Guides",
+      "targetKeyword": "AI content writing SEO / topical authority / AI detector myths",
+      "audience": "Marketers, Content Writers, Bloggers"
+    },
+    {
+      "domain": "doitwithai.tools/blog",
+      "cluster": "Practitioner SEO & AI Visibility (14 Master Guides)",
+      "priority": "P1",
+      "topic": "Internal Linking, Technical SEO Checklists, GSC Launch & PageSpeed Myths",
+      "targetKeyword": "internal linking best practices / technical SEO checklist / GSC launch",
+      "audience": "SEO Practitioners, Site Owners"
+    },
+    {
+      "domain": "doitwithai.tools/blog",
+      "cluster": "Distribution & Growth (14 Master Guides)",
+      "priority": "P1",
+      "topic": "White-Hat Off-Page SEO, Knowledge Graph Consolidation, Pinterest SEO & SaaS Short-Form Video",
+      "targetKeyword": "Pinterest SEO / Knowledge Graph brand consolidation / SaaS Reels strategy",
+      "audience": "Growth Marketers, Founders"
+    }
+  ],
+  "editorialPlaybook": [
+    {
+      "step": "Fact-Check & Autonomous Editorial Polish (Never Publish Blindly)",
+      "rules": [
+        "Verify every technical claim, assumption, benchmark, and number the founder pitches before writing a single paragraph.",
+        "Autonomously fix inaccuracies, remove weak or unsupported points, and tighten logical flow strategically and naturally.",
+        "Enforce 100% first-person honesty: only attribute real, verified builds, tests, and measured timings to Sufian. Never fabricate numbers, never reference leaked prompts, never mention AI Website Builder, and keep enterprise-87-site-audit anonymized."
+      ]
+    },
+    {
+      "step": "Deep Personalization & Multi-Source Authority Synthesis",
+      "rules": [
+        "Connect every raw idea to Sufian's past conversations, engineering mindset, lived build history, and shipped portfolio projects.",
+        "Weave natural inline [label](href) links to relevant /projects/[slug], /projects/[slug]/architecture blueprints, DeskPilot/DeskBridge live sites, and sibling /blogs articles.",
+        "Back engineering arguments with 5 verified primary external sources (peer-reviewed papers, official lab docs, reproducible benchmarks) so both technical readers and prospective clients immediately recognize real authority."
+      ]
+    },
+    {
+      "step": "Natural Search-Intent & Keyword Conversion",
+      "rules": [
+        "Treat every raw conversational idea as a seed for real Google search demand.",
+        "Identify the nearest high-demand primary keyword and supporting semantic queries (direct or indirect intent) and integrate them naturally into the H1 title, URL slug, H2 headings, and opening paragraphs—zero keyword stuffing.",
+        "Verify zero cannibalization against doitwithai.tools/blog (marketer/practitioner intent stays on doitwithai.tools; engineering/AI systems/forensic audit intent stays on sufianmustafa.com)."
+      ]
+    },
+    {
+      "step": "Studio-Grade Production, Visuals & GitHub Handoff",
+      "rules": [
+        "Follow zero-AI-slop visual standards: generate bespoke 16:9 .webp visuals (1344x756) packaged in a downloadable .zip + inline previews for Cloudflare R2 (assets.sufianmustafa.com/blogs/<slug>/).",
+        "Maintain clean app/blogs/postsData.js schema: unnumbered <h2> headings, scannable comparison tables/callouts, 5 verified references, 5 FAQs, and bidirectional cross-links.",
+        "After pushing to GitHub, deliver an Antigravity-style diff summary (+insertions -deletions per file + totals) in English with zero horizontal rules."
+      ]
+    }
+  ],
+  "updateProtocol": [
+    "Whenever a new blog post, project release, architecture upgrade, or major strategic decision ships on sufianmustafa.com, append a new phase entry to public/portfolio-hub/data.json (timeline, publishedBlogs, projects, or discussions).",
+    "Update meta.lastUpdated and KPI counters in public/portfolio-hub/data.json so the dashboard always reflects live production truth.",
+    "Never mix doitwithai.tools SaaS sprint logs into Portfolio Hub; keep SaaS telemetry and sprints strictly inside Founder Hub (/#founder-hub)."
+  ],
+  "handoffPrompt": "You are collaborating with Sufian Mustafa (GitHub: sufi0900) on his personal portfolio & engineering blog at https://sufianmustafa.com (repo: sufi0900/sufianmustafa.com, Next.js ^14.1.4 App Router + Tailwind + Cloudflare Workers + Cloudflare R2 at assets.sufianmustafa.com).\n\n1. IDENTITY & POSITIONING\n- Primary Title: Founder & AI SEO Builder (optional: Growth Engineer for AI startup pitches).\n- H1 Thesis: \"Sufian Mustafa learns deeply and builds real systems with AI.\"\n- 4 Pillars: (1) AI SEO & Search Authority, (2) Full-Stack AI SaaS & Web, (3) AI Agents, Chatbots & Applied AI, (4) Systems Thinking & Distribution.\n\n2. SHIPPED PORTFOLIO ECOSYSTEM (7 FLAGSHIP PROJECTS · 28 NATIVE SVG ARCHITECTURE DIAGRAMS)\n- DoItWithAI.tools (/projects/doitwithai-tools): AI SEO & Authority Content Writer Studio + 100+ free SEO tools. STRICT: NEVER mention AI Website Builder.\n- DeskPilot / PC Voice Agent v5.13.0 (/projects/pc-voice-agent): Live https://deskpilot-web.vercel.app/ | Repos: sufi0900/deskpilot, sufi0900/deskpilot-web. Local qwen3.5:9b-q4_K_M, num_ctx: 4096, 1,000+ tests, 3–5s warm turns on Core i7 + AMD RX 580 8 GB.\n- DeskBridge / Personal PC Control System v3.20 (/projects/personal-pc-control-system): Live https://deskbridge-web.vercel.app/ | Repos: sufi0900/deskbridge, sufi0900/deskbridge-web. Zero-trust Tailscale + Win32 desktop control.\n- Bizoveya (/projects/bizoveya): Next.js 15 pnpm monorepo, Vercel AI SDK v7, Supabase, OAuth 2.1 MCP server.\n- Voxfolio 3D (/projects/voxfolio-3d): Next.js 15, React Three Fiber WebGL, AssemblyAI AudioWorklet, 177 tests.\n- LIONXE™ Framework (/projects/lionxe-framework): 4-pillar, 16-criterion, 400-point independent audit standard.\n- Enterprise 87-Site Forensic Audit (/projects/enterprise-87-site-audit): 226k-URL audit. STRICT: 100% anonymized — NEVER reveal the private client brand name.\n\n3. TWO-DOMAIN SEO BLOG SPLIT (ZERO CANNIBALIZATION)\n- doitwithai.tools/blog owns 14 practitioner SEO, AI content writing, topical authority, and social/Pinterest marketing guides.\n- sufianmustafa.com/blogs owns 45 engineering, local AI agent, MCP, Cloudflare/Supabase, forensic audit, and LIONXE topics. Live series: Part 1 (how-to-reduce-llm-hallucinations-in-ai-agents), Part 2 (why-ai-hallucinations-spike-in-long-chats), Part 3 (stop-ai-agents-hallucinating-tool-calls).\n\n4. UNIFIED BLOG EDITORIAL STANDARD\n- Fact-check first; never publish blindly. Fix inaccuracies and tighten weak logic autonomously.\n- 100% first-person honesty: only attribute real verified builds, tests, and numbers. Cite only public frontier-lab engineering guides and peer-reviewed papers (never leaked prompts).\n- Deeply personalize with Sufian's lived build history + inline [label](href) links (via renderRichText() in app/blogs/postsData.js) to projects, /architecture pages, and sibling blogs.\n- Convert raw conversational ideas naturally into high-demand Google search keywords & semantic intent without stuffing.\n- Visual & UI standards: bespoke 16:9 .webp visuals (1344x756) for Cloudflare R2, uniform 1px full borders (zero border-l-4/border-t-4), Light/Dark parity, unnumbered headings, and Antigravity-style +insertions -deletions diff summaries in English after every GitHub push."
+}
