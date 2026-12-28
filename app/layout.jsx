@@ -31,6 +31,10 @@ export default function RootLayout({ children }) {
           name="google-adsense-account"
           content="ca-pub-1402360917878288"
         />
+        <meta
+          name="facebook-domain-verification"
+          content="ug653rvpufxp37p1fugi56kwvrbw07"
+        />
         <link
           rel="icon"
           href="/favicon.ico?v=20260917"
