@@ -26,7 +26,7 @@ const state = {
   sprintCategory: "all",
   memoryQuery: "",
   memoryCategory: "all",
-  blueprintTab: "grandBlogWriter",
+  blueprintTab: "authorityKnowledgeVault",
   wbSheetKey: "",
   wbQuery: "",
   wbPage: 1,
@@ -679,6 +679,7 @@ function renderBlueprintsTab(core) {
 
   const switcher = el("div", "fh-filter-pills");
   const bpTabs = [
+    ["authorityKnowledgeVault", "Authority Vault, RAG & Security"],
     ["grandBlogWriter", "Grand Blog Writer Blueprint"],
     ["websiteBuilderV6", "Website Builder V6 Archive"],
     ["apexCwv", "Apex CWV & Autonomous Agents"],
@@ -696,7 +697,99 @@ function renderBlueprintsTab(core) {
   }
   bpPanel.append(switcher);
 
-  if (state.blueprintTab === "grandBlogWriter" && bp.grandBlogWriter) {
+  if (state.blueprintTab === "authorityKnowledgeVault" && bp.authorityKnowledgeVault) {
+    const av = bp.authorityKnowledgeVault;
+    const head = el("div", "fh-panel-head");
+    const hw = el("div");
+    hw.append(
+      el("h3", undefined, av.meta?.title || "Authority-First Brand Knowledge Vault & Security Blueprint"),
+      el("p", "fh-card-text", av.meta?.subtitle || ""),
+    );
+    const badges = el("div", "fh-badges");
+    badges.append(
+      pill(`Updated ${av.meta?.updatedAt || "2026-12-28"}`, "brand"),
+      pill(av.meta?.verifiedTests || "Verified", "emerald"),
+    );
+    head.append(hw, badges);
+    bpPanel.append(head);
+
+    if (av.architectureLayers?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "6-Layer Technical Architecture & Inventions"),
+        makeTable(
+          ["Layer", "Primary Module(s)", "How It Works", "Why We Invented It"],
+          av.architectureLayers.map((l) => [l.layer, l.module, l.howItWorks, l.whyInvented]),
+        ),
+      );
+    }
+
+    if (av.planQuotaMatrix?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "Canonical Subscription Quota & Anti-Churn Matrix (Synced Across Code, /pricing & /llms.txt)"),
+        makeTable(
+          ["Capability / Guardrail", "Free ($0)", "Starter ($9)", "Pro ($19)", "Agency ($49)"],
+          av.planQuotaMatrix.map((q) => [q.metric, q.free, q.starter, q.pro, q.agency]),
+        ),
+      );
+    }
+
+    if (av.storageLifecycle?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "Storage Placement, Deletion & Zero-Orphan Cleanup Lifecycle"),
+        makeTable(
+          ["Asset Type", "Raw Binary / Object Storage", "Supabase Postgres Data", "Deletion & Orphan Cleanup Rule"],
+          av.storageLifecycle.map((s) => [s.assetType, s.rawStorage, s.postgresData, s.cleanupRule]),
+        ),
+      );
+    }
+
+    if (av.securityGuardrails?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "Security, Abuse Prevention, Prompt-Injection & Irrelevance Defense"),
+        makeTable(
+          ["Threat / Edge Case", "Implemented Mitigation", "Enforced In"],
+          av.securityGuardrails.map((g) => [g.threat, g.mitigation, g.location]),
+        ),
+      );
+    }
+
+    if (av.aiHandoffRules?.length) {
+      bpPanel.append(el("h4", "fh-card-title", "Mandatory Engineering Rules for All AI Agents"));
+      const ul = el("ul", "fh-list");
+      for (const rule of av.aiHandoffRules) ul.append(el("li", undefined, rule));
+      bpPanel.append(ul);
+
+      const copyBtn = el("button", "fh-btn fh-btn-primary", "Copy Full AI Handoff Brief");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", () => {
+        const md = [
+          `# ${av.meta?.title || "Authority-First Brand Knowledge Vault Blueprint"}`,
+          av.meta?.subtitle || "",
+          "",
+          "## 6-Layer Architecture",
+          ...(av.architectureLayers || []).map((l) => `- **${l.layer}** (\`${l.module}\`): ${l.howItWorks}`),
+          "",
+          "## Plan Quota Matrix",
+          ...(av.planQuotaMatrix || []).map((q) => `- **${q.metric}**: Free=${q.free} | Starter=${q.starter} | Pro=${q.pro} | Agency=${q.agency}`),
+          "",
+          "## Storage Lifecycle",
+          ...(av.storageLifecycle || []).map((s) => `- **${s.assetType}**: Storage=${s.rawStorage} | Cleanup=${s.cleanupRule}`),
+          "",
+          "## Security Guardrails",
+          ...(av.securityGuardrails || []).map((g) => `- **${g.threat}**: ${g.mitigation} (\`${g.location}\`)`),
+          "",
+          "## Mandatory AI Agent Rules",
+          ...(av.aiHandoffRules || []).map((r) => `- ${r}`),
+        ].join("\n");
+        void navigator.clipboard?.writeText(md);
+        copyBtn.textContent = "Copied AI Brief ✓";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Full AI Handoff Brief";
+        }, 1800);
+      });
+      bpPanel.append(copyBtn);
+    }
+  } else if (state.blueprintTab === "grandBlogWriter" && bp.grandBlogWriter) {
     const g = bp.grandBlogWriter;
     bpPanel.append(
       el("h3", undefined, g.summary?.title || "Grand Blog Writer Blueprint"),
@@ -901,12 +994,16 @@ function renderHandbookTab(core) {
   archPanel.append(
     el("h3", undefined, "System Architecture Dependency Map"),
     makeTable(
-      ["Node / System", "Layer", "Role / Purpose", "Depends On"],
+      ["Node / System", "Layer / Path", "Role / Purpose", "Depends On"],
       (core.architectureMap || []).map((n) => [
-        n.name || n.module || n.id || "",
-        n.layer || n.category || "",
-        n.responsibility || n.description || n.summary || "",
-        Array.isArray(n.dependsOn) ? n.dependsOn.join(", ") : n.dependsOn || "",
+        n.title || n.name || n.module || n.id || "",
+        n.layer || n.category || (Array.isArray(n.filePaths) ? n.filePaths.slice(0, 2).join(", ") : ""),
+        n.role || n.responsibility || n.description || n.summary || "",
+        Array.isArray(n.dependencies)
+          ? n.dependencies.join(", ")
+          : Array.isArray(n.dependsOn)
+            ? n.dependsOn.join(", ")
+            : n.dependsOn || "",
       ]),
     ),
   );
