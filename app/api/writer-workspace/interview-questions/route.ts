@@ -6,11 +6,16 @@ import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.serve
 import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
-import { generateStudioStructured } from "@/lib/studio/studio-llm-gateway.server";
 import {
+  checkStudioRateLimit,
+  generateStudioStructured,
+} from "@/lib/studio/studio-llm-gateway.server";
+import {
+  enforceEdgeRateLimit,
   readStudioKvJson,
   writeStudioKvJson,
 } from "@/lib/studio/cloudflare-bindings.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
@@ -54,9 +59,36 @@ const llmQuestionsSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "writer-interview-questions",
+  );
+  if (!edgeLimit.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Too many interview question requests. Retry in a moment.",
+      429,
+      { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 30 },
+    );
+  }
+
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) {
     return studioErrorResponse("UNAUTHORIZED", "Sign in required.", 401);
+  }
+
+  const rate = await checkStudioRateLimit(request, "writer-interview-questions", {
+    dailyLimit: 90,
+    burstLimit: 12,
+  });
+  if (!rate.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Interview prompt generation rate limit reached. Retry shortly.",
+      429,
+      { retryable: true, retryAfterSec: 45 },
+    );
   }
 
   let body: z.infer<typeof requestSchema>;
@@ -64,6 +96,20 @@ export async function POST(request: Request) {
     body = requestSchema.parse(await request.json());
   } catch {
     return studioErrorResponse("INVALID_INPUT", "Provide a target keyword (2–180 characters).", 422);
+  }
+
+  const moderation = moderateStudioInput({
+    texts: [body.keyword, body.topic, body.niche],
+    route: "/api/writer-workspace/interview-questions",
+    userId: auth.userId,
+  });
+  if (!moderation.allowed) {
+    return studioErrorResponse(
+      "CONTENT_POLICY_VIOLATION",
+      moderation.message || "This request conflicts with our Acceptable Use Policy.",
+      400,
+      { retryable: false },
+    );
   }
 
   const quota = await getStudioQuotaSnapshotForUser(auth.userId).catch(() => null);

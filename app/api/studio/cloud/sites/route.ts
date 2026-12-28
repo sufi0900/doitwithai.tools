@@ -15,6 +15,7 @@ import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.serve
 import { STUDIO_PLAN_POLICIES, getNextUpgradeTier } from "@/lib/billing/studio-plans";
 import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { upsertUrlsToSiteInventory } from "@/lib/studio/site-inventory.server";
+import { purgeSiteKnowledgeVaultAndStorage } from "@/lib/studio/knowledge-vault.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -394,7 +395,15 @@ export async function DELETE(request: Request) {
       .maybeSingle();
     if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not remove this workspace.", 502);
     if (!data) return studioErrorResponse("FORBIDDEN", "This workspace is unavailable.", 403);
-    await invalidateUserSitesKv(auth.userId);
+    await Promise.all([
+      purgeSiteKnowledgeVaultAndStorage({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId: data.id,
+        siteUrl: url || undefined,
+      }).catch(() => {}),
+      invalidateUserSitesKv(auth.userId),
+    ]);
     return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
   }
 
@@ -408,6 +417,14 @@ export async function DELETE(request: Request) {
     .delete().eq("user_id", auth.userId).eq("url", origin).select("id").maybeSingle();
   if (error) return studioErrorResponse("UPSTREAM_UNAVAILABLE", "Could not disconnect the website.", 502);
   if (!data) return studioErrorResponse("FORBIDDEN", "This website is unavailable.", 403);
-  await invalidateUserSitesKv(auth.userId);
+  await Promise.all([
+    purgeSiteKnowledgeVaultAndStorage({
+      supabase: auth.supabase,
+      userId: auth.userId,
+      siteId: data.id,
+      siteUrl: origin,
+    }).catch(() => {}),
+    invalidateUserSitesKv(auth.userId),
+  ]);
   return NextResponse.json({ ok: true }, { headers: STUDIO_SECURITY_HEADERS });
 }

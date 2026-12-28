@@ -164,6 +164,22 @@ export const POST = requireWriterAccount(async (request, owner) => {
       const clampedTargetWords = existingWs.targetWords
         ? Math.max(600, Math.min(tierPolicy.limits.articleWordsMax, existingWs.targetWords))
         : tierPolicy.limits.articleWordsMax;
+
+      // Server-side plan enforcement on per-article attachments & total attachment text budget
+      const rawAttachments = existingWs.humanEdge?.articleAttachments || [];
+      let remainingAttChars = tierPolicy.limits.articleAttachmentsMaxTotalChars;
+      const clampedAttachments = rawAttachments
+        .slice(0, tierPolicy.limits.articleContextAttachmentsMax)
+        .map((att) => {
+          const rawText = typeof att.textContent === "string" ? att.textContent : "";
+          const allowedText = rawText ? rawText.slice(0, Math.max(0, remainingAttChars)) : undefined;
+          if (allowedText) remainingAttChars = Math.max(0, remainingAttChars - allowedText.length);
+          return {
+            ...att,
+            ...(allowedText !== undefined ? { textContent: allowedText } : {}),
+          };
+        });
+
       const project = {
         ...rawProject,
         sections: clampedSections.map((sec) => ({
@@ -174,6 +190,14 @@ export const POST = requireWriterAccount(async (request, owner) => {
           ...existingWs,
           planTier: ownerSnap.planTier,
           targetWords: clampedTargetWords,
+          ...(existingWs.humanEdge
+            ? {
+                humanEdge: {
+                  ...existingWs.humanEdge,
+                  articleAttachments: clampedAttachments,
+                },
+              }
+            : {}),
         },
       };
       if (!project.keywordCluster.primaryKeyword.trim() && !project.rawUserBriefOrSourceText.trim() && !project.sections.length) {
@@ -184,6 +208,8 @@ export const POST = requireWriterAccount(async (request, owner) => {
           project.keywordCluster.primaryKeyword,
           project.rawUserBriefOrSourceText,
           ...project.sections.map((s) => s.h2Text),
+          ...(existingWs.humanEdge?.interviewQuestions || []).map((q) => q.answer || ""),
+          ...clampedAttachments.map((a) => `${a.title || ""} ${a.textContent || ""}`),
         ],
         route: "/api/writer-workspace/jobs",
         userId: owner,

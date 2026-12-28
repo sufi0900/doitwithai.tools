@@ -25,10 +25,11 @@ import {
   X,
 } from "lucide-react";
 import type { ConnectedStudioSite } from "@/lib/studio/types";
-import type {
-  KnowledgeAssetKind,
-  KnowledgeAssetRecord,
-  KnowledgeAssetScope,
+import {
+  assessAssetBrandRelevance,
+  type KnowledgeAssetKind,
+  type KnowledgeAssetRecord,
+  type KnowledgeAssetScope,
 } from "@/lib/studio/knowledge-vault.types";
 import {
   extractDocumentTextInBrowser,
@@ -42,11 +43,23 @@ interface VaultPlanInfo {
   tier: string;
   label: string;
   maxAssetsPerSite: number;
+  maxAlwaysOnPerSite?: number;
   maxFileMb: number;
+  maxChunksPerAsset?: number;
   editorialRulesMaxChars: number;
   visionImagesUnlocked: boolean;
   hybridVectorRagUnlocked: boolean;
   crossStudioSyncUnlocked: boolean;
+}
+
+interface VaultUsageInfo {
+  monthKey: string;
+  ingestionsUsed: number;
+  ingestionsLimit: number;
+  visionUsed: number;
+  visionLimit: number;
+  totalIndexedChars: number;
+  totalChunks: number;
 }
 
 const KIND_META: Record<
@@ -106,9 +119,11 @@ export function BrandKnowledgeVaultPanel({
 }) {
   const [assets, setAssets] = useState<KnowledgeAssetRecord[]>([]);
   const [plan, setPlan] = useState<VaultPlanInfo | null>(null);
+  const [usage, setUsage] = useState<VaultUsageInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Filter & composer state
   const [filterKind, setFilterKind] = useState<"all" | KnowledgeAssetKind>("all");
@@ -125,7 +140,11 @@ export function BrandKnowledgeVaultPanel({
   const [imageFileName, setImageFileName] = useState("");
   const [allowImagePlacement, setAllowImagePlacement] = useState(true);
   const [imageNotes, setImageNotes] = useState("");
-  const [docFileMeta, setDocFileMeta] = useState<{ name: string; chars: number } | null>(null);
+  const [docFileMeta, setDocFileMeta] = useState<{
+    name: string;
+    chars: number;
+    wasTruncated?: boolean;
+  } | null>(null);
   const [extractingFile, setExtractingFile] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [busyAssetId, setBusyAssetId] = useState<string | null>(null);
@@ -149,6 +168,7 @@ export function BrandKnowledgeVaultPanel({
       setAssets(list);
       onCountChange?.(list.length);
       if (data.plan) setPlan(data.plan as VaultPlanInfo);
+      if (data.usage) setUsage(data.usage as VaultUsageInfo);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load Brand Knowledge Vault.");
     } finally {
@@ -199,7 +219,11 @@ export function BrandKnowledgeVaultPanel({
       const extracted = await extractDocumentTextInBrowser(file, plan?.maxFileMb ?? 10);
       setRawText(extracted.text);
       if (!title.trim()) setTitle(extracted.title);
-      setDocFileMeta({ name: extracted.fileName, chars: extracted.extractedChars });
+      setDocFileMeta({
+        name: extracted.fileName,
+        chars: extracted.extractedChars,
+        wasTruncated: extracted.wasTruncated,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to extract document text.");
     } finally {
@@ -260,6 +284,7 @@ export function BrandKnowledgeVaultPanel({
         body: JSON.stringify({
           siteId: site.id,
           siteUrl: site.url || undefined,
+          siteNiche: site.niche || undefined,
           knownPillars: pillars,
           assetKind: composerKind,
           title: title.trim() || undefined,
@@ -281,12 +306,38 @@ export function BrandKnowledgeVaultPanel({
       }
 
       const created = data.asset as KnowledgeAssetRecord;
-      setAssets((prev) => {
-        const next = [created, ...prev];
-        onCountChange?.(next.length);
-        return next;
-      });
-      setNotice(`Indexed "${created.title}" (${created.chunkCount} semantic chunk${created.chunkCount === 1 ? "" : "s"}).`);
+      if (data.deduplicated) {
+        setNotice(
+          `Already in your Brand Vault — reused existing "${created.title}" ($0 cost & 0 quota used).`,
+        );
+      } else {
+        setAssets((prev) => {
+          const next = [created, ...prev];
+          onCountChange?.(next.length);
+          return next;
+        });
+        setUsage((prev) =>
+          prev
+            ? {
+                ...prev,
+                ingestionsUsed: prev.ingestionsUsed + 1,
+                visionUsed: prev.visionUsed + (composerKind === "image" ? 1 : 0),
+                totalChunks: prev.totalChunks + (created.chunkCount || 0),
+                totalIndexedChars: prev.totalIndexedChars + (created.charCount || 0),
+              }
+            : prev,
+        );
+        const notes: string[] = [
+          `Indexed "${created.title}" (${created.chunkCount} semantic chunk${created.chunkCount === 1 ? "" : "s"}).`,
+        ];
+        if (data.wasTruncated) {
+          notes.push("Large document capped to highest-signal opening sections for peak RAG precision.");
+        }
+        if (data.brandRelevance === "low") {
+          notes.push("Low topical overlap detected — Selective RAG will keep it out of unrelated articles.");
+        }
+        setNotice(notes.join(" "));
+      }
       resetComposer(composerKind);
       setComposerOpen(false);
     } catch (err) {
@@ -354,6 +405,12 @@ export function BrandKnowledgeVaultPanel({
         onCountChange?.(next.length);
         return next;
       });
+      setConfirmDeleteId(null);
+      setNotice(
+        asset.assetKind === "image"
+          ? `Deleted "${asset.title}" and cleaned up stored proof image.`
+          : `Deleted "${asset.title}" and its indexed chunks.`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete asset.");
     } finally {
@@ -389,6 +446,19 @@ export function BrandKnowledgeVaultPanel({
               <span className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
                 {assets.length}
                 {plan.maxAssetsPerSite >= 0 ? ` / ${plan.maxAssetsPerSite}` : ""} assets ({plan.label})
+              </span>
+            )}
+            {usage && usage.ingestionsLimit >= 0 && (
+              <span
+                title="Monthly Vault uploads reset on the 1st of each month. Exact duplicate re-uploads use 0 quota."
+                className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+              >
+                {usage.ingestionsUsed}/{usage.ingestionsLimit} monthly uploads
+              </span>
+            )}
+            {usage && usage.totalIndexedChars > 0 && (
+              <span className="tabular-nums text-[10px] text-slate-400">
+                {Math.max(1, Math.round(usage.totalIndexedChars / 1024))} KB indexed ({usage.totalChunks} chunks)
               </span>
             )}
           </div>
@@ -603,7 +673,7 @@ export function BrandKnowledgeVaultPanel({
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-800 dark:text-slate-100">
                         {docFileMeta
-                          ? `Loaded: ${docFileMeta.name} (${docFileMeta.chars.toLocaleString()} chars extracted)`
+                          ? `Loaded: ${docFileMeta.name} (${docFileMeta.chars.toLocaleString()} chars extracted${docFileMeta.wasTruncated ? " · truncated for RAG precision" : ""})`
                           : "Upload PDF, DOCX, Markdown (.md), TXT, or CSV"}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -883,6 +953,17 @@ export function BrandKnowledgeVaultPanel({
             const Icon = meta.icon;
             const busy = busyAssetId === asset.id;
             const expanded = expandedAssetId === asset.id;
+            const relevance =
+              asset.brandRelevance
+                ? { brandRelevance: asset.brandRelevance, relevanceNote: asset.relevanceNote || null }
+                : assessAssetBrandRelevance({
+                    assetKind: asset.assetKind,
+                    title: asset.title,
+                    summary: asset.assetSummary,
+                    topicTags: asset.topicTags,
+                    siteNiche: site.niche,
+                    pillars,
+                  });
             return (
               <div
                 key={asset.id}
@@ -931,6 +1012,18 @@ export function BrandKnowledgeVaultPanel({
                         <span className="tabular-nums text-[10px] text-slate-400">
                           {asset.chunkCount} chunk{asset.chunkCount === 1 ? "" : "s"}
                         </span>
+                        {relevance.brandRelevance === "low" && (
+                          <span
+                            title={
+                              relevance.relevanceNote ||
+                              "Low topical overlap with your site niche. Selective RAG keeps this out of unrelated articles."
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                          >
+                            <AlertTriangle size={10} />
+                            Low Niche Overlap
+                          </span>
+                        )}
                       </div>
 
                       {asset.assetSummary && (
@@ -1028,15 +1121,41 @@ export function BrandKnowledgeVaultPanel({
                       {asset.enabled ? "Active" : "Paused"}
                     </button>
 
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleDeleteAsset(asset)}
-                      aria-label={`Delete ${asset.title}`}
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-rose-400/50 hover:text-rose-600 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:text-rose-400"
-                    >
-                      {busy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
-                    </button>
+                    {confirmDeleteId === asset.id ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDeleteAsset(asset)}
+                          title={
+                            asset.assetKind === "image"
+                              ? "Permanently deletes DB chunks & stored proof image"
+                              : "Permanently deletes asset & vector chunks"
+                          }
+                          className="rounded-lg border border-rose-500 bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          {busy ? "Deleting..." : "Confirm Delete"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-medium text-slate-500 hover:text-slate-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteId(asset.id)}
+                        aria-label={`Delete ${asset.title}`}
+                        className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 transition hover:border-rose-400/50 hover:text-rose-600 disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.03] dark:hover:text-rose-400"
+                      >
+                        {busy ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+                      </button>
+                    )}
                   </div>
                 </div>
 

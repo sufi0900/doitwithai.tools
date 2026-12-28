@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject, isStudioBillingEnforcementActive } from "@/lib/billing/studio-entitlements.server";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import {
   buildDeterministicTermInsertions,
   type MissingTermsSuggestion,
@@ -143,6 +146,28 @@ async function generateNaturalTermBlockWithGemini(
 }
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "writer-fix-missing-terms",
+  );
+  if (!edgeLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", error: "Too many term optimization requests. Retry shortly." },
+      { status: 429, headers: PRIVATE_HEADERS },
+    );
+  }
+  const rate = await checkStudioRateLimit(request, "writer-fix-missing-terms", {
+    dailyLimit: 90,
+    burstLimit: 12,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", error: "Rate limit reached. Retry in a moment." },
+      { status: 429, headers: PRIVATE_HEADERS },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -166,6 +191,17 @@ export async function POST(request: Request) {
 
   const { articleTitle, currentExcerpt, missingTerms, brandTone, deterministicOnly } =
     parsed.data;
+
+  const moderation = moderateStudioInput({
+    texts: [articleTitle, currentExcerpt, ...missingTerms],
+    route: "/api/writer-workspace/fix-missing-terms",
+  });
+  if (!moderation.allowed) {
+    return NextResponse.json(
+      { ok: false, code: moderation.code, error: moderation.message },
+      { status: 400, headers: PRIVATE_HEADERS },
+    );
+  }
 
   const apiKey =
     process.env.GEMINI_API_KEY?.trim() ||

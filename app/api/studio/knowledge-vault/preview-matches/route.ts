@@ -4,6 +4,8 @@ import { privateResponseHeaders } from "@/lib/auth/private-response";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
 import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import { studioErrorResponse } from "@/lib/studio/security-guard.server";
 import { retrieveSelectiveBrandKnowledge } from "@/lib/studio/knowledge-vault.server";
 
@@ -17,9 +19,36 @@ const previewSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-kvault-preview",
+  );
+  if (!edgeLimit.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Too many Vault preview lookups. Retry shortly.",
+      429,
+      { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 30 },
+    );
+  }
+
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) {
     return studioErrorResponse("UNAUTHORIZED", "Sign in required.", 401);
+  }
+
+  const rate = await checkStudioRateLimit(request, "studio-kvault-preview", {
+    dailyLimit: 240,
+    burstLimit: 20,
+  });
+  if (!rate.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      "Vault match preview rate limit reached. Retry in a minute.",
+      429,
+      { retryable: true, retryAfterSec: 45 },
+    );
   }
 
   let body: z.infer<typeof previewSchema>;

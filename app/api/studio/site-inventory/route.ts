@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { privateResponseHeaders } from "@/lib/auth/private-response";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import {
   querySiteInventoryForSection,
@@ -71,6 +72,17 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-site-inventory-post",
+  );
+  if (!edgeLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many inventory sync requests. Retry shortly." },
+      { status: 429, headers: privateResponseHeaders },
+    );
+  }
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) {
     return NextResponse.json(

@@ -15,6 +15,8 @@ export interface ExtractedBrowserDocument {
   fileName: string;
   fileSizeBytes: number;
   extractedChars: number;
+  originalChars: number;
+  wasTruncated: boolean;
   format: "txt" | "md" | "docx" | "pdf";
 }
 
@@ -24,6 +26,7 @@ export interface BrowserImagePayload {
   mimeType: string;
   base64DataUrl: string;
   fileSizeBytes: number;
+  compressed?: boolean;
 }
 
 const MAX_EXTRACTED_CHARS = 115_000;
@@ -32,15 +35,22 @@ function stripFileExtension(fileName: string): string {
   return fileName.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 140) || "Uploaded Document";
 }
 
-function cleanExtractedText(raw: string): string {
-  return (raw || "")
+function cleanExtractedText(raw: string): { text: string; originalChars: number; wasTruncated: boolean } {
+  const normalized = (raw || "")
     .replace(/\u0000/g, "")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]{2,}/g, " ")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, MAX_EXTRACTED_CHARS);
+    .trim();
+  const originalChars = normalized.length;
+  const wasTruncated = originalChars > MAX_EXTRACTED_CHARS;
+  return {
+    text: normalized.slice(0, MAX_EXTRACTED_CHARS),
+    originalChars,
+    wasTruncated,
+  };
 }
 
 /**
@@ -205,9 +215,23 @@ function bytesToLatin1(bytes: Uint8Array): string {
  * Pure client-side PDF text extractor (no Node dependencies, zero server RAM).
  * Supports uncompressed and FlateDecode text streams.
  */
-async function extractPdfTextInBrowser(arrayBuffer: ArrayBuffer): Promise<string> {
+async function extractPdfTextInBrowser(
+  arrayBuffer: ArrayBuffer,
+): Promise<{ text: string; originalChars: number; wasTruncated: boolean }> {
   const rawBytes = new Uint8Array(arrayBuffer);
+  const headStr = bytesToLatin1(rawBytes.subarray(0, Math.min(rawBytes.length, 1024)));
+  if (!headStr.includes("%PDF-")) {
+    throw new Error("This file does not have a valid PDF signature (%PDF-). Upload a valid PDF file.");
+  }
+
   const latin1 = bytesToLatin1(rawBytes);
+  // Check trailer/catalog for PDF encryption before attempting stream decode
+  const tailStr = latin1.slice(Math.max(0, latin1.length - 8192));
+  if (/\/Encrypt\b/.test(tailStr) || /\/Encrypt\s+\d+\s+\d+\s+R/.test(latin1.slice(0, 8192))) {
+    throw new Error(
+      "This PDF is password-protected or encrypted. Export an unlocked copy or paste the text directly.",
+    );
+  }
   const extractedSections: string[] = [];
 
   // Find stream ... endstream blocks
@@ -258,7 +282,8 @@ async function extractPdfTextInBrowser(arrayBuffer: ArrayBuffer): Promise<string
     if (direct.trim()) extractedSections.push(direct.trim());
   }
 
-  const joined = cleanExtractedText(extractedSections.join("\n\n"));
+  const cleaned = cleanExtractedText(extractedSections.join("\n\n"));
+  const joined = cleaned.text;
   // Verify extracted text is predominantly readable language (not CID glyph garbage)
   const printableRatio =
     joined.length > 0
@@ -271,7 +296,7 @@ async function extractPdfTextInBrowser(arrayBuffer: ArrayBuffer): Promise<string
     );
   }
 
-  return joined;
+  return cleaned;
 }
 
 /**
@@ -300,16 +325,18 @@ export async function extractDocumentTextInBrowser(
     file.type.startsWith("text/")
   ) {
     const raw = await file.text();
-    const text = cleanExtractedText(raw);
-    if (text.length < 20) {
+    const cleaned = cleanExtractedText(raw);
+    if (cleaned.text.length < 20) {
       throw new Error("The selected text file is empty or too short to index.");
     }
     return {
       title,
-      text,
+      text: cleaned.text,
       fileName: file.name,
       fileSizeBytes: file.size,
-      extractedChars: text.length,
+      extractedChars: cleaned.text.length,
+      originalChars: cleaned.originalChars,
+      wasTruncated: cleaned.wasTruncated,
       format: lowerName.endsWith(".md") || lowerName.endsWith(".markdown") ? "md" : "txt",
     };
   }
@@ -319,32 +346,40 @@ export async function extractDocumentTextInBrowser(
     file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ) {
     const arrayBuffer = await file.arrayBuffer();
+    const sig = new Uint8Array(arrayBuffer.slice(0, 4));
+    if (!(sig[0] === 0x50 && sig[1] === 0x4b && sig[2] === 0x03 && sig[3] === 0x04)) {
+      throw new Error("This file does not have a valid DOCX (ZIP) signature. Upload a valid .docx file.");
+    }
     const mammothMod = await import("mammoth");
     const mammoth = mammothMod.default || mammothMod;
     const result = await mammoth.extractRawText({ arrayBuffer });
-    const text = cleanExtractedText(result.value || "");
-    if (text.length < 20) {
+    const cleaned = cleanExtractedText(result.value || "");
+    if (cleaned.text.length < 20) {
       throw new Error("Could not extract readable text from this DOCX file.");
     }
     return {
       title,
-      text,
+      text: cleaned.text,
       fileName: file.name,
       fileSizeBytes: file.size,
-      extractedChars: text.length,
+      extractedChars: cleaned.text.length,
+      originalChars: cleaned.originalChars,
+      wasTruncated: cleaned.wasTruncated,
       format: "docx",
     };
   }
 
   if (lowerName.endsWith(".pdf") || file.type === "application/pdf") {
     const arrayBuffer = await file.arrayBuffer();
-    const text = await extractPdfTextInBrowser(arrayBuffer);
+    const cleaned = await extractPdfTextInBrowser(arrayBuffer);
     return {
       title,
-      text,
+      text: cleaned.text,
       fileName: file.name,
       fileSizeBytes: file.size,
-      extractedChars: text.length,
+      extractedChars: cleaned.text.length,
+      originalChars: cleaned.originalChars,
+      wasTruncated: cleaned.wasTruncated,
       format: "pdf",
     };
   }
@@ -352,8 +387,49 @@ export async function extractDocumentTextInBrowser(
   throw new Error("Unsupported document format. Upload a PDF, DOCX, Markdown (.md), TXT, or CSV file.");
 }
 
+async function compressOversizedImageDataUrl(
+  dataUrl: string,
+  mimeType: string,
+): Promise<{ dataUrl: string; mimeType: string; compressed: boolean }> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return { dataUrl, mimeType, compressed: false };
+  }
+  return await new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const maxWidth = 1800;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve({ dataUrl, mimeType, compressed: false });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const outMime = mimeType === "image/png" ? "image/webp" : "image/jpeg";
+        const compressedUrl = canvas.toDataURL(outMime, 0.86);
+        if (compressedUrl && compressedUrl.length < dataUrl.length * 0.92) {
+          resolve({ dataUrl: compressedUrl, mimeType: outMime, compressed: true });
+        } else {
+          resolve({ dataUrl, mimeType, compressed: false });
+        }
+      } catch {
+        resolve({ dataUrl, mimeType, compressed: false });
+      }
+    };
+    img.onerror = () => resolve({ dataUrl, mimeType, compressed: false });
+    img.src = dataUrl;
+  });
+}
+
 /**
  * Reads a user image (PNG, JPG, WebP) as a data URL after enforcing size/MIME checks.
+ * Automatically downscales/compresses images > 2.2 MB so storage & upload stay fast and crisp.
  */
 export async function readImageFileAsDataUrl(
   file: File,
@@ -371,7 +447,7 @@ export async function readImageFileAsDataUrl(
     );
   }
 
-  const base64DataUrl = await new Promise<string>((resolve, reject) => {
+  let base64DataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") resolve(reader.result);
@@ -381,11 +457,23 @@ export async function readImageFileAsDataUrl(
     reader.readAsDataURL(file);
   });
 
+  let mimeType =
+    file.type.toLowerCase() === "image/jpg" ? "image/jpeg" : file.type.toLowerCase();
+  let compressed = false;
+
+  if (file.size > 2_200_000) {
+    const out = await compressOversizedImageDataUrl(base64DataUrl, mimeType);
+    base64DataUrl = out.dataUrl;
+    mimeType = out.mimeType;
+    compressed = out.compressed;
+  }
+
   return {
     title: stripFileExtension(file.name),
     fileName: file.name,
-    mimeType: file.type.toLowerCase() === "image/jpg" ? "image/jpeg" : file.type.toLowerCase(),
+    mimeType,
     base64DataUrl,
     fileSizeBytes: file.size,
+    compressed,
   };
 }

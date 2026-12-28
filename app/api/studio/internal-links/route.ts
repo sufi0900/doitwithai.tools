@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { privateResponseHeaders } from "@/lib/auth/private-response";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import {
   detectDuplicateIntentPreflight,
@@ -37,6 +38,17 @@ const requestSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-internal-links",
+  );
+  if (!edgeLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many internal-link checks. Retry shortly." },
+      { status: 429, headers: privateResponseHeaders },
+    );
+  }
   const auth = await getAuthenticatedStudioSupabase(request);
   if ("reason" in auth) {
     return NextResponse.json(

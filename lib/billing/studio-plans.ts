@@ -57,9 +57,16 @@ export interface StudioPlanPolicy {
     /** Authority-First Brand Knowledge Vault limits per connected site (-1 = unlimited) */
     knowledgeVaultAssetsPerSite: number;
     knowledgeVaultMaxFileMb: number;
+    knowledgeVaultMonthlyIngestions: number;
+    knowledgeVaultMonthlyVisionIndexes: number;
+    knowledgeVaultMaxChunksPerAsset: number;
+    knowledgeVaultMaxAlwaysOnPerSite: number;
     authorityInterviewQuestions: number;
     articleContextAttachmentsMax: number;
+    articleExtractOnlyMonthlyCap: number;
+    articleAttachmentsMaxTotalChars: number;
     editorialRulesMaxChars: number;
+    brandAnalyzeDailyLimit: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -121,9 +128,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       copilotMsgs: 15,
       knowledgeVaultAssetsPerSite: 2,
       knowledgeVaultMaxFileMb: 2,
+      knowledgeVaultMonthlyIngestions: 6,
+      knowledgeVaultMonthlyVisionIndexes: 0,
+      knowledgeVaultMaxChunksPerAsset: 16,
+      knowledgeVaultMaxAlwaysOnPerSite: 1,
       authorityInterviewQuestions: 3,
       articleContextAttachmentsMax: 1,
+      articleExtractOnlyMonthlyCap: 5,
+      articleAttachmentsMaxTotalChars: 8000,
       editorialRulesMaxChars: 600,
+      brandAnalyzeDailyLimit: 5,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -178,9 +192,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       copilotMsgs: 125,
       knowledgeVaultAssetsPerSite: 10,
       knowledgeVaultMaxFileMb: 5,
+      knowledgeVaultMonthlyIngestions: 25,
+      knowledgeVaultMonthlyVisionIndexes: 0,
+      knowledgeVaultMaxChunksPerAsset: 24,
+      knowledgeVaultMaxAlwaysOnPerSite: 2,
       authorityInterviewQuestions: 4,
       articleContextAttachmentsMax: 2,
+      articleExtractOnlyMonthlyCap: 20,
+      articleAttachmentsMaxTotalChars: 16000,
       editorialRulesMaxChars: 1500,
+      brandAnalyzeDailyLimit: 12,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -236,9 +257,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       copilotMsgs: 300,
       knowledgeVaultAssetsPerSite: 30,
       knowledgeVaultMaxFileMb: 10,
+      knowledgeVaultMonthlyIngestions: 75,
+      knowledgeVaultMonthlyVisionIndexes: 25,
+      knowledgeVaultMaxChunksPerAsset: 36,
+      knowledgeVaultMaxAlwaysOnPerSite: 3,
       authorityInterviewQuestions: 5,
       articleContextAttachmentsMax: 5,
+      articleExtractOnlyMonthlyCap: 60,
+      articleAttachmentsMaxTotalChars: 35000,
       editorialRulesMaxChars: 2500,
+      brandAnalyzeDailyLimit: 25,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -292,10 +320,17 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       promptsVisibleCount: -1,
       copilotMsgs: 1000,
       knowledgeVaultAssetsPerSite: 100,
-      knowledgeVaultMaxFileMb: 15,
+      knowledgeVaultMaxFileMb: 10,
+      knowledgeVaultMonthlyIngestions: 250,
+      knowledgeVaultMonthlyVisionIndexes: 80,
+      knowledgeVaultMaxChunksPerAsset: 36,
+      knowledgeVaultMaxAlwaysOnPerSite: 5,
       authorityInterviewQuestions: 5,
-      articleContextAttachmentsMax: 8,
+      articleContextAttachmentsMax: 5,
+      articleExtractOnlyMonthlyCap: 150,
+      articleAttachmentsMaxTotalChars: 45000,
       editorialRulesMaxChars: 2500,
+      brandAnalyzeDailyLimit: 60,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -350,9 +385,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       copilotMsgs: -1,
       knowledgeVaultAssetsPerSite: -1,
       knowledgeVaultMaxFileMb: 20,
+      knowledgeVaultMonthlyIngestions: -1,
+      knowledgeVaultMonthlyVisionIndexes: -1,
+      knowledgeVaultMaxChunksPerAsset: 48,
+      knowledgeVaultMaxAlwaysOnPerSite: 10,
       authorityInterviewQuestions: 5,
       articleContextAttachmentsMax: 10,
+      articleExtractOnlyMonthlyCap: -1,
+      articleAttachmentsMaxTotalChars: 80000,
       editorialRulesMaxChars: 4000,
+      brandAnalyzeDailyLimit: 200,
     },
     features: {
       editorialPlannerUnlocked: true,

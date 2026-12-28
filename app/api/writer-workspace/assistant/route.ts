@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
 import { checkStudioQuotaAvailable, consumeStudioQuotaOrReject } from "@/lib/billing/studio-entitlements.server";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { logAiAgentTurn } from "@/lib/studio/ai-eval-logger.server";
 import { z } from "zod";
 import { readBoundedJson, BodyError } from "@/lib/ai-tools/request-body";
@@ -374,6 +375,17 @@ export async function POST(request: Request) {
     const auth = await getAuthenticatedStudioSupabase(request);
     let allowLiveSerp = false;
     const authenticatedUserId = !("reason" in auth) ? auth.userId : null;
+    const moderation = moderateStudioInput({
+      texts: [body.question, body.passage],
+      route: "/api/writer-workspace/assistant",
+      userId: authenticatedUserId ?? undefined,
+    });
+    if (!moderation.allowed) {
+      return NextResponse.json(
+        { ok: false, code: moderation.code, error: moderation.message },
+        { status: 400 },
+      );
+    }
     if (authenticatedUserId) {
       const editQuota = await checkStudioQuotaAvailable({
         userId: authenticatedUserId,

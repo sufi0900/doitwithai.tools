@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { getStudioCloudflareEnv } from "./cloudflare-bindings.server";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 /**
  * R2-Ready Binary Media Storage Layer for Studio (Featured Banners, Infographics, Exports).
- * - Enforces strict MIME allowlist and 5 MB max upload size to protect Worker RAM & storage.
+ * - Enforces strict MIME allowlist, binary magic-byte inspection, SVG XSS sanitization,
+ *   and 5 MB max upload size to protect Worker RAM, users, & storage.
  * - Enforces owner-scoped keys (`users/{userId}/{kind}/{YYYY-MM}/{uuid}.{ext}`) to prevent
  *   cross-tenant collisions or path traversal.
+ * - Supports deleting stored objects cleanly from both Cloudflare R2 and Supabase Storage.
  * - Gracefully degrades when `STUDIO_MEDIA_R2` is not yet activated in Cloudflare Dashboard.
  */
 
@@ -40,11 +43,105 @@ export function sanitizeMediaSegment(raw: string, fallback: string): string {
   return cleaned || fallback;
 }
 
+/**
+ * Inspects actual leading binary magic bytes so spoofed extensions or Content-Types
+ * (e.g., an HTML/JS file renamed to `.png`) are rejected pre-storage.
+ */
+export function detectImageMagicMime(bytes: Uint8Array): string | null {
+  if (!bytes || bytes.byteLength < 8) return null;
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  // WebP: "RIFF" .... "WEBP"
+  if (
+    bytes.byteLength >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  // AVIF / ISO-BMFF: offset 4..8 = "ftyp", followed by "avif" | "avis" | "mif1"
+  if (
+    bytes.byteLength >= 12 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    const brand = String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!);
+    if (brand === "avif" || brand === "avis" || brand === "mif1") {
+      return "image/avif";
+    }
+  }
+
+  // SVG: XML/UTF-8 text beginning with optional BOM/XML decl/comments then <svg
+  const head = new TextDecoder("utf-8", { fatal: false })
+    .decode(bytes.subarray(0, Math.min(bytes.byteLength, 512)))
+    .replace(/^\uFEFF/, "")
+    .trimStart();
+  if (/^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b/i.test(head)) {
+    return "image/svg+xml";
+  }
+
+  return null;
+}
+
+/**
+ * Strips executable XSS vectors from uploaded SVG payloads before storage.
+ */
+export function sanitizeSvgBytes(bytes: Uint8Array): Uint8Array {
+  const raw = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  const cleaned = raw
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/<script\b[^>]*\/?>/gi, "")
+    .replace(/<(?:iframe|object|embed|foreignObject)\b[\s\S]*?<\/(?:iframe|object|embed|foreignObject)>/gi, "")
+    .replace(/<(?:iframe|object|embed|foreignObject)\b[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(?:href|xlink:href)\s*=\s*(?:"\s*(?:javascript|vbscript|data:text\/html)[^"]*"|'\s*(?:javascript|vbscript|data:text\/html)[^']*')/gi, "");
+  return new TextEncoder().encode(cleaned);
+}
+
 export function validateStudioMediaUpload(params: {
   mimeType: string;
   sizeBytes: number;
-}): { ok: true; extension: string } | { ok: false; reason: string } {
-  const normalizedMime = (params.mimeType || "").trim().toLowerCase();
+  bytes?: Uint8Array;
+  allowSvg?: boolean;
+  maxBytes?: number;
+}): { ok: true; extension: string; normalizedMime: string } | { ok: false; reason: string } {
+  const normalizedMime = (params.mimeType || "").trim().toLowerCase() === "image/jpg"
+    ? "image/jpeg"
+    : (params.mimeType || "").trim().toLowerCase();
+  const allowSvg = params.allowSvg !== false;
+  if (!allowSvg && normalizedMime === "image/svg+xml") {
+    return {
+      ok: false,
+      reason: "SVG images are not allowed for visual proof uploads. Upload a PNG, JPEG, or WebP image.",
+    };
+  }
   const extension = ALLOWED_STUDIO_MEDIA_MIMES[normalizedMime];
   if (!extension) {
     return {
@@ -56,13 +153,80 @@ export function validateStudioMediaUpload(params: {
   if (!Number.isFinite(params.sizeBytes) || params.sizeBytes <= 0) {
     return { ok: false, reason: "Uploaded file is empty." };
   }
-  if (params.sizeBytes > MAX_STUDIO_MEDIA_BYTES) {
+  const cap = params.maxBytes ? Math.min(params.maxBytes, MAX_STUDIO_MEDIA_BYTES) : MAX_STUDIO_MEDIA_BYTES;
+  if (params.sizeBytes > cap) {
     return {
       ok: false,
-      reason: `File exceeds the ${(MAX_STUDIO_MEDIA_BYTES / (1024 * 1024)).toFixed(0)} MB limit.`,
+      reason: `File exceeds the ${(cap / (1024 * 1024)).toFixed(0)} MB limit.`,
     };
   }
-  return { ok: true, extension };
+
+  if (params.bytes) {
+    const detected = detectImageMagicMime(params.bytes);
+    if (!detected) {
+      return {
+        ok: false,
+        reason: "Uploaded file failed binary image signature verification. Upload a valid PNG, JPEG, WebP, or AVIF image.",
+      };
+    }
+    if (!allowSvg && detected === "image/svg+xml") {
+      return {
+        ok: false,
+        reason: "SVG payloads are not allowed here. Upload a raster PNG, JPEG, or WebP image.",
+      };
+    }
+    if (detected !== normalizedMime) {
+      return {
+        ok: false,
+        reason: `File signature (${detected}) does not match declared type (${normalizedMime}).`,
+      };
+    }
+  }
+
+  return { ok: true, extension, normalizedMime };
+}
+
+/**
+ * Permanently deletes a stored Studio media object from either Supabase Storage
+ * (`supabase:website-media/<path>`) or Cloudflare R2 (`users/...`).
+ * Fails open cleanly if the object was already deleted or bindings are absent.
+ */
+export async function deleteStudioStoredObject(
+  r2Key: string | null | undefined,
+): Promise<boolean> {
+  const key = (r2Key || "").trim();
+  if (!key) return false;
+
+  if (key.startsWith("supabase:")) {
+    const rest = key.slice("supabase:".length);
+    const slashIdx = rest.indexOf("/");
+    if (slashIdx <= 0) return false;
+    const bucketName = rest.slice(0, slashIdx);
+    const objectPath = rest.slice(slashIdx + 1);
+    if (!bucketName || !objectPath) return false;
+    try {
+      const service = createSupabaseServiceClient();
+      if (!service) return false;
+      const { error } = await service.storage.from(bucketName).remove([objectPath]);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+
+  try {
+    const env = await getStudioCloudflareEnv();
+    const bucket = env?.STUDIO_MEDIA_R2 as
+      | { delete?: (k: string) => Promise<void> }
+      | undefined;
+    if (bucket && typeof bucket.delete === "function") {
+      await bucket.delete(key);
+      return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
 }
 
 export function buildStudioMediaKey(params: {
@@ -104,10 +268,16 @@ export async function uploadStudioMediaToR2(params: {
   const validation = validateStudioMediaUpload({
     mimeType: params.mimeType,
     sizeBytes: params.bytes.byteLength,
+    bytes: params.bytes,
   });
   if ("reason" in validation) {
     throw new Error(validation.reason);
   }
+
+  const safeBytes =
+    validation.normalizedMime === "image/svg+xml"
+      ? sanitizeSvgBytes(params.bytes)
+      : params.bytes;
 
   const kind: StudioMediaKind = params.kind && ALLOWED_KINDS.has(params.kind)
     ? params.kind
@@ -127,15 +297,15 @@ export async function uploadStudioMediaToR2(params: {
       storedIn: "inline-fallback",
       r2PendingActivation: true,
       r2Key,
-      mimeType: params.mimeType.toLowerCase(),
-      sizeBytes: params.bytes.byteLength,
+      mimeType: validation.normalizedMime,
+      sizeBytes: safeBytes.byteLength,
       kind,
     };
   }
 
-  await bucket.put(r2Key, params.bytes, {
+  await bucket.put(r2Key, safeBytes, {
     httpMetadata: {
-      contentType: params.mimeType.toLowerCase(),
+      contentType: validation.normalizedMime,
       cacheControl: "public, max-age=31536000, immutable",
     },
     customMetadata: {
@@ -151,8 +321,8 @@ export async function uploadStudioMediaToR2(params: {
     storedIn: "r2",
     r2PendingActivation: false,
     r2Key,
-    mimeType: params.mimeType.toLowerCase(),
-    sizeBytes: params.bytes.byteLength,
+    mimeType: validation.normalizedMime,
+    sizeBytes: safeBytes.byteLength,
     kind,
     ...(baseUrl ? { publicUrl: `${baseUrl}/${r2Key}` } : {}),
   };

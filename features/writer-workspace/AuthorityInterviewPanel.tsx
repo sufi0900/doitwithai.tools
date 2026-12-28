@@ -76,6 +76,7 @@ export function AuthorityInterviewPanel({
   studioWorkspaceSite,
   humanEdge,
   maxAttachments = 5,
+  maxFileMb = 10,
   onUpdateHumanEdge,
 }: {
   keyword: string;
@@ -84,6 +85,7 @@ export function AuthorityInterviewPanel({
   studioWorkspaceSite?: ConnectedStudioSite | null;
   humanEdge?: WriterHumanEdge;
   maxAttachments?: number;
+  maxFileMb?: number;
   onUpdateHumanEdge: (updater: (prev: WriterHumanEdge) => WriterHumanEdge) => void;
 }) {
   const [loadingQuestions, setLoadingQuestions] = useState(false);
@@ -399,11 +401,13 @@ export function AuthorityInterviewPanel({
     setAttError("");
     setAttNotice("");
     try {
-      const extracted = await extractDocumentTextInBrowser(file, 10);
+      const extracted = await extractDocumentTextInBrowser(file, maxFileMb);
       setAttText(extracted.text);
       setAttDocMeta({ name: extracted.fileName, chars: extracted.extractedChars });
       if (!attTitle.trim()) setAttTitle(extracted.title);
-      setAttNotice(`Loaded ${extracted.fileName} (${extracted.extractedChars.toLocaleString()} chars) — click "Attach to Article" below.`);
+      setAttNotice(
+        `Loaded ${extracted.fileName} (${extracted.extractedChars.toLocaleString()} chars${extracted.wasTruncated ? " · truncated to opening sections" : ""}) — click "Attach to Article" below.`,
+      );
     } catch (err) {
       setAttDocMeta(null);
       setAttError(err instanceof Error ? err.message : "Could not read file.");
@@ -422,12 +426,14 @@ export function AuthorityInterviewPanel({
     setAttError("");
     setAttNotice("");
     try {
-      const img = await readImageFileAsDataUrl(file, 5);
+      const img = await readImageFileAsDataUrl(file, Math.min(maxFileMb, 5));
       setAttImageBase64(img.base64DataUrl);
       setAttImageMime(img.mimeType);
       setAttImageFileName(img.fileName);
       if (!attTitle.trim()) setAttTitle(img.title);
-      setAttNotice(`Image "${img.fileName}" ready — click "Attach to Article" to analyze & embed.`);
+      setAttNotice(
+        `Image "${img.fileName}" ready${img.compressed ? " (auto-optimized for fast upload)" : ""} — click "Attach to Article" to analyze & embed.`,
+      );
     } catch (err) {
       setAttError(err instanceof Error ? err.message : "Could not read image.");
     } finally {
@@ -498,6 +504,7 @@ export function AuthorityInterviewPanel({
             body: JSON.stringify({
               siteId: studioWorkspaceSite.id,
               siteUrl: studioWorkspaceSite.url || undefined,
+              siteNiche: studioWorkspaceSite.niche || undefined,
               assetKind: attTab,
               title: resolvedTitle || undefined,
               scope: saveToVault

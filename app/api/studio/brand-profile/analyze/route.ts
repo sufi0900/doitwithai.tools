@@ -13,6 +13,9 @@ import {
 } from "@/lib/studio/security-guard.server";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -54,22 +57,41 @@ export async function POST(request: Request) {
     );
   }
 
+  const quota = await getStudioQuotaSnapshotForUser(auth.userId).catch(() => null);
+  const policy = quota ? STUDIO_PLAN_POLICIES[quota.planTier] : STUDIO_PLAN_POLICIES.free;
+  const dailyLimit =
+    quota && !quota.enforcementEnabled ? 60 : policy.limits.brandAnalyzeDailyLimit;
+
   const rate = await checkStudioRateLimit(request, "studio-brand-profile-analyze", {
-    dailyLimit: 40,
-    burstLimit: 8,
+    dailyLimit,
+    burstLimit: 6,
   });
   if (!rate.allowed) {
     return studioErrorResponse(
       "RATE_LIMITED",
-      "Too many Brand DNA scans right now. Please retry shortly.",
+      `Daily Brand DNA re-scan limit (${dailyLimit}/day on ${policy.label}) reached. Retry tomorrow or upgrade for higher scan capacity.`,
       429,
-      { retryable: true, retryAfterSec: 45 },
+      { retryable: true, retryAfterSec: 60 },
     );
   }
 
   try {
     const raw = await request.json();
     const body = analyzeRequestSchema.parse(raw);
+
+    const moderation = moderateStudioInput({
+      texts: [body.siteUrl, body.siteName],
+      route: "/api/studio/brand-profile/analyze",
+      userId: auth.userId,
+    });
+    if (!moderation.allowed) {
+      return studioErrorResponse(
+        "CONTENT_POLICY_VIOLATION",
+        moderation.message || "This request conflicts with our Acceptable Use Policy.",
+        400,
+        { retryable: false },
+      );
+    }
 
     try {
       assertSafePublicUrl(body.siteUrl);

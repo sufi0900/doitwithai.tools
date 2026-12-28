@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recordAiAgentFeedback } from "@/lib/studio/ai-eval-logger.server";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { extractUserIdFromRequest } from "@/lib/studio/telemetry.server";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,17 @@ const feedbackSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "studio-ai-feedback",
+  );
+  if (!edgeLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many feedback submissions. Retry shortly." },
+      { status: 429 },
+    );
+  }
   try {
     const raw = (await request.json()) as unknown;
     const parsed = feedbackSchema.safeParse(raw);

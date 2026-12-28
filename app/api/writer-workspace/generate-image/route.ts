@@ -12,6 +12,9 @@ import {
 } from "@/features/writer-workspace/ai-images/types";
 import { directWriterVisualPrompt } from "@/features/writer-workspace/ai-images/art-director.server";
 import { generateMultiProviderWriterImage } from "@/features/writer-workspace/ai-images/multi-provider-image.server";
+import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
 import { withHardTimeout } from "@/lib/studio/writer-kv-resilience.server";
 
 export const dynamic = "force-dynamic";
@@ -118,6 +121,28 @@ function buildAiIllustratedHeroPrompt(
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
+  const edgeLimit = await enforceEdgeRateLimit(
+    request,
+    "STUDIO_API_RATELIMIT",
+    "writer-generate-image",
+  );
+  if (!edgeLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", error: "Image generation rate limit reached. Please retry in a moment." },
+      { status: 429, headers: PRIVATE_HEADERS },
+    );
+  }
+  const rate = await checkStudioRateLimit(request, "writer-generate-image", {
+    dailyLimit: 90,
+    burstLimit: 10,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, code: "RATE_LIMITED", error: "Too many image requests right now. Retry shortly." },
+      { status: 429, headers: PRIVATE_HEADERS },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -142,6 +167,16 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const moderation = moderateStudioInput({
+    texts: [input.articleTitle, input.sectionHeading, input.userPrompt],
+    route: "/api/writer-workspace/generate-image",
+  });
+  if (!moderation.allowed) {
+    return NextResponse.json(
+      { ok: false, code: moderation.code, error: moderation.message },
+      { status: 400, headers: PRIVATE_HEADERS },
+    );
+  }
 
   // Read-only pre-flight visual quota check before render; actual consumption happens strictly on success.
   let visualAuthUserId: string | null = null;

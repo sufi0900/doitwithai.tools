@@ -5,6 +5,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import {
   MAX_STUDIO_MEDIA_BYTES,
   uploadStudioMediaToR2,
@@ -35,6 +36,19 @@ export async function POST(request: Request) {
         "Media upload rate limit reached. Please retry in a moment.",
         429,
         { retryable: true, retryAfterSec: edgeLimit.retryAfterSec ?? 60 },
+      );
+    }
+
+    const burst = await checkStudioRateLimit(request, "studio-media-upload", {
+      dailyLimit: 120,
+      burstLimit: 15,
+    });
+    if (!burst.allowed) {
+      return studioErrorResponse(
+        "RATE_LIMITED",
+        "Daily media upload rate limit reached. Please retry shortly.",
+        429,
+        { retryable: true, retryAfterSec: 60 },
       );
     }
 
@@ -99,6 +113,8 @@ export async function POST(request: Request) {
     const check = validateStudioMediaUpload({
       mimeType,
       sizeBytes: bytes.byteLength,
+      bytes,
+      allowSvg: true,
     });
     if ("reason" in check) {
       return studioErrorResponse("INVALID_INPUT", check.reason, 400, {
