@@ -558,7 +558,7 @@ const howToChooseAiWriterContent = [
     ]
   ),
   articleImage({
-    localUrl: "/images/articles/how-to-choose-ai-content-writer/30-minute-ai-writer-test-scorecard.jpg",
+    localUrl: "/images/articles/how-to-choose-ai-content-writer/30-minute-ai-writer-test-scorecard.jpg?v=2",
     alt: "30-Minute AI Content Writer Test Scorecard showing all 7 criteria on a 21-point scale with Strong Fit, Strict Editing, and Skip thresholds",
     caption:
       "Run one real money keyword end-to-end through your shortlist and score the finished, publishable output out of 21 before paying for an annual plan.",
