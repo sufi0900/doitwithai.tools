@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Loader2,
   Send,
+  Upload,
   X,
 } from "lucide-react";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
@@ -53,7 +54,7 @@ export function StudioSocialPublishModal({
   initialTitle,
   defaultLinkUrl,
   hasInfographic,
-  renderInfographicPng,
+  renderInfographicImage,
   connectedIntegrations,
   onPublished,
 }: {
@@ -65,7 +66,7 @@ export function StudioSocialPublishModal({
   initialTitle?: string;
   defaultLinkUrl?: string;
   hasInfographic: boolean;
-  renderInfographicPng: () => Promise<string | null>;
+  renderInfographicImage: (format: "jpeg" | "png") => Promise<string | null>;
   connectedIntegrations: StudioSiteIntegration[];
   onPublished: (info: { provider: PublishableProvider; permalink?: string | null }) => void;
 }) {
@@ -80,6 +81,7 @@ export function StudioSocialPublishModal({
   const [privacyStatus, setPrivacyStatus] = useState<"public" | "unlisted" | "private">("public");
   const [topicTag, setTopicTag] = useState("");
   const [containsSyntheticMedia, setContainsSyntheticMedia] = useState(true);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{
@@ -128,12 +130,15 @@ export function StudioSocialPublishModal({
     try {
       let imageDataUrl: string | undefined;
       if (attachInfographic && !videoUrl.trim() && !meta.needsVideo) {
-        const png = await renderInfographicPng();
-        if (png) imageDataUrl = png;
+        // Instagram Graph API strictly requires JPEG; Bluesky stays well under 976 KB as JPEG too
+        const fmt: "jpeg" | "png" =
+          provider === "instagram" || provider === "bluesky" ? "jpeg" : "png";
+        const rendered = await renderInfographicImage(fmt);
+        if (rendered) imageDataUrl = rendered;
       }
 
       if (meta.needsMedia && !imageDataUrl && !videoUrl.trim()) {
-        setError("Instagram requires either the rendered infographic PNG or a public MP4 video URL.");
+        setError("Instagram requires either the rendered infographic JPEG or a public MP4 video URL.");
         setSubmitting(false);
         return;
       }
@@ -292,19 +297,64 @@ export function StudioSocialPublishModal({
             />
           </div>
 
-          {/* Video URL (required for YouTube/TikTok, optional for IG Reel / FB / Threads) */}
+          {/* Video URL + Direct Local MP4 Upload */}
           {provider !== "bluesky" && (
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                {meta.needsVideo
-                  ? "Public MP4 Video URL (Required — e.g. https://assets.doitwithai.tools/...)"
-                  : "Optional MP4 Video URL (Publishes as Reel/Video instead of image)"}
-              </label>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                  {meta.needsVideo
+                    ? "Direct MP4 Video (Upload from PC or paste .mp4 URL)"
+                    : "Optional MP4 Video (Publishes as Reel/Video instead of image)"}
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]">
+                  {uploadingVideo ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <Upload size={12} />
+                  )}
+                  <span>{uploadingVideo ? "Uploading to R2..." : "Upload MP4 from PC"}</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm"
+                    disabled={uploadingVideo}
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      setUploadingVideo(true);
+                      setError("");
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const upRes = await authorizedWebsiteFetch(
+                          "/api/studio/media/upload-video",
+                          { method: "POST", credentials: "include", body: fd },
+                        );
+                        const upJson = (await upRes.json().catch(() => ({}))) as {
+                          ok?: boolean;
+                          publicUrl?: string;
+                          error?: string;
+                        };
+                        if (!upRes.ok || !upJson.ok || !upJson.publicUrl) {
+                          setError(upJson.error || "Could not upload video to R2.");
+                          return;
+                        }
+                        setVideoUrl(upJson.publicUrl);
+                      } catch {
+                        setError("Network error while uploading MP4.");
+                      } finally {
+                        setUploadingVideo(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               <input
                 type="url"
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://assets.doitwithai.tools/social/video.mp4"
+                placeholder="https://assets.doitwithai.tools/social/video.mp4 (direct .mp4 only)"
                 required={Boolean(meta.needsVideo)}
                 className={STUDIO_TOKENS.input}
               />
@@ -321,7 +371,7 @@ export function StudioSocialPublishModal({
                 className="h-3.5 w-3.5 rounded border-slate-300 text-[#4F6BFF]"
               />
               <span>
-                Attach rendered Studio Infographic PNG (auto-uploaded to Cloudflare R2)
+                Attach rendered Studio Infographic ({provider === "instagram" || provider === "bluesky" ? "JPEG" : "PNG"} &rarr; auto-uploaded to Cloudflare R2)
               </span>
             </label>
           )}

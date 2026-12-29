@@ -1927,9 +1927,9 @@ export default function StudioSocialClient() {
           initialTitle={visualHeadline || selectedSource.title}
           defaultLinkUrl={activeSite.url || ""}
           hasInfographic={Boolean(activePreview.svg)}
-          renderInfographicPng={async () => {
+          renderInfographicImage={async (format) => {
             if (!activePreview.svg) return null;
-            return svgRaster(activePreview.svg, "png");
+            return svgRaster(activePreview.svg, format);
           }}
           connectedIntegrations={connectedSocials}
           onPublished={({ provider, permalink }) => {

@@ -483,32 +483,50 @@ export async function publishToSocialChannel(
       throw new Error(createJson.error?.message || `Instagram container creation failed (HTTP ${createRes.status}).`);
     }
 
-    if (isVideo) {
-      await pollMetaContainer(
-        `https://graph.facebook.com/v21.0/${encodeURIComponent(createJson.id)}?fields=status_code&access_token=${encodeURIComponent(creds.accessToken)}`,
-        14,
-        4000,
-      );
-    }
-
-    const pubRes = await fetch(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(creds.igUserId)}/media_publish`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          creation_id: createJson.id,
-          access_token: creds.accessToken,
-        }).toString(),
-        signal: AbortSignal.timeout(20_000),
-      },
+    // Meta fetches BOTH photos and Reels asynchronously — always wait for FINISHED
+    await pollMetaContainer(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(createJson.id)}?fields=status_code,status&access_token=${encodeURIComponent(creds.accessToken)}`,
+      isVideo ? 14 : 10,
+      isVideo ? 4000 : 2000,
     );
-    const pubJson = (await pubRes.json().catch(() => ({}))) as {
-      id?: string;
-      error?: { message?: string };
-    };
-    if (!pubRes.ok || !pubJson.id) {
-      throw new Error(pubJson.error?.message || `Instagram publish failed (HTTP ${pubRes.status}).`);
+
+    let pubJson: { id?: string; error?: { message?: string; code?: number } } = {};
+    let pubResOk = false;
+    let pubStatus = 0;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const pubRes = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(creds.igUserId)}/media_publish`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            creation_id: createJson.id,
+            access_token: creds.accessToken,
+          }).toString(),
+          signal: AbortSignal.timeout(20_000),
+        },
+      );
+      pubResOk = pubRes.ok;
+      pubStatus = pubRes.status;
+      pubJson = (await pubRes.json().catch(() => ({}))) as {
+        id?: string;
+        error?: { message?: string; code?: number };
+      };
+      if (pubResOk && pubJson.id) break;
+      const msg = (pubJson.error?.message || "").toLowerCase();
+      if (
+        attempt < 3 &&
+        (msg.includes("media id is not available") ||
+          msg.includes("not ready") ||
+          pubJson.error?.code === 9007)
+      ) {
+        await new Promise((r) => setTimeout(r, 2500));
+        continue;
+      }
+      break;
+    }
+    if (!pubResOk || !pubJson.id) {
+      throw new Error(pubJson.error?.message || `Instagram publish failed (HTTP ${pubStatus}).`);
     }
 
     let permalink: string | undefined;
@@ -685,6 +703,12 @@ export async function publishToSocialChannel(
     if (!vidRes.ok) {
       throw new Error(`Could not fetch video URL (HTTP ${vidRes.status}).`);
     }
+    const ytVidMime = (vidRes.headers.get("content-type") || "").toLowerCase();
+    if (ytVidMime.includes("text/html") || ytVidMime.includes("application/json")) {
+      throw new Error(
+        "That URL is a webpage (such as a YouTube or TikTok watch link), not a direct MP4 file. Use 'Upload MP4 from PC' or paste a direct .mp4 URL.",
+      );
+    }
     const videoBytes = await vidRes.arrayBuffer();
     if (videoBytes.byteLength === 0 || videoBytes.byteLength > 45 * 1024 * 1024) {
       throw new Error("YouTube upload via Worker supports MP4 videos up to 45 MB.");
@@ -803,6 +827,12 @@ export async function publishToSocialChannel(
     const vidRes = await fetch(input.videoUrl, { signal: AbortSignal.timeout(25_000) });
     if (!vidRes.ok) {
       throw new Error(`Could not fetch video URL (HTTP ${vidRes.status}).`);
+    }
+    const ttVidMime = (vidRes.headers.get("content-type") || "").toLowerCase();
+    if (ttVidMime.includes("text/html") || ttVidMime.includes("application/json")) {
+      throw new Error(
+        "That URL is a webpage (such as a YouTube or TikTok watch link), not a direct MP4 file. Use 'Upload MP4 from PC' or paste a direct .mp4 URL.",
+      );
     }
     const videoBytes = new Uint8Array(await vidRes.arrayBuffer());
     if (videoBytes.byteLength === 0 || videoBytes.byteLength > 45 * 1024 * 1024) {
