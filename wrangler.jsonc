@@ -36,14 +36,28 @@
       "NEXT_PUBLIC_SUPABASE_URL": "https://xsxrriejjnxjkbffwdxh.supabase.co",
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",
       "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
+      "STUDIO_MEDIA_PUBLIC_BASE_URL": "https://assets.doitwithai.tools",
       "AGENCY_UNLIMITED_TESTING": "false",
       "STUDIO_BILLING_ENFORCEMENT": "true"
-    }
+    },
+    "r2_buckets": [
+      {
+        "binding": "STUDIO_MEDIA_R2",
+        "bucket_name": "doitwithai-assets"
+      }
+    ]
   },
   "vars": {
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
+    "STUDIO_MEDIA_PUBLIC_BASE_URL": "https://assets.doitwithai.tools",
     "STUDIO_BILLING_ENFORCEMENT": "true"
   },
+  "r2_buckets": [
+    {
+      "binding": "STUDIO_MEDIA_R2",
+      "bucket_name": "doitwithai-assets"
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

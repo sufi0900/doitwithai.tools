@@ -17,6 +17,7 @@ import {
   extractNormalizedRootDomain,
 } from "@/lib/studio/integrations/domain-match";
 import { STUDIO_TOKENS } from "./StudioPrimitives";
+import { StudioSocialChannelsPanel } from "./StudioSocialChannelsPanel";
 
 export interface WordPressCategory {
   id: number;
@@ -575,6 +576,13 @@ export function StudioSiteIntegrationsPanel({
           )}
         </div>
       </div>
+
+      <StudioSocialChannelsPanel
+        siteId={siteId}
+        integrations={integrations}
+        onIntegrationsChange={setIntegrations}
+        returnTo={returnTo}
+      />
     </section>
   );
 }

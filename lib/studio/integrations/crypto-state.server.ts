@@ -3,7 +3,7 @@ import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { decryptProviderKey, encryptProviderKey } from "@/lib/ai/key-router.server";
 
-function readRuntimeEnv(keys: string[]): string {
+export function readRuntimeEnv(keys: string[]): string {
   for (const key of keys) {
     const fromProcess = process.env[key];
     if (fromProcess && fromProcess.trim()) {
@@ -90,6 +90,8 @@ export interface SignedOAuthState {
   userId: string;
   siteId: string;
   returnTo: string;
+  provider?: string;
+  codeVerifier?: string;
   exp: number;
 }
 

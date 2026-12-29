@@ -25,6 +25,7 @@ import {
   Palette,
   Plus,
   Search,
+  Send,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -78,6 +79,8 @@ import StudioSocialStructuredEditor from "./StudioSocialStructuredEditor";
 import { SocialBrandIcon } from "./SocialBrandIcon";
 import SocialChannelPickerModal from "./SocialChannelPickerModal";
 import QuotaUpgradeModal from "./QuotaUpgradeModal";
+import { StudioSocialPublishModal } from "./ui/StudioSocialPublishModal";
+import type { StudioSiteIntegration } from "./ui/StudioSiteIntegrationsPanel";
 import {
   STUDIO_TOKENS,
   StudioExportMenu,
@@ -211,6 +214,8 @@ export default function StudioSocialClient() {
   const [saving, setSaving] = useState(false);
   const [exportBusy, setExportBusy] = useState("");
   const [notice, setNotice] = useState("");
+  const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [connectedSocials, setConnectedSocials] = useState<StudioSiteIntegration[]>([]);
 
   useEffect(() => {
     return subscribeStudioState(() => setStudio(loadStudioState()));
@@ -279,6 +284,35 @@ export default function StudioSocialClient() {
     studio.sites.find((s) => s.id === studio.activeSiteId) ||
     studio.sites[0] ||
     null;
+
+  useEffect(() => {
+    const sid = activeSite?.id || "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid)) {
+      setConnectedSocials([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await authorizedWebsiteFetch(
+          `/api/studio/integrations?siteId=${encodeURIComponent(sid)}`,
+          { credentials: "include", cache: "no-store" },
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          integrations?: StudioSiteIntegration[];
+        };
+        if (!cancelled && res.ok && data.ok && Array.isArray(data.integrations)) {
+          setConnectedSocials(data.integrations);
+        }
+      } catch {
+        // Non-fatal
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSite?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1628,6 +1662,17 @@ export default function StudioSocialClient() {
                 />
               )}
 
+              {selectedSource && activeSite?.id && (
+                <button
+                  type="button"
+                  onClick={() => setPublishModalOpen(true)}
+                  className={STUDIO_TOKENS.secondaryBtn}
+                >
+                  <Send size={13} />
+                  <span>Publish Now</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={saving}
@@ -1872,6 +1917,31 @@ export default function StudioSocialClient() {
         reason={quotaUpgradeReason || ""}
         onClose={() => setQuotaUpgradeReason(null)}
       />
+      {selectedSource && activeSite?.id && (
+        <StudioSocialPublishModal
+          open={publishModalOpen}
+          onClose={() => setPublishModalOpen(false)}
+          siteId={activeSite.id}
+          defaultChannel={channel}
+          initialCaption={captionText}
+          initialTitle={visualHeadline || selectedSource.title}
+          defaultLinkUrl={activeSite.url || ""}
+          hasInfographic={Boolean(activePreview.svg)}
+          renderInfographicPng={async () => {
+            if (!activePreview.svg) return null;
+            return svgRaster(activePreview.svg, "png");
+          }}
+          connectedIntegrations={connectedSocials}
+          onPublished={({ provider, permalink }) => {
+            handleSetStatus(selectedSource.id, "posted");
+            setNotice(
+              permalink
+                ? `Published to ${provider}: ${permalink}`
+                : `Submitted to ${provider}.`,
+            );
+          }}
+        />
+      )}
     </StudioPageCanvas>
   );
 }
