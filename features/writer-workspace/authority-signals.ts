@@ -237,8 +237,7 @@ export function writerAuthoritySignals(project: Project): {
   const humanReviewed = Boolean(
     (w.humanEdge?.humanEditCount || 0) >= 2 ||
       (w.humanEdge?.humanEditWordsDelta || 0) >= 10 ||
-      postGenRefined ||
-      hasCustomVisual,
+      postGenRefined,
   );
   const verificationPassed =
     w.verificationLog?.verificationStatus === "passed" ||

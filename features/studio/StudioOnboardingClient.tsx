@@ -887,7 +887,7 @@ export default function StudioOnboardingClient() {
             {showStarterVault && (
               <div className="space-y-3 border-t border-slate-200/80 px-4 py-3.5 dark:border-slate-800">
                 <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Optionally seed your workspace with custom editorial rules or a flagship case study/PDF right away. You can add unlimited PDFs, YouTube videos, URLs, and proof screenshots anytime in Overview → Knowledge Vault.
+                  Optionally seed your workspace with custom editorial rules or a flagship case study/PDF right away. You can add additional PDFs, YouTube videos, URLs, and proof screenshots anytime in Overview → Knowledge Vault (based on your plan limits).
                 </p>
 
                 <div>

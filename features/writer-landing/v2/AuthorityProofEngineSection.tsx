@@ -288,9 +288,14 @@ export function AuthorityProofEngineSection() {
         aria-labelledby={`authority-tab-${currentTab.id}`}
         className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#0B1222]/90 sm:p-6"
       >
-        <p className="mb-5 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          {currentTab.summary}
-        </p>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {currentTab.summary}
+          </p>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:border-slate-700/80 dark:bg-[#0F172A] dark:text-slate-400">
+            Sample workflow preview
+          </span>
+        </div>
 
         {/* TAB 1: BRAND KNOWLEDGE VAULT & SELECTIVE HYBRID RAG */}
         {activeTab === "vault" && (
