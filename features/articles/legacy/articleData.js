@@ -9,7 +9,7 @@ import { applySeoOverrides } from "@/features/articles/legacy/seoArticleOverride
 import {
   getStaticArticle,
   getStaticArticleSlugs,
-} from "@/features/articles/legacy/staticArticles";
+} from "@/features/articles/legacy/staticArticlesRegistry";
 
 export async function getAllArticleSlugs(schemaTypeName) {
   const staticSlugs = getStaticArticleSlugs(schemaTypeName);

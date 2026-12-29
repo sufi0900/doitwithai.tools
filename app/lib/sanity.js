@@ -1,4 +1,4 @@
-import { getAllStaticArticleSitemapEntries } from "@/features/articles/legacy/staticArticles";
+import { getAllStaticArticleSitemapEntries } from "@/features/articles/legacy/staticArticlesRegistry";
 // ../app/lib/sanity - UPDATED VERSION
 import { createClient } from "next-sanity";
 import { groq } from 'next-sanity';
