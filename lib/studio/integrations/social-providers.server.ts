@@ -60,8 +60,8 @@ export function getMetaOAuthConfig(requestUrl: string) {
 export function getThreadsOAuthConfig(requestUrl: string) {
   const { origin, redirectUri } = getSocialCallbackUri(requestUrl, "threads");
   return {
-    appId: readRuntimeEnv(["THREADS_APP_ID", "META_APP_ID"]),
-    appSecret: readRuntimeEnv(["THREADS_APP_SECRET", "META_APP_SECRET"]),
+    appId: readRuntimeEnv(["THREADS_APP_ID"]),
+    appSecret: readRuntimeEnv(["THREADS_APP_SECRET"]),
     origin,
     redirectUri,
   };

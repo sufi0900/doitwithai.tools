@@ -232,7 +232,7 @@ export async function POST(
     return NextResponse.json(
       {
         ok: true,
-        authUrl: `https://threads.net/oauth/authorize?${params.toString()}`,
+        authUrl: `https://www.threads.com/oauth/authorize?${params.toString()}`,
       },
       { headers: STUDIO_SECURITY_HEADERS },
     );
