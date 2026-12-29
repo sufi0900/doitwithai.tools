@@ -7,7 +7,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import CardComponent from "@/components/Card/Page";
 import SkelCard from "@/components/Blog/Skeleton/Card";
 import { urlForImage } from "@/sanity/lib/image";
-import { getStaticArticlesByType } from "@/features/articles/legacy/staticArticles";
+import { getStaticArticlesByType } from "@/features/articles/legacy/staticArticlesRegistry";
 import { CACHE_KEYS } from '@/React_Query_Caching/cacheKeys';
 import { usePageCache } from '@/React_Query_Caching/usePageCache'; 
 import { cacheSystem } from '@/React_Query_Caching/cacheSystem';
