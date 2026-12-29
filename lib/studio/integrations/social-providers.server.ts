@@ -5,20 +5,30 @@ import {
 } from "./crypto-state.server";
 import { assertSafePublicUrl } from "@/lib/studio/security-guard.server";
 
-export type SocialOAuthProvider = "meta" | "threads" | "youtube" | "tiktok";
+export type SocialOAuthProvider =
+  | "meta"
+  | "threads"
+  | "youtube"
+  | "tiktok"
+  | "linkedin"
+  | "pinterest";
 export type SocialPublishProvider =
   | "instagram"
   | "facebook"
   | "threads"
   | "youtube"
   | "tiktok"
-  | "bluesky";
+  | "bluesky"
+  | "linkedin"
+  | "pinterest";
 
 export const SOCIAL_OAUTH_PROVIDERS = new Set<string>([
   "meta",
   "threads",
   "youtube",
   "tiktok",
+  "linkedin",
+  "pinterest",
 ]);
 
 export const SOCIAL_PUBLISH_PROVIDERS = new Set<string>([
@@ -28,6 +38,8 @@ export const SOCIAL_PUBLISH_PROVIDERS = new Set<string>([
   "youtube",
   "tiktok",
   "bluesky",
+  "linkedin",
+  "pinterest",
 ]);
 
 export function getSiteOrigin(requestUrl: string): string {
@@ -92,6 +104,26 @@ export function getTikTokOAuthConfig(requestUrl: string) {
   return {
     clientKey: readRuntimeEnv(["TIKTOK_CLIENT_KEY"]),
     clientSecret: readRuntimeEnv(["TIKTOK_CLIENT_SECRET"]),
+    origin,
+    redirectUri,
+  };
+}
+
+export function getLinkedInOAuthConfig(requestUrl: string) {
+  const { origin, redirectUri } = getSocialCallbackUri(requestUrl, "linkedin");
+  return {
+    clientId: readRuntimeEnv(["LINKEDIN_CLIENT_ID"]),
+    clientSecret: readRuntimeEnv(["LINKEDIN_CLIENT_SECRET"]),
+    origin,
+    redirectUri,
+  };
+}
+
+export function getPinterestOAuthConfig(requestUrl: string) {
+  const { origin, redirectUri } = getSocialCallbackUri(requestUrl, "pinterest");
+  return {
+    appId: readRuntimeEnv(["PINTEREST_APP_ID"]),
+    appSecret: readRuntimeEnv(["PINTEREST_APP_SECRET"]),
     origin,
     redirectUri,
   };
@@ -174,6 +206,22 @@ export interface BlueskyStoredCreds {
   appPassword: string;
   service: string;
   did?: string;
+}
+
+export interface LinkedInStoredCreds {
+  sub: string;
+  name?: string;
+  accessToken: string;
+  expiresAt?: number;
+}
+
+export interface PinterestStoredCreds {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  username?: string;
+  apiBaseUrl?: string;
+  defaultBoardId?: string;
 }
 
 // ---------- Bluesky Verification & Publishing (Pure Web Fetch / ATProto) ----------
@@ -296,6 +344,7 @@ export interface SocialPublishInput {
   tags?: string[];
   privacyStatus?: "public" | "unlisted" | "private";
   topicTag?: string;
+  boardId?: string;
   containsSyntheticMedia?: boolean;
   requestUrl: string;
 }
@@ -1056,6 +1105,269 @@ export async function publishToSocialChannel(
       postId: postJson.uri,
       permalink: `https://bsky.app/profile/${handle}/post/${rkey}`,
       mode: record.embed ? "media_or_card" : "text",
+    };
+  }
+
+  // 7. LINKEDIN (Member UGC Post — Text, Link Card, or Native Image)
+  if (input.provider === "linkedin") {
+    const creds = credsRaw as unknown as LinkedInStoredCreds;
+    if (!creds.sub || !creds.accessToken) {
+      throw new Error("LinkedIn credentials are incomplete. Please reconnect LinkedIn.");
+    }
+    const authorUrn = creds.sub.startsWith("urn:li:")
+      ? creds.sub
+      : `urn:li:person:${creds.sub}`;
+
+    let shareMediaCategory: "NONE" | "ARTICLE" | "IMAGE" = "NONE";
+    let media: Array<Record<string, unknown>> | undefined;
+
+    if (input.imageUrl) {
+      assertSafePublicUrl(input.imageUrl);
+      const imgRes = await fetch(input.imageUrl, { signal: AbortSignal.timeout(15_000) });
+      if (!imgRes.ok) {
+        throw new Error(`Could not fetch image URL for LinkedIn (HTTP ${imgRes.status}).`);
+      }
+      const imgBytes = await imgRes.arrayBuffer();
+      const imgMime = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
+
+      const regRes = await fetch(
+        "https://api.linkedin.com/v2/assets?action=registerUpload",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${creds.accessToken}`,
+            "Content-Type": "application/json",
+            "X-Restli-Protocol-Version": "2.0.0",
+          },
+          body: JSON.stringify({
+            registerUploadRequest: {
+              recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
+              owner: authorUrn,
+              serviceRelationships: [
+                {
+                  relationshipType: "OWNER",
+                  identifier: "urn:li:userGeneratedContent",
+                },
+              ],
+            },
+          }),
+          signal: AbortSignal.timeout(12_000),
+        },
+      );
+      const regJson = (await regRes.json().catch(() => ({}))) as {
+        value?: {
+          asset?: string;
+          uploadMechanism?: {
+            "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"?: {
+              uploadUrl?: string;
+            };
+          };
+        };
+        message?: string;
+      };
+      const uploadUrl =
+        regJson.value?.uploadMechanism?.[
+          "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"
+        ]?.uploadUrl;
+      const assetUrn = regJson.value?.asset;
+      if (!regRes.ok || !uploadUrl || !assetUrn) {
+        throw new Error(regJson.message || `LinkedIn image upload registration failed (HTTP ${regRes.status}).`);
+      }
+
+      const upRes = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${creds.accessToken}`,
+          "Content-Type": imgMime,
+        },
+        body: imgBytes,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!upRes.ok) {
+        throw new Error(`LinkedIn image transfer failed (HTTP ${upRes.status}).`);
+      }
+
+      shareMediaCategory = "IMAGE";
+      media = [
+        {
+          status: "READY",
+          media: assetUrn,
+          ...(input.title ? { title: { text: input.title.slice(0, 200) } } : {}),
+        },
+      ];
+    } else if (input.linkUrl) {
+      assertSafePublicUrl(input.linkUrl);
+      shareMediaCategory = "ARTICLE";
+      media = [
+        {
+          status: "READY",
+          originalUrl: input.linkUrl,
+          ...(input.title ? { title: { text: input.title.slice(0, 200) } } : {}),
+        },
+      ];
+    }
+
+    const postRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify({
+        author: authorUrn,
+        lifecycleState: "PUBLISHED",
+        specificContent: {
+          "com.linkedin.ugc.ShareContent": {
+            shareCommentary: { text: caption.slice(0, 3000) },
+            shareMediaCategory,
+            ...(media ? { media } : {}),
+          },
+        },
+        visibility: {
+          "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
+        },
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const postJson = (await postRes.json().catch(() => ({}))) as {
+      id?: string;
+      message?: string;
+    };
+    const postId = postRes.headers.get("x-restli-id") || postJson.id || "";
+    if (!postRes.ok || !postId) {
+      throw new Error(postJson.message || `LinkedIn post failed (HTTP ${postRes.status}).`);
+    }
+
+    return {
+      provider: "linkedin",
+      status: "published",
+      postId,
+      permalink: `https://www.linkedin.com/feed/update/${encodeURIComponent(postId)}`,
+      mode: shareMediaCategory.toLowerCase(),
+    };
+  }
+
+  // 8. PINTEREST (API v5 Pin — Auto-detects Production vs Sandbox)
+  if (input.provider === "pinterest") {
+    const creds = credsRaw as unknown as PinterestStoredCreds;
+    if (!creds.accessToken && !creds.refreshToken) {
+      throw new Error("Pinterest credentials are incomplete. Please reconnect Pinterest.");
+    }
+    if (!input.imageUrl) {
+      throw new Error("Pinterest requires an image (enable the Studio Infographic attachment or provide an image URL).");
+    }
+    assertSafePublicUrl(input.imageUrl);
+
+    let accessToken = creds.accessToken;
+    let updatedCreds: Record<string, unknown> | undefined;
+    const apiBase = (creds.apiBaseUrl || "https://api.pinterest.com/v5").replace(/\/+$/, "");
+
+    if (
+      creds.refreshToken &&
+      (!accessToken || (creds.expiresAt && Date.now() >= creds.expiresAt - 180_000))
+    ) {
+      const { appId, appSecret } = getPinterestOAuthConfig(input.requestUrl);
+      if (appId && appSecret) {
+        const rRes = await fetch("https://api.pinterest.com/v5/oauth/token", {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${btoa(`${appId}:${appSecret}`)}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            grant_type: "refresh_token",
+            refresh_token: creds.refreshToken,
+          }).toString(),
+          signal: AbortSignal.timeout(12_000),
+        });
+        const rJson = (await rRes.json().catch(() => ({}))) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+        };
+        if (rRes.ok && rJson.access_token) {
+          accessToken = rJson.access_token;
+          updatedCreds = {
+            ...creds,
+            accessToken,
+            refreshToken: rJson.refresh_token || creds.refreshToken,
+            expiresAt: Date.now() + Number(rJson.expires_in || 2_592_000) * 1000,
+          };
+        }
+      }
+    }
+
+    let boardId = input.boardId?.trim() || creds.defaultBoardId || "";
+    if (!boardId) {
+      const bRes = await fetch(`${apiBase}/boards?page_size=10`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const bJson = (await bRes.json().catch(() => ({}))) as {
+        items?: Array<{ id?: string; name?: string }>;
+      };
+      boardId = bJson.items?.[0]?.id || "";
+      if (!boardId) {
+        const createBoardRes = await fetch(`${apiBase}/boards`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: "Do It With AI Studio",
+            description: "Published from Do It With AI Studio",
+            privacy: "PUBLIC",
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        const cbJson = (await createBoardRes.json().catch(() => ({}))) as { id?: string };
+        boardId = cbJson.id || "";
+      }
+    }
+
+    if (!boardId) {
+      throw new Error("Could not find or create a Pinterest board to save this Pin.");
+    }
+
+    const pinRes = await fetch(`${apiBase}/pins`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        board_id: boardId,
+        title: (input.title?.trim() || caption.split("\n")[0] || "New Pin").slice(0, 100),
+        description: caption.slice(0, 800),
+        ...(input.linkUrl ? { link: input.linkUrl } : {}),
+        media_source: {
+          source_type: "image_url",
+          url: input.imageUrl,
+        },
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const pinJson = (await pinRes.json().catch(() => ({}))) as {
+      id?: string;
+      message?: string;
+    };
+    if (!pinRes.ok || !pinJson.id) {
+      throw new Error(pinJson.message || `Pinterest Pin creation failed (HTTP ${pinRes.status}).`);
+    }
+
+    const isSandbox = apiBase.includes("api-sandbox.pinterest.com");
+    return {
+      provider: "pinterest",
+      status: "published",
+      postId: pinJson.id,
+      permalink: isSandbox ? undefined : `https://www.pinterest.com/pin/${pinJson.id}/`,
+      mode: isSandbox ? "sandbox_pin" : "pin",
+      note: isSandbox
+        ? "Created in Pinterest Sandbox (Trial App mode). Request Standard Access in Pinterest Developers to publish live public Pins."
+        : undefined,
+      updatedCreds,
     };
   }
 

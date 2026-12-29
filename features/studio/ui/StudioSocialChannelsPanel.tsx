@@ -48,8 +48,12 @@ export function StudioSocialChannelsPanel({
   const ytInt = byProvider("youtube");
   const ttInt = byProvider("tiktok");
   const bskyInt = byProvider("bluesky");
+  const liInt = byProvider("linkedin");
+  const pinInt = byProvider("pinterest");
 
-  const startOAuth = async (provider: "meta" | "threads" | "youtube" | "tiktok") => {
+  const startOAuth = async (
+    provider: "meta" | "threads" | "youtube" | "tiktok" | "linkedin" | "pinterest",
+  ) => {
     setConnecting(provider);
     setError("");
     setNotice("");
@@ -451,7 +455,7 @@ export function StudioSocialChannelsPanel({
         </div>
 
         {/* TikTok */}
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02] lg:col-span-2">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -496,6 +500,106 @@ export function StudioSocialChannelsPanel({
                 <Link2 size={13} />
               )}
               <span>{connecting === "tiktok" ? "Redirecting to TikTok..." : "Connect TikTok"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* LinkedIn */}
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02]">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                LinkedIn
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Publish member text posts, link cards &amp; Studio infographics natively
+              </p>
+            </div>
+            {liInt && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 size={10} />
+                Connected
+              </span>
+            )}
+          </div>
+          {liInt ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+                {liInt.account_label}
+              </span>
+              <button
+                type="button"
+                disabled={disconnecting === "linkedin"}
+                onClick={() => void handleDisconnect("linkedin", "LinkedIn")}
+                className={STUDIO_TOKENS.secondaryBtn}
+              >
+                <Unlink size={13} />
+                <span>Disconnect</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={connecting === "linkedin"}
+              onClick={() => void startOAuth("linkedin")}
+              className={STUDIO_TOKENS.primaryBtn}
+            >
+              {connecting === "linkedin" ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Link2 size={13} />
+              )}
+              <span>{connecting === "linkedin" ? "Redirecting to LinkedIn..." : "Connect LinkedIn"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Pinterest */}
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-white/[0.02] lg:col-span-2">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                Pinterest (API v5)
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Publish vertical 2:3 infographic Pins straight to your boards (auto-detects Production vs Sandbox)
+              </p>
+            </div>
+            {pinInt && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 size={10} />
+                Connected
+              </span>
+            )}
+          </div>
+          {pinInt ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+                {pinInt.account_label}
+              </span>
+              <button
+                type="button"
+                disabled={disconnecting === "pinterest"}
+                onClick={() => void handleDisconnect("pinterest", "Pinterest")}
+                className={STUDIO_TOKENS.secondaryBtn}
+              >
+                <Unlink size={13} />
+                <span>Disconnect</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={connecting === "pinterest"}
+              onClick={() => void startOAuth("pinterest")}
+              className={STUDIO_TOKENS.primaryBtn}
+            >
+              {connecting === "pinterest" ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Link2 size={13} />
+              )}
+              <span>{connecting === "pinterest" ? "Redirecting to Pinterest..." : "Connect Pinterest"}</span>
             </button>
           )}
         </div>

@@ -28,6 +28,8 @@ const publishSocialSchema = z.object({
     "youtube",
     "tiktok",
     "bluesky",
+    "linkedin",
+    "pinterest",
   ]),
   caption: z.string().min(1).max(5000),
   title: z.string().max(300).optional(),
@@ -38,6 +40,7 @@ const publishSocialSchema = z.object({
   tags: z.array(z.string().max(60)).max(20).optional(),
   privacyStatus: z.enum(["public", "unlisted", "private"]).optional(),
   topicTag: z.string().max(50).optional(),
+  boardId: z.string().max(80).optional(),
   containsSyntheticMedia: z.boolean().optional(),
 });
 
@@ -170,6 +173,7 @@ export async function POST(request: Request) {
       tags: input.tags,
       privacyStatus: input.privacyStatus,
       topicTag: input.topicTag,
+      boardId: input.boardId,
       containsSyntheticMedia: input.containsSyntheticMedia,
       requestUrl: request.url,
     });

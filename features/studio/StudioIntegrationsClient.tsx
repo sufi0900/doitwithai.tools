@@ -35,7 +35,7 @@ export default function StudioIntegrationsClient() {
     <StudioPageCanvas>
       <StudioPageHeader
         title="Website & Social Integrations"
-        subtitle="Connect WordPress, Google Search Console, and your direct social publishing channels (Facebook, Instagram, Threads, YouTube Shorts, TikTok & Bluesky)."
+        subtitle="Connect WordPress, Google Search Console, and your direct social publishing channels (Facebook, Instagram, Threads, YouTube Shorts, TikTok, LinkedIn, Pinterest & Bluesky)."
       />
 
       {socialStatus === "connected" && (

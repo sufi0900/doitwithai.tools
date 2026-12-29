@@ -21,13 +21,17 @@ export type PublishableProvider =
   | "threads"
   | "youtube"
   | "tiktok"
-  | "bluesky";
+  | "bluesky"
+  | "linkedin"
+  | "pinterest";
 
 const PROVIDER_META: Record<
   PublishableProvider,
   { label: string; maxChars: number; needsVideo?: boolean; needsMedia?: boolean }
 > = {
   bluesky: { label: "Bluesky", maxChars: 300 },
+  linkedin: { label: "LinkedIn", maxChars: 3000 },
+  pinterest: { label: "Pinterest", maxChars: 800, needsMedia: true },
   facebook: { label: "Facebook Page", maxChars: 5000 },
   instagram: { label: "Instagram Business", maxChars: 2200, needsMedia: true },
   threads: { label: "Threads", maxChars: 500 },
@@ -42,6 +46,8 @@ export function mapStudioChannelToProvider(channel: string): PublishableProvider
   if (c === "threads") return "threads";
   if (c === "youtube") return "youtube";
   if (c === "tiktok") return "tiktok";
+  if (c === "linkedin") return "linkedin";
+  if (c === "pinterest") return "pinterest";
   return "bluesky";
 }
 
@@ -138,7 +144,7 @@ export function StudioSocialPublishModal({
       }
 
       if (meta.needsMedia && !imageDataUrl && !videoUrl.trim()) {
-        setError("Instagram requires either the rendered infographic JPEG or a public MP4 video URL.");
+        setError(`${meta.label} requires either the rendered infographic image or a public media URL.`);
         setSubmitting(false);
         return;
       }
@@ -255,17 +261,25 @@ export function StudioSocialPublishModal({
             </div>
           </div>
 
-          {/* Title for YouTube / Facebook / Bluesky card */}
-          {(provider === "youtube" || provider === "facebook" || provider === "bluesky") && (
+          {/* Title for YouTube / Facebook / Bluesky / LinkedIn / Pinterest */}
+          {(provider === "youtube" ||
+            provider === "facebook" ||
+            provider === "bluesky" ||
+            provider === "linkedin" ||
+            provider === "pinterest") && (
             <div>
               <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                {provider === "youtube" ? "YouTube Shorts Title (max 100 chars)" : "Optional Title"}
+                {provider === "youtube"
+                  ? "YouTube Shorts Title (max 100 chars)"
+                  : provider === "pinterest"
+                    ? "Pin Title (max 100 chars)"
+                    : "Optional Title"}
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                maxLength={provider === "youtube" ? 100 : 250}
+                maxLength={provider === "youtube" || provider === "pinterest" ? 100 : 250}
                 placeholder={provider === "youtube" ? "Why Generic AI Blogs Fail #Shorts" : "Post title"}
                 className={STUDIO_TOKENS.input}
               />
@@ -298,7 +312,7 @@ export function StudioSocialPublishModal({
           </div>
 
           {/* Video URL + Direct Local MP4 Upload */}
-          {provider !== "bluesky" && (
+          {provider !== "bluesky" && provider !== "linkedin" && provider !== "pinterest" && (
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
@@ -422,10 +436,17 @@ export function StudioSocialPublishModal({
             </div>
           )}
 
-          {(provider === "facebook" || provider === "bluesky") && !attachInfographic && !videoUrl.trim() && (
+          {(provider === "facebook" ||
+            provider === "bluesky" ||
+            provider === "linkedin" ||
+            provider === "pinterest") &&
+            (!attachInfographic || provider === "pinterest") &&
+            !videoUrl.trim() && (
             <div>
               <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">
-                Optional Link URL (Preview Card)
+                {provider === "pinterest"
+                  ? "Destination Link URL (where Pin clicks go)"
+                  : "Optional Link URL (Preview Card)"}
               </label>
               <input
                 type="url"

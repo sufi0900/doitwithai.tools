@@ -8,7 +8,9 @@ import {
 } from "@/lib/studio/integrations/crypto-state.server";
 import {
   generateTikTokPkcePair,
+  getLinkedInOAuthConfig,
   getMetaOAuthConfig,
+  getPinterestOAuthConfig,
   getThreadsOAuthConfig,
   getTikTokOAuthConfig,
   getYouTubeOAuthConfig,
@@ -303,6 +305,68 @@ export async function POST(
       {
         ok: true,
         authUrl: `https://www.tiktok.com/v2/auth/authorize/?${params.toString()}`,
+      },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
+  }
+
+  if (provider === "linkedin") {
+    const { clientId, clientSecret, redirectUri } = getLinkedInOAuthConfig(request.url);
+    if (!clientId || !clientSecret) {
+      return studioErrorResponse(
+        "UPSTREAM_UNAVAILABLE",
+        "LinkedIn OAuth is not configured on the server yet (missing LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET).",
+        503,
+      );
+    }
+    const state = await createSignedOAuthState({
+      userId: auth.userId,
+      siteId,
+      provider: "linkedin",
+      returnTo: safeReturnTo,
+    });
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      scope: "openid profile w_member_social",
+      state,
+    });
+    return NextResponse.json(
+      {
+        ok: true,
+        authUrl: `https://www.linkedin.com/oauth/v2/authorization?${params.toString()}`,
+      },
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
+  }
+
+  if (provider === "pinterest") {
+    const { appId, appSecret, redirectUri } = getPinterestOAuthConfig(request.url);
+    if (!appId || !appSecret) {
+      return studioErrorResponse(
+        "UPSTREAM_UNAVAILABLE",
+        "Pinterest OAuth is not configured on the server yet (missing PINTEREST_APP_ID / PINTEREST_APP_SECRET).",
+        503,
+      );
+    }
+    const state = await createSignedOAuthState({
+      userId: auth.userId,
+      siteId,
+      provider: "pinterest",
+      returnTo: safeReturnTo,
+    });
+    const params = new URLSearchParams({
+      client_id: appId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "boards:read,boards:write,pins:read,pins:write,user_accounts:read",
+      state,
+    });
+    return NextResponse.json(
+      {
+        ok: true,
+        authUrl: `https://www.pinterest.com/oauth/?${params.toString()}`,
       },
       { headers: STUDIO_SECURITY_HEADERS },
     );

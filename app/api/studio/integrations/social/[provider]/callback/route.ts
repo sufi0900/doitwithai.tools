@@ -6,7 +6,9 @@ import {
   verifySignedOAuthState,
 } from "@/lib/studio/integrations/crypto-state.server";
 import {
+  getLinkedInOAuthConfig,
   getMetaOAuthConfig,
+  getPinterestOAuthConfig,
   getSiteOrigin,
   getThreadsOAuthConfig,
   getTikTokOAuthConfig,
@@ -498,6 +500,197 @@ export async function GET(
       );
     } catch {
       return redirectSocial(origin, verifiedState.returnTo, "tiktok", "error", "tiktok_exchange_error");
+    }
+  }
+
+  // ---- LINKEDIN ----
+  if (provider === "linkedin") {
+    const { clientId, clientSecret, redirectUri } = getLinkedInOAuthConfig(request.url);
+    if (!clientId || !clientSecret) {
+      return redirectSocial(origin, verifiedState.returnTo, "linkedin", "error", "server_not_configured");
+    }
+
+    try {
+      const tRes = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+        }).toString(),
+        signal: AbortSignal.timeout(12_000),
+      });
+      const tJson = (await tRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        expires_in?: number;
+        error_description?: string;
+      };
+      if (!tRes.ok || !tJson.access_token) {
+        return redirectSocial(
+          origin,
+          verifiedState.returnTo,
+          "linkedin",
+          "error",
+          tJson.error_description || "token_exchange_failed",
+        );
+      }
+
+      const uRes = await fetch("https://api.linkedin.com/v2/userinfo", {
+        headers: { Authorization: `Bearer ${tJson.access_token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const uJson = (await uRes.json().catch(() => ({}))) as {
+        sub?: string;
+        name?: string;
+        email?: string;
+      };
+      if (!uRes.ok || !uJson.sub) {
+        return redirectSocial(origin, verifiedState.returnTo, "linkedin", "error", "userinfo_failed");
+      }
+
+      const label = uJson.name || uJson.email || "LinkedIn Member";
+      const enc = await encryptIntegrationJson({
+        sub: uJson.sub,
+        name: label,
+        accessToken: tJson.access_token,
+        expiresAt: Date.now() + Number(tJson.expires_in || 5_184_000) * 1000,
+      });
+
+      await serviceClient.from("studio_site_integrations").upsert(
+        {
+          user_id: verifiedState.userId,
+          site_id: verifiedState.siteId,
+          provider: "linkedin",
+          status: "connected",
+          account_label: label,
+          site_url: "https://www.linkedin.com",
+          encrypted_credentials: enc,
+          metadata: { sub: uJson.sub, name: label },
+          last_synced_at: nowIso,
+        },
+        { onConflict: "user_id,site_id,provider" },
+      );
+
+      return redirectSocial(origin, verifiedState.returnTo, "linkedin", "connected", label);
+    } catch {
+      return redirectSocial(origin, verifiedState.returnTo, "linkedin", "error", "linkedin_exchange_error");
+    }
+  }
+
+  // ---- PINTEREST (Auto-detects Production vs Sandbox API) ----
+  if (provider === "pinterest") {
+    const { appId, appSecret, redirectUri } = getPinterestOAuthConfig(request.url);
+    if (!appId || !appSecret) {
+      return redirectSocial(origin, verifiedState.returnTo, "pinterest", "error", "server_not_configured");
+    }
+
+    try {
+      const tRes = await fetch("https://api.pinterest.com/v5/oauth/token", {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${btoa(`${appId}:${appSecret}`)}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri,
+        }).toString(),
+        signal: AbortSignal.timeout(12_000),
+      });
+      const tJson = (await tRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
+        message?: string;
+      };
+      if (!tRes.ok || !tJson.access_token) {
+        return redirectSocial(
+          origin,
+          verifiedState.returnTo,
+          "pinterest",
+          "error",
+          tJson.message || "token_exchange_failed",
+        );
+      }
+
+      let apiBaseUrl = "https://api.pinterest.com/v5";
+      let username = "Pinterest Account";
+      const prodRes = await fetch(`${apiBaseUrl}/user_account`, {
+        headers: { Authorization: `Bearer ${tJson.access_token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (prodRes.ok) {
+        const u = (await prodRes.json()) as { username?: string };
+        if (u.username) username = u.username;
+      } else {
+        const sbBase = "https://api-sandbox.pinterest.com/v5";
+        const sbRes = await fetch(`${sbBase}/user_account`, {
+          headers: { Authorization: `Bearer ${tJson.access_token}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (sbRes.ok) {
+          apiBaseUrl = sbBase;
+          const u = (await sbRes.json()) as { username?: string };
+          if (u.username) username = u.username;
+        }
+      }
+
+      let boards: Array<{ id: string; name: string }> = [];
+      try {
+        const bRes = await fetch(`${apiBaseUrl}/boards?page_size=25`, {
+          headers: { Authorization: `Bearer ${tJson.access_token}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (bRes.ok) {
+          const bJson = (await bRes.json()) as {
+            items?: Array<{ id?: string; name?: string }>;
+          };
+          boards = (bJson.items || [])
+            .filter((b): b is { id: string; name: string } => Boolean(b.id && b.name))
+            .map((b) => ({ id: b.id, name: b.name }));
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      const isSandbox = apiBaseUrl.includes("api-sandbox");
+      const enc = await encryptIntegrationJson({
+        accessToken: tJson.access_token,
+        refreshToken: tJson.refresh_token || "",
+        expiresAt: Date.now() + Number(tJson.expires_in || 2_592_000) * 1000,
+        username,
+        apiBaseUrl,
+        defaultBoardId: boards[0]?.id || "",
+      });
+
+      await serviceClient.from("studio_site_integrations").upsert(
+        {
+          user_id: verifiedState.userId,
+          site_id: verifiedState.siteId,
+          provider: "pinterest",
+          status: "connected",
+          account_label: isSandbox ? `@${username} (Sandbox)` : `@${username}`,
+          site_url: `https://www.pinterest.com/${username}`,
+          encrypted_credentials: enc,
+          metadata: { username, isSandbox, boards },
+          last_synced_at: nowIso,
+        },
+        { onConflict: "user_id,site_id,provider" },
+      );
+
+      return redirectSocial(
+        origin,
+        verifiedState.returnTo,
+        "pinterest",
+        "connected",
+        isSandbox ? `@${username} (Sandbox)` : `@${username}`,
+      );
+    } catch {
+      return redirectSocial(origin, verifiedState.returnTo, "pinterest", "error", "pinterest_exchange_error");
     }
   }
 
