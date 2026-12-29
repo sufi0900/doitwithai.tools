@@ -811,13 +811,22 @@ export default function HomeContentStudioOverview() {
 
             {/* Clean Bottom CTA */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-1">
-              <Link
-                href="/studio"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415FE8]"
-              >
-                <span>Open Studio Free</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/studio"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#415FE8]"
+                >
+                  <span>Open Studio Free</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/ai-content-writer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-[#5271FF]/40 hover:text-[#5271FF] dark:border-slate-700 dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-[#6E8BFF]/50 dark:hover:text-[#93B4FF]"
+                >
+                  <span>Explore AI Content Writer</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 No credit card required
               </span>
