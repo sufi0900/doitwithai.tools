@@ -105,9 +105,9 @@ export const HOMEPAGE_FAQS: HomepageFaqItem[] = [
       "When you connect your domain, Studio analyzes your site structure, tone, target audience, and existing URLs. It uses that real context to weave accurate internal links, match your brand voice, and avoid generic AI filler across articles, newsletters, and social posts.",
   },
   {
-    question: "Can I publish directly to WordPress with images included?",
+    question: "Can I publish directly to WordPress and social media from Studio?",
     answer:
-      "Yes. Studio supports 1-click WordPress Gutenberg publishing with clean heading hierarchy, structured blocks, and automatic uploads for your 1200×630 featured cover image and in-article visuals directly to your WordPress Media Library.",
+      "Yes. Studio supports 1-click WordPress Gutenberg publishing (with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync) plus Direct 1-Click Social Publishing across 8 connected platforms: Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok (with direct vertical MP4 uploads unlocked on Pro and Agency).",
   },
   {
     question: "What SEO workflows are built into Do It With AI Studio?",

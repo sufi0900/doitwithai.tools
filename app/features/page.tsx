@@ -26,7 +26,7 @@ export const revalidate = 3600;
 const pageUrl = "https://doitwithai.tools/features";
 const title = "Do It With AI Studio Features — Complete AI SEO Platform";
 const description =
-  "Explore every tool inside Do It With AI Studio: Brand DNA & Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification Audit, keyword research, AI writing, 10 social channels, WordPress publishing, and SEO audits.";
+  "Explore every tool inside Do It With AI Studio: Brand DNA & Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification Audit, keyword research, AI writing, 1-click WordPress & 8-channel direct social publishing, and SEO audits.";
 
 export const metadata: Metadata = {
   title,
@@ -40,6 +40,7 @@ export const metadata: Metadata = {
     "Vision AI Proof Images",
     "AI SEO Content Writer",
     "WordPress 1-Click Gutenberg Publishing",
+    "Direct 1-Click Social Publishing",
     "Google Search Console AI SEO Sync",
     "Brand DNA Sitemap Sync",
     "Cannibalization-Free Keyword Research",
@@ -104,6 +105,7 @@ function StudioFeaturesSchema() {
           "60-Second Voice-to-Text Expert Interview, Per-Article Proof Attachments & Information Gain Gap Matrix",
           "Deterministic Exact-Number Claim Verification Audit & Single-Placement Vision AI Proof Image Auto-Embed",
           "Google Search Console OAuth Sync & 1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
+          "Direct 1-Click Social Publishing to 8 Connected Platforms (Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok with Pro/Agency MP4 Uploads)",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
           "AI SEO Content Writer with 0-100 Content Score & Built-In Readability Controls",
           "Automatic Sitemap Internal Linking & Live Google SERP Competitor Research",

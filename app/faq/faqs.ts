@@ -91,9 +91,9 @@ export const faqsData: FaqItem[] = [
   },
   {
     category: "Studio & Content",
-    question: "How does 1-click 10-channel Social & Email distribution work?",
+    question: "How does 1-click Social & Email distribution and Direct Publishing work?",
     answer:
-      "Once you finish an article in Studio, our Distribution Hub transforms that single piece of pillar content into native formats for 10+ channels—including LinkedIn carousels, X threads, TikTok and YouTube scripts, Instagram visual packs, Pinterest pins, Reddit teardowns, Quora answers, Facebook stories, and email newsletter briefs—all synced to your Brand DNA.",
+      "Once you finish an article in Studio (or start from any keyword), Social & Video Studio generates platform-native campaigns across 10 workspaces plus Email Newsletters—all synced to your Brand DNA. You can also connect and publish live in 1 click directly from Studio to 8 social channels: Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok (Free: 1 channel / 4 live publishes/mo; Starter: 3 channels / 30/mo; Pro: all 8 channels / 150/mo + 15 Shorts/TikTok MP4s; Agency: all 8 channels across 15 sites / 500/mo + 50 MP4s).",
   },
 
   /* ----------------------------- SEO, AEO & GEO ----------------------------- */

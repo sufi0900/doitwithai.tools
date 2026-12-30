@@ -40,6 +40,14 @@ const ImgDescPortableText = React.memo(({ value }) => {
     []
   );
 
+  if (typeof value === "string") {
+    return (
+      <p className="text-[11px] sm:text-xs md:text-sm font-medium leading-relaxed text-gray-700 dark:text-gray-300 m-0">
+        {value}
+      </p>
+    );
+  }
+  if (!Array.isArray(value)) return null;
   return <PortableText value={value} components={components} />;
 });
 

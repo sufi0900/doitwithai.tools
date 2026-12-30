@@ -482,7 +482,13 @@ image: ({ value, index }) => {
 <div className="flex-1 min-w-0">
   {/* Changed <p> to <div> to avoid nested <p> tags */}
   <div>
-    <PortableText value={value.imageDescription} components={imgdesc} />
+    {typeof value.imageDescription === "string" ? (
+      <p className="m-0 text-xs sm:text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+        {value.imageDescription}
+      </p>
+    ) : Array.isArray(value.imageDescription) ? (
+      <PortableText value={value.imageDescription} components={imgdesc} />
+    ) : null}
   </div>
 </div>
                     
@@ -859,6 +865,7 @@ strong: ({ children }) => (
         </div>
       );
     },
+    unknownType: () => null,
   };
 
   return portableTextComponents;

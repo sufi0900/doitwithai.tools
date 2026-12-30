@@ -4,7 +4,7 @@ import { PricingPageClient } from "@/features/pricing/PricingPageClient";
 const pageUrl = "https://doitwithai.tools/pricing";
 const title = "Pricing | Do It With AI Studio — Free, Starter, Pro & Agency Plans";
 const description =
-  "Compare Do It With AI Studio plans: Free ($0/mo with 2 articles, WordPress 1-click publishing & Google Search Console sync), Starter ($9/mo, 20,000 words), Pro ($19/mo, 87,500 words & 10 social channels), and Agency ($49/mo, 337,500 words across 15 sites).";
+  "Compare Do It With AI Studio plans: Free ($0/mo with 2 articles, WordPress 1-click publishing, 1 direct social channel & GSC sync), Starter ($9/mo, 20,000 words, 3 direct social channels), Pro ($19/mo, 87,500 words, all 8 direct social channels + Shorts/TikTok MP4), and Agency ($49/mo, 337,500 words across 15 sites).";
 
 export const metadata: Metadata = {
   title,
@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     "Do It With AI Pricing",
     "AI SEO Writer Pricing",
     "WordPress AI Auto Publisher Plans",
+    "Direct 1-Click Social Publishing AI Studio",
     "Google Search Console AI SEO Tool",
     "AI Content Studio Plans",
     "Free AI SEO Content Writer",
@@ -58,7 +59,7 @@ function PricingSchema() {
         isPartOf: { "@id": "https://doitwithai.tools/#website" },
         breadcrumb: { "@id": `${pageUrl}#breadcrumbs` },
         inLanguage: "en-US",
-        dateModified: "2026-12-27",
+        dateModified: "2026-12-30",
       },
       {
         "@type": "BreadcrumbList",
@@ -84,7 +85,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "2 articles/month (up to 2,400 words total), 2 Brand Knowledge Vault assets/site, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress Gutenberg publishing, Google Search Console live sync (top 5 queries), 1 connected website, and 100+ free SEO tools.",
+              "2 articles/month (up to 2,400 words total), 2 Brand Knowledge Vault assets/site, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress Gutenberg publishing, 1 direct social channel (4 live publishes/mo), Google Search Console live sync (top 5 queries), 1 connected website, and 100+ free SEO tools.",
           },
           {
             "@type": "Offer",
@@ -94,7 +95,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "10 articles/month (up to 20,000 words total), 10 Brand Knowledge Vault assets/site with Hybrid Vector RAG, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress publishing, full Google Search Console insights, 30 AI visuals, keyword clustering, and live SEO audits.",
+              "10 articles/month (up to 20,000 words total), 10 Brand Knowledge Vault assets/site with Hybrid Vector RAG, 60-Second Expert Interview, Deterministic Claim Verification Audit, 1-click WordPress publishing, 3 direct social channels (30 live publishes/mo), full Google Search Console insights, 30 AI visuals, keyword clustering, and live SEO audits.",
           },
           {
             "@type": "Offer",
@@ -104,7 +105,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "25 articles/month (up to 87,500 words total), 30 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Voice-to-Text Expert Interview, Live Google SERP competitor gap research, 3 connected websites, 1-click WordPress publishing, 10-channel Social Studio, Email Newsletter, and Editorial Planner.",
+              "25 articles/month (up to 87,500 words total), 30 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Voice-to-Text Expert Interview, Live Google SERP competitor gap research, 3 connected websites, 1-click WordPress publishing, all 8 direct social publishing channels (150 live publishes/mo + 15 YouTube Shorts & TikTok MP4 uploads up to 25 MB), 10-channel Social Studio, Email Newsletter, and Editorial Planner.",
           },
           {
             "@type": "Offer",
@@ -114,7 +115,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "75 articles/month (up to 337,500 words total), 100 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 15 client websites, 1-click WordPress publishing, full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
+              "75 articles/month (up to 337,500 words total), 100 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 15 client websites, 1-click WordPress publishing, all 8 direct social publishing channels per site (500 live publishes/mo + 50 YouTube Shorts & TikTok MP4 uploads up to 35 MB), full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
           },
         ],
       },
@@ -152,6 +153,14 @@ function PricingSchema() {
             acceptedAnswer: {
               "@type": "Answer",
               text: "Free covers up to 2,400 words/month (2 articles), Starter covers up to 20,000 words/month (10 articles), Pro covers up to 87,500 words/month (25 in-depth articles), and Agency covers up to 337,500 words/month (75 pillar guides).",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How does Direct 1-Click Social Publishing work across plans?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Connect your social accounts once under Studio → Integrations to publish posts, infographics, and vertical videos directly from Studio without a separate scheduler. Free includes 1 connected channel (4 live publishes/mo), Starter includes 3 channels (30 live publishes/mo), Pro unlocks all 8 platforms (Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok) with 150 live publishes/mo and 15 MP4 video uploads/mo (up to 25 MB), and Agency scales to 500 live publishes/mo and 50 MP4 uploads/mo (up to 35 MB) across 15 sites.",
             },
           },
           {

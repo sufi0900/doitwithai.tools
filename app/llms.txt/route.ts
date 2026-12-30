@@ -4,7 +4,7 @@ const LLMS_TXT = `# Do It With AI (doitwithai.tools)
 
 > Authority-First AI SEO & Content Studio built for Google Search, AI Overviews, and Answer Engines (AEO/GEO). Founded by Sufian Mustafa.
 
-Do It With AI connects to a business website once—syncing Brand DNA, a per-site Brand Knowledge Vault, live XML sitemap URLs, and Google Search Console—so teams can run SEO audits, publish human-backed authority articles in their own voice, verify numeric claims before publishing, push to WordPress in 1 click, and distribute across 10+ social and email channels.
+Do It With AI connects to a business website once—syncing Brand DNA, a per-site Brand Knowledge Vault, live XML sitemap URLs, and Google Search Console—so teams can run SEO audits, publish human-backed authority articles in their own voice, verify numeric claims before publishing, push to WordPress in 1 click, and publish directly across 8 live social channels.
 
 ## Core Authority-First Differentiators
 
@@ -14,13 +14,14 @@ Do It With AI connects to a business website once—syncing Brand DNA, a per-sit
 - **Per-Article Proof Attachments & Single-Placement Vision AI Images:** Attach one-off PDFs, DOCX, URLs, YouTube transcripts, or screenshots (with 1-click "Save permanently to Brand Vault"). On Pro & Agency, Vision AI analyzes real proof screenshots/charts and auto-places each image at most once in the highest-relevance section.
 - **Information Gain Gap Matrix:** Contrasts live SERP consensus against missing differentiator angles before outlining so drafts add original value instead of repeating top-10 summaries.
 - **Deterministic Exact-Number Claim Verification Audit:** Cross-checks exact numbers and units against the Brand Knowledge Vault, Expert Interview answers, and live Research Ledger—flagging any unsourced statistic as \`Needs Verification\` prior to publication.
+- **Direct 1-Click Social Publishing (8 Live Platforms + Pro/Agency Vertical Video):** Connect Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok once inside Studio Integrations to publish posts, infographics, and vertical MP4 Shorts/TikToks directly—without needing a separate social scheduler.
 
 ## Studio Plans & Pricing (USD/month)
 
-- **Free ($0/mo):** 1 connected website (200 URLs), 2 SEO articles/mo (up to 2,400 words), 2 Brand Knowledge Vault assets/site (2 MB · Keyword RAG), 60-Second Expert Interview (3 Qs, 1 per-article attachment), Claim Verification Audit, 1-click WordPress Gutenberg publishing, Google Search Console sync (top 5 queries), 6 AI visuals, and 100+ free browser SEO tools.
-- **Starter ($9/mo):** 1 site (1,000 URLs), 10 articles/mo (up to 20,000 words), 10 Brand Knowledge Vault assets/site (5 MB · Hybrid Vector RAG), 4 Expert Interview Qs & 2 attachments, Claim Verification Audit, full Google Search Console insights, 30 AI visuals, keyword clustering, and 5/mo per SEO audit workbench.
-- **Pro ($19/mo):** 3 sites (2,500 URLs), 25 articles/mo (up to 87,500 words), 30 Brand Knowledge Vault assets/site (10 MB · Hybrid Vector RAG), 5 Voice-to-Text Expert Interview Qs & 5 attachments, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Live Google SERP competitor gap research, all 10 Social & Video channels (300 posts), Email Newsletter Studio, Editorial Planner, and all 950+ SEO prompts.
-- **Agency ($49/mo):** 15 client websites (Unlimited URLs), 75 articles/mo (up to 337,500 words), 100 Brand Knowledge Vault assets/site (10 MB · Hybrid Vector RAG), Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 900 social posts, 75 newsletter issues, 1,000 DoIt AI Copilot messages, and priority quotas.
+- **Free ($0/mo):** 1 connected website (200 URLs), 2 SEO articles/mo (up to 2,400 words), 2 Brand Knowledge Vault assets/site (2 MB · Keyword RAG), 60-Second Expert Interview (3 Qs, 1 per-article attachment), Claim Verification Audit, 1-click WordPress Gutenberg publishing, 1 connected direct social channel (4 live publishes/mo), Google Search Console sync (top 5 queries), 6 AI visuals, and 100+ free browser SEO tools.
+- **Starter ($9/mo):** 1 site (1,000 URLs), 10 articles/mo (up to 20,000 words), 10 Brand Knowledge Vault assets/site (5 MB · Hybrid Vector RAG), 4 Expert Interview Qs & 2 attachments, Claim Verification Audit, 3 connected direct social channels (30 live publishes/mo), full Google Search Console insights, 30 AI visuals, keyword clustering, and 5/mo per SEO audit workbench.
+- **Pro ($19/mo):** 3 sites (2,500 URLs), 25 articles/mo (up to 87,500 words), 30 Brand Knowledge Vault assets/site (10 MB · Hybrid Vector RAG), 5 Voice-to-Text Expert Interview Qs & 5 attachments, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Live Google SERP competitor gap research, all 8 direct social publishing channels (150 live publishes/mo + 15 YouTube Shorts & TikTok MP4 uploads up to 25 MB), all 10 Social Studio workspaces (300 drafts), Email Newsletter Studio, Editorial Planner, and all 950+ SEO prompts.
+- **Agency ($49/mo):** 15 client websites (Unlimited URLs), 75 articles/mo (up to 337,500 words), 100 Brand Knowledge Vault assets/site (10 MB · Hybrid Vector RAG), Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, all 8 direct social publishing channels per site (500 live publishes/mo + 50 YouTube Shorts & TikTok MP4 uploads up to 35 MB), 900 social drafts, 75 newsletter issues, 1,000 DoIt AI Copilot messages, and priority quotas.
 
 ## Key Pages
 

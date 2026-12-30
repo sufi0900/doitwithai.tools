@@ -419,7 +419,7 @@ const howToChooseAiWriterContent = [
     "**CMS compatibility:** Does the tool export clean Markdown or semantic HTML (or publish cleanly to WordPress, Sanity, Webflow, or your custom CMS) without messy inline styles or proprietary shortcodes?"
   ),
   bullet(
-    "**Publishing volume & add-on math:** Some legacy SEO suites cost $129–$199/month and *still* charge extra add-on fees for content credits or AI visibility modules. Calculate your true **cost per publishable article** across all subscriptions you need."
+    "**Publishing volume, distribution & add-on math:** Some legacy SEO suites cost $129–$199/month and *still* charge extra add-on fees for content credits, AI visibility modules, or a separate $15–$30/month social scheduler. Calculate your true **cost per published and distributed article** across every subscription you need."
   ),
   bullet(
     "**Multi-site isolation:** If you run an agency or multiple brands, confirm that each site's Brand DNA, knowledge vault, sitemap, and competitor exclusions stay strictly isolated."
@@ -593,7 +593,7 @@ const howToChooseAiWriterContent = [
   ),
   p("**Where Do It With AI Studio is built to shine:**"),
   bullet(
-    "**Founders, SEO specialists, and subject-matter experts** who want one unified workflow instead of duct-taping four subscriptions: Brand DNA extraction, a Brand Knowledge Vault for your PDFs, URLs, and editorial rules, a short pre-draft Expert Interview so drafts start from real experience, live SERP gap research, sitemap-synced internal linking, competitor domain exclusions, and inline editing."
+    "**Founders, SEO specialists, and subject-matter experts** who want one unified workflow instead of duct-taping four subscriptions: Brand DNA extraction, a Brand Knowledge Vault for your PDFs, URLs, and editorial rules, a short pre-draft Expert Interview so drafts start from real experience, live SERP gap research, sitemap-synced internal linking, competitor domain exclusions, inline editing, and 1-click publishing straight to WordPress and 8 connected social channels (Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, plus YouTube Shorts & TikTok on Pro and Agency)."
   ),
   bullet(
     "**Multi-site publishers and agencies** who need isolated workspaces and transparent pricing without enterprise add-on surprises: you can run this exact 30-minute scorecard on our **Free tier ($0, no credit card required)**, with paid plans starting at **$9/month** (Starter $9/mo, Pro $19/mo, Agency $49/mo — full details on [our pricing page](/pricing))."
@@ -668,7 +668,7 @@ export const howToChooseAiContentWriterArticle = {
     "How to Choose an AI Content Writer in 2027: 7 Criteria That Separate Authority Content From AI Slop",
   slug: { current: "how-to-choose-ai-content-writer" },
   publishedAt: "2026-12-29T19:50:00.000Z",
-  _updatedAt: "2026-12-29T19:50:00.000Z",
+  _updatedAt: "2026-12-30T11:00:00.000Z",
   _createdAt: "2026-12-29T19:50:00.000Z",
   metatitle: "How to Choose an AI Content Writer in 2027 (7-Point Scorecard)",
   metadesc:

@@ -138,9 +138,9 @@ const faqs = [
       "Yes. Generate bespoke 1152×640 editorial photography directly inside any article section, or open the built-in Infographic & Banner Studio to create editable vector SVGs and 1200×630 Google Discover covers complete with auto-scored WCAG alt text.",
   },
   {
-    question: "Can I export my article and repurpose it for other channels?",
+    question: "Can I export my article and publish it across social channels?",
     answer:
-      "Yes. Publish straight to WordPress with 1-Click WordPress Gutenberg Publishing (Draft or Live) including automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean HTML, Markdown, DOCX, PDF, and Article JSON plus your 1200×630 PNG cover. Then open Social & Video Studio and the Newsletter kit to turn every post into multi-channel campaigns.",
+      "Yes. Publish straight to WordPress with 1-Click WordPress Gutenberg Publishing (Draft or Live) including automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean HTML, Markdown, DOCX, PDF, and Article JSON plus your 1200×630 PNG cover. Then repurpose inside Social & Video Studio and publish live in 1 click to 8 connected social accounts (Facebook, Instagram, Threads, LinkedIn, Pinterest, Bluesky, plus YouTube Shorts & TikTok MP4s on Pro and Agency).",
   },
   {
     question: "Can I write in a language other than English?",
@@ -179,6 +179,7 @@ function WriterSchema() {
           "Live Google SERP Competitor Gap Analysis & NLP Entity Coverage (Pro & Agency)",
           "Built-In Readability Highlight Inspector, 0-100 Content Score & Pixel-Checked Meta CTR",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
+          "Direct 1-Click Social Publishing to 8 Connected Platforms (Meta FB & IG, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok)",
           "Inline Article AI Diff Editor, Custom Visual Studio & 50+ Publishing Languages with RTL Support",
         ],
         offers: {
@@ -238,7 +239,7 @@ function WriterSchema() {
         hasPart: [{ "@id": pageUrl + "#faq" }],
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-27",
+        dateModified: "2026-12-30",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title", "#writer-description"],
@@ -346,8 +347,9 @@ export default function AiContentWriterPage() {
                 After Publishing · Connected Studio
               </p>
               <p className="mt-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                Turn every published article into 10-channel social packs and brand-matched email
-                newsletters inside your Studio workspace.
+                Turn every published article into 10-channel social packs and email newsletters—and
+                publish live in 1 click across 8 connected social accounts (including LinkedIn,
+                Meta, Pinterest, Bluesky, YouTube Shorts &amp; TikTok).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">

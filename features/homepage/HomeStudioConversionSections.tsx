@@ -17,8 +17,8 @@ const PRICING_TIERS = [
     highlights: [
       "1 connected website",
       "2 full articles & 6 AI visuals / mo",
-      "2 keyword runs & 1 audit per workbench",
-      "WordPress & Search Console sync",
+      "1-click WordPress & 1 direct social channel (4/mo)",
+      "2 keyword runs & Google Search Console sync",
     ],
   },
   {
@@ -32,15 +32,15 @@ const PRICING_TIERS = [
     highlights: [
       "1 connected website",
       "10 full articles & 30 AI visuals / mo",
-      "15 keyword runs & 30 social posts / mo",
-      "5 SEO audits per workbench & 125 Copilot msgs",
+      "3 direct social channels (30 live publishes / mo)",
+      "15 keyword runs, 5 SEO audits & 125 Copilot msgs",
     ],
   },
   {
     name: "Pro",
     price: "$19",
     cadence: "/mo",
-    tagline: "Full Studio unlocked with Live Google SERP research & 10 channels.",
+    tagline: "Full Studio unlocked with Live Google SERP & 8-channel direct publishing.",
     popular: true,
     ctaLabel: "Get Pro Access",
     ctaHref: "/pricing",
@@ -48,7 +48,7 @@ const PRICING_TIERS = [
       "3 connected websites",
       "25 full articles & 75 AI visuals / mo",
       "Live Google SERP research & AI SEO fixes",
-      "Editorial Planner, Email & 300 social posts / mo",
+      "All 8 direct social channels (150/mo + 15 Shorts/TikTok MP4s)",
     ],
   },
   {
@@ -62,8 +62,8 @@ const PRICING_TIERS = [
     highlights: [
       "15 connected websites",
       "75 full articles & 225 AI visuals / mo",
-      "125 keyword runs & full audit scale",
-      "All Pro features across client portfolios",
+      "All 8 direct social channels (500/mo + 50 Shorts/TikTok MP4s)",
+      "125 keyword runs & full audit scale across portfolios",
     ],
   },
 ];

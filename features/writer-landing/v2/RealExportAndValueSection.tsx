@@ -126,10 +126,10 @@ const DISCONNECTED_TOOLS = [
   {
     icon: Share2,
     tag: "04 · Distribution",
-    name: "Social & Newsletter Repurposing",
-    example: "e.g. Taplio / Typefully",
+    name: "Social Scheduler & Repurposing",
+    example: "e.g. Buffer / Taplio",
     monthlyCost: "$29/mo",
-    pain: "Rewriting the same article by hand across LinkedIn, X & email.",
+    pain: "Rewriting posts by hand and paying a separate app just to publish.",
     iconStyle:
       "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
     y: 340,
@@ -163,8 +163,8 @@ const UNIFIED_CAPABILITIES = [
     detail: "75 inline visuals + 1200×630 Discover covers generated in-flow",
   },
   {
-    title: "10-Channel Social & Email Hub",
-    detail: "Repurpose into LinkedIn, X, newsletters & carousels in one click",
+    title: "10-Channel Social + 1-Click Direct Publish",
+    detail: "Publish live to 8 connected channels (LinkedIn, Meta, Shorts, TikTok, Pinterest, Bluesky) + email",
   },
   {
     title: "SEO Audits, Planner & WordPress",

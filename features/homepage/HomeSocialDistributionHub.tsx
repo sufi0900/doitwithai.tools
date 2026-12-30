@@ -65,11 +65,11 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     name: "LinkedIn",
     brandBg: "linear-gradient(135deg, #0A66C2, #004182)",
     brandGlow: "rgba(10, 102, 194, 0.42)",
-    format: "Carousel + Post",
-    ctaLabel: "Create LinkedIn Carousel",
+    format: "1-Click Direct Publish · Carousel + Post",
+    ctaLabel: "Publish to LinkedIn",
     ctaHref: "/studio/social",
     preview:
-      "6-slide authority carousel + executive hook grounded directly in your Brand DNA and article data.",
+      "6-slide authority carousel + executive hook grounded in your Brand DNA—published directly to LinkedIn in 1 click.",
   },
   {
     id: "x",
@@ -87,55 +87,55 @@ const CHANNEL_DEFS: Omit<RadialChannel, "angleDeg" | "xPct" | "yPct">[] = [
     name: "TikTok",
     brandBg: "linear-gradient(135deg, #111827, #000000)",
     brandGlow: "rgba(236, 72, 153, 0.38)",
-    format: "60s Hook Script",
-    ctaLabel: "Write TikTok Script",
+    format: "1-Click Video Publish · 60s Script",
+    ctaLabel: "Publish to TikTok",
     ctaHref: "/studio/social",
     preview:
-      "[0:00 Hook] Your guide ranks #4 — here is why searchers skip the click and how to fix it in 90 seconds.",
+      "60s hook script plus direct MP4 publishing to TikTok (or your TikTok Inbox Drafts) on Pro and Agency plans.",
   },
   {
     id: "youtube",
     name: "YouTube",
     brandBg: "linear-gradient(135deg, #FF0000, #CC0000)",
     brandGlow: "rgba(255, 0, 0, 0.38)",
-    format: "Video Script + Shorts",
-    ctaLabel: "Generate YouTube Script",
+    format: "1-Click Shorts Upload · Video Script",
+    ctaLabel: "Publish YouTube Shorts",
     ctaHref: "/studio/social",
     preview:
-      "Chapter-structured video outline + 45-second Shorts breakdown ready to record with visual cues.",
+      "Chapter-structured script + direct 1-click vertical YouTube Shorts MP4 publishing on Pro and Agency plans.",
   },
   {
     id: "instagram",
     name: "Instagram",
     brandBg: "linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%)",
     brandGlow: "rgba(221, 42, 123, 0.42)",
-    format: "4:5 Visual Pack",
-    ctaLabel: "Build Instagram Pack",
+    format: "1-Click Direct Publish · 4:5 Visual Pack",
+    ctaLabel: "Publish to Instagram",
     ctaHref: "/studio/social",
     preview:
-      "5 branded carousel slides with WCAG alt text, hook cover headline, and curated caption hashtags.",
+      "Branded 4:5 visual pack with WCAG alt text and caption—published directly to Instagram Business in 1 click.",
   },
   {
     id: "facebook",
     name: "Facebook",
     brandBg: "linear-gradient(135deg, #1877F2, #0C5DC7)",
     brandGlow: "rgba(24, 119, 242, 0.42)",
-    format: "Group Story",
-    ctaLabel: "Draft Facebook Post",
+    format: "1-Click Direct Publish · Page Post",
+    ctaLabel: "Publish to Facebook",
     ctaHref: "/studio/social",
     preview:
-      "Conversational takeaway post tailored for niche founder, agency, and marketer communities.",
+      "Conversational takeaway post and branded graphic published straight to your connected Facebook Page in 1 click.",
   },
   {
     id: "pinterest",
     name: "Pinterest",
     brandBg: "linear-gradient(135deg, #E60023, #BD001D)",
     brandGlow: "rgba(230, 0, 35, 0.40)",
-    format: "2:3 SEO Pin",
-    ctaLabel: "Create Pinterest Pin",
+    format: "1-Click Direct Publish · 2:3 SEO Pin",
+    ctaLabel: "Publish Pinterest Pin",
     ctaHref: "/studio/social",
     preview:
-      "1000×1500 vertical checklist pin auto-styled with your article headline and keyword-rich description.",
+      "1000×1500 vertical checklist pin auto-styled with your article headline and published straight to your Pinterest board.",
   },
   {
     id: "reddit",
@@ -484,20 +484,21 @@ export default function HomeSocialDistributionHub() {
         <div className="space-y-5 lg:col-span-5 xl:col-span-4">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4361EE] dark:text-[#8FA3FF]">
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>CMS + 10-Channel Distribution</span>
+            <span>WordPress + 8-Channel Direct 1-Click Publishing</span>
           </p>
 
           <h2
             id="home-distribution-heading"
             className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white"
           >
-            Publish to WordPress. Repurpose across 10+ channels in one click.
+            Publish to WordPress &amp; 8 live social channels in one click.
           </h2>
 
           <p className="text-sm leading-relaxed text-slate-600 sm:text-[15px] dark:text-slate-300">
-            Watch the beam sweep clockwise—or click any platform—to preview how
-            one Studio article publishes to WordPress and transforms into native
-            carousels, threads, scripts, pins, and newsletter digests.
+            Watch the beam sweep clockwise—or click any platform—to see how one
+            Studio article publishes to WordPress, generates campaigns for 10+
+            channels, and pushes live straight to Facebook, Instagram, Threads,
+            LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok.
           </p>
 
           {/* Synced Live Channel Preview Card with Non-Blocking 60fps Transition + Progress Line */}

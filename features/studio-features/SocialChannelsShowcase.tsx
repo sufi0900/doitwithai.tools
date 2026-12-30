@@ -814,8 +814,9 @@ export function SocialChannelsShowcase() {
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
             Turn any finished article—or start straight from a keyword—into designed carousels,
-            vertical pins, video scripts, community posts, and HTML newsletters tailored to each
-            platform&apos;s exact format.
+            vertical pins, video scripts, community posts, and HTML newsletters, then publish live
+            in 1 click across 8 connected social accounts (including Bluesky, LinkedIn, Meta,
+            Pinterest, YouTube Shorts, and TikTok).
           </p>
         </div>
 
@@ -891,6 +892,14 @@ export function SocialChannelsShowcase() {
               <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {activePlatform.formatTag}
               </span>
+              {activePlatform.directPublish && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  {activePlatform.directPublish === "video"
+                    ? "1-Click Direct Video (Pro+)"
+                    : "1-Click Direct Publish"}
+                </span>
+              )}
             </div>
 
             <h3 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-slate-50 sm:text-2xl">

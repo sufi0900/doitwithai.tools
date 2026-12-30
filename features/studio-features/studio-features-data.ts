@@ -27,6 +27,7 @@ export interface SocialPlatformFeature {
   category: "visual" | "video" | "community";
   aspectLabel: string;
   formatTag: string;
+  directPublish?: "text-image" | "video";
   summary: string;
   deliverables: string[];
   href: string;
@@ -163,27 +164,27 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "social-email",
     badge: "Distribution",
-    title: "10-Channel Social, Video & Email Studio",
-    tagline: "Turn one article or keyword into platform-native campaigns across 11 channels.",
+    title: "10-Channel Social Studio + 1-Click Direct Publishing",
+    tagline: "Turn one article or keyword into platform-native campaigns—and publish live to 8 connected social accounts in 1 click.",
     description:
-      "Repurpose any finished article—or launch campaigns straight from a single keyword—into tailored copy, scripts, carousels, tall pins, and custom infographics for Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, Quora, and Email Newsletters.",
+      "Repurpose any finished article—or start from a single keyword—into tailored copy, scripts, carousels, tall pins, and infographics for 10 social & video workspaces plus Email Newsletters. Connect Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok once to publish posts, infographics, and MP4 vertical videos directly from Studio.",
     href: "/studio/social",
     ctaLabel: "Open Social & Video Studio",
     highlights: [
+      "Direct 1-Click Publishing to 8 connected platforms (Meta FB & IG, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok)",
       "10 dedicated social & video workspaces with native aspect ratios (4:5, 16:9, 2:3, 9:16)",
-      "Structured editors for hooks, carousel slides, video beats, hashtags, and CTAs",
-      "Dedicated Email Newsletter Studio with subject lines, preheaders & header graphics",
-      "Export crisp PNG/SVG visuals, multi-slide ZIP packs, and clean copy in one click",
+      "Direct vertical MP4 video uploads for YouTube Shorts & TikTok unlocked on Pro and Agency",
+      "Dedicated Email Newsletter Studio with HTML export plus crisp PNG/SVG/ZIP visual packs",
     ],
     workflowSteps: [
-      { label: "1. Pick Source", detail: "Select a published article or generate directly from any keyword." },
-      { label: "2. Tailor Per Channel", detail: "Edit platform-native copy, scripts, and infographic templates." },
-      { label: "3. Track & Export", detail: "Mark Ready / Customized / Posted and download production assets." },
+      { label: "1. Connect Channels", detail: "Link WordPress and up to 8 social accounts once under Integrations." },
+      { label: "2. Tailor Per Channel", detail: "Generate platform-native copy, scripts, and custom infographics." },
+      { label: "3. Publish in 1 Click", detail: "Push live directly to your connected accounts or export PNG/SVG/HTML." },
     ],
     metrics: [
-      { label: "Channels", value: "10 Native" },
-      { label: "Newsletter", value: "HTML + Text" },
-      { label: "Assets", value: "SVG / PNG / ZIP" },
+      { label: "Direct Publish", value: "8 Live APIs" },
+      { label: "Workspaces", value: "10 + Email" },
+      { label: "Video Upload", value: "Shorts/TikTok" },
     ],
   },
   {
@@ -248,6 +249,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "visual",
     aspectLabel: "1080 × 1350 (4:5)",
     formatTag: "Carousel + Feed",
+    directPublish: "text-image",
     summary:
       "4:5 multi-slide infographic carousels, step-by-step visual cards, and save-optimized feed captions built for Instagram reach.",
     deliverables: [
@@ -264,6 +266,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "visual",
     aspectLabel: "1600 × 900 (16:9)",
     formatTag: "Landscape Card + Post",
+    directPublish: "text-image",
     summary:
       "Shareable widescreen infographics paired with community-first discussion hooks designed for Facebook Pages and Groups.",
     deliverables: [
@@ -280,6 +283,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "visual",
     aspectLabel: "1080 × 1350 (4:5)",
     formatTag: "B2B Carousel + Post",
+    directPublish: "text-image",
     summary:
       "Executive frameworks, comparison boards, and B2B takeaway graphics crafted for founders, marketers, and domain experts.",
     deliverables: [
@@ -312,6 +316,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "community",
     aspectLabel: "1080 × 1350 (4:5)",
     formatTag: "Conversation + Reply",
+    directPublish: "text-image",
     summary:
       "Conversational takeaway hooks, focused Topic Tags, and follow-up self-replies built for natural Threads engagement.",
     deliverables: [
@@ -328,6 +333,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "visual",
     aspectLabel: "1000 × 1500 (2:3)",
     formatTag: "Vertical SEO Pin",
+    directPublish: "text-image",
     summary:
       "Vertical 2:3 step-by-step roadmaps, keyword-rich pin titles, board ideas, and evergreen resource graphics built for Pinterest search.",
     deliverables: [
@@ -344,6 +350,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "video",
     aspectLabel: "1600 × 900 (16:9)",
     formatTag: "Long-Form + Shorts",
+    directPublish: "video",
     summary:
       "End-to-end YouTube production kits including long-form and Shorts scripts, A/B titles, descriptions, thumbnail concepts, and tags.",
     deliverables: [
@@ -360,6 +367,7 @@ export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
     category: "video",
     aspectLabel: "1080 × 1920 (9:16)",
     formatTag: "9:16 Shootable Script",
+    directPublish: "video",
     summary:
       "3-second hook variants, 30–60 second beat-by-beat shootable scripts, on-screen text overlays, and TikTok search-optimized captions.",
     deliverables: [
@@ -572,9 +580,9 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
       "Generic AI chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA, live XML sitemap, and Google Search Console data once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
   },
   {
-    question: "Which social media and video platforms does Social Studio support?",
+    question: "Which social media and video platforms does Social Studio support—and which support 1-click direct publishing?",
     answer:
-      "Social & Video Studio includes 10 native workspaces: Instagram, Facebook, LinkedIn, X (Twitter), Threads, Pinterest, YouTube & Video, TikTok, Reddit, and Quora—plus Email Newsletters. Each platform ships with native aspect ratios, tailored copy or scripts, and custom SVG/PNG visuals.",
+      "Social & Video Studio generates platform-native campaigns across 10 workspaces (Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, and Quora) plus Email Newsletters. In addition, you can connect and publish directly in 1 click to 8 live platforms: Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok (with direct vertical MP4 uploads unlocked on Pro and Agency).",
   },
   {
     question: "Can I generate social media posts without writing an article first?",

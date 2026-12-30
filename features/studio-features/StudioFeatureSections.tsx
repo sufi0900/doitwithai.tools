@@ -33,6 +33,7 @@ import {
   SEO_WORKBENCHES,
   WORKSPACE_OPS_CARDS,
 } from "./studio-features-data";
+import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 import s from "./studio-features.module.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2002,6 +2003,66 @@ export function IntegrationsSyncFeatureSection() {
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Compact Companion Strip: Direct 1-Click Social Publishing (8 Connected Platforms) */}
+      <div className={`${s.surfaceCard} mt-6 rounded-3xl p-6 sm:p-7`}>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>Direct 1-Click Social Publishing · 8 Connected Channels</span>
+            </div>
+            <h3 className="mt-2.5 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              Publish Posts, Infographics &amp; Vertical Videos Straight From Studio
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Link your social accounts once under Studio Integrations to publish live without a
+              separate scheduler. Free includes 1 channel (4/mo), Starter includes 3 (30/mo), and
+              Pro &amp; Agency unlock all 8 platforms plus direct YouTube Shorts &amp; TikTok MP4
+              uploads.
+            </p>
+          </div>
+
+          <Link
+            href="/studio/integrations"
+            className="group inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/10 px-4 py-2.5 text-sm font-semibold text-[#3B5BDB] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/15 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
+          >
+            <span>Open Integrations</span>
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+          {(
+            [
+              { channel: "Facebook", label: "Facebook", tag: "Page" },
+              { channel: "Instagram", label: "Instagram", tag: "Business" },
+              { channel: "Threads", label: "Threads", tag: "Direct" },
+              { channel: "LinkedIn", label: "LinkedIn", tag: "Direct" },
+              { channel: "Pinterest", label: "Pinterest", tag: "2:3 Pins" },
+              { channel: "Bluesky", label: "Bluesky", tag: "Instant" },
+              { channel: "YouTube", label: "YouTube", tag: "Shorts · Pro+" },
+              { channel: "TikTok", label: "TikTok", tag: "Video · Pro+" },
+            ] as const
+          ).map((item) => (
+            <div
+              key={item.channel}
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/75 px-3 py-3 text-center dark:border-slate-800 dark:bg-slate-950/60"
+            >
+              <SocialBrandIcon channel={item.channel} size={18} />
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                {item.label}
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                {item.tag}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

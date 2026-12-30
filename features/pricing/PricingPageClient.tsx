@@ -120,10 +120,24 @@ const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     label: "Social & Video Studio (10 Channels)",
-    free: "2 channels (4 posts)",
-    starter: "3 channels (30 posts)",
-    pro: "All 10 (300 posts)",
-    agency: "All 10 (900 posts)",
+    free: "2 channels (4 drafts)",
+    starter: "3 channels (30 drafts)",
+    pro: "All 10 (300 drafts)",
+    agency: "All 10 (900 drafts)",
+  },
+  {
+    label: "Direct 1-Click Social Publishing (8 Platforms)",
+    free: "1 channel (4 live / mo)",
+    starter: "3 channels (30 live / mo)",
+    pro: "All 8 channels (150 live / mo)",
+    agency: "All 8 channels (500 live / mo)",
+  },
+  {
+    label: "Direct Video Publishing (YouTube Shorts & TikTok)",
+    free: false,
+    starter: false,
+    pro: "15 MP4 uploads/mo (up to 25 MB)",
+    agency: "50 MP4 uploads/mo (up to 35 MB)",
   },
   {
     label: "Email Newsletter Studio",
@@ -178,6 +192,10 @@ const PRICING_FAQS = [
   {
     q: "How does monthly word capacity work across plans?",
     a: "Every plan writes complete, publication-ready articles with full introductions, structured headings, and proper conclusions — never cut off mid-sentence. Free covers up to 2,400 words/month (2 articles), Starter covers up to 20,000 words/month (10 articles), Pro covers up to 87,500 words/month (25 in-depth articles), and Agency covers up to 337,500 words/month (75 pillar guides).",
+  },
+  {
+    q: "How does Direct 1-Click Social Publishing work across plans?",
+    a: "Connect your social accounts once under Studio → Integrations to publish posts, infographics, and vertical videos directly from Studio without a separate scheduler. Free includes 1 connected channel (4 live publishes/mo), Starter includes 3 channels (30 live publishes/mo), Pro unlocks all 8 platforms (Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok) with 150 live publishes/mo and 15 MP4 video uploads/mo (up to 25 MB), and Agency scales to 500 live publishes/mo and 50 MP4 uploads/mo (up to 35 MB) across 15 sites.",
   },
   {
     q: "How are payments and global cards processed?",
@@ -435,9 +453,23 @@ export function PricingPageClient() {
                       <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       <span>
                         <strong className="font-semibold text-slate-900 dark:text-white">
+                          1-Click Social Publish:
+                        </strong>{" "}
+                        {plan.limits.directSocialChannelsMax}{" "}
+                        channel{plan.limits.directSocialChannelsMax === 1 ? "" : "s"} (
+                        {plan.limits.directSocialPublishesPerMonth}/mo)
+                        {plan.features.directSocialVideoPublishUnlocked
+                          ? ` + ${plan.limits.directSocialVideoUploadsPerMonth} Shorts/TikTok MP4s`
+                          : ""}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>
+                        <strong className="font-semibold text-slate-900 dark:text-white">
                           {plan.limits.socialChannelsMax}
                         </strong>{" "}
-                        Social channels ({plan.limits.socialPosts} posts/mo)
+                        Social Studio workspaces ({plan.limits.socialPosts} drafts/mo)
                       </span>
                     </li>
                     <li className="flex items-start gap-2.5">

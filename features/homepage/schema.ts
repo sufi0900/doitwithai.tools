@@ -18,7 +18,7 @@ const HOMEPAGE_STUDIO_MODULES = [
     url: `${origin}/studio`,
   },
   {
-    name: "WordPress + 10-Channel Social & Video Distribution Hub",
+    name: "WordPress + 8-Channel Direct 1-Click Social Publishing & 10-Channel Distribution Hub",
     url: `${origin}/studio/social`,
   },
   {
@@ -98,6 +98,7 @@ export function homepageSchema() {
           "On-Page SEO Optimization",
           "Off-Page SEO & Referring Domains",
           "Multi-Channel Content Distribution",
+          "Direct 1-Click Social Media Publishing",
         ],
         sameAs: SITE_PROFILE_FACTS.social.map(([, url]) => url),
         founder: { "@id": person },
@@ -197,7 +198,7 @@ export function homepageSchema() {
           "Single-Placement Vision AI Proof Images, AI Photography, 1200x630 Covers & Editable SVG Infographics",
           "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
           "Live SEO Telemetry: On-Page Content, Technical Core Web Vitals & Off-Page Authority Workbenches",
-          "WordPress + 10-Channel Social Media, Carousel, Video Script & Email Newsletter Distribution Hub",
+          "WordPress + 8-Channel Direct 1-Click Social Publishing (Facebook, Instagram, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok) & Email Newsletter Hub",
           "Built-In DoIt AI Studio Copilot, 950+ SEO Prompt Vault & 100+ Free Browser SEO Tools",
         ],
         isAccessibleForFree: true,
@@ -285,7 +286,7 @@ export function homepageSchema() {
         video: { "@id": heroVideo },
         breadcrumb: { "@id": breadcrumb },
         inLanguage: "en-US",
-        dateModified: "2026-12-27",
+        dateModified: "2026-12-30",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#hero-heading", "#hero-description"],
