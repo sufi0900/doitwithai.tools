@@ -9,6 +9,8 @@ const allowedAssets = new Set([
   "/telemetry-breakdown.mjs",
   "/monetization-control.css",
   "/monetization-control.mjs",
+  "/contact-inbox.css",
+  "/contact-inbox.mjs",
   "/founder-hub.css",
   "/founder-hub.mjs",
   "/founder-hub/core.json",

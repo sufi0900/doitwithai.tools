@@ -10,6 +10,7 @@ export default function RootLayout({ children }) {
         <link rel="stylesheet" href="/dashboard.css" />
         <link rel="stylesheet" href="/telemetry-breakdown.css" />
         <link rel="stylesheet" href="/monetization-control.css" />
+        <link rel="stylesheet" href="/contact-inbox.css" />
         <link rel="stylesheet" href="/founder-hub.css" />
       </head>
       <body>
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
         <script src="/telemetry-breakdown.mjs" type="module"></script>
         <script src="/dashboard.mjs" type="module"></script>
         <script src="/monetization-control.mjs" type="module"></script>
+        <script src="/contact-inbox.mjs" type="module"></script>
         <script src="/founder-hub.mjs" type="module"></script>
         <script src="/portfolio-hub.mjs" type="module"></script>
       </body>

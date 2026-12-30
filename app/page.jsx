@@ -14,6 +14,7 @@ export default function Dashboard() {
           <a href="/#ai-agents" data-nav="ai-agents"><span className="nav-icon ai-agents-icon" aria-hidden="true"></span>AI Agents</a>
           <a href="/#tools" data-nav="tools"><span className="nav-icon tools-icon" aria-hidden="true"></span>Public Tools</a>
           <a href="/#accounts" data-nav="accounts"><span className="nav-icon accounts-icon" aria-hidden="true"></span>Accounts</a>
+          <a href="/#inbox" data-nav="inbox"><span className="nav-icon overview-icon" aria-hidden="true"></span>Inbox<span id="inbox-unread-badge" className="nav-badge" hidden>0</span></a>
           <a href="/#monetization" data-nav="monetization"><span className="nav-icon api-icon" aria-hidden="true"></span>Monetization &amp; Keys</a>
         </nav>
         <div className="rail-section-label">Founder &amp; Docs</div>
@@ -736,6 +737,10 @@ export default function Dashboard() {
                 <div id="monetization-domain-watch"></div>
               </section>
             </div>
+          </section>
+
+          <section id="inbox" className="view" aria-labelledby="page-title" hidden>
+            <div id="contact-inbox-root"></div>
           </section>
 
           <section id="founder-hub" className="view" aria-labelledby="page-title" hidden>

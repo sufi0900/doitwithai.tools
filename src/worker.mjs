@@ -37,6 +37,19 @@ import {
   setLiveUserPlan,
   toggleLiveAiKey,
 } from "./live-monetization.mjs";
+import {
+  allowedBlockActions,
+  allowedBlockMatchTypes,
+  allowedInboxCategories,
+  allowedInboxPriorities,
+  allowedInboxStatuses,
+  allowedInboxStatusFilters,
+  contactUuidPattern,
+  deleteLiveContactSubmission,
+  fetchLiveContactInbox,
+  manageLiveContactBlocklist,
+  updateLiveContactSubmission,
+} from "./live-inbox.mjs";
 
 export function createAdminWorker(
   verifyOwner = createAccessVerifier(),
@@ -60,6 +73,12 @@ export function createAdminWorker(
     saveAiKey: saveLiveAiKey,
     toggleAiKey: toggleLiveAiKey,
   },
+  inboxHandlers = {
+    loadInbox: fetchLiveContactInbox,
+    updateSubmission: updateLiveContactSubmission,
+    deleteSubmission: deleteLiveContactSubmission,
+    manageBlocklist: manageLiveContactBlocklist,
+  },
 ) {
   return {
     async fetch(request, env) {
@@ -71,6 +90,111 @@ export function createAdminWorker(
         return json({ error: "Owner access required." }, 403);
       }
       const url = new URL(request.url);
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/inbox") {
+        if (request.method !== "GET") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
+        }
+        const status = url.searchParams.get("status") ?? "inbox";
+        const category = url.searchParams.get("category") ?? "all";
+        const search = url.searchParams.get("search") ?? "";
+        const page = url.searchParams.get("page") ?? "1";
+        const pageSize = url.searchParams.get("pageSize") ?? "25";
+        if (
+          !allowedInboxStatusFilters.has(status) ||
+          !allowedInboxCategories.has(category) ||
+          search.length > 120 ||
+          !/^[1-9][0-9]{0,3}$/.test(page) ||
+          !/^[1-9][0-9]{0,2}$/.test(pageSize)
+        ) {
+          return json({ error: "Invalid inbox query." }, 400);
+        }
+        try {
+          return json(await inboxHandlers.loadInbox(env, {
+            status,
+            category,
+            search: search.trim(),
+            page: Number(page),
+            pageSize: Number(pageSize),
+          }));
+        } catch {
+          return json({ error: "Contact inbox is temporarily unavailable." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/inbox/update") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
+        if (
+          !contactUuidPattern.test(id) ||
+          (body?.status !== undefined && body?.status !== null && !allowedInboxStatuses.has(body.status)) ||
+          (body?.category !== undefined && body?.category !== null && (body.category === "all" || !allowedInboxCategories.has(body.category))) ||
+          (body?.priority !== undefined && body?.priority !== null && !allowedInboxPriorities.has(body.priority)) ||
+          (body?.adminNotes !== undefined && body?.adminNotes !== null && (typeof body.adminNotes !== "string" || body.adminNotes.length > 2000))
+        ) {
+          return json({ error: "Invalid inbox update payload." }, 400);
+        }
+        try {
+          const updated = await inboxHandlers.updateSubmission(env, body);
+          return updated ? json(updated) : json({ error: "Submission not found." }, 404);
+        } catch {
+          return json({ error: "Could not update submission." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/inbox/delete") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const clearAllSpam = body?.clearAllSpam === true;
+        const id = typeof body?.id === "string" ? body.id.trim().toLowerCase() : "";
+        if (!clearAllSpam && !contactUuidPattern.test(id)) {
+          return json({ error: "Invalid delete payload." }, 400);
+        }
+        try {
+          return json(await inboxHandlers.deleteSubmission(env, { id, clearAllSpam }));
+        } catch {
+          return json({ error: "Could not delete submission." }, 503);
+        }
+      }
+      if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/inbox/block") {
+        if (request.method !== "POST") {
+          return json({ error: "Method not allowed." }, 405, { Allow: "POST" });
+        }
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: "Invalid JSON payload." }, 400);
+        }
+        const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "add";
+        const matchType = typeof body?.matchType === "string" ? body.matchType.trim().toLowerCase() : "";
+        const matchValue = typeof body?.matchValue === "string" ? body.matchValue.trim().toLowerCase() : "";
+        if (
+          !allowedBlockActions.has(action) ||
+          !allowedBlockMatchTypes.has(matchType) ||
+          matchValue.length < 2 ||
+          matchValue.length > 254
+        ) {
+          return json({ error: "Invalid blocklist payload." }, 400);
+        }
+        try {
+          return json(await inboxHandlers.manageBlocklist(env, body));
+        } catch {
+          return json({ error: "Could not update blocklist." }, 503);
+        }
+      }
       if (env.ADMIN_DATA_MODE === "live" && url.pathname === "/api/monetization/overview") {
         if (request.method !== "GET") {
           return json({ error: "Method not allowed." }, 405, { Allow: "GET" });

@@ -4,7 +4,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 // Serve its document with the dashboard modules and without Next hydration.
 const html = (await readFile("out/index.html", "utf8"))
   .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attributes) =>
-    /\bsrc="\/(?:dashboard|telemetry-breakdown|monetization-control|founder-hub|portfolio-hub)\.mjs"/.test(attributes) ? tag : "",
+    /\bsrc="\/(?:dashboard|telemetry-breakdown|monetization-control|contact-inbox|founder-hub|portfolio-hub)\.mjs"/.test(attributes) ? tag : "",
   )
   .replace(/<link\b[^>]*\bhref="\/_next\/[^"]*"[^>]*>/gi, "");
 
@@ -27,6 +27,8 @@ for (const file of [
   "telemetry-breakdown.mjs",
   "monetization-control.css",
   "monetization-control.mjs",
+  "contact-inbox.css",
+  "contact-inbox.mjs",
   "founder-hub.css",
   "founder-hub.mjs",
   "founder-hub/core.json",
