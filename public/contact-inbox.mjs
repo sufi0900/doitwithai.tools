@@ -296,6 +296,7 @@ function renderInbox() {
                           ${esc(STATUS_LABELS[item.status] || item.status)}
                         </span>
                         <span class="inbox-tag">${esc(CATEGORY_LABELS[item.category] || item.category)}</span>
+                        ${item.isSignedIn ? `<span class="inbox-tag inbox-tag-replied">Signed-In</span>` : ""}
                         ${item.priority === "high" ? `<span class="inbox-tag inbox-tag-high">High Priority</span>` : ""}
                         ${item.spamScore > 0 ? `<span class="inbox-tag inbox-tag-spam">Spam ${esc(item.spamScore)}%</span>` : ""}
                       </div>
@@ -321,6 +322,9 @@ function renderInbox() {
                   <span><strong>Domain:</strong> ${esc(selected.senderDomain || "—")}</span>
                   <span><strong>Received:</strong> ${esc(formatPkt(selected.createdAt))}</span>
                   <span><strong>Page:</strong> ${esc(selected.sourcePage || "/contact")}</span>
+                  ${selected.isSignedIn && selected.userId
+                    ? `<span><strong>Account:</strong> <a class="inline-link" href="/accounts/${esc(selected.userId)}">Signed-In Studio User ↗</a></span>`
+                    : `<span><strong>Account:</strong> Anonymous Visitor</span>`}
                 </div>
               </div>
               <div class="inbox-tags">
@@ -391,8 +395,8 @@ function renderInbox() {
           ${inboxState.blocklist.length === 0
             ? `<span class="inbox-kpi-sub">No blocked senders or domains yet. Clicking "Block @domain" on any spam pitch drops all future submissions from that domain silently.</span>`
             : inboxState.blocklist.map((b) => `
-                <span class="inbox-block-chip">
-                  <span><strong>${esc(b.matchType)}:</strong> ${esc(b.matchValue)}</span>
+                <span class="inbox-block-chip" title="${esc(b.reason || "")}">
+                  <span><strong>${esc(b.matchType)}:</strong> ${esc(b.matchValue)}${b.autoBlocked ? " · auto-24h" : ""}</span>
                   <button type="button" class="inbox-block-remove" data-unblock-type="${esc(b.matchType)}" data-unblock-value="${esc(b.matchValue)}" aria-label="Remove block rule">×</button>
                 </span>
               `).join("")}
