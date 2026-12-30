@@ -228,23 +228,25 @@ const FEATURED_SEO_ARTICLES = [
   {
     title: "What Is AI SEO? 12-Module Strategy Guide to AEO & GEO",
     category: "Flagship Pillar",
+    ctaLabel: "Read Article ›",
     href: "/ai-seo/what-is-ai-seo",
     image:
       "https://cdn.sanity.io/images/qyshio4a/production/71f4396b9759402ea2249cf2103164ece7f2c773-1278x733.png",
   },
   {
-    title: "How to Check Keyword Rankings in Google (4 Free Methods)",
-    category: "Keyword Tracking",
-    href: "/ai-seo/check-google-keyword-rankings",
+    title: "AI Search Readiness Benchmark: 1,129 Sites Audited",
+    category: "Original Research",
+    ctaLabel: "Read Case Study ›",
+    href: "/case-studies/ai-search-readiness-benchmark",
     image:
-      "/images/articles/check-google-keyword-rankings/01-how-to-check-keyword-rankings-hero.jpg",
+      "https://assets.doitwithai.tools/images/case-studies/ai-search-readiness-benchmark/01-benchmark-4-pillar-overview.png?v=5",
   },
   {
-    title: "What to Do After Keyword Research: 10-Step Execution Plan",
-    category: "SEO Workflow",
-    href: "/ai-seo/what-to-do-after-keyword-research",
-    image:
-      "/images/articles/what-to-do-after-keyword-research/what-to-do-after-keyword-research-10-step-workflow.webp",
+    title: "How to Choose an AI Content Writer in 2027 (7-Point Scorecard)",
+    category: "2027 Buyer's Guide",
+    ctaLabel: "Read Article ›",
+    href: "/ai-seo/how-to-choose-ai-content-writer",
+    image: "/images/articles/how-to-choose-ai-content-writer.jpg",
   },
 ];
 
@@ -836,6 +838,12 @@ const Header = () => {
                                     >
                                       › All Blogs &amp; Guides
                                     </Link>
+                                    <Link prefetch={false}
+                                      href="/case-studies"
+                                      className="rounded-xl px-3 py-2 text-xs font-bold text-[#5271FF] transition hover:bg-[#5271FF]/10 dark:text-[#9aabff] dark:hover:bg-slate-800"
+                                    >
+                                      › All Case Studies
+                                    </Link>
                                   </div>
                                 </div>
 
@@ -872,11 +880,11 @@ const Header = () => {
                                           <span className="inline-block rounded-md bg-[#5271FF]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#5271FF] dark:bg-[#5271FF]/20 dark:text-[#b4c2ff]">
                                             {article.category}
                                           </span>
-                                          <span className="mt-1 line-clamp-1 text-xs font-extrabold text-slate-900 group-hover/card:text-[#5271FF] dark:text-white dark:group-hover/card:text-[#9aabff]">
+                                          <span className="mt-1 line-clamp-1 block text-xs font-extrabold text-slate-900 group-hover/card:text-[#5271FF] dark:text-white dark:group-hover/card:text-[#9aabff]">
                                             {article.title}
                                           </span>
                                           <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 group-hover/card:text-[#5271FF] dark:text-slate-400">
-                                            Read Article ›
+                                            {article.ctaLabel}
                                           </span>
                                         </div>
                                       </Link>
@@ -1084,121 +1092,159 @@ const Header = () => {
                                   </div>
                                 </div>
 
-                                {/* Col 2: Directory & Learning Hub */}
-                                <div className="col-span-4 border-r border-slate-200/80 pr-4 dark:border-slate-800">
-                                  <p className="border-b border-slate-200/80 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    AI Ecosystem &amp; Learning
-                                  </p>
-                                  <div className="mt-2.5 space-y-1">
-                                    <Link prefetch={false}
-                                      href="/tools/categories"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› Tool Categories</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          6 Suites
-                                        </span>
+                                {/* Right 8 Columns: Directory + Company & Trust + Featured Research Card */}
+                                <div className="col-span-8 flex flex-col justify-between gap-4">
+                                  <div className="grid grid-cols-2 gap-6">
+                                    {/* Col 2: Directory & Learning Hub */}
+                                    <div className="border-r border-slate-200/80 pr-4 dark:border-slate-800">
+                                      <p className="border-b border-slate-200/80 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        AI Ecosystem &amp; Learning
+                                      </p>
+                                      <div className="mt-2.5 space-y-1">
+                                        <Link prefetch={false}
+                                          href="/tools/categories"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Tool Categories</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              6 Suites
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/ai-tools"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› AI Tools Directory</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Catalog
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/free-ai-resources"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Free AI Resources</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Templates
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/ai-learn-earn"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› AI Learn &amp; Earn</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Playbooks
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/case-studies"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Case Studies</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Research
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/blogs"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-[#5271FF] transition hover:bg-[#5271FF]/10 dark:text-[#9aabff] dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› All Blogs &amp; Articles</span>
+                                            <span className="text-[10px] font-bold text-[#5271FF]">
+                                              Guides →
+                                            </span>
+                                          </div>
+                                        </Link>
                                       </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/ai-tools"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› AI Tools Directory</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Catalog
-                                        </span>
-                                      </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/free-ai-resources"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› Free AI Resources</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Templates
-                                        </span>
-                                      </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/ai-learn-earn"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› AI Learn &amp; Earn</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Playbooks
-                                        </span>
-                                      </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/blogs"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-[#5271FF] transition hover:bg-[#5271FF]/10 dark:text-[#9aabff] dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› All Blogs &amp; Articles</span>
-                                        <span className="text-[10px] font-bold text-[#5271FF]">
-                                          Guides →
-                                        </span>
-                                      </div>
-                                    </Link>
-                                  </div>
-                                </div>
+                                    </div>
 
-                                {/* Col 3: Company, Founder & Trust */}
-                                <div className="col-span-4">
-                                  <p className="border-b border-slate-200/80 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    Company &amp; Trust
-                                  </p>
-                                  <div className="mt-2.5 space-y-1">
-                                    <Link prefetch={false}
-                                      href="/author/sufian-mustafa"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› Meet the Founder</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Sufian Mustafa
-                                        </span>
+                                    {/* Col 3: Company, Founder & Trust */}
+                                    <div>
+                                      <p className="border-b border-slate-200/80 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        Company &amp; Trust
+                                      </p>
+                                      <div className="mt-2.5 space-y-1">
+                                        <Link prefetch={false}
+                                          href="/author/sufian-mustafa"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Meet the Founder</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Sufian Mustafa
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/about"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› About Us</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Mission
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/faq"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› FAQ</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Answers
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/contact"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Contact Us</span>
+                                            <span className="text-[10px] font-normal text-slate-400">
+                                              Support
+                                            </span>
+                                          </div>
+                                        </Link>
                                       </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/about"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› About Us</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Mission
-                                        </span>
-                                      </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/faq"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› FAQ</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Answers
-                                        </span>
-                                      </div>
-                                    </Link>
-                                    <Link prefetch={false}
-                                      href="/contact"
-                                      className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span>› Contact Us</span>
-                                        <span className="text-[10px] font-normal text-slate-400">
-                                          Support
-                                        </span>
-                                      </div>
-                                    </Link>
+                                    </div>
                                   </div>
+
+                                  {/* Horizontal Featured Research Card spanning beneath Middle & Right columns */}
+                                  <Link
+                                    prefetch={false}
+                                    href="/case-studies/ai-search-readiness-benchmark"
+                                    className="group/research flex items-center justify-between gap-4 rounded-2xl border border-[#5271FF]/30 bg-gradient-to-r from-[#5271FF]/[0.08] via-slate-50 to-slate-50 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/70 hover:shadow-md dark:border-[#5271FF]/35 dark:from-[#5271FF]/[0.14] dark:via-[#111C33] dark:to-[#111C33] dark:hover:border-[#5271FF]/75"
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="text-[10px] font-black uppercase tracking-wider text-[#5271FF] dark:text-[#b4c2ff]">
+                                        Original Research · 1,129 Sites
+                                      </p>
+                                      <p className="mt-1 text-sm font-extrabold text-slate-900 transition-colors duration-200 group-hover/research:text-[#5271FF] dark:text-white dark:group-hover/research:text-[#9aabff]">
+                                        AI Search Readiness Benchmark
+                                      </p>
+                                      <p className="mt-0.5 text-[11.5px] leading-snug text-slate-600 dark:text-slate-300">
+                                        Why 8.7% of homepages hide from AI crawlers—4.5× more than robots.txt blocks.
+                                      </p>
+                                    </div>
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-2 text-xs font-extrabold text-[#4361EE] transition-colors duration-200 group-hover/research:bg-[#5271FF] group-hover/research:text-white dark:border-[#5271FF]/40 dark:bg-[#5271FF]/20 dark:text-[#b4c2ff] dark:group-hover/research:bg-[#5271FF] dark:group-hover/research:text-white">
+                                      Read Study →
+                                    </span>
+                                  </Link>
                                 </div>
                               </div>
                             </div>
