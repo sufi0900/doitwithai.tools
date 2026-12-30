@@ -119,11 +119,20 @@ export function getLinkedInOAuthConfig(requestUrl: string) {
   };
 }
 
+export function getPinterestApiBase(): string {
+  const configured = readRuntimeEnv([
+    "PINTEREST_API_BASE",
+    "PINTEREST_API_BASE_URL",
+  ]);
+  return (configured || "https://api-sandbox.pinterest.com/v5").replace(/\/+$/, "");
+}
+
 export function getPinterestOAuthConfig(requestUrl: string) {
   const { origin, redirectUri } = getSocialCallbackUri(requestUrl, "pinterest");
   return {
     appId: readRuntimeEnv(["PINTEREST_APP_ID"]),
     appSecret: readRuntimeEnv(["PINTEREST_APP_SECRET"]),
+    apiBase: getPinterestApiBase(),
     origin,
     redirectUri,
   };
@@ -1248,7 +1257,7 @@ export async function publishToSocialChannel(
     };
   }
 
-  // 8. PINTEREST (API v5 Pin — Auto-detects Production vs Sandbox)
+  // 8. PINTEREST (API v5 Pin — Uses PINTEREST_API_BASE, defaulting to Sandbox in Trial mode)
   if (input.provider === "pinterest") {
     const creds = credsRaw as unknown as PinterestStoredCreds;
     if (!creds.accessToken && !creds.refreshToken) {
@@ -1261,7 +1270,7 @@ export async function publishToSocialChannel(
 
     let accessToken = creds.accessToken;
     let updatedCreds: Record<string, unknown> | undefined;
-    const apiBase = (creds.apiBaseUrl || "https://api.pinterest.com/v5").replace(/\/+$/, "");
+    const apiBase = getPinterestApiBase();
 
     if (
       creds.refreshToken &&
@@ -1269,7 +1278,7 @@ export async function publishToSocialChannel(
     ) {
       const { appId, appSecret } = getPinterestOAuthConfig(input.requestUrl);
       if (appId && appSecret) {
-        const rRes = await fetch("https://api.pinterest.com/v5/oauth/token", {
+        const rRes = await fetch(`${apiBase}/oauth/token`, {
           method: "POST",
           headers: {
             Authorization: `Basic ${btoa(`${appId}:${appSecret}`)}`,
@@ -1293,12 +1302,19 @@ export async function publishToSocialChannel(
             accessToken,
             refreshToken: rJson.refresh_token || creds.refreshToken,
             expiresAt: Date.now() + Number(rJson.expires_in || 2_592_000) * 1000,
+            apiBaseUrl: apiBase,
           };
         }
       }
     }
 
-    let boardId = input.boardId?.trim() || creds.defaultBoardId || "";
+    // If stored credentials pointed to a different Pinterest host (e.g. prod -> sandbox),
+    // ignore the old board ID and resolve a valid board on the active apiBase.
+    const sameHost =
+      creds.apiBaseUrl &&
+      creds.apiBaseUrl.replace(/\/+$/, "") === apiBase;
+    let boardId = input.boardId?.trim() || (sameHost ? creds.defaultBoardId || "" : "");
+
     if (!boardId) {
       const bRes = await fetch(`${apiBase}/boards?page_size=10`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -1325,10 +1341,19 @@ export async function publishToSocialChannel(
         const cbJson = (await createBoardRes.json().catch(() => ({}))) as { id?: string };
         boardId = cbJson.id || "";
       }
+      if (boardId) {
+        updatedCreds = {
+          ...(updatedCreds || creds),
+          apiBaseUrl: apiBase,
+          defaultBoardId: boardId,
+        };
+      }
     }
 
     if (!boardId) {
-      throw new Error("Could not find or create a Pinterest board to save this Pin.");
+      throw new Error(
+        `Could not find or create a Pinterest board on ${apiBase}. Try reconnecting Pinterest in Studio → Integrations.`,
+      );
     }
 
     const pinRes = await fetch(`${apiBase}/pins`, {
@@ -1365,7 +1390,7 @@ export async function publishToSocialChannel(
       permalink: isSandbox ? undefined : `https://www.pinterest.com/pin/${pinJson.id}/`,
       mode: isSandbox ? "sandbox_pin" : "pin",
       note: isSandbox
-        ? "Created in Pinterest Sandbox (Trial App mode). Request Standard Access in Pinterest Developers to publish live public Pins."
+        ? `Created Pin (${pinJson.id}) in Pinterest API Sandbox (${apiBase}). Set PINTEREST_API_BASE=https://api.pinterest.com/v5 once Standard Access is approved.`
         : undefined,
       updatedCreds,
     };

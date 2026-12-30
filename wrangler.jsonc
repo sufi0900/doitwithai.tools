@@ -37,6 +37,7 @@
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_pamlxeiKiGNjXxIk3KHt5Q__LbiT1l6",
       "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
       "STUDIO_MEDIA_PUBLIC_BASE_URL": "https://assets.doitwithai.tools",
+      "PINTEREST_API_BASE": "https://api-sandbox.pinterest.com/v5",
       "AGENCY_UNLIMITED_TESTING": "false",
       "STUDIO_BILLING_ENFORCEMENT": "true"
     },
@@ -50,6 +51,7 @@
   "vars": {
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGenbOV67_ws9KNm",
     "STUDIO_MEDIA_PUBLIC_BASE_URL": "https://assets.doitwithai.tools",
+    "PINTEREST_API_BASE": "https://api-sandbox.pinterest.com/v5",
     "STUDIO_BILLING_ENFORCEMENT": "true"
   },
   "r2_buckets": [

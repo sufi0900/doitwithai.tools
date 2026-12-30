@@ -580,15 +580,15 @@ export async function GET(
     }
   }
 
-  // ---- PINTEREST (Auto-detects Production vs Sandbox API) ----
+  // ---- PINTEREST (Uses PINTEREST_API_BASE — defaults to Sandbox during Trial access) ----
   if (provider === "pinterest") {
-    const { appId, appSecret, redirectUri } = getPinterestOAuthConfig(request.url);
+    const { appId, appSecret, apiBase, redirectUri } = getPinterestOAuthConfig(request.url);
     if (!appId || !appSecret) {
       return redirectSocial(origin, verifiedState.returnTo, "pinterest", "error", "server_not_configured");
     }
 
     try {
-      const tRes = await fetch("https://api.pinterest.com/v5/oauth/token", {
+      const tRes = await fetch(`${apiBase}/oauth/token`, {
         method: "POST",
         headers: {
           Authorization: `Basic ${btoa(`${appId}:${appSecret}`)}`,
@@ -617,31 +617,23 @@ export async function GET(
         );
       }
 
-      let apiBaseUrl = "https://api.pinterest.com/v5";
       let username = "Pinterest Account";
-      const prodRes = await fetch(`${apiBaseUrl}/user_account`, {
-        headers: { Authorization: `Bearer ${tJson.access_token}` },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (prodRes.ok) {
-        const u = (await prodRes.json()) as { username?: string };
-        if (u.username) username = u.username;
-      } else {
-        const sbBase = "https://api-sandbox.pinterest.com/v5";
-        const sbRes = await fetch(`${sbBase}/user_account`, {
+      try {
+        const uRes = await fetch(`${apiBase}/user_account`, {
           headers: { Authorization: `Bearer ${tJson.access_token}` },
           signal: AbortSignal.timeout(10_000),
         });
-        if (sbRes.ok) {
-          apiBaseUrl = sbBase;
-          const u = (await sbRes.json()) as { username?: string };
+        if (uRes.ok) {
+          const u = (await uRes.json()) as { username?: string };
           if (u.username) username = u.username;
         }
+      } catch {
+        // Non-fatal
       }
 
       let boards: Array<{ id: string; name: string }> = [];
       try {
-        const bRes = await fetch(`${apiBaseUrl}/boards?page_size=25`, {
+        const bRes = await fetch(`${apiBase}/boards?page_size=25`, {
           headers: { Authorization: `Bearer ${tJson.access_token}` },
           signal: AbortSignal.timeout(10_000),
         });
@@ -657,13 +649,13 @@ export async function GET(
         // Non-fatal
       }
 
-      const isSandbox = apiBaseUrl.includes("api-sandbox");
+      const isSandbox = apiBase.includes("api-sandbox.pinterest.com");
       const enc = await encryptIntegrationJson({
         accessToken: tJson.access_token,
         refreshToken: tJson.refresh_token || "",
         expiresAt: Date.now() + Number(tJson.expires_in || 2_592_000) * 1000,
         username,
-        apiBaseUrl,
+        apiBaseUrl: apiBase,
         defaultBoardId: boards[0]?.id || "",
       });
 
@@ -676,7 +668,7 @@ export async function GET(
           account_label: isSandbox ? `@${username} (Sandbox)` : `@${username}`,
           site_url: `https://www.pinterest.com/${username}`,
           encrypted_credentials: enc,
-          metadata: { username, isSandbox, boards },
+          metadata: { username, isSandbox, apiBaseUrl: apiBase, boards },
           last_synced_at: nowIso,
         },
         { onConflict: "user_id,site_id,provider" },
