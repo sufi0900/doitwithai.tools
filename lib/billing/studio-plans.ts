@@ -67,6 +67,12 @@ export interface StudioPlanPolicy {
     articleAttachmentsMaxTotalChars: number;
     editorialRulesMaxChars: number;
     brandAnalyzeDailyLimit: number;
+    /** Direct 1-click social publishing limits (-1 = unlimited) */
+    directSocialChannelsMax: number;
+    directSocialPublishesPerMonth: number;
+    directSocialDailyBurstMax: number;
+    directSocialVideoUploadsPerMonth: number;
+    directSocialMaxVideoMb: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -87,6 +93,8 @@ export interface StudioPlanPolicy {
     knowledgeVaultHybridVectorRag: boolean;
     /** Cross-studio Knowledge Vault sync across Keywords, Social, Email, DoIt AI & SEO (Pro+) */
     knowledgeVaultCrossStudioSync: boolean;
+    /** Direct video publishing (YouTube Shorts & TikTok + R2 MP4 uploads) — Pro+ */
+    directSocialVideoPublishUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -138,6 +146,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleAttachmentsMaxTotalChars: 8000,
       editorialRulesMaxChars: 600,
       brandAnalyzeDailyLimit: 5,
+      directSocialChannelsMax: 1,
+      directSocialPublishesPerMonth: 4,
+      directSocialDailyBurstMax: 4,
+      directSocialVideoUploadsPerMonth: 0,
+      directSocialMaxVideoMb: 0,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -154,6 +167,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultVisionImages: false,
       knowledgeVaultHybridVectorRag: false,
       knowledgeVaultCrossStudioSync: false,
+      directSocialVideoPublishUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -202,6 +216,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleAttachmentsMaxTotalChars: 16000,
       editorialRulesMaxChars: 1500,
       brandAnalyzeDailyLimit: 12,
+      directSocialChannelsMax: 3,
+      directSocialPublishesPerMonth: 30,
+      directSocialDailyBurstMax: 15,
+      directSocialVideoUploadsPerMonth: 0,
+      directSocialMaxVideoMb: 0,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -218,6 +237,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultVisionImages: false,
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: false,
+      directSocialVideoPublishUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -267,6 +287,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleAttachmentsMaxTotalChars: 35000,
       editorialRulesMaxChars: 2500,
       brandAnalyzeDailyLimit: 25,
+      directSocialChannelsMax: 8,
+      directSocialPublishesPerMonth: 150,
+      directSocialDailyBurstMax: 40,
+      directSocialVideoUploadsPerMonth: 15,
+      directSocialMaxVideoMb: 25,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -283,6 +308,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultVisionImages: true,
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
+      directSocialVideoPublishUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -331,6 +357,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleAttachmentsMaxTotalChars: 45000,
       editorialRulesMaxChars: 2500,
       brandAnalyzeDailyLimit: 60,
+      directSocialChannelsMax: 8,
+      directSocialPublishesPerMonth: 500,
+      directSocialDailyBurstMax: 120,
+      directSocialVideoUploadsPerMonth: 50,
+      directSocialMaxVideoMb: 35,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -347,6 +378,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultVisionImages: true,
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
+      directSocialVideoPublishUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -395,6 +427,11 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       articleAttachmentsMaxTotalChars: 80000,
       editorialRulesMaxChars: 4000,
       brandAnalyzeDailyLimit: 200,
+      directSocialChannelsMax: -1,
+      directSocialPublishesPerMonth: -1,
+      directSocialDailyBurstMax: 500,
+      directSocialVideoUploadsPerMonth: -1,
+      directSocialMaxVideoMb: 40,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -411,6 +448,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultVisionImages: true,
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
+      directSocialVideoPublishUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,

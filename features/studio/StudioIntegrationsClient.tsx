@@ -53,9 +53,17 @@ export default function StudioIntegrationsClient() {
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
           <AlertCircle size={15} className="mt-0.5 shrink-0" />
           <span>
-            Could not complete{" "}
-            <strong className="capitalize">{socialProvider || "social"}</strong> connection
-            {socialDetail ? ` (${socialDetail})` : ""}. Please verify your OAuth callback URL and retry.
+            {socialDetail === "PLAN_UPGRADE_REQUIRED"
+              ? "Direct video publishing (YouTube Shorts & TikTok) requires a Pro or Agency plan."
+              : socialDetail === "CHANNEL_LIMIT_REACHED" || socialDetail === "plan_limit_reached"
+                ? "You have reached your current plan's connected social channel limit. Disconnect an older channel or upgrade your plan."
+                : (
+                    <>
+                      Could not complete{" "}
+                      <strong className="capitalize">{socialProvider || "social"}</strong> connection
+                      {socialDetail ? ` (${socialDetail.replace(/_/g, " ")})` : ""}. Please retry.
+                    </>
+                  )}
           </span>
         </div>
       )}

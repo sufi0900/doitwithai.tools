@@ -25,6 +25,23 @@ export interface WordPressCategory {
   slug: string;
 }
 
+export interface StudioSocialQuotaInfo {
+  planTier: string;
+  planLabel: string;
+  enforcementEnabled: boolean;
+  maxChannels: number;
+  connectedSocialCount: number;
+  connectedSocialProviders: string[];
+  activeAllowedProviders: string[];
+  overChannelLimit: boolean;
+  publishesUsed: number;
+  publishesLimit: number;
+  videoUploadsUsed: number;
+  videoUploadsLimit: number;
+  videoUnlocked: boolean;
+  maxVideoMb: number;
+}
+
 export interface StudioSiteIntegration {
   id: string;
   site_id: string;
@@ -215,6 +232,7 @@ export function StudioSiteIntegrationsPanel({
   const matchedRootDomain = extractNormalizedRootDomain(siteUrl || "");
   const [loading, setLoading] = useState(validUuid);
   const [integrations, setIntegrations] = useState<StudioSiteIntegration[]>([]);
+  const [socialQuota, setSocialQuota] = useState<StudioSocialQuotaInfo | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [gscConnecting, setGscConnecting] = useState(false);
   const [gscSwitching, setGscSwitching] = useState(false);
@@ -236,9 +254,13 @@ export function StudioSiteIntegrationsPanel({
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         integrations?: StudioSiteIntegration[];
+        socialQuota?: StudioSocialQuotaInfo | null;
       };
       if (res.ok && data.ok && Array.isArray(data.integrations)) {
         setIntegrations(data.integrations);
+        if (data.socialQuota !== undefined) {
+          setSocialQuota(data.socialQuota);
+        }
       }
     } catch {
       // Non-fatal
@@ -580,7 +602,9 @@ export function StudioSiteIntegrationsPanel({
       <StudioSocialChannelsPanel
         siteId={siteId}
         integrations={integrations}
+        socialQuota={socialQuota}
         onIntegrationsChange={setIntegrations}
+        onRefreshIntegrations={loadIntegrations}
         returnTo={returnTo}
       />
     </section>

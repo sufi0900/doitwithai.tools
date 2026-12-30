@@ -21,6 +21,11 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import {
+  evaluateSocialConnectAllowance,
+  listConnectedDirectSocialProviders,
+} from "@/lib/studio/integrations/social-entitlements.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
@@ -95,6 +100,32 @@ export async function POST(
 
     if (siteErr || !siteRow) {
       return studioErrorResponse("NOT_FOUND", "Studio site not found.", 404);
+    }
+
+    const [quota, connectedProviders] = await Promise.all([
+      getStudioQuotaSnapshotForUser(auth.userId),
+      listConnectedDirectSocialProviders({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId,
+      }),
+    ]);
+    const connectCheck = evaluateSocialConnectAllowance({
+      connectedProviders,
+      targetProvider: "bluesky",
+      tier: quota.planTier,
+      enforcementEnabled: quota.enforcementEnabled,
+    });
+    if (!connectCheck.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: connectCheck.code || "FORBIDDEN",
+          error: connectCheck.message,
+          upgradeTarget: connectCheck.upgradeTarget,
+        },
+        { status: 403, headers: STUDIO_SECURITY_HEADERS },
+      );
     }
 
     let verified: Awaited<ReturnType<typeof verifyBlueskyCredentials>>;
@@ -175,6 +206,32 @@ export async function POST(
     return studioErrorResponse("NOT_FOUND", "Studio site not found.", 404);
   }
 
+  const [quota, connectedProviders] = await Promise.all([
+    getStudioQuotaSnapshotForUser(auth.userId),
+    listConnectedDirectSocialProviders({
+      supabase: auth.supabase,
+      userId: auth.userId,
+      siteId,
+    }),
+  ]);
+  const connectCheck = evaluateSocialConnectAllowance({
+    connectedProviders,
+    targetProvider: provider,
+    tier: quota.planTier,
+    enforcementEnabled: quota.enforcementEnabled,
+  });
+  if (!connectCheck.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: connectCheck.code || "FORBIDDEN",
+        error: connectCheck.message,
+        upgradeTarget: connectCheck.upgradeTarget,
+      },
+      { status: 403, headers: STUDIO_SECURITY_HEADERS },
+    );
+  }
+
   const safeReturnTo = sanitizeReturnPath(returnTo, "/studio/integrations");
 
   if (provider === "meta") {
@@ -182,7 +239,7 @@ export async function POST(
     if (!appId || !appSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "Meta OAuth is not configured on the server yet (missing META_APP_ID / META_APP_SECRET).",
+        "Facebook & Instagram connection is temporarily unavailable.",
         503,
       );
     }
@@ -214,7 +271,7 @@ export async function POST(
     if (!appId || !appSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "Threads OAuth is not configured on the server yet (missing THREADS_APP_ID / THREADS_APP_SECRET).",
+        "Threads connection is temporarily unavailable.",
         503,
       );
     }
@@ -245,7 +302,7 @@ export async function POST(
     if (!clientId || !clientSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "YouTube OAuth is not configured on the server yet (missing YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET).",
+        "YouTube connection is temporarily unavailable.",
         503,
       );
     }
@@ -280,7 +337,7 @@ export async function POST(
     if (!clientKey || !clientSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "TikTok OAuth is not configured on the server yet (missing TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET).",
+        "TikTok connection is temporarily unavailable.",
         503,
       );
     }
@@ -315,7 +372,7 @@ export async function POST(
     if (!clientId || !clientSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "LinkedIn OAuth is not configured on the server yet (missing LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET).",
+        "LinkedIn connection is temporarily unavailable.",
         503,
       );
     }
@@ -346,7 +403,7 @@ export async function POST(
     if (!appId || !appSecret) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        "Pinterest OAuth is not configured on the server yet (missing PINTEREST_APP_ID / PINTEREST_APP_SECRET).",
+        "Pinterest connection is temporarily unavailable.",
         503,
       );
     }

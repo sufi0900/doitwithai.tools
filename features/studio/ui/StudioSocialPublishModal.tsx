@@ -5,13 +5,17 @@ import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
+  Crown,
   ExternalLink,
   Loader2,
+  Lock,
   Send,
   Upload,
   X,
 } from "lucide-react";
 import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
+import { useStudioQuota } from "@/lib/billing/use-studio-quota";
+import { SocialBrandIcon } from "../SocialBrandIcon";
 import { STUDIO_TOKENS } from "./StudioPrimitives";
 import type { StudioSiteIntegration } from "./StudioSiteIntegrationsPanel";
 
@@ -27,16 +31,16 @@ export type PublishableProvider =
 
 const PROVIDER_META: Record<
   PublishableProvider,
-  { label: string; maxChars: number; needsVideo?: boolean; needsMedia?: boolean }
+  { label: string; brandIcon: string; maxChars: number; needsVideo?: boolean; needsMedia?: boolean }
 > = {
-  bluesky: { label: "Bluesky", maxChars: 300 },
-  linkedin: { label: "LinkedIn", maxChars: 3000 },
-  pinterest: { label: "Pinterest", maxChars: 800, needsMedia: true },
-  facebook: { label: "Facebook Page", maxChars: 5000 },
-  instagram: { label: "Instagram Business", maxChars: 2200, needsMedia: true },
-  threads: { label: "Threads", maxChars: 500 },
-  youtube: { label: "YouTube Shorts", maxChars: 5000, needsVideo: true },
-  tiktok: { label: "TikTok", maxChars: 2200, needsVideo: true },
+  bluesky: { label: "Bluesky", brandIcon: "Bluesky", maxChars: 300 },
+  linkedin: { label: "LinkedIn", brandIcon: "LinkedIn", maxChars: 3000 },
+  pinterest: { label: "Pinterest", brandIcon: "Pinterest", maxChars: 800, needsMedia: true },
+  facebook: { label: "Facebook Page", brandIcon: "Facebook", maxChars: 5000 },
+  instagram: { label: "Instagram Business", brandIcon: "Instagram", maxChars: 2200, needsMedia: true },
+  threads: { label: "Threads", brandIcon: "Threads", maxChars: 500 },
+  youtube: { label: "YouTube Shorts", brandIcon: "YouTube", maxChars: 5000, needsVideo: true },
+  tiktok: { label: "TikTok", brandIcon: "TikTok", maxChars: 2200, needsVideo: true },
 };
 
 export function mapStudioChannelToProvider(channel: string): PublishableProvider {
@@ -76,6 +80,7 @@ export function StudioSocialPublishModal({
   connectedIntegrations: StudioSiteIntegration[];
   onPublished: (info: { provider: PublishableProvider; permalink?: string | null }) => void;
 }) {
+  const liveQuota = useStudioQuota();
   const [provider, setProvider] = useState<PublishableProvider>(() =>
     mapStudioChannelToProvider(defaultChannel),
   );
@@ -89,6 +94,11 @@ export function StudioSocialPublishModal({
   const [containsSyntheticMedia, setContainsSyntheticMedia] = useState(true);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `pub-${Date.now()}`,
+  );
   const [error, setError] = useState("");
   const [result, setResult] = useState<{
     status: string;
@@ -103,6 +113,11 @@ export function StudioSocialPublishModal({
     setTitle(initialTitle || "");
     setLinkUrl(defaultLinkUrl || "");
     setAttachInfographic(hasInfographic);
+    setIdempotencyKey(
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `pub-${Date.now()}`,
+    );
     setError("");
     setResult(null);
   }, [open, defaultChannel, initialCaption, initialTitle, defaultLinkUrl, hasInfographic]);
@@ -110,6 +125,12 @@ export function StudioSocialPublishModal({
   if (!open) return null;
 
   const meta = PROVIDER_META[provider];
+  const videoUnlocked =
+    !liveQuota.enforcementEnabled ||
+    liveQuota.isUnlimited ||
+    liveQuota.policy.features.directSocialVideoPublishUnlocked;
+  const maxVideoMb = liveQuota.policy.limits.directSocialMaxVideoMb || 25;
+  const isLockedByVideoPlan = Boolean(meta.needsVideo && !videoUnlocked);
   const activeIntegration = connectedIntegrations.find(
     (i) => i.provider === provider && i.status === "connected",
   );
@@ -117,6 +138,10 @@ export function StudioSocialPublishModal({
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLockedByVideoPlan) {
+      setError(`Direct video publishing to ${meta.label} is available on Pro and Agency plans.`);
+      return;
+    }
     if (!activeIntegration) {
       setError(`${meta.label} is not connected for this website yet.`);
       return;
@@ -152,7 +177,10 @@ export function StudioSocialPublishModal({
       const res = await authorizedWebsiteFetch("/api/studio/social/publish", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify({
           siteId,
           provider,
@@ -180,6 +208,11 @@ export function StudioSocialPublishModal({
         return;
       }
       setResult(data.result);
+      setIdempotencyKey(
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `pub-${Date.now()}`,
+      );
       onPublished({ provider, permalink: data.result.permalink });
     } catch {
       setError("Network error while publishing post.");
@@ -245,9 +278,17 @@ export function StudioSocialPublishModal({
             </div>
 
             <div className="flex flex-col justify-end">
-              {activeIntegration ? (
-                <div className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 size={14} className="shrink-0" />
+              {isLockedByVideoPlan ? (
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#5271FF]/35 bg-[#5271FF]/10 px-3 py-2 text-xs font-semibold text-[#3B5BDB] hover:bg-[#5271FF] hover:text-white dark:text-[#9CB0FF]"
+                >
+                  <Lock size={13} />
+                  <span>Upgrade to Pro for Video Publishing</span>
+                </Link>
+              ) : activeIntegration ? (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <SocialBrandIcon channel={meta.brandIcon} size={14} />
                   <span className="truncate">{activeIntegration.account_label || "Connected"}</span>
                 </div>
               ) : (
@@ -320,22 +361,42 @@ export function StudioSocialPublishModal({
                     ? "Direct MP4 Video (Upload from PC or paste .mp4 URL)"
                     : "Optional MP4 Video (Publishes as Reel/Video instead of image)"}
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]">
+                <label
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                    videoUnlocked
+                      ? "cursor-pointer border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
+                      : "cursor-not-allowed border-slate-200/70 bg-slate-100/70 text-slate-400 dark:border-white/[0.06] dark:bg-white/[0.02]"
+                  }`}
+                >
                   {uploadingVideo ? (
                     <Loader2 size={12} className="animate-spin" />
-                  ) : (
+                  ) : videoUnlocked ? (
                     <Upload size={12} />
+                  ) : (
+                    <Crown size={12} />
                   )}
-                  <span>{uploadingVideo ? "Uploading to R2..." : "Upload MP4 from PC"}</span>
+                  <span>
+                    {!videoUnlocked
+                      ? "MP4 Upload (Pro+)"
+                      : uploadingVideo
+                        ? "Uploading video..."
+                        : `Upload MP4 (max ${maxVideoMb} MB)`}
+                  </span>
                   <input
                     type="file"
                     accept="video/mp4,video/quicktime,video/webm"
-                    disabled={uploadingVideo}
+                    disabled={uploadingVideo || !videoUnlocked}
                     className="hidden"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       e.target.value = "";
                       if (!file) return;
+                      if (file.size > maxVideoMb * 1024 * 1024) {
+                        setError(
+                          `Video is ${(file.size / (1024 * 1024)).toFixed(1)} MB — your ${liveQuota.policy.label} plan supports up to ${maxVideoMb} MB per upload.`,
+                        );
+                        return;
+                      }
                       setUploadingVideo(true);
                       setError("");
                       try {
@@ -351,7 +412,7 @@ export function StudioSocialPublishModal({
                           error?: string;
                         };
                         if (!upRes.ok || !upJson.ok || !upJson.publicUrl) {
-                          setError(upJson.error || "Could not upload video to R2.");
+                          setError(upJson.error || "Could not upload video.");
                           return;
                         }
                         setVideoUrl(upJson.publicUrl);
@@ -385,7 +446,7 @@ export function StudioSocialPublishModal({
                 className="h-3.5 w-3.5 rounded border-slate-300 text-[#4F6BFF]"
               />
               <span>
-                Attach rendered Studio Infographic ({provider === "instagram" || provider === "bluesky" ? "JPEG" : "PNG"} &rarr; auto-uploaded to Cloudflare R2)
+                Attach rendered Studio Infographic ({provider === "instagram" || provider === "bluesky" ? "JPEG" : "PNG"} &rarr; auto-hosted for publishing)
               </span>
             </label>
           )}
@@ -499,7 +560,7 @@ export function StudioSocialPublishModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !activeIntegration || overLimit}
+              disabled={submitting || !activeIntegration || overLimit || isLockedByVideoPlan}
               className={`${STUDIO_TOKENS.primaryBtn} disabled:opacity-50`}
             >
               {submitting ? (

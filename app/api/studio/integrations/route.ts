@@ -5,6 +5,11 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import {
+  buildSocialQuotaSummary,
+  getMonthlySocialPublishUsage,
+} from "@/lib/studio/integrations/social-entitlements.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
@@ -68,7 +73,15 @@ export async function GET(request: Request) {
     query = query.eq("site_id", siteId);
   }
 
-  const { data, error } = await query;
+  const [{ data, error }, quota, socialUsage] = await Promise.all([
+    query,
+    getStudioQuotaSnapshotForUser(auth.userId).catch(() => null),
+    getMonthlySocialPublishUsage(auth.userId).catch(() => ({
+      monthKey: "",
+      publishes: 0,
+      videoUploads: 0,
+    })),
+  ]);
   if (error) {
     return studioErrorResponse(
       "UPSTREAM_UNAVAILABLE",
@@ -78,8 +91,22 @@ export async function GET(request: Request) {
     );
   }
 
+  const list = data ?? [];
+  const connectedSocialProviders = list
+    .filter((i) => i.status === "connected")
+    .map((i) => String(i.provider || "").toLowerCase());
+
+  const socialQuota = quota
+    ? buildSocialQuotaSummary({
+        tier: quota.planTier,
+        enforcementEnabled: quota.enforcementEnabled,
+        connectedProvidersOrdered: connectedSocialProviders,
+        usage: socialUsage,
+      })
+    : null;
+
   return NextResponse.json(
-    { ok: true, integrations: data ?? [] },
+    { ok: true, integrations: list, socialQuota },
     { headers: STUDIO_SECURITY_HEADERS },
   );
 }

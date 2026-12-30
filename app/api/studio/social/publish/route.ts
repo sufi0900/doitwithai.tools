@@ -1,17 +1,32 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
+import { moderateStudioInput } from "@/lib/safety/content-moderation.server";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import { STUDIO_PLAN_POLICIES } from "@/lib/billing/studio-plans";
 import {
   decryptIntegrationJson,
   encryptIntegrationJson,
 } from "@/lib/studio/integrations/crypto-state.server";
 import {
+  evaluateSocialPublishAllowance,
+  getMonthlySocialPublishUsage,
+  incrementMonthlySocialPublishUsage,
+  listConnectedDirectSocialProviders,
+} from "@/lib/studio/integrations/social-entitlements.server";
+import {
   publishToSocialChannel,
   type SocialPublishProvider,
 } from "@/lib/studio/integrations/social-providers.server";
-import { uploadStudioMediaToR2 } from "@/lib/studio/media-storage.server";
+import {
+  uploadStudioMediaToR2,
+  validateStudioMediaUpload,
+} from "@/lib/studio/media-storage.server";
 import {
   STUDIO_SECURITY_HEADERS,
+  getIdempotencyKey,
+  runWithIdempotency,
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
@@ -87,6 +102,77 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
 
+  // 1. Zero-latency AUP content moderation BEFORE touching external Developer Apps
+  const moderation = moderateStudioInput({
+    texts: [
+      input.caption,
+      input.title,
+      input.topicTag,
+      input.linkUrl,
+      ...(input.tags || []),
+    ],
+    route: "/api/studio/social/publish",
+    userId: auth.userId,
+  });
+  if (!moderation.allowed) {
+    return studioErrorResponse(
+      "CONTENT_POLICY_VIOLATION",
+      moderation.message || "This post cannot be published because it violates our Acceptable Use Policy.",
+      400,
+      { retryable: false },
+    );
+  }
+
+  // 2. Plan tier quota, downgrade guard & daily burst protection
+  const [quota, usage, connectedProvidersOrdered] = await Promise.all([
+    getStudioQuotaSnapshotForUser(auth.userId),
+    getMonthlySocialPublishUsage(auth.userId),
+    listConnectedDirectSocialProviders({
+      supabase: auth.supabase,
+      userId: auth.userId,
+      siteId: input.siteId,
+    }),
+  ]);
+  const policy = STUDIO_PLAN_POLICIES[quota.planTier];
+
+  const dailyCap = quota.enforcementEnabled
+    ? policy.limits.directSocialDailyBurstMax
+    : 200;
+  const burstRate = await checkStudioRateLimit(request, "studio-social-publish", {
+    dailyLimit: dailyCap,
+    burstLimit: Math.min(10, Math.max(3, dailyCap)),
+  });
+  if (!burstRate.allowed) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      `Daily direct publishing rate limit reached (${dailyCap}/day on ${policy.label}). Retry tomorrow or upgrade.`,
+      429,
+      { retryable: true, retryAfterSec: 60 },
+    );
+  }
+
+  const publishAllowance = evaluateSocialPublishAllowance({
+    connectedProvidersOrdered,
+    targetProvider: input.provider,
+    tier: quota.planTier,
+    enforcementEnabled: quota.enforcementEnabled,
+    publishesUsed: usage.publishes,
+    isVideo: Boolean(input.videoUrl),
+  });
+  if (!publishAllowance.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: publishAllowance.code || "FORBIDDEN",
+        error: publishAllowance.message,
+        upgradeTarget: publishAllowance.upgradeTarget,
+        publishesUsed: usage.publishes,
+        publishesLimit: policy.limits.directSocialPublishesPerMonth,
+      },
+      { status: 403, headers: STUDIO_SECURITY_HEADERS },
+    );
+  }
+
   const { data: integration, error: intErr } = await auth.supabase
     .from("studio_site_integrations")
     .select("id, provider, encrypted_credentials, account_label")
@@ -117,7 +203,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // If Studio passed a rasterized PNG infographic dataUrl, upload to R2 automatically
+  // If Studio passed a rasterized PNG/JPEG infographic dataUrl, validate magic bytes & host on R2
   let resolvedImageUrl = input.imageUrl;
   if (!resolvedImageUrl && input.imageDataUrl) {
     const match = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(
@@ -137,18 +223,28 @@ export async function POST(request: Request) {
       bytes[i] = rawBin.charCodeAt(i);
     }
 
+    const imgValidation = validateStudioMediaUpload({
+      mimeType,
+      sizeBytes: bytes.byteLength,
+      bytes,
+      allowSvg: false,
+    });
+    if ("reason" in imgValidation) {
+      return studioErrorResponse("INVALID_INPUT", imgValidation.reason, 400);
+    }
+
     try {
       const uploaded = await uploadStudioMediaToR2({
         userId: auth.userId,
         siteId: input.siteId,
         kind: "infographic",
-        mimeType,
+        mimeType: imgValidation.normalizedMime,
         bytes,
       });
       if (!uploaded.publicUrl) {
         return studioErrorResponse(
           "UPSTREAM_UNAVAILABLE",
-          "Public R2 media URL is unavailable (STUDIO_MEDIA_R2 / STUDIO_MEDIA_PUBLIC_BASE_URL not active).",
+          "Media hosting is temporarily unavailable. Retry in a moment.",
           503,
         );
       }
@@ -156,46 +252,55 @@ export async function POST(request: Request) {
     } catch (err) {
       return studioErrorResponse(
         "UPSTREAM_UNAVAILABLE",
-        err instanceof Error ? err.message : "Could not upload visual to R2.",
+        err instanceof Error ? err.message : "Could not upload visual for publishing.",
         502,
       );
     }
   }
 
+  // 3. 60-second Idempotency-Key deduplication to prevent duplicate posts on retries/double-clicks
+  const idemRaw = getIdempotencyKey(request);
+  const idemCacheKey = idemRaw
+    ? `social-pub:${auth.userId}:${input.siteId}:${input.provider}:${idemRaw}`
+    : "";
+
   try {
-    const result = await publishToSocialChannel(creds, {
-      provider: input.provider as SocialPublishProvider,
-      caption: input.caption,
-      title: input.title,
-      linkUrl: input.linkUrl,
-      imageUrl: resolvedImageUrl,
-      videoUrl: input.videoUrl,
-      tags: input.tags,
-      privacyStatus: input.privacyStatus,
-      topicTag: input.topicTag,
-      boardId: input.boardId,
-      containsSyntheticMedia: input.containsSyntheticMedia,
-      requestUrl: request.url,
-    });
+    const publishPayload = await runWithIdempotency(idemCacheKey, 60_000, async () => {
+      const result = await publishToSocialChannel(creds, {
+        provider: input.provider as SocialPublishProvider,
+        caption: input.caption,
+        title: input.title,
+        linkUrl: input.linkUrl,
+        imageUrl: resolvedImageUrl,
+        videoUrl: input.videoUrl,
+        tags: input.tags,
+        privacyStatus: input.privacyStatus,
+        topicTag: input.topicTag,
+        boardId: input.boardId,
+        containsSyntheticMedia: input.containsSyntheticMedia,
+        requestUrl: request.url,
+      });
 
-    const updateFields: Record<string, unknown> = {
-      last_synced_at: new Date().toISOString(),
-    };
-    if (result.updatedCreds) {
-      updateFields.encrypted_credentials = await encryptIntegrationJson(
-        result.updatedCreds,
-      );
-    }
+      const updateFields: Record<string, unknown> = {
+        last_synced_at: new Date().toISOString(),
+      };
+      if (result.updatedCreds) {
+        updateFields.encrypted_credentials = await encryptIntegrationJson(
+          result.updatedCreds,
+        );
+      }
 
-    await auth.supabase
-      .from("studio_site_integrations")
-      .update(updateFields)
-      .eq("id", integration.id)
-      .eq("user_id", auth.userId);
+      await auth.supabase
+        .from("studio_site_integrations")
+        .update(updateFields)
+        .eq("id", integration.id)
+        .eq("user_id", auth.userId);
 
-    return NextResponse.json(
-      {
-        ok: true,
+      const updatedUsage = await incrementMonthlySocialPublishUsage(auth.userId, {
+        publishes: 1,
+      });
+
+      return {
         result: {
           provider: result.provider,
           status: result.status,
@@ -205,7 +310,13 @@ export async function POST(request: Request) {
           note: result.note || null,
           hostedImageUrl: resolvedImageUrl || null,
         },
-      },
+        publishesUsed: updatedUsage.publishes,
+        publishesLimit: policy.limits.directSocialPublishesPerMonth,
+      };
+    });
+
+    return NextResponse.json(
+      { ok: true, ...publishPayload },
       { headers: STUDIO_SECURITY_HEADERS },
     );
   } catch (err) {

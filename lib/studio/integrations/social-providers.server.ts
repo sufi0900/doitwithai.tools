@@ -42,6 +42,112 @@ export const SOCIAL_PUBLISH_PROVIDERS = new Set<string>([
   "pinterest",
 ]);
 
+export async function fetchBoundedPublicBinary(
+  rawUrl: string,
+  options: {
+    maxBytes: number;
+    timeoutMs?: number;
+    maxRedirects?: number;
+    rejectHtmlOrJson?: boolean;
+    label?: string;
+  },
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; contentType: string; finalUrl: string }> {
+  const timeoutMs = Math.min(Math.max(options.timeoutMs ?? 20_000, 3_000), 30_000);
+  const maxRedirects = Math.min(options.maxRedirects ?? 4, 6);
+  const label = options.label || "media file";
+
+  let currentUrl = assertSafePublicUrl(rawUrl).href;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    for (let hop = 0; hop <= maxRedirects; hop += 1) {
+      const res = await fetch(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc || hop === maxRedirects) {
+          throw new Error(`Too many redirects while fetching ${label}.`);
+        }
+        currentUrl = assertSafePublicUrl(new URL(loc, currentUrl).href).href;
+        continue;
+      }
+
+      if (!res.ok) {
+        throw new Error(`Could not fetch ${label} (HTTP ${res.status}).`);
+      }
+
+      const contentType = (res.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
+      if (
+        options.rejectHtmlOrJson &&
+        (contentType.includes("text/html") || contentType.includes("application/json"))
+      ) {
+        throw new Error(
+          "That URL points to a webpage instead of a direct media file. Upload the file from your PC or paste a direct file URL.",
+        );
+      }
+
+      const declaredLen = Number(res.headers.get("content-length") || "0");
+      if (Number.isFinite(declaredLen) && declaredLen > options.maxBytes) {
+        throw new Error(
+          `${label} exceeds the ${(options.maxBytes / (1024 * 1024)).toFixed(0)} MB transfer limit.`,
+        );
+      }
+
+      const reader = res.body?.getReader();
+      if (!reader) {
+        const buf = new Uint8Array(await res.arrayBuffer());
+        if (buf.byteLength === 0 || buf.byteLength > options.maxBytes) {
+          throw new Error(
+            `${label} must be between 1 byte and ${(options.maxBytes / (1024 * 1024)).toFixed(0)} MB.`,
+          );
+        }
+        return { bytes: buf, contentType, finalUrl: currentUrl };
+      }
+
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > options.maxBytes) {
+          try {
+            await reader.cancel();
+          } catch {
+            /* ignore */
+          }
+          throw new Error(
+            `${label} exceeds the ${(options.maxBytes / (1024 * 1024)).toFixed(0)} MB transfer limit.`,
+          );
+        }
+        chunks.push(value);
+      }
+
+      if (total === 0) {
+        throw new Error(`${label} returned empty content.`);
+      }
+
+      const out = new Uint8Array(new ArrayBuffer(total));
+      let offset = 0;
+      for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return { bytes: out, contentType, finalUrl: currentUrl };
+    }
+
+    throw new Error(`Could not resolve ${label} URL.`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function getSiteOrigin(requestUrl: string): string {
   const configured = readRuntimeEnv(["NEXT_PUBLIC_SITE_URL", "SITE_URL"]);
   const parsed = new URL(requestUrl);
@@ -757,20 +863,13 @@ export async function publishToSocialChannel(
       };
     }
 
-    const vidRes = await fetch(input.videoUrl, { signal: AbortSignal.timeout(25_000) });
-    if (!vidRes.ok) {
-      throw new Error(`Could not fetch video URL (HTTP ${vidRes.status}).`);
-    }
-    const ytVidMime = (vidRes.headers.get("content-type") || "").toLowerCase();
-    if (ytVidMime.includes("text/html") || ytVidMime.includes("application/json")) {
-      throw new Error(
-        "That URL is a webpage (such as a YouTube or TikTok watch link), not a direct MP4 file. Use 'Upload MP4 from PC' or paste a direct .mp4 URL.",
-      );
-    }
-    const videoBytes = await vidRes.arrayBuffer();
-    if (videoBytes.byteLength === 0 || videoBytes.byteLength > 45 * 1024 * 1024) {
-      throw new Error("YouTube upload via Worker supports MP4 videos up to 45 MB.");
-    }
+    const fetchedVideo = await fetchBoundedPublicBinary(input.videoUrl, {
+      maxBytes: 35 * 1024 * 1024,
+      timeoutMs: 25_000,
+      rejectHtmlOrJson: true,
+      label: "YouTube video",
+    });
+    const videoBytes = fetchedVideo.bytes;
 
     const ytTitle = (input.title?.trim() || caption.split("\n")[0] || "New Short #Shorts").slice(0, 100);
     const initRes = await fetch(
@@ -813,7 +912,7 @@ export async function publishToSocialChannel(
         "Content-Type": "video/mp4",
         "Content-Length": String(videoBytes.byteLength),
       },
-      body: videoBytes,
+      body: videoBytes as unknown as BodyInit,
       signal: AbortSignal.timeout(45_000),
     });
     const putJson = (await putRes.json().catch(() => ({}))) as {
@@ -882,20 +981,13 @@ export async function publishToSocialChannel(
       };
     }
 
-    const vidRes = await fetch(input.videoUrl, { signal: AbortSignal.timeout(25_000) });
-    if (!vidRes.ok) {
-      throw new Error(`Could not fetch video URL (HTTP ${vidRes.status}).`);
-    }
-    const ttVidMime = (vidRes.headers.get("content-type") || "").toLowerCase();
-    if (ttVidMime.includes("text/html") || ttVidMime.includes("application/json")) {
-      throw new Error(
-        "That URL is a webpage (such as a YouTube or TikTok watch link), not a direct MP4 file. Use 'Upload MP4 from PC' or paste a direct .mp4 URL.",
-      );
-    }
-    const videoBytes = new Uint8Array(await vidRes.arrayBuffer());
-    if (videoBytes.byteLength === 0 || videoBytes.byteLength > 45 * 1024 * 1024) {
-      throw new Error("TikTok upload via Worker supports MP4 videos up to 45 MB.");
-    }
+    const fetchedTtVideo = await fetchBoundedPublicBinary(input.videoUrl, {
+      maxBytes: 35 * 1024 * 1024,
+      timeoutMs: 25_000,
+      rejectHtmlOrJson: true,
+      label: "TikTok video",
+    });
+    const videoBytes = fetchedTtVideo.bytes;
 
     const sourceInfo = {
       source: "FILE_UPLOAD",
@@ -1041,11 +1133,15 @@ export async function publishToSocialChannel(
     };
 
     if (input.imageUrl) {
-      assertSafePublicUrl(input.imageUrl);
-      const imgRes = await fetch(input.imageUrl, { signal: AbortSignal.timeout(15_000) });
-      if (imgRes.ok) {
-        const imgBytes = await imgRes.arrayBuffer();
-        const mime = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
+      try {
+        const fetchedImg = await fetchBoundedPublicBinary(input.imageUrl, {
+          maxBytes: 976_560,
+          timeoutMs: 15_000,
+          rejectHtmlOrJson: true,
+          label: "Bluesky image",
+        });
+        const imgBytes = fetchedImg.bytes;
+        const mime = fetchedImg.contentType || "image/jpeg";
         if (imgBytes.byteLength > 0 && imgBytes.byteLength <= 976_560) {
           const blobRes = await fetch(`${service}/xrpc/com.atproto.repo.uploadBlob`, {
             method: "POST",
@@ -1053,7 +1149,7 @@ export async function publishToSocialChannel(
               Authorization: `Bearer ${session.accessJwt}`,
               "Content-Type": mime,
             },
-            body: imgBytes,
+            body: imgBytes as unknown as BodyInit,
             signal: AbortSignal.timeout(15_000),
           });
           if (blobRes.ok) {
@@ -1071,6 +1167,8 @@ export async function publishToSocialChannel(
             }
           }
         }
+      } catch {
+        /* fallback cleanly to text post if image exceeds Bluesky's 976 KB blob cap */
       }
     } else if (input.linkUrl) {
       assertSafePublicUrl(input.linkUrl);
@@ -1131,13 +1229,14 @@ export async function publishToSocialChannel(
     let media: Array<Record<string, unknown>> | undefined;
 
     if (input.imageUrl) {
-      assertSafePublicUrl(input.imageUrl);
-      const imgRes = await fetch(input.imageUrl, { signal: AbortSignal.timeout(15_000) });
-      if (!imgRes.ok) {
-        throw new Error(`Could not fetch image URL for LinkedIn (HTTP ${imgRes.status}).`);
-      }
-      const imgBytes = await imgRes.arrayBuffer();
-      const imgMime = imgRes.headers.get("content-type")?.split(";")[0] || "image/png";
+      const fetchedLiImg = await fetchBoundedPublicBinary(input.imageUrl, {
+        maxBytes: 10 * 1024 * 1024,
+        timeoutMs: 15_000,
+        rejectHtmlOrJson: true,
+        label: "LinkedIn image",
+      });
+      const imgBytes = fetchedLiImg.bytes;
+      const imgMime = fetchedLiImg.contentType || "image/png";
 
       const regRes = await fetch(
         "https://api.linkedin.com/v2/assets?action=registerUpload",
@@ -1390,7 +1489,7 @@ export async function publishToSocialChannel(
       permalink: isSandbox ? undefined : `https://www.pinterest.com/pin/${pinJson.id}/`,
       mode: isSandbox ? "sandbox_pin" : "pin",
       note: isSandbox
-        ? `Created Pin (${pinJson.id}) in Pinterest API Sandbox (${apiBase}). Set PINTEREST_API_BASE=https://api.pinterest.com/v5 once Standard Access is approved.`
+        ? "Published to Pinterest Sandbox mode while Standard API access is pending."
         : undefined,
       updatedCreds,
     };

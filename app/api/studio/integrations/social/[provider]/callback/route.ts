@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { getStudioServiceRoleClient } from "@/lib/billing/studio-entitlements.server";
+import {
+  getStudioQuotaSnapshotForUser,
+  getStudioServiceRoleClient,
+} from "@/lib/billing/studio-entitlements.server";
+import {
+  evaluateSocialConnectAllowance,
+  listConnectedDirectSocialProviders,
+} from "@/lib/studio/integrations/social-entitlements.server";
 import {
   encryptIntegrationJson,
   sanitizeReturnPath,
@@ -83,6 +90,34 @@ export async function GET(
   }
 
   const nowIso = new Date().toISOString();
+
+  // Re-verify subscription channel allowance inside callback (blocks crafted OAuth replay bypass)
+  const [cbQuota, cbConnected] = await Promise.all([
+    getStudioQuotaSnapshotForUser(verifiedState.userId).catch(() => null),
+    listConnectedDirectSocialProviders({
+      supabase: serviceClient,
+      userId: verifiedState.userId,
+      siteId: verifiedState.siteId,
+    }).catch(() => [] as string[]),
+  ]);
+  const cbAllowance = cbQuota
+    ? evaluateSocialConnectAllowance({
+        connectedProviders: cbConnected,
+        targetProvider: provider,
+        tier: cbQuota.planTier,
+        enforcementEnabled: cbQuota.enforcementEnabled,
+      })
+    : { allowed: true, allowSecondMetaChannel: true };
+
+  if (!cbAllowance.allowed) {
+    return redirectSocial(
+      origin,
+      verifiedState.returnTo,
+      provider,
+      "error",
+      cbAllowance.code || "plan_limit_reached",
+    );
+  }
 
   // ---- META (Connects Facebook Page + Linked Instagram Business) ----
   if (provider === "meta") {
@@ -176,10 +211,10 @@ export async function GET(
         { onConflict: "user_id,site_id,provider" },
       );
 
-      // Upsert linked Instagram Business if present
+      // Upsert linked Instagram Business if present AND plan allows a 2nd Meta channel slot
       const ig = primaryPage.instagram_business_account;
       let detail = `Facebook Page (${primaryPage.name})`;
-      if (ig?.id) {
+      if (ig?.id && cbAllowance.allowSecondMetaChannel !== false) {
         const igHandle = ig.username || ig.name || ig.id;
         const igEnc = await encryptIntegrationJson({
           igUserId: ig.id,
@@ -206,6 +241,8 @@ export async function GET(
           { onConflict: "user_id,site_id,provider" },
         );
         detail = `Facebook (${primaryPage.name}) + Instagram (@${igHandle})`;
+      } else if (ig?.id) {
+        detail = `Facebook (${primaryPage.name}) — Upgrade to Starter+ to link Instagram alongside Facebook`;
       }
 
       return redirectSocial(origin, verifiedState.returnTo, "meta", "connected", detail);
