@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { getWebsiteAccessToken } from "@/lib/supabase/browser";
 import NewsLatterBox from "./NewsLatterBox";
 import Breadcrumb from "../Common/Breadcrumb";
 
@@ -19,6 +20,7 @@ const TOPIC_OPTIONS = [
 const Contact = ({ homepage = false }: { homepage?: boolean }) => {
   const mountedAtRef = useRef<number>(Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cooldownSec, setCooldownSec] = useState(0);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -43,6 +45,14 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
   useEffect(() => {
     mountedAtRef.current = Date.now();
   }, []);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSec]);
 
   // Handle input changes
   const handleChange = (
@@ -69,14 +79,22 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
   // Handle form submission via first-party /api/contact (self-hosted Inbox)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || cooldownSec > 0) return;
     setIsSubmitting(true);
     setErrorMsg(null);
 
     try {
+      const token = await getWebsiteAccessToken().catch(() => null);
+      const reqHeaders: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        reqHeaders.Authorization = `Bearer ${token}`;
+      }
+
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: reqHeaders,
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
@@ -93,9 +111,14 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
         ok?: boolean;
         error?: string;
         message?: string;
+        retryAfterSec?: number;
+        cooldownSec?: number;
       };
 
       if (!response.ok || !payload.ok) {
+        if (response.status === 429 && typeof payload.retryAfterSec === "number") {
+          setCooldownSec(Math.min(Math.max(10, Math.ceil(payload.retryAfterSec)), 120));
+        }
         const msg =
           payload.error || "Oops! Something went wrong. Please try submitting the form again.";
         setErrorMsg(msg);
@@ -113,6 +136,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
       }
 
       setSubmittedSuccess(true);
+      setCooldownSec(typeof payload.cooldownSec === "number" ? payload.cooldownSec : 60);
       toast.success(
         payload.message || "Thank you for reaching out! We'll get back to you within 24 hours.",
         {
@@ -403,7 +427,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
                   <div>
                     <button
                       type="submit"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || cooldownSec > 0}
                       className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-primary to-primary/90 px-8 py-4 text-base font-semibold text-white shadow-lg transition-all duration-300 hover:shadow-[0_8px_30px_rgba(74,108,247,0.4)] hover:scale-[1.02] focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
                     >
                       <span className="relative z-10 flex items-center justify-center gap-2">
@@ -426,6 +450,8 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
                             </svg>
                             Sending Message...
                           </>
+                        ) : cooldownSec > 0 ? (
+                          <>Please wait {cooldownSec}s before sending another message</>
                         ) : (
                           <>
                             Send Message

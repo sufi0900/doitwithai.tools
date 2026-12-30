@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyContactSubmission } from "../../lib/contact/contact-triage";
+import {
+  classifyContactSubmission,
+  computeContactMessageHash,
+  formatContactRateLimitMessage,
+} from "../../lib/contact/contact-triage";
 
 test("classifyContactSubmission silently drops honeypot hits but never drops genuine fast Chrome Autofill humans", () => {
   const hp = classifyContactSubmission({
@@ -79,4 +83,24 @@ test("classifyContactSubmission validates missing name, invalid email, and short
   });
   assert.equal(shortMsg.valid, false);
   assert.match(shortMsg.error || "", /10 characters/i);
+});
+
+test("computeContactMessageHash normalizes punctuation/case/URL query strings to stop copy-paste spam", () => {
+  const h1 = computeContactMessageHash(
+    "Hi DoItWithAI team! Please review our tool: https://spamtool.io/?ref=123",
+  );
+  const h2 = computeContactMessageHash(
+    "  hi doitwithai team,   please review our tool https://spamtool.io/?ref=999  ",
+  );
+  const h3 = computeContactMessageHash("Completely different genuine billing question.");
+  assert.equal(h1, h2);
+  assert.notEqual(h1, h3);
+});
+
+test("formatContactRateLimitMessage produces clear retry guidance for every checkpoint", () => {
+  assert.match(formatContactRateLimitMessage("duplicate_message", 3600), /already received/i);
+  assert.match(formatContactRateLimitMessage("email_burst", 45), /45 seconds/i);
+  assert.match(formatContactRateLimitMessage("ip_burst", 120), /2 minutes/i);
+  assert.match(formatContactRateLimitMessage("email_daily", 3600), /tomorrow/i);
+  assert.match(formatContactRateLimitMessage("edge_cooldown", 1800), /30 minutes/i);
 });

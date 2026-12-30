@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export type ContactCategory =
   | "support_billing"
   | "partnership"
@@ -85,6 +87,52 @@ export function normalizeCategory(raw: unknown): ContactCategory {
   return VALID_CATEGORIES.has(clean as ContactCategory)
     ? (clean as ContactCategory)
     : "general";
+}
+
+export function computeContactMessageHash(message: string): string {
+  const normalized = String(message || "")
+    .toLowerCase()
+    .replace(/https?:\/\/[^\s)]+/gi, (url) => url.replace(/[?#].*$/, ""))
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return createHash("sha256")
+    .update(`contact-msg-v2:${normalized}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function formatContactRateLimitMessage(
+  code?: string,
+  retryAfterSec?: number,
+): string {
+  const secs = typeof retryAfterSec === "number" && retryAfterSec > 0 ? Math.ceil(retryAfterSec) : 60;
+  const mins = Math.max(1, Math.ceil(secs / 60));
+
+  switch (code) {
+    case "duplicate_message":
+      return "This exact message was already received recently. Please avoid submitting duplicates or add new details.";
+    case "email_burst":
+    case "user_burst":
+    case "ip_burst":
+      return secs <= 90
+        ? `Please wait ${secs} seconds before sending another message.`
+        : `You are sending messages too quickly. Please wait ${mins} minutes and try again.`;
+    case "email_hourly":
+    case "user_hourly":
+    case "ip_hourly":
+    case "domain_burst":
+      return `You have reached the short-term message limit. Please wait about ${mins} minutes before sending another inquiry.`;
+    case "email_daily":
+    case "user_daily":
+    case "ip_daily":
+    case "domain_daily":
+      return "Daily contact limit reached for today. Please try again tomorrow.";
+    case "edge_cooldown":
+      return `Too many rapid requests detected. Please wait ${mins} minutes before trying again.`;
+    default:
+      return "Too many messages sent recently. Please try again in a little while.";
+  }
 }
 
 export function classifyContactSubmission(
