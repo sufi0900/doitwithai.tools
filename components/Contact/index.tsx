@@ -29,7 +29,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
     category: "support_billing",
     subject: "",
     message: "",
-    companyWebsite: "", // hidden honeypot field
+    hpToken: "", // non-autofillable hidden honeypot field
   });
 
   // State for field focus to create floating labels effect
@@ -83,7 +83,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
           category: formData.category,
           subject: formData.subject,
           message: formData.message,
-          companyWebsite: formData.companyWebsite,
+          hpToken: formData.hpToken,
           sourcePage: typeof window !== "undefined" ? window.location.pathname : "/contact",
           elapsedMs: Date.now() - mountedAtRef.current,
         }),
@@ -132,7 +132,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
         category: "support_billing",
         subject: "",
         message: "",
-        companyWebsite: "",
+        hpToken: "",
       });
       mountedAtRef.current = Date.now();
     } catch {
@@ -230,7 +230,7 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
               )}
 
               <form onSubmit={handleSubmit} noValidate>
-                {/* Invisible anti-bot honeypot */}
+                {/* Invisible anti-bot honeypot (neutral token name so browser autofill never triggers it) */}
                 <div
                   aria-hidden="true"
                   style={{
@@ -239,16 +239,19 @@ const Contact = ({ homepage = false }: { homepage?: boolean }) => {
                     width: "1px",
                     height: "1px",
                     overflow: "hidden",
+                    opacity: 0,
+                    pointerEvents: "none",
                   }}
                 >
-                  <label htmlFor="company_website">Company Website</label>
                   <input
-                    id="company_website"
-                    name="companyWebsite"
+                    id="contact_hp_x9k2"
+                    name="hpToken"
                     type="text"
                     tabIndex={-1}
-                    autoComplete="off"
-                    value={formData.companyWebsite}
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    value={formData.hpToken}
                     onChange={handleChange}
                   />
                 </div>

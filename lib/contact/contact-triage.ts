@@ -152,20 +152,8 @@ export function classifyContactSubmission(
     };
   }
 
-  // 3) Impossible human fill speed (< 1.2s) -> silent drop
-  if (typeof input.elapsedMs === "number" && Number.isFinite(input.elapsedMs) && input.elapsedMs >= 0 && input.elapsedMs < 1200) {
-    return {
-      valid: true,
-      silentDrop: true,
-      normalized: emptyNormalized,
-      status: "spam",
-      priority: "low",
-      spamScore: 95,
-      spamReasons: ["Submitted faster than humanly possible"],
-    };
-  }
-
-  // 4) Deterministic spam & pitch classifier
+  // 3) Fast fill signal: never silently drop because real users with Chrome Autofill can submit in < 2s.
+  //    Instead, treat rapid submission as a mild +15 spam score signal combined with actual spam patterns.
   const combined = `${subject}\n${message}`;
   let spamScore = 0;
   const spamReasons: string[] = [];
@@ -186,11 +174,11 @@ export function classifyContactSubmission(
   if (
     typeof input.elapsedMs === "number" &&
     Number.isFinite(input.elapsedMs) &&
-    input.elapsedMs >= 1200 &&
-    input.elapsedMs < 3000
+    input.elapsedMs >= 0 &&
+    input.elapsedMs < 1500
   ) {
-    spamScore += 20;
-    spamReasons.push("Rapid automated submission (< 3s)");
+    spamScore += 15;
+    spamReasons.push("Rapid submission (< 1.5s)");
   }
 
   spamScore = Math.min(100, spamScore);

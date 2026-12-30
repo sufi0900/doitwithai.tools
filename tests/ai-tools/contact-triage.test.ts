@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyContactSubmission } from "../../lib/contact/contact-triage";
 
-test("classifyContactSubmission silently drops honeypot and sub-1.2s bot submissions", () => {
+test("classifyContactSubmission silently drops honeypot hits but never drops genuine fast Chrome Autofill humans", () => {
   const hp = classifyContactSubmission({
     name: "Bot",
     email: "bot@spam.example",
@@ -14,14 +14,16 @@ test("classifyContactSubmission silently drops honeypot and sub-1.2s bot submiss
   assert.equal(hp.silentDrop, true);
   assert.equal(hp.spamScore, 100);
 
-  const fast = classifyContactSubmission({
-    name: "Fast Bot",
-    email: "fast@spam.example",
-    message: "Hello this was submitted instantaneously.",
-    elapsedMs: 400,
+  const fastHuman = classifyContactSubmission({
+    name: "Sufian Mustafa",
+    email: "contact@sufianmustafa.com",
+    message: "Quick autofill test message to verify contact delivery.",
+    elapsedMs: 600,
   });
-  assert.equal(fast.valid, true);
-  assert.equal(fast.silentDrop, true);
+  assert.equal(fastHuman.valid, true);
+  assert.equal(fastHuman.silentDrop, undefined);
+  assert.equal(fastHuman.status, "new");
+  assert.equal(fastHuman.spamScore, 15);
 });
 
 test("classifyContactSubmission routes automated AI tool directory pitches straight to Spam", () => {

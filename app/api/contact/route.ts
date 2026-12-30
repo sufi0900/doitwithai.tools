@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     subject: typeof body.subject === "string" ? body.subject : "",
     message: typeof body.message === "string" ? body.message : "",
     sourcePage: typeof body.sourcePage === "string" ? body.sourcePage : "/contact",
-    honeypot: typeof body.companyWebsite === "string" ? body.companyWebsite : "",
+    honeypot: typeof body.hpToken === "string" ? body.hpToken : "",
     elapsedMs: typeof body.elapsedMs === "number" ? body.elapsedMs : undefined,
   });
 
