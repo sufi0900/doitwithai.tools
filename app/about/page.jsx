@@ -12,11 +12,15 @@ function generateOGImageURL(params) {
 }
 
 const ogImageUrl = generateOGImageURL({
+  v: "2027-01",
   title:
     "About Do It With AI — Authority-First AI Content, SEO Studio & 100+ Free Tools",
+  subtitle:
+    "Built by Sufian Mustafa to replace generic AI filler with Brand DNA, Knowledge Vault RAG, verified claims, and 1-click publishing.",
   category: "Our Mission",
   ctaText: "Explore Our Story",
-  features: "Brand DNA Studio,WordPress 1-Click,Search Console Sync",
+  features:
+    "Brand Knowledge Vault,WordPress 1-Click,8-Channel Social,Search Console Sync",
 });
 
 export const metadata = {

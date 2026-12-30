@@ -1,306 +1,376 @@
-// app/api/og/route.js - Optimized for performance and visibility
-import { ImageResponse } from 'next/og';
+// app/api/og/route.js — Executive Dark-SaaS Dynamic Open Graph Image Engine (1200x630)
+import { ImageResponse } from "next/og";
 
-// Use default Node.js runtime so @opennextjs/cloudflare bundles ImageResponse cleanly.
+const ACCENTS = {
+  blue: {
+    main: "#5271FF",
+    soft: "rgba(82, 113, 255, 0.22)",
+    border: "rgba(124, 154, 255, 0.45)",
+    pillText: "#C7D7FF",
+    glow: "rgba(82, 113, 255, 0.34)",
+  },
+  purple: {
+    main: "#7C3AED",
+    soft: "rgba(124, 58, 237, 0.22)",
+    border: "rgba(167, 139, 250, 0.45)",
+    pillText: "#DDD6FE",
+    glow: "rgba(124, 58, 237, 0.32)",
+  },
+  green: {
+    main: "#10B981",
+    soft: "rgba(16, 185, 129, 0.20)",
+    border: "rgba(52, 211, 153, 0.45)",
+    pillText: "#A7F3D0",
+    glow: "rgba(16, 185, 129, 0.28)",
+  },
+  emerald: {
+    main: "#10B981",
+    soft: "rgba(16, 185, 129, 0.20)",
+    border: "rgba(52, 211, 153, 0.45)",
+    pillText: "#A7F3D0",
+    glow: "rgba(16, 185, 129, 0.28)",
+  },
+};
+
+function BrandMark() {
+  return (
+    <div
+      style={{
+        width: 52,
+        height: 52,
+        borderRadius: 14,
+        background: "linear-gradient(135deg, #5271FF 0%, #3B5BDB 100%)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        border: "1px solid rgba(255, 255, 255, 0.22)",
+        boxShadow: "0 10px 26px rgba(82, 113, 255, 0.45)",
+      }}
+    >
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect x="3" y="3" width="22" height="22" rx="6" stroke="#FFFFFF" strokeWidth="2.2" />
+        <path d="M9 18.5V9.5H13.2C15.5 9.5 17 11 17 14C17 17 15.5 18.5 13.2 18.5H9Z" stroke="#FFFFFF" strokeWidth="2.1" />
+        <circle cx="19.8" cy="17.8" r="1.8" fill="#34D399" />
+      </svg>
+    </div>
+  );
+}
+
+function parseFeaturePills(raw, fallback) {
+  if (typeof raw === "string" && raw.trim().length > 0) {
+    const items = raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    if (items.length > 0) return items;
+  }
+  return fallback;
+}
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    
-    // Simplified parameters - removed features
-    const title = searchParams.get('title') || 'Master Generative AI for SEO, Content & Business Growth';
-    const category = searchParams.get('category') || 'AI Tools';
-    const badge = searchParams.get('badge') || 'NEW!';
-    const bgColor = searchParams.get('bgColor') || 'blue';
-    
-    const ctaText = searchParams.get('ctaText') || 'Start Your AI Journey';
+    const variant = (searchParams.get("variant") || "default").trim().toLowerCase();
+    const isHomepage = variant === "homepage";
 
-    if (searchParams.get("variant") === "homepage") {
-      return new ImageResponse(
+    const rawTitle =
+      searchParams.get("title") ||
+      (isHomepage
+        ? "Optimize your SEO and publish brand-personalized content for Google & AI."
+        : "Authority-First AI SEO & Content Studio");
+    const title = rawTitle.trim().slice(0, 125);
+
+    const subtitle = (
+      searchParams.get("subtitle") ||
+      (isHomepage
+        ? "Connect your website once for Brand DNA, Knowledge Vault RAG, 60-Sec Expert Interviews, WordPress 1-Click, and 8-Channel Direct Social Publishing."
+        : "")
+    )
+      .trim()
+      .slice(0, 170);
+
+    const category = (
+      searchParams.get("category") ||
+      (isHomepage ? "AUTHORITY-FIRST AI SEO STUDIO · 2027" : "DO IT WITH AI STUDIO")
+    )
+      .trim()
+      .slice(0, 48);
+
+    const ctaText = (
+      searchParams.get("ctaText") ||
+      (isHomepage ? "Start Free in Studio" : "Explore Studio Free")
+    )
+      .trim()
+      .slice(0, 32);
+
+    const bgColor = (searchParams.get("bgColor") || "blue").trim().toLowerCase();
+    const accent = ACCENTS[bgColor] || ACCENTS.blue;
+
+    const features = parseFeaturePills(
+      searchParams.get("features"),
+      isHomepage
+        ? [
+            "Brand Knowledge Vault (RAG)",
+            "Claim Verification Audit",
+            "WordPress + 8 Social Channels",
+            "100+ Free SEO Tools",
+          ]
+        : [
+            "Brand DNA & Knowledge Vault",
+            "1-Click WordPress & Social",
+            "Live SEO Audits & 100+ Tools",
+          ],
+    );
+
+    const titleFontSize =
+      title.length > 88 ? 44 : title.length > 64 ? 50 : title.length > 42 ? 56 : 62;
+
+    return new ImageResponse(
+      (
         <div
           style={{
             width: "100%",
             height: "100%",
             display: "flex",
             flexDirection: "column",
-            justifyContent: "center",
-            padding: "80px",
-            background: "#5271FF",
-            color: "#fff",
+            justifyContent: "space-between",
+            padding: "54px 64px",
+            background: "linear-gradient(135deg, #070B16 0%, #0D162C 56%, #090F20 100%)",
+            color: "#F8FAFC",
+            position: "relative",
+            overflow: "hidden",
+            fontFamily: "Inter, system-ui, -apple-system, sans-serif",
           }}
         >
-          <div style={{ fontSize: 28, marginBottom: 40 }}>
-            Do It With AI Tools
-          </div>
+          {/* Subtle Ambient Glows */}
           <div
             style={{
-              fontSize: 76,
-              fontWeight: 700,
-              lineHeight: 1.1,
-              maxWidth: 1000,
+              position: "absolute",
+              top: -140,
+              right: -120,
+              width: 520,
+              height: 520,
+              borderRadius: "50%",
+              background: `radial-gradient(circle, ${accent.glow} 0%, rgba(7, 11, 22, 0) 70%)`,
+              display: "flex",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              bottom: -180,
+              left: -120,
+              width: 480,
+              height: 480,
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(7, 11, 22, 0) 70%)",
+              display: "flex",
+            }}
+          />
+
+          {/* Clean Inner Structural Frame */}
+          <div
+            style={{
+              position: "absolute",
+              top: 20,
+              left: 20,
+              right: 20,
+              bottom: 20,
+              borderRadius: 24,
+              border: "1px solid rgba(148, 163, 184, 0.18)",
+              display: "flex",
+            }}
+          />
+
+          {/* Top Bar: Brand Identity + Category Eyebrow Pill */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              zIndex: 2,
             }}
           >
-            {title}
-          </div>
-        </div>,
-        {
-          width: 1200,
-          height: 630,
-          headers: {
-            'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
-            'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
-          },
-        },
-      );
-    }
-
-    // Streamlined color schemes for better performance
-    const colorSchemes = {
-      blue: {
-        primary: '#2563eb',
-        secondary: '#1d4ed8',
-        accent: '#3b82f6',
-        light: '#60a5fa',
-        gradient: 'linear-gradient(135deg, #bfdbfe 0%, #c7d2fe 50%, #ddd6fe 100%)',
-      },
-      purple: {
-        primary: '#8b5cf6',
-        secondary: '#7c3aed',
-        accent: '#a78bfa',
-        light: '#c4b5fd',
-        gradient: 'linear-gradient(135deg, #e0e7ff 0%, #ede9fe 50%, #fae8ff 100%)',
-      },
-      green: {
-        primary: '#10b981',
-        secondary: '#059669',
-        accent: '#34d399',
-        light: '#6ee7b7',
-        gradient: 'linear-gradient(135deg, #dcfce7 0%, #d1fae5 50%, #a7f3d0 100%)',
-      }
-    };
-
-    const currentScheme = colorSchemes[bgColor] || colorSchemes.blue;
-
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            height: '100%',
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: currentScheme.gradient,
-            position: 'relative',
-            overflow: 'hidden',
-            fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-          }}
-        >
-          {/* Minimal background elements for better performance */}
-          <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: 'absolute', top: 0, left: 0, opacity: 0.5 }}>
-            <defs>
-              <linearGradient id="neuralGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor={currentScheme.primary} stopOpacity="0.7" />
-                <stop offset="100%" stopColor={currentScheme.accent} stopOpacity="0.4" />
-              </linearGradient>
-              <linearGradient id="circuitGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor={currentScheme.primary} stopOpacity="0.6" />
-                <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.4" />
-              </linearGradient>
-            </defs>
-            {/* Reduced nodes for performance */}
-            <circle cx="1050" cy="110" r="8" fill={currentScheme.accent} opacity="0.7" />
-            <circle cx="200" cy="480" r="8" fill="#8b5cf6" opacity="0.7" />
-            <circle cx="600" cy="470" r="8" fill="#10b981" opacity="0.7" />
-            <circle cx="1000" cy="480" r="8" fill="#8b5cf6" opacity="0.7" />
-            {/* Simplified Circuit Pattern */}
-            <rect x="50" y="250" width="200" height="120" rx="15" fill="none" stroke="url(#circuitGradient)" strokeWidth="2" opacity="0.6" />
-            <rect x="950" y="280" width="180" height="100" rx="12" fill="none" stroke="url(#circuitGradient)" strokeWidth="2" opacity="0.6" />
-            {/* Reduced Data Flow Lines */}
-            <path d="M60,280 L240,280" stroke={currentScheme.primary} strokeWidth="2" opacity="0.7" strokeDasharray="5,5" />
-            <path d="M60,320 L240,320" stroke={currentScheme.light} strokeWidth="2" opacity="0.7" strokeDasharray="5,5" />
-            <path d="M960,310 L1120,310" stroke="#8b5cf6" strokeWidth="2" opacity="0.7" strokeDasharray="5,5" />
-            {/* Simplified AI pattern elements */}
-            <polygon points="100,350 120,330 140,350 120,370" fill="#10b981" opacity="0.5" />
-            <polygon points="1100,200 1120,180 1140,200 1120,220" fill="#8b5cf6" opacity="0.5" />
-          </svg>
-
-          {/* Main content container */}
-       <div
-  style={{
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    textAlign: 'center',
-    padding: '60px 40px',
-    zIndex: 10,
-    position: 'relative',
-    maxWidth: '1120px',
-  }}
->
-  {/* Logo and Brand Section - Now Correctly Spaced */}
-  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
-    {/* This is the container for the logo, now with the correct margin */}
-    <div
-      style={{
-        width: '122px',
-        height: '122px',
-        borderRadius: '28px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight:"6px",
-     
-      }}
-    >
-        <img
-  src={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://doitwithai.tools'}/doitwithai-logo-square.png`}
-  width={142}
-  height={142}
-  style={{
-  paddingRight: "10px",
-    objectFit: 'contain',
-  }}
-   alt="DoItWithAI.tools Logo"
-/>
-
- </div>
-           
-              {/* Brand Name - Enhanced visibility */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-      <h1
-        style={{
-          fontSize: '72px',
-          fontWeight: '900',
-          background: `linear-gradient(135deg, ${currentScheme.primary}, ${currentScheme.secondary})`,
-          backgroundClip: 'text',
-          color: 'transparent',
-          margin: 0,
-          textShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-          letterSpacing: '-2px',
-          fontFamily: 'Inter, system-ui, sans-serif',
-          lineHeight: '0.9',
-        }}
-      >
-        DoItWithAI.tools
-      </h1>
-      
-      {/* Enhanced Badge */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #10b981, #059669)',
-          color: 'white',
-          padding: '8px 16px', // Reduced padding
-          borderRadius: '32px',
-          fontSize: '16px', // Reduced font size
-          fontWeight: '800',
-          textTransform: 'uppercase',
-          boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)',
-          border: '3px solid rgba(255, 255, 255, 0.4)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        <div
-          style={{
-            width: '12px', // Reduced size for dot
-            height: '12px', // Reduced size for dot
-            borderRadius: '50%',
-            backgroundColor: '#a7f3d0' // New color for dot
-          }}
-        />
-        {badge}
-      </div>
-    </div>
-  </div>
-            {/* Main Title - Optimized for readability */}
-            <h2
-              style={{
-                fontSize: title.length > 60 ? '44px' : title.length > 40 ? '52px' : '60px',
-                fontWeight: '800',
-                color: '#111827',
-                textAlign: 'center',
-                lineHeight: '1.1',
-                marginBottom: '48px',
-                maxWidth: '1000px',
-                textShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
-                letterSpacing: '-0.5px',
-                fontFamily: 'Inter, system-ui, sans-serif',
-              }}
-            >
-              {title}
-            </h2>
-
-            {/* Enhanced Call to Action Button - Much larger and more visible */}
-            <div
-              style={{
-                background: `linear-gradient(135deg, ${currentScheme.primary}, ${currentScheme.secondary})`,
-                border: '4px solid rgba(255, 255, 255, 0.4)',
-                borderRadius: '32px',
-                padding: '28px 56px',
-                color: 'white',
-                fontSize: '32px',
-                fontWeight: '900',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '20px',
-                backdropFilter: 'blur(12px)',
-                boxShadow: '0 12px 40px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
-                textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)',
-                transform: 'translateY(-2px)',
-              }}
-            >
-              <div style={{ 
-                fontSize: '36px', 
-                filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3))' 
-              }}>
-                🚀
-              </div>
-              <span style={{ letterSpacing: '-0.5px' }}>{ctaText}</span>
-              <div style={{ 
-                fontSize: '32px', 
-                transform: 'translateX(4px)',
-                fontWeight: '900'
-              }}>
-                →
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <BrandMark />
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span
+                  style={{
+                    fontSize: 27,
+                    fontWeight: 800,
+                    letterSpacing: "-0.02em",
+                    color: "#FFFFFF",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  Do It With AI
+                </span>
+                <span
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 600,
+                    color: "#94A3B8",
+                    marginTop: 2,
+                  }}
+                >
+                  doitwithai.tools
+                </span>
               </div>
             </div>
 
-          
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 18px",
+                borderRadius: 999,
+                background: accent.soft,
+                border: `1px solid ${accent.border}`,
+                color: accent.pillText,
+                fontSize: 14,
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+              }}
+            >
+              <div
+                style={{
+                  width: 9,
+                  height: 9,
+                  borderRadius: "50%",
+                  background: "#34D399",
+                  display: "flex",
+                }}
+              />
+              <span>{category}</span>
+            </div>
           </div>
 
-          {/* Bottom Brand Watermark - Enhanced visibility */}
+          {/* Center Hero Copy */}
           <div
             style={{
-              position: 'absolute',
-              bottom: '32px',
-              right: '48px',
-              color: '#374151',
-              fontSize: '20px',
-              fontWeight: '700',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)',
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: 18,
+              zIndex: 2,
+              maxWidth: 1060,
             }}
           >
             <div
               style={{
-                width: '24px',
-                height: '24px',
-                borderRadius: '24px',
-                background: `linear-gradient(135deg, ${currentScheme.primary}, ${currentScheme.secondary})`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '16px',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                fontSize: titleFontSize,
+                fontWeight: 800,
+                lineHeight: 1.12,
+                letterSpacing: "-0.03em",
+                color: "#FFFFFF",
+                display: "flex",
               }}
-            />
-            doitwithai.tools
+            >
+              {title}
+            </div>
+
+            {subtitle ? (
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 500,
+                  lineHeight: 1.42,
+                  color: "#CBD5E1",
+                  maxWidth: 980,
+                  display: "flex",
+                }}
+              >
+                {subtitle}
+              </div>
+            ) : null}
+
+            {/* Feature Proof Chips */}
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 12,
+                marginTop: 8,
+              }}
+            >
+              {features.map((feat, idx) => (
+                <div
+                  key={`${feat}-${idx}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "9px 16px",
+                    borderRadius: 12,
+                    background: "rgba(15, 23, 42, 0.85)",
+                    border: "1px solid rgba(148, 163, 184, 0.24)",
+                    color: "#E2E8F0",
+                    fontSize: 16,
+                    fontWeight: 600,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: "50%",
+                      background: idx % 2 === 0 ? accent.main : "#34D399",
+                      display: "flex",
+                    }}
+                  />
+                  <span>{feat}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Bottom Bar: Trust Footer + Clean CTA Pill */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              paddingTop: 18,
+              borderTop: "1px solid rgba(148, 163, 184, 0.16)",
+              zIndex: 2,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                fontSize: 17,
+                fontWeight: 600,
+                color: "#94A3B8",
+              }}
+            >
+              <span>Built for Google Search, AI Overviews &amp; Answer Engines</span>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "12px 24px",
+                borderRadius: 14,
+                background: accent.main,
+                color: "#FFFFFF",
+                fontSize: 18,
+                fontWeight: 800,
+                boxShadow: "0 10px 28px rgba(82, 113, 255, 0.4)",
+              }}
+            >
+              <span>{ctaText}</span>
+              <span>→</span>
+            </div>
           </div>
         </div>
       ),
@@ -308,16 +378,15 @@ export async function GET(request) {
         width: 1200,
         height: 630,
         headers: {
-          'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
-          'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          "Cache-Control":
+            "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+          "CDN-Cache-Control":
+            "public, s-maxage=86400, stale-while-revalidate=604800",
         },
-      }
+      },
     );
   } catch (e) {
-    console.log(`OG Image generation error: ${e.message}`);
-    return new Response(`Failed to generate the image`, {
-      status: 500,
-    });
+    console.log(`OG Image generation error: ${e?.message || e}`);
+    return new Response("Failed to generate OG image", { status: 500 });
   }
 }
-

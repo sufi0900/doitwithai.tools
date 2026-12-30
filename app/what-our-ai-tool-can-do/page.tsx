@@ -11,9 +11,19 @@ import {
 
 const pageUrl = "https://doitwithai.tools/what-our-ai-tool-can-do";
 const title =
-  "What Our AI Tool Can Do — Do It AI Workspace & 90+ Portable Engines | Do It With AI";
+  "What Do It With AI Can Do — Authority Studio & 100+ Free SEO Engines";
 const description =
-  "Discover what Do It AI can do for your search rankings and workflows. Put AI to work: 90+ specialized SEO, content, and schema engines in one unified agent. Run audits, craft meta tags, or download offline PC tools.";
+  "Discover what Do It With AI can do for your Google and AI search visibility: 100+ specialized SEO, AEO/GEO, content, and schema engines plus our connected Authority Studio.";
+const capabilitiesOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "Platform Capabilities",
+  title: "What Do It With AI Can Do for Google & AI Search",
+  subtitle:
+    "Explore our connected Authority Content Studio, 8-channel direct publishing, and 100+ free browser SEO utilities.",
+  features:
+    "AEO & GEO Audits,36-Signal On-Page,Brand Knowledge Vault,100+ Portable Tools",
+  ctaText: "Explore Capabilities",
+}).toString()}`;
 
 export const metadata: Metadata = {
   title,
@@ -24,14 +34,21 @@ export const metadata: Metadata = {
     description,
     url: pageUrl,
     type: "website",
-    siteName: "Do It With AI Tools",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    siteName: "Do It With AI",
+    images: [
+      {
+        url: capabilitiesOgImage,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [capabilitiesOgImage],
   },
 };
 

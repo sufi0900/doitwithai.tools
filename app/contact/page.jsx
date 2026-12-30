@@ -49,27 +49,31 @@ export const metadata = {
     locale: "en_US",
     images: [{
       url: generateOGImageURL({
-        title: 'Contact us for any inquiries about AI tools, support, or collaboration opportunities.',
-        // description field is removed
-        category: 'Contact Us',
-        ctaText: 'Message Us',
-        features: 'AI Support,SEO Help,Partnerships',
+        v: "2027-01",
+        title: "Contact Do It With AI — Studio Support, SEO & Partnerships",
+        subtitle:
+          "Reach our team directly for Studio & billing help, feature ideas, or collaborations.",
+        category: "Contact Us",
+        ctaText: "Send a Message",
+        features: "24h Response,Studio & Billing Support,Partnerships,Direct Inbox",
       }),
       width: 1200,
       height: 630,
-      alt: 'Contact doitwithai.tools - AI and SEO Support',
+      alt: "Contact Do It With AI — Studio Support, SEO & Partnerships",
     }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Get in Touch with doitwithai.tools",
+    title: "Get in Touch with Do It With AI",
     description: "Fill out the form to send us your message. We'll respond to your inquiry as soon as possible.",
     images: [generateOGImageURL({
-      title: 'Contact us for any inquiries about AI tools, support, or collaboration opportunities.',
-      // description field is removed
-      category: 'Contact Us',
-      ctaText: 'Message Us',
-      features: 'AI Support,SEO Help,Partnerships',
+      v: "2027-01",
+      title: "Contact Do It With AI — Studio Support, SEO & Partnerships",
+      subtitle:
+        "Reach our team directly for Studio & billing help, feature ideas, or collaborations.",
+      category: "Contact Us",
+      ctaText: "Send a Message",
+      features: "24h Response,Studio & Billing Support,Partnerships,Direct Inbox",
     })],
     creator: "@doitwithai",
   },

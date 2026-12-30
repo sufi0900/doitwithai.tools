@@ -5,6 +5,16 @@ const pageUrl = "https://doitwithai.tools/pricing";
 const title = "Pricing | Do It With AI Studio — Free, Starter, Pro & Agency Plans";
 const description =
   "Compare Do It With AI Studio plans: Free ($0/mo with 2 articles, WordPress 1-click publishing, 1 direct social channel & GSC sync), Starter ($9/mo, 20,000 words, 3 direct social channels), Pro ($19/mo, 87,500 words, all 8 direct social channels + Shorts/TikTok MP4), and Agency ($49/mo, 337,500 words across 15 sites).";
+const pricingOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "Transparent Studio Pricing",
+  title: "Start Free. Scale With Starter $9, Pro $19 & Agency $49",
+  subtitle:
+    "WordPress 1-click publishing, Google Search Console sync, Brand Knowledge Vault, and 8-channel direct social publishing included.",
+  features:
+    "Free Plan Forever,WordPress Included,8 Direct Social Channels,No Credit Card",
+  ctaText: "Compare Plans",
+}).toString()}`;
 
 export const metadata: Metadata = {
   title,
@@ -36,13 +46,20 @@ export const metadata: Metadata = {
     url: pageUrl,
     type: "website",
     siteName: "Do It With AI",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [
+      {
+        url: pricingOgImage,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [pricingOgImage],
   },
 };
 

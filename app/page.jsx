@@ -3,7 +3,17 @@ import { homepage } from "@/features/homepage/content";
 import { homepageSchema } from "@/features/homepage/schema";
 
 const origin = "https://doitwithai.tools";
-const ogImage = `${origin}/api/og?variant=homepage&title=${encodeURIComponent(homepage.headline)}`;
+const ogImage = `${origin}/api/og?${new URLSearchParams({
+  variant: "homepage",
+  v: "2027-01",
+  title: homepage.headline,
+  subtitle:
+    "Connect your website once for Brand DNA, Knowledge Vault RAG, 60-Sec Expert Interviews, WordPress 1-Click & 8-Channel Direct Social Publishing.",
+  category: "Authority-First AI SEO Studio · 2027",
+  features:
+    "Brand Knowledge Vault,Claim Verification Audit,WordPress + 8 Socials,100+ Free SEO Tools",
+  ctaText: "Start Free in Studio",
+}).toString()}`;
 
 export const revalidate = 3600;
 

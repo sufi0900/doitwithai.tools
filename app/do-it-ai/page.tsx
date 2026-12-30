@@ -4,9 +4,19 @@ import DoItAiDashboardClient from "@/features/do-it-ai/DoItAiDashboardClient";
 
 const pageUrl = "https://doitwithai.tools/do-it-ai";
 const title =
-  "Do It AI — Unified AI SEO, Content & Tool Builder Workspace | Do It With AI";
+  "Do It AI — Unified AI SEO, Content & 100+ Tool Workspace | Do It With AI";
 const description =
-  "Don't just chat with AI—Do It With AI. Run 90+ specialized SEO, content, and visual tools in one unified dashboard, query our knowledge base, and download portable HTML/React tool code.";
+  "Don't just chat with AI—Do It With AI. Run 100+ specialized SEO, AEO/GEO, content, and visual tools in one unified command workspace and download portable browser tools.";
+const doItAiOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "Do It AI Command Workspace",
+  title: "Unified AI SEO, Content & 100+ Tool Workspace",
+  subtitle:
+    "Run live SEO audits, schema checks, content workflows, and portable browser utilities from one workspace.",
+  features:
+    "100+ SEO Utilities,AEO & GEO Ready,Live URL Checks,Portable .ZIP Packs",
+  ctaText: "Launch Do It AI",
+}).toString()}`;
 
 export const metadata: Metadata = {
   title,
@@ -17,13 +27,20 @@ export const metadata: Metadata = {
     description,
     url: pageUrl,
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [
+      {
+        url: doItAiOgImage,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [doItAiOgImage],
   },
 };
 

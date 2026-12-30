@@ -6,6 +6,17 @@ import { collectionSchema, tools } from "@/features/tool-catalog/catalog";
 
 export const revalidate = 3600;
 
+const toolsOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "Free Browser SEO Tools",
+  title: `${tools.length}+ Free AI SEO, AEO/GEO & Content Tools`,
+  subtitle:
+    "Run live URL audits, keyword clustering, schema validation, Core Web Vitals checks, and visual cards directly in your browser.",
+  features:
+    "No Signup Required,Live URL Audits,AEO & GEO Checks,Offline .ZIP Packs",
+  ctaText: "Browse 100+ Tools",
+}).toString()}`;
+
 export const metadata: Metadata = {
   title:
     "Free AI SEO, Content Writing & Digital Marketing Tools | Do It With AI Tools",
@@ -36,14 +47,21 @@ export const metadata: Metadata = {
       "Practical AI tools for On-Page SEO, Technical SEO, Content Writing, Keyword Research, and Social Media workflows.",
     url: "https://doitwithai.tools/tools",
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [
+      {
+        url: toolsOgImage,
+        width: 1200,
+        height: 630,
+        alt: "Free AI SEO, Content Writing & Digital Marketing Tools — Do It With AI",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Free AI SEO, Content Writing & Digital Marketing Tools",
     description:
       "Practical AI tools for On-Page SEO, Technical SEO, Content Writing, Keyword Research, and Social Media workflows.",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [toolsOgImage],
   },
 };
 

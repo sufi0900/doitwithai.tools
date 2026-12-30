@@ -35,10 +35,13 @@ export const metadata = {
     images: [
       {
         url: generateOGImageURL({
+          v: "2027-01",
           title: "Frequently Asked Questions — Authority AI SEO Studio, AEO & GEO",
-          category: "FAQ",
+          subtitle:
+            "Answers on Brand Knowledge Vault RAG, 60-Second Expert Interviews, 8-channel direct social publishing & 100+ free tools.",
+          category: "FAQ & Answers",
           ctaText: "Explore Answers",
-          features: "Knowledge Vault,Claim Audit,AEO & GEO,100+ Tools",
+          features: "Knowledge Vault,Claim Audit,8 Direct Socials,100+ Tools",
         }),
         width: 1200,
         height: 630,
@@ -54,12 +57,17 @@ export const metadata = {
     card: "summary_large_image",
     title: pageTitle,
     description: pageDescription,
-    image: generateOGImageURL({
-      title: "Frequently Asked Questions — Authority AI SEO Studio, AEO & GEO",
-      category: "FAQ",
-      ctaText: "Explore Answers",
-      features: "Knowledge Vault,Claim Audit,AEO & GEO,100+ Tools",
-    }),
+    images: [
+      generateOGImageURL({
+        v: "2027-01",
+        title: "Frequently Asked Questions — Authority AI SEO Studio, AEO & GEO",
+        subtitle:
+          "Answers on Brand Knowledge Vault RAG, 60-Second Expert Interviews, 8-channel direct social publishing & 100+ free tools.",
+        category: "FAQ & Answers",
+        ctaText: "Explore Answers",
+        features: "Knowledge Vault,Claim Audit,8 Direct Socials,100+ Tools",
+      }),
+    ],
   },
   robots: "index, follow",
   alternates: {

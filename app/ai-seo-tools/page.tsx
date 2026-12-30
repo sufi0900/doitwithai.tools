@@ -18,10 +18,13 @@ import {
 
 const pageUrl = "https://doitwithai.tools/ai-seo-tools";
 const ogUrl = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
   title: "Free AI SEO Tools for Titles, URLs & Schema",
-  category: "Do It With AI Tools",
-  ctaText: "Explore the AI SEO Toolkit",
-  features: "Meta Titles,Short URL Slugs,Complete JSON-LD",
+  subtitle:
+    "Context-aware generators for pixel-checked meta titles, clean URL slugs, and complete @graph JSON-LD markup.",
+  category: "AI SEO Toolkit",
+  ctaText: "Explore AI SEO Tools",
+  features: "Meta Titles,Short URL Slugs,Complete JSON-LD,Free in Browser",
 }).toString()}`;
 
 export const metadata: Metadata = {

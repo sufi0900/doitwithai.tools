@@ -17,6 +17,7 @@ const inter = Inter({
 });
 
 export const metadata = {
+  metadataBase: new URL("https://doitwithai.tools"),
   other: {
     "google-adsense-account": "ca-pub-1402360917878288",
   },

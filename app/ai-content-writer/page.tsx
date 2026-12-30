@@ -26,6 +26,16 @@ const description =
   "An authority-first AI content writer grounded in your Brand Knowledge Vault, 60-second expert interviews, real visual proof, and claim verification—built to rank across Google and AI search.";
 const heroHeadline =
   "AI SEO Content Writer Built to Grow Your Business on Google & AI.";
+const writerOgImage = `${origin}/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "AI SEO Content Writer",
+  title: "Authority-First AI Content Writer for Google & AI Search",
+  subtitle:
+    "Grounded in your Brand Knowledge Vault, 60-Sec Expert Interviews, Vision proof images & deterministic claim verification.",
+  features:
+    "Brand Knowledge Vault,60-Sec Expert Interview,Claim Verification,WordPress + 8 Socials",
+  ctaText: "Start Writing Free",
+}).toString()}`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -68,7 +78,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: `${origin}/ogimage.png`,
+        url: writerOgImage,
         width: 1200,
         height: 630,
         type: "image/png",
@@ -82,7 +92,7 @@ export const metadata: Metadata = {
     creator: "@doitwithaitools",
     title,
     description,
-    images: [`${origin}/ogimage.png`],
+    images: [writerOgImage],
   },
 };
 

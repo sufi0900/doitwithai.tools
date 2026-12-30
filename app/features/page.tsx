@@ -27,6 +27,16 @@ const pageUrl = "https://doitwithai.tools/features";
 const title = "Do It With AI Studio Features — Complete AI SEO Platform";
 const description =
   "Explore every tool inside Do It With AI Studio: Brand DNA & Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification Audit, keyword research, AI writing, 1-click WordPress & 8-channel direct social publishing, and SEO audits.";
+const featuresOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
+  v: "2027-01",
+  category: "Studio Features",
+  title: "11 Connected AI SEO, Content & Social Publishing Modules",
+  subtitle:
+    "Connect your website once for Brand DNA, Knowledge Vault RAG, WordPress 1-Click, 8-Channel Direct Social Publishing & SEO workbenches.",
+  features:
+    "Brand DNA & Vault,Live SERP & GSC,WordPress + 8 Socials,3 SEO Workbenches",
+  ctaText: "Explore Studio Free",
+}).toString()}`;
 
 export const metadata: Metadata = {
   title,
@@ -63,13 +73,20 @@ export const metadata: Metadata = {
     description,
     url: pageUrl,
     type: "website",
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [
+      {
+        url: featuresOgImage,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://doitwithai.tools/ogimage.png"],
+    images: [featuresOgImage],
   },
 };
 
