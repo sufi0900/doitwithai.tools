@@ -10,7 +10,7 @@ import { CACHE_KEYS } from '@/React_Query_Caching/cacheKeys';
 import { usePageCache } from '@/React_Query_Caching/usePageCache';
 import { cacheSystem } from '@/React_Query_Caching/cacheSystem';
 import { CacheStatusIndicator } from '@/React_Query_Caching/CacheStatusIndicator';
-import { getStaticArticlesByType } from '@/features/articles/legacy/staticArticles';
+import { getStaticArticlesByType } from '@/features/articles/legacy/staticArticlesRegistry';
 
 const ReusableCachedAllBlogs = ({
   currentPage = 1,

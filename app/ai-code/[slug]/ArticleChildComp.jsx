@@ -15,7 +15,7 @@ import {
   getStaticArticle,
   getStaticArticlesByType,
   getClusterRelatedArticles,
-} from "@/features/articles/legacy/staticArticles";
+} from "@/features/articles/legacy/staticArticlesRegistry";
 
 export default function ArticleChildComp({ serverData, params, schemaType }) {
   const currentSlug = params.slug;
