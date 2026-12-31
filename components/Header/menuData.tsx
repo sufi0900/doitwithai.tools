@@ -61,6 +61,12 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
+        id: 126,
+        title: "Social Media Marketing 2027",
+        path: "/social-media-marketing",
+        newTab: false,
+      },
+      {
         id: 114,
         title: "Do It AI Command Workspace",
         path: "/do-it-ai",

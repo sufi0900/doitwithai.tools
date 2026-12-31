@@ -3,6 +3,7 @@ import { publishedPrompts, promptDetails, promptPath } from "../features/prompts
 import registry from "../features/tool-catalog/registry.json";
 import { contentSitemapEntries, toolSitemapEntries } from "../features/guides/content-routes.mjs";
 import { CASE_STUDIES } from "../lib/case-studies/registry";
+import { SOCIAL_HUB_ARTICLES } from "../lib/social-hub/articles";
 
 const baseURL = "https://doitwithai.tools";
 export const revalidate = 3600;
@@ -26,6 +27,8 @@ const staticPaths = [
   "/free-ai-resources",
   "/case-studies",
   "/digital-marketing-ai-glossary",
+  "/social-media-marketing",
+  "/social-tracker/sufian-mustafa",
   "/blogs",
   "/about",
   "/contact",
@@ -60,9 +63,17 @@ export default async function sitemap() {
       ...(modDate ? { lastModified: new Date(modDate) } : {}),
     };
   });
+  const socialHubEntries = SOCIAL_HUB_ARTICLES.map((article) => {
+    const modDate = article.updatedAt || article.publishedAt;
+    return {
+      url: `${baseURL}/social-media-marketing/${article.slug}`,
+      ...(modDate ? { lastModified: new Date(modDate) } : {}),
+    };
+  });
   const entries = [
     ...staticPaths.map((path) => ({ url: `${baseURL}${path}` })),
     ...caseStudyEntries,
+    ...socialHubEntries,
     ...toolEntries,
     ...promptEntries,
     ...guides,

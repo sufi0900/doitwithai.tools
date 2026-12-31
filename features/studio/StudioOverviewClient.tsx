@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
 import ToolUrlInput from "@/features/tool-ui/ToolUrlInput";
 import {
@@ -704,6 +705,38 @@ export default function StudioOverviewClient() {
               ]
         }
       />
+
+      {/* Growth & Authority Tracker Quick Bridge */}
+      <section
+        aria-label="Growth and Authority Tracker quick access"
+        className={`flex flex-wrap items-center justify-between gap-3 p-4 ${STUDIO_TOKENS.card}`}
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/30 dark:text-[#7E96FF]">
+            <TrendingUp size={16} />
+          </span>
+          <div>
+            <p className="text-xs font-semibold text-slate-900 dark:text-white">
+              Growth &amp; Authority Tracker (Google Search Console + 14 Social Platforms)
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Monitor live GSC clicks &amp; striking-distance queries alongside verified social growth and your SHA-256 public proof ledger.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/studio/growth?tab=gsc" className={STUDIO_TOKENS.secondaryBtn}>
+            <span>Search Console</span>
+          </Link>
+          <Link href="/studio/growth?tab=platforms" className={STUDIO_TOKENS.secondaryBtn}>
+            <span>Social Platforms</span>
+          </Link>
+          <Link href="/studio/growth" className={STUDIO_TOKENS.primaryBtn}>
+            <span>Open Growth Tracker</span>
+            <ArrowRight size={13} />
+          </Link>
+        </div>
+      </section>
 
       {/* Social Channels Strip for Brand Profiles */}
       {isProfile && activeSite.socialProfiles && activeSite.socialProfiles.length > 0 && (

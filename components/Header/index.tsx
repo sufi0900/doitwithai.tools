@@ -1174,6 +1174,17 @@ const Header = () => {
                                           </div>
                                         </Link>
                                         <Link prefetch={false}
+                                          href="/social-media-marketing"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› Social Media Marketing 2027</span>
+                                            <span className="text-[10px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                                              Live Hub
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
                                           href="/blogs"
                                           className="block rounded-xl px-3 py-2 text-xs font-bold text-[#5271FF] transition hover:bg-[#5271FF]/10 dark:text-[#9aabff] dark:hover:bg-slate-800"
                                         >

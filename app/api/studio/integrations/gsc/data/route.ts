@@ -1,6 +1,12 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
+import { getStudioQuotaSnapshotForUser } from "@/lib/billing/studio-entitlements.server";
+import {
+  enforceEdgeRateLimit,
+  readStudioKvJson,
+  writeStudioKvJson,
+} from "@/lib/studio/cloudflare-bindings.server";
 import {
   decryptIntegrationJson,
   encryptIntegrationJson,
@@ -15,6 +21,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { computeGscOrganicScore } from "@/lib/social-tracker/scoring";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 25;
@@ -34,6 +41,29 @@ interface GscAnalyticsRow {
   position?: number;
 }
 
+interface CachedGscPayload {
+  propertyUrl: string;
+  range: { startDate: string; endDate: string };
+  previousRange: { startDate: string; endDate: string };
+  totals: { clicks: number; impressions: number; ctr: number; position: number };
+  previousTotals: { clicks: number; impressions: number; ctr: number; position: number };
+  deltas: {
+    clicksDeltaPct: number | null;
+    impressionsDeltaPct: number | null;
+    ctrDeltaPct: number | null;
+    positionDelta: number | null;
+    organicScore: number;
+  };
+  queries: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  pages: Array<{ page: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  strikingDistance: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  daily: Array<{ date: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  cachedAt: string;
+}
+
+const GSC_CACHE_TTL_SEC = 6 * 3600; // 6 hours (GSC data itself has 24-48h lag)
+const GSC_REFRESH_COOLDOWN_SEC = 15 * 60; // 15 min manual refresh cooldown
+
 const updatePropertySchema = z.object({
   siteId: z.string().uuid(),
   propertyUrl: z.string().min(4).max(400),
@@ -41,6 +71,22 @@ const updatePropertySchema = z.object({
 
 function formatIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function gscCacheKey(userId: string, siteId: string, propertyUrl: string, days: number): string {
+  const hash = createHash("sha256")
+    .update(`${userId}|${siteId}|${propertyUrl}|${days}`)
+    .digest("hex")
+    .slice(0, 28);
+  return `studio:gsc:v2:${hash}`;
+}
+
+function gscRefreshCooldownKey(userId: string, siteId: string): string {
+  const hash = createHash("sha256")
+    .update(`${userId}|${siteId}`)
+    .digest("hex")
+    .slice(0, 24);
+  return `studio:gsc:cd:v1:${hash}`;
 }
 
 async function ensureFreshAccessToken(
@@ -111,6 +157,61 @@ async function queryGscAnalytics(
   return data.rows ?? [];
 }
 
+function summarizeRows(rows: GscAnalyticsRow[]) {
+  const clicks = rows.reduce((sum, r) => sum + (r.clicks ?? 0), 0);
+  const impressions = rows.reduce((sum, r) => sum + (r.impressions ?? 0), 0);
+  const weightedPos = rows.reduce(
+    (sum, r) => sum + (r.position ?? 0) * (r.impressions ?? 0),
+    0,
+  );
+  return {
+    clicks,
+    impressions,
+    ctr: impressions > 0 ? clicks / impressions : 0,
+    position: impressions > 0 ? weightedPos / impressions : 0,
+  };
+}
+
+function applyPlanShape(
+  payload: CachedGscPayload,
+  fullInsightsUnlocked: boolean,
+  sanitizedMetadata: Record<string, unknown>,
+  cached: boolean,
+  planTier: string,
+) {
+  return {
+    ok: true,
+    connected: true,
+    cached,
+    cachedAt: payload.cachedAt,
+    planTier,
+    fullInsightsUnlocked,
+    propertyUrl: payload.propertyUrl,
+    range: payload.range,
+    previousRange: payload.previousRange,
+    metadata: sanitizedMetadata,
+    totals: payload.totals,
+    previousTotals: fullInsightsUnlocked ? payload.previousTotals : null,
+    deltas: fullInsightsUnlocked
+      ? payload.deltas
+      : {
+          clicksDeltaPct: null,
+          impressionsDeltaPct: null,
+          ctrDeltaPct: null,
+          positionDelta: null,
+          organicScore: payload.deltas.organicScore,
+        },
+    queries: fullInsightsUnlocked ? payload.queries : payload.queries.slice(0, 5),
+    totalQueriesAvailable: payload.queries.length,
+    pages: fullInsightsUnlocked ? payload.pages : payload.pages.slice(0, 5),
+    totalPagesAvailable: payload.pages.length,
+    strikingDistance: fullInsightsUnlocked
+      ? payload.strikingDistance
+      : payload.strikingDistance.slice(0, 3),
+    daily: payload.daily,
+  };
+}
+
 export async function GET(request: Request) {
   const edgeLimit = await enforceEdgeRateLimit(
     request,
@@ -138,13 +239,14 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const siteId = (searchParams.get("siteId") || "").trim();
-  const days = Math.min(90, Math.max(7, Number(searchParams.get("days") || 28) || 28));
+  const requestedDays = Math.min(90, Math.max(7, Number(searchParams.get("days") || 28) || 28));
+  const forceRefresh = searchParams.get("refresh") === "1";
 
   if (!siteId) {
     return studioErrorResponse("INVALID_INPUT", "siteId is required.", 400);
   }
 
-  const [integrationRes, siteRes] = await Promise.all([
+  const [integrationRes, siteRes, quota] = await Promise.all([
     auth.supabase
       .from("studio_site_integrations")
       .select("id, site_url, encrypted_credentials, metadata, last_synced_at")
@@ -159,12 +261,17 @@ export async function GET(request: Request) {
       .eq("id", siteId)
       .eq("user_id", auth.userId)
       .maybeSingle(),
+    getStudioQuotaSnapshotForUser(auth.userId),
   ]);
+
+  const fullInsightsUnlocked =
+    !quota.enforcementEnabled || quota.policy.features.gscFullInsightsUnlocked;
+  const days = fullInsightsUnlocked ? requestedDays : 28;
 
   const integration = integrationRes.data;
   if (integrationRes.error || !integration) {
     return NextResponse.json(
-      { ok: true, connected: false },
+      { ok: true, connected: false, fullInsightsUnlocked, planTier: quota.planTier },
       { headers: STUDIO_SECURITY_HEADERS },
     );
   }
@@ -192,14 +299,43 @@ export async function GET(request: Request) {
         ok: true,
         connected: true,
         propertyUrl: "",
+        fullInsightsUnlocked,
+        planTier: quota.planTier,
         metadata: sanitizedMetadata,
         totals: { clicks: 0, impressions: 0, ctr: 0, position: 0 },
+        previousTotals: null,
+        deltas: null,
         queries: [],
         pages: [],
+        strikingDistance: [],
         daily: [],
       },
       { headers: STUDIO_SECURITY_HEADERS },
     );
+  }
+
+  // Serve from 6-hour KV cache unless explicit refresh requested (and past 15-min cooldown)
+  const cacheKey = gscCacheKey(auth.userId, siteId, propertyUrl, days);
+  const cached = await readStudioKvJson<CachedGscPayload>(cacheKey);
+  if (cached && !forceRefresh) {
+    return NextResponse.json(
+      applyPlanShape(cached, fullInsightsUnlocked, sanitizedMetadata, true, quota.planTier),
+      { headers: STUDIO_SECURITY_HEADERS },
+    );
+  }
+
+  if (forceRefresh) {
+    const cdKey = gscRefreshCooldownKey(auth.userId, siteId);
+    const cd = await readStudioKvJson<{ nextMs: number }>(cdKey);
+    if (cd && cd.nextMs > Date.now() && cached) {
+      return NextResponse.json(
+        {
+          ...applyPlanShape(cached, fullInsightsUnlocked, sanitizedMetadata, true, quota.planTier),
+          refreshCooldownSec: Math.ceil((cd.nextMs - Date.now()) / 1000),
+        },
+        { headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
   }
 
   let accessToken: string;
@@ -232,15 +368,24 @@ export async function GET(request: Request) {
   const endDate = new Date();
   endDate.setDate(endDate.getDate() - 2);
   const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - days);
+  startDate.setDate(startDate.getDate() - (days - 1));
+
+  const prevEndDate = new Date(startDate);
+  prevEndDate.setDate(prevEndDate.getDate() - 1);
+  const prevStartDate = new Date(prevEndDate);
+  prevStartDate.setDate(prevStartDate.getDate() - (days - 1));
 
   const range = {
     startDate: formatIsoDate(startDate),
     endDate: formatIsoDate(endDate),
   };
+  const previousRange = {
+    startDate: formatIsoDate(prevStartDate),
+    endDate: formatIsoDate(prevEndDate),
+  };
 
   try {
-    const [queryRows, pageRows, dailyRows] = await Promise.all([
+    const [queryRows, pageRows, dailyRows, prevDailyRows] = await Promise.all([
       queryGscAnalytics(accessToken, propertyUrl, {
         ...range,
         dimensions: ["query"],
@@ -256,55 +401,101 @@ export async function GET(request: Request) {
         dimensions: ["date"],
         rowLimit: 90,
       }),
+      queryGscAnalytics(accessToken, propertyUrl, {
+        ...previousRange,
+        dimensions: ["date"],
+        rowLimit: 90,
+      }).catch(() => [] as GscAnalyticsRow[]),
     ]);
 
-    const totalClicks = dailyRows.reduce((sum, r) => sum + (r.clicks ?? 0), 0);
-    const totalImpressions = dailyRows.reduce((sum, r) => sum + (r.impressions ?? 0), 0);
-    const weightedPos = dailyRows.reduce(
-      (sum, r) => sum + (r.position ?? 0) * (r.impressions ?? 0),
-      0,
-    );
+    const totals = summarizeRows(dailyRows);
+    const previousTotals = summarizeRows(prevDailyRows);
+    const organic = computeGscOrganicScore({
+      clicks: totals.clicks,
+      impressions: totals.impressions,
+      ctr: totals.ctr,
+      avgPosition: totals.position,
+      prevClicks: previousTotals.clicks,
+      prevImpressions: previousTotals.impressions,
+      prevPosition: previousTotals.position,
+    });
 
-    const totals = {
-      clicks: totalClicks,
-      impressions: totalImpressions,
-      ctr: totalImpressions > 0 ? totalClicks / totalImpressions : 0,
-      position: totalImpressions > 0 ? weightedPos / totalImpressions : 0,
+    const ctrDeltaPct =
+      previousTotals.ctr > 0
+        ? Math.round(((totals.ctr - previousTotals.ctr) / previousTotals.ctr) * 10000) / 100
+        : null;
+
+    const queries = queryRows.map((r) => ({
+      query: r.keys?.[0] ?? "",
+      clicks: r.clicks ?? 0,
+      impressions: r.impressions ?? 0,
+      ctr: r.ctr ?? 0,
+      position: r.position ?? 0,
+    }));
+
+    const pages = pageRows.map((r) => ({
+      page: r.keys?.[0] ?? "",
+      clicks: r.clicks ?? 0,
+      impressions: r.impressions ?? 0,
+      ctr: r.ctr ?? 0,
+      position: r.position ?? 0,
+    }));
+
+    // Striking-Distance Quick Wins: Page 2 / bottom Page 1 (Positions 8..20) sorted by impressions
+    const strikingDistance = queries
+      .filter((q) => q.position >= 8 && q.position <= 20 && q.impressions >= 10)
+      .sort((a, b) => b.impressions - a.impressions)
+      .slice(0, 15);
+
+    const freshPayload: CachedGscPayload = {
+      propertyUrl,
+      range,
+      previousRange,
+      totals,
+      previousTotals,
+      deltas: {
+        clicksDeltaPct: organic.clicksDeltaPct,
+        impressionsDeltaPct: organic.impressionsDeltaPct,
+        ctrDeltaPct,
+        positionDelta: organic.positionDelta,
+        organicScore: organic.organicScore,
+      },
+      queries,
+      pages,
+      strikingDistance,
+      daily: dailyRows.map((r) => ({
+        date: r.keys?.[0] ?? "",
+        clicks: r.clicks ?? 0,
+        impressions: r.impressions ?? 0,
+        ctr: r.ctr ?? 0,
+        position: r.position ?? 0,
+      })),
+      cachedAt: new Date().toISOString(),
     };
 
+    await writeStudioKvJson(cacheKey, freshPayload, GSC_CACHE_TTL_SEC);
+    if (forceRefresh) {
+      await writeStudioKvJson(
+        gscRefreshCooldownKey(auth.userId, siteId),
+        { nextMs: Date.now() + GSC_REFRESH_COOLDOWN_SEC * 1000 },
+        GSC_REFRESH_COOLDOWN_SEC,
+      );
+    }
+
     return NextResponse.json(
-      {
-        ok: true,
-        connected: true,
-        propertyUrl,
-        range,
-        metadata: sanitizedMetadata,
-        totals,
-        queries: queryRows.map((r) => ({
-          query: r.keys?.[0] ?? "",
-          clicks: r.clicks ?? 0,
-          impressions: r.impressions ?? 0,
-          ctr: r.ctr ?? 0,
-          position: r.position ?? 0,
-        })),
-        pages: pageRows.map((r) => ({
-          page: r.keys?.[0] ?? "",
-          clicks: r.clicks ?? 0,
-          impressions: r.impressions ?? 0,
-          ctr: r.ctr ?? 0,
-          position: r.position ?? 0,
-        })),
-        daily: dailyRows.map((r) => ({
-          date: r.keys?.[0] ?? "",
-          clicks: r.clicks ?? 0,
-          impressions: r.impressions ?? 0,
-          ctr: r.ctr ?? 0,
-          position: r.position ?? 0,
-        })),
-      },
+      applyPlanShape(freshPayload, fullInsightsUnlocked, sanitizedMetadata, false, quota.planTier),
       { headers: STUDIO_SECURITY_HEADERS },
     );
   } catch {
+    if (cached) {
+      return NextResponse.json(
+        {
+          ...applyPlanShape(cached, fullInsightsUnlocked, sanitizedMetadata, true, quota.planTier),
+          staleFallback: true,
+        },
+        { headers: STUDIO_SECURITY_HEADERS },
+      );
+    }
     return studioErrorResponse(
       "UPSTREAM_UNAVAILABLE",
       "Could not fetch Search Console analytics right now. Verify property permissions and retry.",

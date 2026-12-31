@@ -19,6 +19,7 @@ const STUDIO_LINKS: FooterLinkItem[] = [
   { href: "/studio/technical", label: "Technical SEO Workbench" },
   { href: "/studio/off-page", label: "Off-Page & Backlink Radar" },
   { href: "/studio/social", label: "10-Channel Social Studio" },
+  { href: "/studio/growth", label: "Growth & GSC Tracker", badge: "New" },
 ];
 
 const TOOLS_LINKS: FooterLinkItem[] = [
@@ -44,6 +45,11 @@ const LEARNING_LINKS: FooterLinkItem[] = [
     href: "/digital-marketing-ai-glossary",
     label: "2027 Marketing & AI Glossary",
     badge: "PDF",
+  },
+  {
+    href: "/social-media-marketing",
+    label: "Social Media Marketing 2027",
+    badge: "Live",
   },
   { href: "/ai-seo", label: "AI SEO & GEO Hub" },
   { href: "/ai-tools", label: "AI Tools Reviews" },

@@ -15,6 +15,7 @@ Do It With AI connects to a business website once—syncing Brand DNA, a per-sit
 - **Information Gain Gap Matrix:** Contrasts live SERP consensus against missing differentiator angles before outlining so drafts add original value instead of repeating top-10 summaries.
 - **Deterministic Exact-Number Claim Verification Audit:** Cross-checks exact numbers and units against the Brand Knowledge Vault, Expert Interview answers, and live Research Ledger—flagging any unsourced statistic as \`Needs Verification\` prior to publication.
 - **Direct 1-Click Social Publishing (8 Live Platforms + Pro/Agency Vertical Video):** Connect Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok once inside Studio Integrations to publish posts, infographics, and vertical MP4 Shorts/TikToks directly—without needing a separate social scheduler.
+- **Unified Growth & Authority Tracker (Google Search Console + 14 Social Platforms):** Built natively inside Studio (/studio/growth) with dedicated tabs for Google Search Console progress (clicks, impressions, CTR, positions, striking-distance wins, Day-0 archiving), combined multi-platform social authority (Dual-Axis log10 Authority Level + Fair Growth Momentum), per-platform 5-KPI rubrics, and SHA-256 hash-chained verifiable public profiles (/social-tracker/<handle>).
 
 ## Studio Plans & Pricing (USD/month)
 
@@ -33,6 +34,7 @@ Do It With AI connects to a business website once—syncing Brand DNA, a per-sit
 - [FAQ](https://doitwithai.tools/faq): Direct answers on Brand Knowledge Vault RAG, Expert Interview, Claim Verification, AEO/GEO, /llms.txt, @graph JSON-LD schema, and portable tools.
 - [AI Search Readiness Benchmark Case Study](https://doitwithai.tools/case-studies/ai-search-readiness-benchmark): Empirical research on AI citation readiness, structured data, and technical signals.
 - [2027 Digital Marketing, SEO & AI Glossary + Free PDF](https://doitwithai.tools/digital-marketing-ai-glossary): 369 plain-English acronyms and concepts across 11 modern workflows (SEO, AEO/GEO, GSC/GA4, LLMs, RAG, AI Agents, MCP, APIs & Governance) plus a free 39-page text-selectable PDF at https://doitwithai.tools/digital-marketing-ai-glossary/pdf.
+- [Social Media Marketing 2027 Hub & Live Verified Tracker](https://doitwithai.tools/social-media-marketing): Platform-native 2027 playbooks, custom 14-platform KPI rubrics, and User #1's live SHA-256 verified growth tracker at https://doitwithai.tools/social-tracker/sufian-mustafa.
 - [100+ Free Browser SEO & GEO Tools](https://doitwithai.tools/tools): Standalone browser utilities and downloadable offline/local .ZIP packs.
 - [950+ Engineered SEO Prompt Vault](https://doitwithai.tools/prompts): Variable-driven prompt systems for SEO, AEO/GEO, content, and social growth.
 - [Studio Workspace](https://doitwithai.tools/studio): Launch the connected AI SEO & Content Studio free.

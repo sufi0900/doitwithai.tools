@@ -73,6 +73,14 @@ export interface StudioPlanPolicy {
     directSocialDailyBurstMax: number;
     directSocialVideoUploadsPerMonth: number;
     directSocialMaxVideoMb: number;
+    /** Growth & Authority Tracker (GSC + Multi-Platform Social) limits (-1 = unlimited) */
+    growthTrackedPlatformsMax: number;
+    growthDailySyncCap: number;
+    growthSyncCooldownSec: number;
+    growthHistoryDays: number;
+    growthProofUploadsPerMonth: number;
+    growthPublicProfilesMax: number;
+    growthAiAuditsPerMonth: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -95,6 +103,9 @@ export interface StudioPlanPolicy {
     knowledgeVaultCrossStudioSync: boolean;
     /** Direct video publishing (YouTube Shorts & TikTok + R2 MP4 uploads) — Pro+ */
     directSocialVideoPublishUnlocked: boolean;
+    /** Public opt-in GSC metrics & multi-year unlimited Growth Tracker history */
+    growthPublicGscOptInUnlocked: boolean;
+    growthFullHistoryUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -151,6 +162,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialDailyBurstMax: 4,
       directSocialVideoUploadsPerMonth: 0,
       directSocialMaxVideoMb: 0,
+      growthTrackedPlatformsMax: 3,
+      growthDailySyncCap: 6,
+      growthSyncCooldownSec: 86_400,
+      growthHistoryDays: 90,
+      growthProofUploadsPerMonth: 5,
+      growthPublicProfilesMax: 1,
+      growthAiAuditsPerMonth: 0,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -168,6 +186,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultHybridVectorRag: false,
       knowledgeVaultCrossStudioSync: false,
       directSocialVideoPublishUnlocked: false,
+      growthPublicGscOptInUnlocked: false,
+      growthFullHistoryUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -221,6 +241,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialDailyBurstMax: 15,
       directSocialVideoUploadsPerMonth: 0,
       directSocialMaxVideoMb: 0,
+      growthTrackedPlatformsMax: 6,
+      growthDailySyncCap: 24,
+      growthSyncCooldownSec: 21_600,
+      growthHistoryDays: 365,
+      growthProofUploadsPerMonth: 25,
+      growthPublicProfilesMax: 1,
+      growthAiAuditsPerMonth: 5,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -238,6 +265,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: false,
       directSocialVideoPublishUnlocked: false,
+      growthPublicGscOptInUnlocked: false,
+      growthFullHistoryUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -292,6 +321,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialDailyBurstMax: 40,
       directSocialVideoUploadsPerMonth: 15,
       directSocialMaxVideoMb: 25,
+      growthTrackedPlatformsMax: 14,
+      growthDailySyncCap: 80,
+      growthSyncCooldownSec: 3_600,
+      growthHistoryDays: -1,
+      growthProofUploadsPerMonth: 100,
+      growthPublicProfilesMax: 3,
+      growthAiAuditsPerMonth: 30,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -309,6 +345,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
       directSocialVideoPublishUnlocked: true,
+      growthPublicGscOptInUnlocked: true,
+      growthFullHistoryUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -362,6 +400,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialDailyBurstMax: 120,
       directSocialVideoUploadsPerMonth: 50,
       directSocialMaxVideoMb: 35,
+      growthTrackedPlatformsMax: 14,
+      growthDailySyncCap: 250,
+      growthSyncCooldownSec: 1_800,
+      growthHistoryDays: -1,
+      growthProofUploadsPerMonth: 400,
+      growthPublicProfilesMax: 15,
+      growthAiAuditsPerMonth: 120,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -379,6 +424,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
       directSocialVideoPublishUnlocked: true,
+      growthPublicGscOptInUnlocked: true,
+      growthFullHistoryUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -432,6 +479,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialDailyBurstMax: 500,
       directSocialVideoUploadsPerMonth: -1,
       directSocialMaxVideoMb: 40,
+      growthTrackedPlatformsMax: -1,
+      growthDailySyncCap: 500,
+      growthSyncCooldownSec: 300,
+      growthHistoryDays: -1,
+      growthProofUploadsPerMonth: -1,
+      growthPublicProfilesMax: -1,
+      growthAiAuditsPerMonth: -1,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -449,6 +503,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       knowledgeVaultHybridVectorRag: true,
       knowledgeVaultCrossStudioSync: true,
       directSocialVideoPublishUnlocked: true,
+      growthPublicGscOptInUnlocked: true,
+      growthFullHistoryUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,

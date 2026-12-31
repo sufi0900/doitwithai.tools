@@ -26,6 +26,7 @@ import {
   Plus,
   Share2,
   ShieldCheck,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { hydrateOwnedStudioSites } from "@/lib/studio/cloud-hydration";
@@ -92,6 +93,12 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     href: "/studio/overview",
     label: "Overview & Brand DNA",
     icon: LayoutDashboard,
+    group: "brand",
+  },
+  {
+    href: "/studio/growth",
+    label: "Growth Tracker",
+    icon: TrendingUp,
     group: "brand",
   },
   {

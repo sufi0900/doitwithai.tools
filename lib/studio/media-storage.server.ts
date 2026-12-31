@@ -26,12 +26,14 @@ export type StudioMediaKind =
   | "featured-banner"
   | "infographic"
   | "article-image"
+  | "growth-proof"
   | "export";
 
 const ALLOWED_KINDS = new Set<StudioMediaKind>([
   "featured-banner",
   "infographic",
   "article-image",
+  "growth-proof",
   "export",
 ]);
 
