@@ -82,6 +82,14 @@ export interface StudioPlanPolicy {
     growthPublicProfilesMax: number;
     growthAiAuditsPerMonth: number;
     growthEmbedWidgetsMax: number;
+    /** Social Strategist Agents (Platform DNA, Post Idea Cards) & Content Authority (CA/PCA) limits (-1 = unlimited) */
+    socialPlatformAuditsPerMonth: number;
+    socialPlatformAuditCooldownSec: number;
+    socialIdeaBatchesPerMonth: number;
+    socialKeyframeAuditsPerMonth: number;
+    caVerificationsPerMonth: number;
+    caVisionAuditsPerMonth: number;
+    gritMinerExtractionsPerMonth: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -109,6 +117,10 @@ export interface StudioPlanPolicy {
     growthFullHistoryUnlocked: boolean;
     growthAutoDailySyncUnlocked: boolean;
     growthHeadlessApiUnlocked: boolean;
+    /** Verified PCA badge & 2027-2028 Effort Heatmap on public website embeds (Pro+) */
+    caPublicEmbedPcaUnlocked: boolean;
+    /** Browser keyframe screen-recording audits for Platform Brand DNA (Starter+) */
+    socialKeyframeAuditUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -116,6 +128,8 @@ export interface StudioPlanPolicy {
     maxArticleOutputTokens: number;
     maxCopilotOutputTokens: number;
     maxSocialPostOutputTokens: number;
+    maxSocialBlueprintOutputTokens: number;
+    maxSocialLongFormOutputTokens: number;
   };
 }
 
@@ -173,6 +187,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthPublicProfilesMax: 1,
       growthAiAuditsPerMonth: 0,
       growthEmbedWidgetsMax: 1,
+      socialPlatformAuditsPerMonth: 2,
+      socialPlatformAuditCooldownSec: 43_200,
+      socialIdeaBatchesPerMonth: 4,
+      socialKeyframeAuditsPerMonth: 0,
+      caVerificationsPerMonth: 6,
+      caVisionAuditsPerMonth: 2,
+      gritMinerExtractionsPerMonth: 2,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -194,12 +215,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthFullHistoryUnlocked: false,
       growthAutoDailySyncUnlocked: false,
       growthHeadlessApiUnlocked: false,
+      caPublicEmbedPcaUnlocked: false,
+      socialKeyframeAuditUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
       maxArticleOutputTokens: 5500,
       maxCopilotOutputTokens: 1200,
-      maxSocialPostOutputTokens: 700,
+      maxSocialPostOutputTokens: 1800,
+      maxSocialBlueprintOutputTokens: 2400,
+      maxSocialLongFormOutputTokens: 2600,
     },
   },
   starter: {
@@ -255,6 +280,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthPublicProfilesMax: 1,
       growthAiAuditsPerMonth: 5,
       growthEmbedWidgetsMax: 2,
+      socialPlatformAuditsPerMonth: 10,
+      socialPlatformAuditCooldownSec: 43_200,
+      socialIdeaBatchesPerMonth: 20,
+      socialKeyframeAuditsPerMonth: 2,
+      caVerificationsPerMonth: 35,
+      caVisionAuditsPerMonth: 10,
+      gritMinerExtractionsPerMonth: 15,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -276,18 +308,22 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthFullHistoryUnlocked: false,
       growthAutoDailySyncUnlocked: false,
       growthHeadlessApiUnlocked: false,
+      caPublicEmbedPcaUnlocked: false,
+      socialKeyframeAuditUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
       maxArticleOutputTokens: 6500,
       maxCopilotOutputTokens: 1600,
-      maxSocialPostOutputTokens: 800,
+      maxSocialPostOutputTokens: 1800,
+      maxSocialBlueprintOutputTokens: 2800,
+      maxSocialLongFormOutputTokens: 3200,
     },
   },
   pro: {
     tier: "pro",
     label: "Pro",
-    tagline: "Full Studio unlocked — Live Google SERP Research, Calendar, Email, 10 Social channels, AI SEO Fixes & 3 sites.",
+    tagline: "Full Studio unlocked — Live Google SERP Research, Calendar, Email, 14 Social Strategist modes, AI SEO Fixes & 3 sites.",
     monthlyPriceUsd: 19,
     annualMonthlyPriceUsd: 15,
     annualTotalUsd: 180,
@@ -306,7 +342,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       inlineEdits: 125,
       keywordRuns: 35,
       keywordsVisibleRows: -1,
-      socialChannelsMax: 10,
+      socialChannelsMax: 13,
       socialPosts: 300,
       newsletters: 25,
       seoAuditsPerWorkbench: 15,
@@ -338,6 +374,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthPublicProfilesMax: 3,
       growthAiAuditsPerMonth: 30,
       growthEmbedWidgetsMax: 5,
+      socialPlatformAuditsPerMonth: 40,
+      socialPlatformAuditCooldownSec: 3_600,
+      socialIdeaBatchesPerMonth: 80,
+      socialKeyframeAuditsPerMonth: 15,
+      caVerificationsPerMonth: 150,
+      caVisionAuditsPerMonth: 40,
+      gritMinerExtractionsPerMonth: 60,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -359,12 +402,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthFullHistoryUnlocked: true,
       growthAutoDailySyncUnlocked: true,
       growthHeadlessApiUnlocked: true,
+      caPublicEmbedPcaUnlocked: true,
+      socialKeyframeAuditUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
       maxArticleOutputTokens: 7500,
       maxCopilotOutputTokens: 2000,
-      maxSocialPostOutputTokens: 900,
+      maxSocialPostOutputTokens: 1800,
+      maxSocialBlueprintOutputTokens: 3400,
+      maxSocialLongFormOutputTokens: 4000,
     },
   },
   agency: {
@@ -388,7 +435,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       inlineEdits: 375,
       keywordRuns: 125,
       keywordsVisibleRows: -1,
-      socialChannelsMax: 10,
+      socialChannelsMax: 13,
       socialPosts: 900,
       newsletters: 75,
       seoAuditsPerWorkbench: 50,
@@ -420,6 +467,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthPublicProfilesMax: 15,
       growthAiAuditsPerMonth: 120,
       growthEmbedWidgetsMax: 25,
+      socialPlatformAuditsPerMonth: 150,
+      socialPlatformAuditCooldownSec: 1_800,
+      socialIdeaBatchesPerMonth: 250,
+      socialKeyframeAuditsPerMonth: 60,
+      caVerificationsPerMonth: 500,
+      caVisionAuditsPerMonth: 150,
+      gritMinerExtractionsPerMonth: 200,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -441,12 +495,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthFullHistoryUnlocked: true,
       growthAutoDailySyncUnlocked: true,
       growthHeadlessApiUnlocked: true,
+      caPublicEmbedPcaUnlocked: true,
+      socialKeyframeAuditUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
       maxArticleOutputTokens: 8500,
       maxCopilotOutputTokens: 2400,
-      maxSocialPostOutputTokens: 1000,
+      maxSocialPostOutputTokens: 2000,
+      maxSocialBlueprintOutputTokens: 3600,
+      maxSocialLongFormOutputTokens: 4200,
     },
   },
   unlimited: {
@@ -470,7 +528,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       inlineEdits: -1,
       keywordRuns: -1,
       keywordsVisibleRows: -1,
-      socialChannelsMax: 10,
+      socialChannelsMax: 13,
       socialPosts: -1,
       newsletters: -1,
       seoAuditsPerWorkbench: -1,
@@ -502,6 +560,13 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthPublicProfilesMax: -1,
       growthAiAuditsPerMonth: -1,
       growthEmbedWidgetsMax: -1,
+      socialPlatformAuditsPerMonth: -1,
+      socialPlatformAuditCooldownSec: 300,
+      socialIdeaBatchesPerMonth: -1,
+      socialKeyframeAuditsPerMonth: -1,
+      caVerificationsPerMonth: -1,
+      caVisionAuditsPerMonth: -1,
+      gritMinerExtractionsPerMonth: -1,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -523,12 +588,16 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthFullHistoryUnlocked: true,
       growthAutoDailySyncUnlocked: true,
       growthHeadlessApiUnlocked: true,
+      caPublicEmbedPcaUnlocked: true,
+      socialKeyframeAuditUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,
       maxArticleOutputTokens: 10000,
       maxCopilotOutputTokens: 3200,
-      maxSocialPostOutputTokens: 1200,
+      maxSocialPostOutputTokens: 2200,
+      maxSocialBlueprintOutputTokens: 4000,
+      maxSocialLongFormOutputTokens: 4500,
     },
   },
 };

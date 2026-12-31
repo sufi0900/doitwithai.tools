@@ -12,7 +12,8 @@ import { createSupabaseServiceClient } from "@/lib/supabase/server";
  * - Gracefully degrades when `STUDIO_MEDIA_R2` is not yet activated in Cloudflare Dashboard.
  */
 
-export const MAX_STUDIO_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_STUDIO_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MB (images)
+export const MAX_STUDIO_PDF_BYTES = 10 * 1024 * 1024; // 10 MB (PDF carousels)
 
 export const ALLOWED_STUDIO_MEDIA_MIMES: Record<string, string> = {
   "image/png": "png",
@@ -20,6 +21,7 @@ export const ALLOWED_STUDIO_MEDIA_MIMES: Record<string, string> = {
   "image/webp": "webp",
   "image/avif": "avif",
   "image/svg+xml": "svg",
+  "application/pdf": "pdf",
 };
 
 export type StudioMediaKind =
@@ -27,6 +29,8 @@ export type StudioMediaKind =
   | "infographic"
   | "article-image"
   | "growth-proof"
+  | "social-asset"
+  | "ca-proof"
   | "export";
 
 const ALLOWED_KINDS = new Set<StudioMediaKind>([
@@ -34,6 +38,8 @@ const ALLOWED_KINDS = new Set<StudioMediaKind>([
   "infographic",
   "article-image",
   "growth-proof",
+  "social-asset",
+  "ca-proof",
   "export",
 ]);
 
@@ -100,6 +106,18 @@ export function detectImageMagicMime(bytes: Uint8Array): string | null {
     }
   }
 
+  // PDF: "%PDF-" (25 50 44 46 2D)
+  if (
+    bytes.byteLength >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  ) {
+    return "application/pdf";
+  }
+
   // SVG: XML/UTF-8 text beginning with optional BOM/XML decl/comments then <svg
   const head = new TextDecoder("utf-8", { fatal: false })
     .decode(bytes.subarray(0, Math.min(bytes.byteLength, 512)))
@@ -132,30 +150,40 @@ export function validateStudioMediaUpload(params: {
   sizeBytes: number;
   bytes?: Uint8Array;
   allowSvg?: boolean;
+  allowPdf?: boolean;
   maxBytes?: number;
 }): { ok: true; extension: string; normalizedMime: string } | { ok: false; reason: string } {
   const normalizedMime = (params.mimeType || "").trim().toLowerCase() === "image/jpg"
     ? "image/jpeg"
     : (params.mimeType || "").trim().toLowerCase();
   const allowSvg = params.allowSvg !== false;
+  const allowPdf = params.allowPdf === true;
   if (!allowSvg && normalizedMime === "image/svg+xml") {
     return {
       ok: false,
       reason: "SVG images are not allowed for visual proof uploads. Upload a PNG, JPEG, or WebP image.",
     };
   }
+  if (!allowPdf && normalizedMime === "application/pdf") {
+    return {
+      ok: false,
+      reason: "PDF documents are only allowed for carousel/document asset uploads.",
+    };
+  }
   const extension = ALLOWED_STUDIO_MEDIA_MIMES[normalizedMime];
   if (!extension) {
     return {
       ok: false,
-      reason:
-        "Unsupported file type. Upload a PNG, JPEG, WebP, AVIF, or SVG image.",
+      reason: allowPdf
+        ? "Unsupported file type. Upload a PNG, JPEG, WebP, AVIF, or PDF document."
+        : "Unsupported file type. Upload a PNG, JPEG, WebP, AVIF, or SVG image.",
     };
   }
   if (!Number.isFinite(params.sizeBytes) || params.sizeBytes <= 0) {
     return { ok: false, reason: "Uploaded file is empty." };
   }
-  const cap = params.maxBytes ? Math.min(params.maxBytes, MAX_STUDIO_MEDIA_BYTES) : MAX_STUDIO_MEDIA_BYTES;
+  const ceiling = normalizedMime === "application/pdf" ? MAX_STUDIO_PDF_BYTES : MAX_STUDIO_MEDIA_BYTES;
+  const cap = params.maxBytes ? Math.min(params.maxBytes, ceiling) : ceiling;
   if (params.sizeBytes > cap) {
     return {
       ok: false,
@@ -168,13 +196,21 @@ export function validateStudioMediaUpload(params: {
     if (!detected) {
       return {
         ok: false,
-        reason: "Uploaded file failed binary image signature verification. Upload a valid PNG, JPEG, WebP, or AVIF image.",
+        reason: allowPdf
+          ? "Uploaded file failed binary signature verification. Upload a valid PNG, JPEG, WebP, AVIF, or PDF."
+          : "Uploaded file failed binary image signature verification. Upload a valid PNG, JPEG, WebP, or AVIF image.",
       };
     }
     if (!allowSvg && detected === "image/svg+xml") {
       return {
         ok: false,
         reason: "SVG payloads are not allowed here. Upload a raster PNG, JPEG, or WebP image.",
+      };
+    }
+    if (!allowPdf && detected === "application/pdf") {
+      return {
+        ok: false,
+        reason: "PDF payloads are not allowed here.",
       };
     }
     if (detected !== normalizedMime) {

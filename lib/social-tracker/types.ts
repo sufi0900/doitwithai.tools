@@ -355,6 +355,21 @@ export interface SignedEmbedPayload {
   series: CombinedSeriesPoint[];
   perPlatformDaily: Record<string, PlatformDailyRow[]>;
   gscSnapshots: PublicTrackerProfilePayload["gscSnapshots"];
+  contentAuthority?: {
+    pcaScore: number;
+    isProvisional: boolean;
+    verifiedWorksCount: number;
+    verifiedHoursTotal: number;
+    effortStreakDays: number;
+    recentReceipts: Array<{
+      receiptCode: string;
+      platform: string;
+      title: string;
+      caScore: number;
+      verificationTier: string;
+      createdAt: string;
+    }>;
+  } | null;
   verification: {
     ledgerIntegrityValid: boolean;
     ledgerHeadSha256: string;

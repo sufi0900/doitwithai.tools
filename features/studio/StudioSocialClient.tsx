@@ -80,6 +80,7 @@ import { SocialBrandIcon } from "./SocialBrandIcon";
 import SocialChannelPickerModal from "./SocialChannelPickerModal";
 import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import { StudioSocialPublishModal } from "./ui/StudioSocialPublishModal";
+import { SocialStrategistWorkbench } from "./ui/SocialStrategistWorkbench";
 import type { StudioSiteIntegration } from "./ui/StudioSiteIntegrationsPanel";
 import {
   STUDIO_TOKENS,
@@ -150,7 +151,7 @@ export default function StudioSocialClient() {
   const isChannelLockedByPlan = useMemo(() => {
     if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
     const maxCh = liveQuota.policy.limits.socialChannelsMax;
-    if (maxCh < 0 || maxCh >= 10) return false;
+    if (maxCh < 0 || maxCh >= 13) return false;
     const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
     if (picked.length < maxCh) return false;
     const allowedList = picked.slice(0, maxCh);
@@ -160,7 +161,7 @@ export default function StudioSocialClient() {
   const isChannelNeedsPick = useMemo(() => {
     if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
     const maxCh = liveQuota.policy.limits.socialChannelsMax;
-    if (maxCh < 0 || maxCh >= 10) return false;
+    if (maxCh < 0 || maxCh >= 13) return false;
     const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
     if (picked.length >= maxCh) return false;
     const norm = (v: string) => v.trim().toLowerCase();
@@ -171,6 +172,9 @@ export default function StudioSocialClient() {
   const socialGenerationBlocked = isChannelLockedByPlan || socialPostsExhausted;
 
   const [studio, setStudio] = useState<StudioWorkspaceState>(loadStudioState);
+  const [socialWorkspaceMode, setSocialWorkspaceMode] = useState<
+    "strategist" | "classic"
+  >(() => (modeParam === "workbench" ? "classic" : "strategist"));
   const [sources, setSources] = useState<StudioSocialCampaignSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"listing" | "workbench">(() =>
@@ -1023,7 +1027,7 @@ export default function StudioSocialClient() {
               description={`Your ${liveQuota.policy.label} plan includes ${maxCh} active social channel${maxCh === 1 ? "" : "s"} (${picked.join(", ")}). Switch to one of your active channels in the sidebar, or upgrade to unlock ${channelMeta.label} posts, visuals, and exports.`}
               highlights={[
                 "Starter ($9/mo): Pick 3 active social channels & 30 posts/mo",
-                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
+                "Pro ($19/mo): All 14 social & video strategist modes & 300 posts/mo",
                 "Agency ($49/mo): All 10 channels & 900 posts/mo across 15 sites",
                 "Includes carousel slides, video scripts & HD visual downloads",
               ]}
@@ -1109,7 +1113,59 @@ export default function StudioSocialClient() {
           </div>
         </div>
       )}
-      {viewMode === "listing" ? (
+      {/* Top Workspace Switcher: Authority Social Strategist (14 Modes) vs Classic Article Repurposer */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-[#0D1526]">
+        <div>
+          <p className="text-xs font-bold text-slate-900 dark:text-white">
+            Authority Social &amp; Video Studio
+          </p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Platform Brand DNA → Elevated Post Idea Cards &amp; Grit Miner → Dual-Card Post + Visual/Video Blueprints &amp; Neutral CA Receipts.
+          </p>
+        </div>
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.08] dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={() => setSocialWorkspaceMode("strategist")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              socialWorkspaceMode === "strategist"
+                ? "bg-[#5271FF] text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+            }`}
+          >
+            14-Mode Social Strategist
+          </button>
+          <button
+            type="button"
+            onClick={() => setSocialWorkspaceMode("classic")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              socialWorkspaceMode === "classic"
+                ? "bg-[#5271FF] text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+            }`}
+          >
+            Classic Article Repurposer ({sources.length})
+          </button>
+        </div>
+      </div>
+
+      {socialWorkspaceMode === "strategist" ? (
+        <SocialStrategistWorkbench
+          initialPlatformKey={channelParam || channel}
+          siteId={activeSite?.id || ""}
+          siteUrl={activeSite?.url || ""}
+          brandName={activeSite?.name || "Your Brand"}
+          primaryHex="#5271FF"
+          articles={sources.map((s) => ({
+            id: s.id,
+            title: s.title,
+            keyword: s.primaryKeyword,
+            metaDescription: s.project?.metaPack?.metaDescription || "",
+          }))}
+          connectedIntegrations={connectedSocials}
+          onQuotaChanged={() => invalidateStudioQuotaCache()}
+        />
+      ) : viewMode === "listing" ? (
         /* =====================================================================
            MODE 1: UNIFIED PLATFORM OVERVIEW (Frameless Header + 3 Cards + Table)
            ===================================================================== */
@@ -1182,7 +1238,7 @@ export default function StudioSocialClient() {
               }
               highlights={[
                 "Starter ($9/mo): 3 social channels & 30 posts/mo",
-                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
+                "Pro ($19/mo): All 14 social & video strategist modes & 300 posts/mo",
               ]}
             />
           )}
@@ -1663,14 +1719,26 @@ export default function StudioSocialClient() {
               )}
 
               {selectedSource && activeSite?.id && (
-                <button
-                  type="button"
-                  onClick={() => setPublishModalOpen(true)}
-                  className={STUDIO_TOKENS.secondaryBtn}
-                >
-                  <Send size={13} />
-                  <span>Publish Now</span>
-                </button>
+                channel === "YouTube" || channel === "TikTok" ? (
+                  <button
+                    type="button"
+                    onClick={() => setSocialWorkspaceMode("strategist")}
+                    title="YouTube and TikTok require an uploaded video file (.mp4/.mov/.webm) before publishing. Open the AI Video Blueprint & Uploader."
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-500/20 dark:text-amber-200"
+                  >
+                    <Lock size={13} />
+                    <span>Upload Video in Strategist to Publish</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPublishModalOpen(true)}
+                    className={STUDIO_TOKENS.secondaryBtn}
+                  >
+                    <Send size={13} />
+                    <span>Publish Now</span>
+                  </button>
+                )
               )}
 
               <button
@@ -1705,7 +1773,7 @@ export default function StudioSocialClient() {
               }
               highlights={[
                 "Starter ($9/mo): 3 social channels & 30 posts/mo",
-                "Pro ($19/mo): All 10 social & video channels & 300 posts/mo",
+                "Pro ($19/mo): All 14 social & video strategist modes & 300 posts/mo",
               ]}
             />
           )}

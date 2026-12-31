@@ -76,16 +76,19 @@ interface SidebarNavItem {
 }
 
 const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
+  { channel: "LinkedIn", label: "LinkedIn (Personal + Co)" },
+  { channel: "Pinterest", label: "Pinterest" },
+  { channel: "Substack", label: "Substack" },
+  { channel: "Medium", label: "Medium" },
+  { channel: "YouTube", label: "YouTube & Shorts" },
+  { channel: "TikTok", label: "TikTok" },
   { channel: "Instagram", label: "Instagram" },
-  { channel: "Facebook", label: "Facebook" },
-  { channel: "LinkedIn", label: "LinkedIn" },
   { channel: "X", label: "X (Twitter)" },
   { channel: "Threads", label: "Threads" },
-  { channel: "Pinterest", label: "Pinterest" },
-  { channel: "YouTube", label: "YouTube & Video" },
-  { channel: "TikTok", label: "TikTok" },
+  { channel: "Facebook", label: "Facebook" },
   { channel: "Reddit", label: "Reddit" },
   { channel: "Quora", label: "Quora" },
+  { channel: "Bluesky", label: "Bluesky" },
 ];
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [

@@ -906,8 +906,8 @@ export function StudioUsageClient() {
               used={usage.social_posts}
               limit={isUnlimited ? -1 : policy.limits.socialPosts}
               helper={
-                policy.limits.socialChannelsMax >= 10
-                  ? "All 10 channels"
+                policy.limits.socialChannelsMax >= 13
+                  ? "All 14 modes (13 channels)"
                   : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} channels picked`
               }
               celebrating={celebrating}
@@ -979,9 +979,16 @@ export function StudioUsageClient() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
             <CheckCircle2 size={12} className="text-[#5271FF]" />
             Social Channels:{" "}
-            {isUnlimited || policy.limits.socialChannelsMax >= 10
-              ? "All 10 Channels"
+            {isUnlimited || policy.limits.socialChannelsMax >= 13
+              ? "All 14 Modes (13 Channels)"
               : `${snapshot?.selectedSocialChannels.length ?? 0}/${policy.limits.socialChannelsMax} Active`}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+            <ShieldCheck size={12} className="text-emerald-500" />
+            Content Authority (CA) Receipts:{" "}
+            {isUnlimited || policy.limits.caVerificationsPerMonth < 0
+              ? "Unlimited"
+              : `${policy.limits.caVerificationsPerMonth} / mo`}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3 py-1 font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
             {isUnlimited || policy.features.liveWebSerpResearch ? (

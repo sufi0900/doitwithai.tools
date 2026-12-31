@@ -695,16 +695,21 @@ export async function enforceSocialChannelAllowance(params: {
 }> {
   const snapshot = await getStudioQuotaSnapshotForUser(params.userId);
   const maxChannels = snapshot.policy.limits.socialChannelsMax;
-  if (!snapshot.enforcementEnabled || snapshot.planTier === "unlimited" || maxChannels >= 10) {
+  if (!snapshot.enforcementEnabled || snapshot.planTier === "unlimited" || maxChannels >= 13) {
     return {
       allowed: true,
       planTier: snapshot.planTier,
       selectedChannels: snapshot.selectedSocialChannels,
-      maxChannels: 10,
+      maxChannels: 13,
     };
   }
 
-  const normalizedPlatform = params.platform.trim();
+  // Map LinkedIn Personal / LinkedIn Company to the single "LinkedIn" channel slot
+  const rawLower = params.platform.trim().toLowerCase();
+  const normalizedPlatform =
+    rawLower === "linkedin_personal" || rawLower === "linkedin_company" || rawLower === "linkedin"
+      ? "LinkedIn"
+      : params.platform.trim();
   const current = snapshot.selectedSocialChannels;
   if (current.some((c) => c.trim().toLowerCase() === normalizedPlatform.toLowerCase())) {
     return {

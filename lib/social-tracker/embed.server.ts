@@ -282,6 +282,41 @@ export async function loadSignedEmbedPayload(params: {
     getEmbedSigningSecret(),
   );
 
+  // Attach verified Content Authority (PCA + recent public ca_receipts) when available
+  const [{ data: pcaRow }, { data: recentCaRows }] = await Promise.all([
+    supabase
+      .from("pca_profiles")
+      .select("pca_score, is_provisional, verified_works_count, verified_hours_total, effort_streak_days")
+      .eq("profile_id", widget.profile_id)
+      .eq("is_public", true)
+      .maybeSingle(),
+    supabase
+      .from("ca_receipts")
+      .select("receipt_code, platform, title, ca_score, verification_tier, created_at")
+      .eq("profile_id", widget.profile_id)
+      .eq("is_public", true)
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+
+  const contentAuthority = pcaRow
+    ? {
+        pcaScore: Math.round(Number(pcaRow.pca_score ?? 62)),
+        isProvisional: Boolean(pcaRow.is_provisional),
+        verifiedWorksCount: Number(pcaRow.verified_works_count ?? 0),
+        verifiedHoursTotal: Number(pcaRow.verified_hours_total ?? 0),
+        effortStreakDays: Number(pcaRow.effort_streak_days ?? 0),
+        recentReceipts: (recentCaRows || []).map((r) => ({
+          receiptCode: String(r.receipt_code),
+          platform: String(r.platform),
+          title: String(r.title),
+          caScore: Number(r.ca_score),
+          verificationTier: String(r.verification_tier),
+          createdAt: String(r.created_at),
+        })),
+      }
+    : null;
+
   const payload: SignedEmbedPayload = {
     schemaVersion: "doitwithai-embed-v1",
     generatedAt,
@@ -315,6 +350,7 @@ export async function loadSignedEmbedPayload(params: {
     series: rangedSeries,
     perPlatformDaily,
     gscSnapshots: visibleGsc,
+    contentAuthority,
     verification: {
       ledgerIntegrityValid: fullPublic.summary.ledgerIntegrityValid,
       ledgerHeadSha256,

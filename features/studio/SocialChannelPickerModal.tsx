@@ -8,16 +8,19 @@ import { invalidateStudioQuotaCache, useStudioQuota } from "@/lib/billing/use-st
 import { SocialBrandIcon } from "./SocialBrandIcon";
 
 const ALL_SOCIAL_CHANNELS = [
+  { id: "LinkedIn", label: "LinkedIn (Personal + Company)" },
+  { id: "Pinterest", label: "Pinterest" },
+  { id: "Substack", label: "Substack" },
+  { id: "Medium", label: "Medium" },
+  { id: "YouTube", label: "YouTube & Shorts" },
+  { id: "TikTok", label: "TikTok" },
   { id: "Instagram", label: "Instagram" },
-  { id: "Facebook", label: "Facebook" },
-  { id: "LinkedIn", label: "LinkedIn" },
   { id: "X", label: "X (Twitter)" },
   { id: "Threads", label: "Threads" },
-  { id: "Pinterest", label: "Pinterest" },
-  { id: "YouTube", label: "YouTube" },
-  { id: "TikTok", label: "TikTok" },
+  { id: "Facebook", label: "Facebook" },
   { id: "Reddit", label: "Reddit" },
   { id: "Quora", label: "Quora" },
+  { id: "Bluesky", label: "Bluesky" },
 ];
 
 export default function SocialChannelPickerModal({
@@ -30,7 +33,7 @@ export default function SocialChannelPickerModal({
   onSaved?: (channels: string[]) => void;
 }) {
   const liveQuota = useStudioQuota();
-  const maxChannels = liveQuota.maxSocialChannels > 0 && liveQuota.maxSocialChannels < 10
+  const maxChannels = liveQuota.maxSocialChannels > 0 && liveQuota.maxSocialChannels < 13
     ? liveQuota.maxSocialChannels
     : 2;
   const lockedChannels = liveQuota.selectedSocialChannels;

@@ -12,6 +12,8 @@ const CANONICAL_CHANNELS = new Map<string, string>([
   ["instagram", "Instagram"],
   ["facebook", "Facebook"],
   ["linkedin", "LinkedIn"],
+  ["linkedin_personal", "LinkedIn"],
+  ["linkedin_company", "LinkedIn"],
   ["x", "X"],
   ["twitter", "X"],
   ["x (twitter)", "X"],
@@ -21,6 +23,9 @@ const CANONICAL_CHANNELS = new Map<string, string>([
   ["tiktok", "TikTok"],
   ["reddit", "Reddit"],
   ["quora", "Quora"],
+  ["substack", "Substack"],
+  ["medium", "Medium"],
+  ["bluesky", "Bluesky"],
 ]);
 
 function normalizeChannel(raw: string): string | null {
@@ -74,7 +79,7 @@ export async function POST(request: Request) {
   const snapshot = await getStudioQuotaSnapshotForUser(auth.userId);
   const maxChannels = snapshot.policy.limits.socialChannelsMax;
   const isUnlimitedChannels =
-    !snapshot.enforcementEnabled || snapshot.planTier === "unlimited" || maxChannels >= 10;
+    !snapshot.enforcementEnabled || snapshot.planTier === "unlimited" || maxChannels >= 13;
 
   if (!isUnlimitedChannels) {
     const existing = snapshot.selectedSocialChannels

@@ -53,6 +53,7 @@ import {
 } from "./growth/GrowthCharts";
 import { StudioGscTab } from "./growth/StudioGscTab";
 import { StudioEmbedBuilderPanel } from "./growth/StudioEmbedBuilderPanel";
+import { StudioContentAuthorityTab } from "./ui/StudioContentAuthorityTab";
 import {
   PLATFORM_RUBRICS,
   PLATFORM_RUBRIC_MAP,
@@ -79,7 +80,7 @@ import type {
   UnifiedGrowthSummary,
 } from "@/lib/social-tracker/types";
 
-type GrowthTabId = "overview" | "gsc" | "social" | "platforms" | "public";
+type GrowthTabId = "overview" | "gsc" | "social" | "platforms" | "authority" | "public";
 
 interface GrowthWorkspacePayload {
   ok: boolean;
@@ -133,9 +134,14 @@ export default function StudioGrowthClient() {
   const tabParam = (searchParams.get("tab") || "overview").toLowerCase() as GrowthTabId;
   const channelParam = (searchParams.get("channel") || "").toLowerCase() as SocialPlatformId;
 
-  const activeTab: GrowthTabId = ["overview", "gsc", "social", "platforms", "public"].includes(
-    tabParam,
-  )
+  const activeTab: GrowthTabId = [
+    "overview",
+    "gsc",
+    "social",
+    "platforms",
+    "authority",
+    "public",
+  ].includes(tabParam)
     ? tabParam
     : "overview";
 
@@ -819,13 +825,14 @@ export default function StudioGrowthClient() {
         }
       />
 
-      {/* Primary 5-Tab Bar */}
+      {/* Primary 6-Tab Bar */}
       <StudioFilterBar
         tabs={[
           { id: "overview", label: "Overview" },
           { id: "gsc", label: "Search Console", count: gscSnapshots.length || undefined },
           { id: "social", label: "All Social", count: accounts.length },
           { id: "platforms", label: "Platforms", count: PLATFORM_RUBRICS.length },
+          { id: "authority", label: "Content Authority (CA)" },
           { id: "public", label: "Public Proof" },
         ]}
         activeTabId={activeTab}
@@ -890,6 +897,9 @@ export default function StudioGrowthClient() {
           </div>
           <div className={`h-72 animate-pulse ${STUDIO_TOKENS.card}`} />
         </div>
+      ) : activeTab === "authority" ? (
+        /* ======================== TAB 5: CONTENT AUTHORITY (CA / PCA & 2027-2028 EFFORT LEDGER) ======================== */
+        <StudioContentAuthorityTab siteId={siteId || undefined} />
       ) : activeTab === "gsc" ? (
         /* ======================== TAB 2: GOOGLE SEARCH CONSOLE ======================== */
         <StudioGscTab

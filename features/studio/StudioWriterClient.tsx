@@ -61,6 +61,7 @@ import {
 import { useWorkspace as useAccount } from "@/features/tools-workspace/WorkspaceProvider";
 import writerStyles from "@/features/writer-workspace/workspace.module.css";
 import WriterWorkspace from "@/features/writer-workspace/WriterWorkspace";
+import { WriterCaVerificationPanel } from "./ui/WriterCaVerificationPanel";
 import { isBrandProfileSite, studioArticleMatchesSite, studioArticleOwner } from "@/lib/studio/site-scope";
 import { useStudioSiteNavigation } from "./site-navigation";
 import {
@@ -2445,6 +2446,45 @@ export default function StudioWriterClient() {
                 </>
               }
             />
+
+            {selected?.project && (() => {
+              const p = selected.project;
+              const pAny = p as unknown as Record<string, unknown>;
+              const fullBody = [
+                p.metaPack.h1Title,
+                ...p.sections.flatMap((sec) => [sec.h2Text, sec.bodyMarkdown]),
+                ...p.faqs.flatMap((f) => [f.question, f.answer]),
+              ]
+                .filter(Boolean)
+                .join("\n\n");
+              const briefAny = ((pAny.brief || {}) as Record<string, unknown>);
+              const interviewBits: string[] = [];
+              if (typeof briefAny.customDirectives === "string") interviewBits.push(briefAny.customDirectives);
+              if (typeof briefAny.authorityPoints === "string") interviewBits.push(briefAny.authorityPoints);
+              if (Array.isArray(briefAny.expertInterviewAnswers)) {
+                for (const ans of briefAny.expertInterviewAnswers) {
+                  if (typeof ans === "string") interviewBits.push(ans);
+                  else if (ans && typeof ans === "object" && "answer" in ans) {
+                    interviewBits.push(String((ans as { answer?: unknown }).answer || ""));
+                  }
+                }
+              }
+              const proofCount =
+                (Array.isArray(pAny.visuals) ? pAny.visuals.length : 0) +
+                (Array.isArray(briefAny.contextAttachments)
+                  ? briefAny.contextAttachments.length
+                  : 0);
+              return (
+                <WriterCaVerificationPanel
+                  siteId={activeSite?.id}
+                  articleTitle={p.metaPack.h1Title || p.keywordCluster.primaryKeyword || "Studio Article"}
+                  articleText={fullBody}
+                  sourceUrl={activeSite?.url}
+                  interviewText={interviewBits.join(" ")}
+                  proofAttachmentsCount={proofCount}
+                />
+              );
+            })()}
         </div>
       )}
       {wpModalOpen && activeSite && (

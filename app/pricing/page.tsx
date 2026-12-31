@@ -122,7 +122,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "25 articles/month (up to 87,500 words total), 30 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Voice-to-Text Expert Interview, Live Google SERP competitor gap research, 3 connected websites, 1-click WordPress publishing, all 8 direct social publishing channels (150 live publishes/mo + 15 YouTube Shorts & TikTok MP4 uploads up to 25 MB), 10-channel Social Studio, Email Newsletter, and Editorial Planner.",
+              "25 articles/month (up to 87,500 words total), 30 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images (1x auto-embed), Cross-Studio Vault Sync, Voice-to-Text Expert Interview, Live Google SERP competitor gap research, 3 connected websites, 1-click WordPress publishing, all 8 direct social publishing channels (150 live publishes/mo + 15 YouTube Shorts & TikTok MP4 uploads up to 25 MB), 14-mode Social & Video Strategist with Visual/Video Blueprints & Vector PDF Carousels, 150 Neutral Content Authority (CA/PCA) Receipts & Grit Miner verifications/mo, Email Newsletter, and Editorial Planner.",
           },
           {
             "@type": "Offer",
@@ -132,7 +132,7 @@ function PricingSchema() {
             availability: "https://schema.org/InStock",
             url: pageUrl,
             description:
-              "75 articles/month (up to 337,500 words total), 100 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 15 client websites, 1-click WordPress publishing, all 8 direct social publishing channels per site (500 live publishes/mo + 50 YouTube Shorts & TikTok MP4 uploads up to 35 MB), full Google Search Console insights, 10-channel distribution suite, and priority quotas.",
+              "75 articles/month (up to 337,500 words total), 100 Brand Knowledge Vault assets/site with Hybrid Vector RAG, Vision AI Proof Images, Cross-Studio Vault Sync, Live Google SERP research, 15 client websites, 1-click WordPress publishing, all 8 direct social publishing channels per site (500 live publishes/mo + 50 YouTube Shorts & TikTok MP4 uploads up to 35 MB), full Google Search Console insights, 14-mode Social & Video Strategist with 500 Content Authority (CA/PCA) Receipts & Grit Miner verifications/mo, and priority quotas.",
           },
         ],
       },

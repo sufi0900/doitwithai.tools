@@ -176,6 +176,15 @@ export function EmbedGrowthWidgetClient({
                 </span>
               </span>
               <RankTierBadge rank={rankTier} />
+              {initialPayload.contentAuthority &&
+                initialPayload.contentAuthority.verifiedWorksCount > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#5271FF]/35 bg-[#5271FF]/10 px-2 py-0.5 text-[11px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                    <span>
+                      PCA {initialPayload.contentAuthority.pcaScore}/100 ·{" "}
+                      {initialPayload.contentAuthority.verifiedWorksCount} Verified Works
+                    </span>
+                  </span>
+                )}
             </div>
             <h1 className="text-base font-semibold tracking-tight sm:text-lg">
               {profile.displayName} — {profile.seasonYear} Growth &amp; Authority

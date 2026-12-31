@@ -8,6 +8,7 @@ import { enforceEdgeRateLimit } from "@/lib/studio/cloudflare-bindings.server";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
 import {
   MAX_STUDIO_MEDIA_BYTES,
+  MAX_STUDIO_PDF_BYTES,
   uploadStudioMediaToR2,
   validateStudioMediaUpload,
   type StudioMediaKind,
@@ -72,16 +73,18 @@ export async function POST(request: Request) {
         );
       }
       mimeType = file.type;
-      if (file.size > MAX_STUDIO_MEDIA_BYTES) {
+      kind = (String(form.get("kind") || "featured-banner") as StudioMediaKind);
+      const isPdfAllowed = kind === "social-asset" && mimeType.toLowerCase() === "application/pdf";
+      const maxSize = isPdfAllowed ? MAX_STUDIO_PDF_BYTES : MAX_STUDIO_MEDIA_BYTES;
+      if (file.size > maxSize) {
         return studioErrorResponse(
           "INVALID_INPUT",
-          "Image exceeds the 5 MB upload limit.",
+          `File exceeds the ${Math.round(maxSize / (1024 * 1024))} MB upload limit.`,
           413,
           { retryable: false },
         );
       }
       bytes = new Uint8Array(await file.arrayBuffer());
-      kind = (String(form.get("kind") || "featured-banner") as StudioMediaKind);
       siteId = String(form.get("siteId") || "");
       projectId = String(form.get("projectId") || "");
     } else {
@@ -110,11 +113,14 @@ export async function POST(request: Request) {
       projectId = body.projectId || "";
     }
 
+    const allowPdf = kind === "social-asset";
+    const allowSvg = kind !== "ca-proof" && kind !== "growth-proof";
     const check = validateStudioMediaUpload({
       mimeType,
       sizeBytes: bytes.byteLength,
       bytes,
-      allowSvg: true,
+      allowSvg,
+      allowPdf,
     });
     if ("reason" in check) {
       return studioErrorResponse("INVALID_INPUT", check.reason, 400, {

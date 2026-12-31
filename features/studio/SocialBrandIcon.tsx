@@ -72,6 +72,16 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     tintBg: "rgba(0, 133, 255, 0.14)",
     borderTint: "rgba(0, 133, 255, 0.38)",
   },
+  Substack: {
+    color: "#FF6719",
+    tintBg: "rgba(255, 103, 25, 0.14)",
+    borderTint: "rgba(255, 103, 25, 0.38)",
+  },
+  Medium: {
+    color: "#10B981",
+    tintBg: "rgba(16, 185, 129, 0.14)",
+    borderTint: "rgba(16, 185, 129, 0.38)",
+  },
   All: {
     color: "#5271FF",
     tintBg: "rgba(82, 113, 255, 0.14)",
@@ -319,6 +329,34 @@ export function SocialBrandIcon({
               d="M5.7 4.4c2.4 1.8 5 5.4 6.3 7.6 1.3-2.2 3.9-5.8 6.3-7.6 1.7-1.3 4.2-2.2 4.2.8 0 .6-.3 5.1-.5 5.8-.7 2.4-3.1 3-5.3 2.6 3.8.6 4.8 2.8 2.7 4.9-4 4-5.7-1-6.2-2.4-.1-.3-.2-.4-.2-.3 0-.1-.1 0-.2.3-.5 1.4-2.2 6.4-6.2 2.4-2.1-2.1-1.1-4.3 2.7-4.9-2.2.4-4.6-.2-5.3-2.6-.2-.7-.5-5.2-.5-5.8 0-3 2.5-2.1 4.2-.8Z"
               fill={iconColor}
             />
+          </svg>
+        );
+      case "Substack":
+        return (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={className}
+          >
+            <path d="M4 4h16v2.6H4V4Zm0 4.4h16V11H4V8.4Zm0 4.4h16V21l-8-4.5L4 21v-8.2Z" fill={iconColor} />
+          </svg>
+        );
+      case "Medium":
+        return (
+          <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={className}
+          >
+            <ellipse cx="6.5" cy="12" rx="4.5" ry="5.5" fill={iconColor} />
+            <ellipse cx="14.2" cy="12" rx="2.3" ry="5.1" fill={iconColor} />
+            <ellipse cx="19.3" cy="12" rx="1.1" ry="4.5" fill={iconColor} />
           </svg>
         );
       case "Email":

@@ -63,6 +63,8 @@ export function StudioSocialPublishModal({
   initialCaption,
   initialTitle,
   defaultLinkUrl,
+  initialImageUrl,
+  initialVideoUrl,
   hasInfographic,
   renderInfographicImage,
   connectedIntegrations,
@@ -75,6 +77,8 @@ export function StudioSocialPublishModal({
   initialCaption: string;
   initialTitle?: string;
   defaultLinkUrl?: string;
+  initialImageUrl?: string;
+  initialVideoUrl?: string;
   hasInfographic: boolean;
   renderInfographicImage: (format: "jpeg" | "png") => Promise<string | null>;
   connectedIntegrations: StudioSiteIntegration[];
@@ -87,8 +91,9 @@ export function StudioSocialPublishModal({
   const [caption, setCaption] = useState(initialCaption);
   const [title, setTitle] = useState(initialTitle || "");
   const [linkUrl, setLinkUrl] = useState(defaultLinkUrl || "");
-  const [videoUrl, setVideoUrl] = useState("");
-  const [attachInfographic, setAttachInfographic] = useState(hasInfographic);
+  const [imageUrl, setImageUrl] = useState(initialImageUrl || "");
+  const [videoUrl, setVideoUrl] = useState(initialVideoUrl || "");
+  const [attachInfographic, setAttachInfographic] = useState(hasInfographic && !initialImageUrl);
   const [privacyStatus, setPrivacyStatus] = useState<"public" | "unlisted" | "private">("public");
   const [topicTag, setTopicTag] = useState("");
   const [containsSyntheticMedia, setContainsSyntheticMedia] = useState(true);
@@ -112,7 +117,9 @@ export function StudioSocialPublishModal({
     setCaption(initialCaption);
     setTitle(initialTitle || "");
     setLinkUrl(defaultLinkUrl || "");
-    setAttachInfographic(hasInfographic);
+    setImageUrl(initialImageUrl || "");
+    setVideoUrl(initialVideoUrl || "");
+    setAttachInfographic(hasInfographic && !initialImageUrl);
     setIdempotencyKey(
       typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
@@ -120,7 +127,7 @@ export function StudioSocialPublishModal({
     );
     setError("");
     setResult(null);
-  }, [open, defaultChannel, initialCaption, initialTitle, defaultLinkUrl, hasInfographic]);
+  }, [open, defaultChannel, initialCaption, initialTitle, defaultLinkUrl, initialImageUrl, initialVideoUrl, hasInfographic]);
 
   if (!open) return null;
 
@@ -160,7 +167,8 @@ export function StudioSocialPublishModal({
     setResult(null);
     try {
       let imageDataUrl: string | undefined;
-      if (attachInfographic && !videoUrl.trim() && !meta.needsVideo) {
+      const cleanImageUrl = imageUrl.trim();
+      if (!cleanImageUrl && attachInfographic && !videoUrl.trim() && !meta.needsVideo) {
         // Instagram Graph API strictly requires JPEG; Bluesky stays well under 976 KB as JPEG too
         const fmt: "jpeg" | "png" =
           provider === "instagram" || provider === "bluesky" ? "jpeg" : "png";
@@ -168,8 +176,8 @@ export function StudioSocialPublishModal({
         if (rendered) imageDataUrl = rendered;
       }
 
-      if (meta.needsMedia && !imageDataUrl && !videoUrl.trim()) {
-        setError(`${meta.label} requires either the rendered infographic image or a public media URL.`);
+      if (meta.needsMedia && !cleanImageUrl && !imageDataUrl && !videoUrl.trim()) {
+        setError(`${meta.label} requires an uploaded visual image or video before publishing.`);
         setSubmitting(false);
         return;
       }
@@ -187,7 +195,8 @@ export function StudioSocialPublishModal({
           caption: caption.trim(),
           ...(title.trim() ? { title: title.trim() } : {}),
           ...(linkUrl.trim() ? { linkUrl: linkUrl.trim() } : {}),
-          ...(imageDataUrl ? { imageDataUrl } : {}),
+          ...(cleanImageUrl ? { imageUrl: cleanImageUrl } : {}),
+          ...(!cleanImageUrl && imageDataUrl ? { imageDataUrl } : {}),
           ...(videoUrl.trim() ? { videoUrl: videoUrl.trim() } : {}),
           ...(provider === "youtube" ? { privacyStatus } : {}),
           ...(provider === "threads" && topicTag.trim() ? { topicTag: topicTag.trim() } : {}),

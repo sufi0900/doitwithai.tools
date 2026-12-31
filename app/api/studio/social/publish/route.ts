@@ -102,6 +102,33 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
 
+  // 0. Strict Media-Gated Publish Matrix (Server-side enforcement — prevents caption-only video/visual publishes!)
+  const isVideoMandatoryProvider =
+    input.provider === "youtube" || input.provider === "tiktok";
+  if (isVideoMandatoryProvider && !input.videoUrl) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      `${input.provider === "youtube" ? "YouTube" : "TikTok"} requires an uploaded video (.mp4 / .mov / .webm) before publishing. Copy or download the AI Video Production Blueprint, render your video, and upload it first.`,
+      400,
+      { retryable: false },
+    );
+  }
+  const isVisualMandatoryProvider =
+    input.provider === "pinterest" || input.provider === "instagram";
+  if (
+    isVisualMandatoryProvider &&
+    !input.imageUrl &&
+    !input.imageDataUrl &&
+    !input.videoUrl
+  ) {
+    return studioErrorResponse(
+      "INVALID_INPUT",
+      `${input.provider === "pinterest" ? "Pinterest" : "Instagram"} requires an uploaded visual or video asset before publishing. Generate your asset with the Visual Production Card and upload it first.`,
+      400,
+      { retryable: false },
+    );
+  }
+
   // 1. Zero-latency AUP content moderation BEFORE touching external Developer Apps
   const moderation = moderateStudioInput({
     texts: [
