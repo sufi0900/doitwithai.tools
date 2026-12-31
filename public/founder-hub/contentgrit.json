@@ -1,13 +1,13 @@
 {
   "meta": {
     "title": "ContentGrit & V8 AI Agency OS — Complete Master Archive",
-    "subtitle": "All 6 locked ContentGrit, Grit Miner, Content Authority (CA/PCA), and 24/7 AI Employee Agency OS specifications synced verbatim from production-cloudflare/docs.",
-    "updatedAt": "2026-12-24",
-    "status": "Locked Future Flagship Brand (6 Full Docs • Zero Truncation)",
+    "subtitle": "All 16 locked ContentGrit, Grit Miner, Content Authority (CA/PCA), V8.3–V8.4 AI Agency OS, and V8.6 Social Effort-Tracking specifications synced verbatim from production-cloudflare/docs.",
+    "updatedAt": "2026-12-31",
+    "status": "Locked Future Flagship Brand (16 Full Docs • V8.3–V8.6 • Zero Truncation)",
     "sourceBranch": "production-cloudflare",
-    "totalDocs": 6,
-    "totalSections": 58,
-    "totalSizeKb": 122.0
+    "totalDocs": 16,
+    "totalSections": 144,
+    "totalSizeKb": 349.4
   },
   "executiveCards": [
     {
@@ -17,35 +17,35 @@
     },
     {
       "label": "Archived Specs Synced",
-      "value": "6 Full Docs",
-      "sub": "58 sections • 122 KB verbatim"
+      "value": "16 Full Docs",
+      "sub": "144 sections • 349.4 KB verbatim (V8.3–V8.6)"
     },
     {
-      "label": "Brand Palette Lock",
-      "value": "#1A1A1A / #FF8242",
-      "sub": "Graphite + Substack Orange (#FF9E6B dark)"
+      "label": "V8.6 Social Effort Suite",
+      "value": "11 Platforms",
+      "sub": "Mode A / B1 Grit Miner / B2 Chrome MV3 • $0 APIs"
     },
     {
       "label": "Core Proof Engine",
       "value": "CA & PCA (0–100)",
-      "sub": "Tamper-proof ca_receipts + Grit Miner"
+      "sub": "Logarithmic S_process + C2PA/WASM + ca_receipts"
     }
   ],
   "quickSummary": {
-    "positioning": "GitHub for Content & Growth Teams — \"Plan, craft, and prove high-authority content.\"",
-    "frontDoors": "/grit-miner (Chat-to-Authority), /content-authority (1 free public URL check lead magnet), and /tools/* (100+ free SEO utilities) feeding /studio.",
+    "positioning": "GitHub for Content & Growth Teams — \"Plan, craft, and prove high-authority content across blogs and 11 social networks.\"",
+    "frontDoors": "/grit-miner (Mode B1 Chat-to-Authority), /content-authority (Mode A public URL/draft check), /tools/* (100+ free SEO utilities), and Mode B2 CA Proof Companion feeding /studio.",
     "phasedRoadmap": [
       [
-        "V1 — Core ContentGrit OS",
-        "3-pillar workspace (Content & Keyword Strategist, Authority Writing Studio + Grit Miner, Built-in CA Proof Engine & Receipts) with <3 min 1-question onboarding."
+        "V1 — Core ContentGrit OS & Easy-Start Verification",
+        "3-pillar workspace (Content & Keyword Strategist, Authority Writing Studio + Grit Miner Mode B1, Built-in CA Proof Engine Mode A & ca_receipts) covering Blogs + 11 Social Platforms at $0 external API / $0 video-LLM cost."
       ],
       [
-        "V2 — Post-V1 Validation",
-        "Content Refresh Specialist, Multi-Platform Social Agents, Chrome CA Research Session Companion (chrome.tabGroups)."
+        "V2 — Live Process Telemetry & Expansion",
+        "CA Proof Companion Chrome MV3 extension (Mode B2, 100/100 cap, strict zero-injection blocklist on social feeds), client-side WASM MP4/C2PA/IPTC forensics, Content Refresh Specialist, and Multi-Platform Social Agents."
       ],
       [
         "V3 — Network Moat",
-        "Public PCA profiles (contentgrit.com/@username), Verified Feed, Agency Writer Discovery, and Trophies launched after V1/V2 creators hold receipts."
+        "Public Bayesian PCA portfolios (contentgrit.com/@username, C_0=62, m=5), Verified Feed, Agency Writer Discovery, Parent-Receipt Effort Inheritance, and Trophies launched after V1/V2 creators hold verified receipts."
       ]
     ],
     "migrationGuardrails": [
@@ -53,18 +53,19 @@
       "Execute domain switch first with identical URL slugs before major UI/route overhauls.",
       "Verify both www and non-www properties in Google Search Console and submit Change of Address.",
       "Keep doitwithai.tools renewed for 12+ months to preserve link equity and redirect stability.",
-      "Move off-brand legacy pages off the main navigation with 1-to-1 redirects."
+      "Move off-brand legacy pages off the main navigation with 1-to-1 redirects.",
+      "V8.6 Hard Firewall: Never scrape LinkedIn/Facebook/Reddit/Quora, never inject extension DOM scripts into social feeds, never charge paid X API fees ($0.20), and enforce Stanford HAI ESL non-native English fairness."
     ],
     "pricingMatrix": [
       [
         "Free",
         "$0 / mo",
-        "Public /tools/* utilities, 1 free /content-authority check, zero fake paywalls on $0 features."
+        "Public /tools/* utilities, Mode A /content-authority check ($0.002–$0.004), $0 WASM/C2PA forensics, zero fake paywalls on $0 features."
       ],
       [
         "CA Verify",
         "~$9–$12 / mo",
-        "Grit Miner extractions (5/hr velocity cap, ~$0.003–$0.008/extraction), CA/PCA receipts, Chrome Companion."
+        "Mode B1 Grit Miner extractions (5/hr velocity cap, ~$0.005–$0.012 all-in), 11-platform CA/PCA receipts, Mode B2 Chrome Companion."
       ],
       [
         "AI Agency OS",
@@ -81,7 +82,7 @@
       "sourcePath": "docs/CONTENTGRIT_SINGLE_BRAND_CONSOLIDATION_ANNOUNCEMENT.md",
       "title": "Single-Brand Consolidation: doitwithai.tools -> ContentGrit",
       "category": "Strategic Decision",
-      "sizeKb": 9.3,
+      "sizeKb": 9.4,
       "sectionCount": 4,
       "summary": "Locked Dec 8, 2026 decision to consolidate doitwithai.tools directly into contentgrit.com as one flagship brand, V1-V3 launch sequence, tactical guardrails, and 1-to-1 301 domain migration rules."
     },
@@ -92,7 +93,7 @@
       "sourcePath": "docs/CONTENTGRIT_BRAND_LOCK_AND_GRIT_MINER_ADDENDUM.md",
       "title": "ContentGrit Brand Identity Lock, Grit Miner & 3-Tier Matrix",
       "category": "Brand & Flagship Module",
-      "sizeKb": 15.9,
+      "sizeKb": 16.0,
       "sectionCount": 6,
       "summary": "Finalized ContentGrit visual identity (#1A1A1A, #FF8242), 4-step Grit Miner Chat-to-Authority pipeline, natural-cost 3-tier subscription matrix, 100%-content reframing, and 3-second PCA receipt format."
     },
@@ -103,7 +104,7 @@
       "sourcePath": "docs/AI_AGENCY_V8_4_CONTENT_AUTHORITY_AND_STRATEGIC_ADDENDUM.md",
       "title": "V8.4 Complete: Content Authority (CA), PCA & Chrome Companion",
       "category": "Core Moat & Proof Engine",
-      "sizeKb": 25.3,
+      "sizeKb": 25.5,
       "sectionCount": 9,
       "summary": "Worst-case scale & abuse defense, 2027 North Star ('GitHub for Content & Growth Teams'), CA (0-100) & PCA (0-100) scoring rulebook, Chrome Tab-Group Research Sessions, tamper-proof ca_receipts, and hub-and-spoke packaging."
     },
@@ -114,7 +115,7 @@
       "sourcePath": "docs/AI_AGENCY_V8_KEYWORD_OS_AND_SAAS_BACKEND_SPEC.md",
       "title": "24/7 AI Employee Digital Agency OS (V8.3 Master Architecture Spec)",
       "category": "Full AI Agent & Engineering Spec",
-      "sizeKb": 56.5,
+      "sizeKb": 57.0,
       "sectionCount": 29,
       "summary": "Complete 29-section engineering blueprint: 12-skill Keyword Research OS, 100-point rubrics, Free-to-Paid API stack, Redis + Supabase 2-layer caching, AI Agent Studio, 3-Watchdog QA, 7-step Article Assembly Line, Agency War Room, Social AI Employee OS, and cost hygiene."
     },
@@ -136,9 +137,119 @@
       "sourcePath": "docs/FOUNDER_HUB_V8_RESEARCH_LOG_ENTRY.md",
       "title": "Founder Hub V8 Research Log & Chronological Changelog",
       "category": "Decision History",
-      "sizeKb": 8.9,
+      "sizeKb": 9.0,
       "sectionCount": 5,
       "summary": "Chronological founder changelog entries from 5-phase prototype through ContentGrit Brand Lock, V8.4.3 reframing, and V8.4.4 single-brand consolidation."
+    },
+    {
+      "id": "v8-6-index",
+      "shortLabel": "7. V8.6 Social Effort Master Index",
+      "file": "/founder-hub/contentgrit/v8-6-social-master-index.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/README.md",
+      "title": "V8.6 Social Media Effort-Tracking & CA Master Index (11 Platforms)",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 14.2,
+      "sectionCount": 5,
+      "summary": "Master index uniting all 9 V8.6 platform rubrics with cross-platform comparison matrix, $0-API / $0-video-LLM unit-economics table, and Phase 1A-to-Phase 3 rollout checklist."
+    },
+    {
+      "id": "v8-6-00-engine",
+      "shortLabel": "8. V8.6-00 Shared Effort Engine",
+      "file": "/founder-hub/contentgrit/v8-6-00-shared-effort-engine.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/00_SHARED_EFFORT_MATH_AND_TRACKING_ENGINE.md",
+      "title": "V8.6 Sprint 0 — Shared Grit Effort-to-Score Engine & Universal Tracking",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 22.0,
+      "sectionCount": 9,
+      "summary": "Core mathematical CA equation, Mode A / B1 Grit Miner / B2 Chrome MV3 verification modes, logarithmic S_process math (human words, turns, active research minutes, edit delta), Stanford HAI ESL fairness guard, anti-gaming walls, Bayesian PCA (C_0=62, m=5), and Supabase DDL."
+    },
+    {
+      "id": "v8-6-01-linkedin",
+      "shortLabel": "9. V8.6-01 LinkedIn CA Rubric",
+      "file": "/founder-hub/contentgrit/v8-6-01-linkedin-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/01_LINKEDIN_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 1 — LinkedIn Content Authority Rubric & ToS-Safe Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 30.4,
+      "sectionCount": 9,
+      "summary": "Rubrics for LinkedIn Posts, PDF Document Carousels, and Articles/Newsletters; strict Section 8.2 zero-scraping / zero-DOM-injection firewall; C2PA CR pin pre-check; first-comment & final-slide QR proof sharing."
+    },
+    {
+      "id": "v8-6-02-x-twitter",
+      "shortLabel": "10. V8.6-02 X (Twitter) CA Rubric",
+      "file": "/founder-hub/contentgrit/v8-6-02-x-twitter-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/02_X_TWITTER_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 2 — X (Twitter) Content Authority Rubric & $0-API Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 24.5,
+      "sectionCount": 9,
+      "summary": "Short/Long Posts, Threads, and X Articles rubrics; $0.000 X-API-free architecture bypassing $0.20 URL surcharges; pre-upload C2PA hashing before X strips caBX; Web Intent first self-reply proof."
+    },
+    {
+      "id": "v8-6-03-medium",
+      "shortLabel": "11. V8.6-03 Medium & Long-Form CA",
+      "file": "/founder-hub/contentgrit/v8-6-03-medium-longform-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/03_SUBSTACK_MEDIUM_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 3 — Medium & Combined Long-Form CA Rubric & $0-RSS Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 24.1,
+      "sectionCount": 9,
+      "summary": "Medium Stories & Dec 2, 2026 Partner Program AI Policy Guard, $0 public RSS sync (medium.com/feed/@handle), canonical syndication deduplication, and editorial colophon proof footer."
+    },
+    {
+      "id": "v8-6-04-reddit-quora",
+      "shortLabel": "12. V8.6-04 Reddit & Quora CA",
+      "file": "/founder-hub/contentgrit/v8-6-04-reddit-quora-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/04_REDDIT_QUORA_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 4 — Reddit & Quora CA Rubric & Zero-Ban Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 22.1,
+      "sectionCount": 9,
+      "summary": "Reddit Posts/Comments & Quora Answers rubrics immune to Reddit's RSS/API shutdown; 100% link-free zero-spam proof sharing, Quora Burden-of-Proof filter, and OP question-fit scoring."
+    },
+    {
+      "id": "v8-6-05-facebook",
+      "shortLabel": "13. V8.6-05 Facebook CA Rubric",
+      "file": "/founder-hub/contentgrit/v8-6-05-facebook-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/05_FACEBOOK_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 5 — Facebook CA Rubric & Meta-Safe Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 22.5,
+      "sectionCount": 9,
+      "summary": "Authority Posts, Niche Group Guides, and Photo Albums rubrics; Graph API v26.0 Business Page boundaries (Groups API retired); 97.3% link-free native playbook and auto first-comment proof."
+    },
+    {
+      "id": "v8-6-06-short-video",
+      "shortLabel": "14. V8.6-06 Short-Form Video CA",
+      "file": "/founder-hub/contentgrit/v8-6-06-short-form-video-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/06_SHORT_FORM_VIDEO_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 6 — Short-Form Video (TikTok, Reels, Shorts) CA & $0-WASM",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 22.2,
+      "sectionCount": 9,
+      "summary": "Zero-Video-LLM architecture using $0 client-side WASM MP4/C2PA header forensics + .srt text judge; Tri-Platform AI Disclosure Guard; unified cross-post receipt deduplication."
+    },
+    {
+      "id": "v8-6-07-youtube-pin",
+      "shortLabel": "15. V8.6-07 YouTube & Pinterest CA",
+      "file": "/founder-hub/contentgrit/v8-6-07-youtube-pinterest-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/07_YOUTUBE_PINTEREST_CA_RUBRIC_AND_TRACKER.md",
+      "title": "V8.6 Sprint 7 — YouTube Long-Form & Pinterest CA Rubric & $0-API Tracker",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 21.8,
+      "sectionCount": 9,
+      "summary": "Free YouTube Data API v3 videos.list (1 of 10k daily units), C2PA 'Captured with a camera' verification, Pinterest IPTC/C2PA 'AI modified' guard, and Parent-Receipt effort inheritance."
+    },
+    {
+      "id": "v8-6-08-substack",
+      "shortLabel": "16. V8.6-08 Substack Deep Dive CA",
+      "file": "/founder-hub/contentgrit/v8-6-08-substack-deep-dive-ca.md",
+      "sourcePath": "docs/contentgrit-social-rubrics/08_SUBSTACK_DEEP_DIVE_CA_RUBRIC.md",
+      "title": "V8.6 Sprint 8 — Substack Standalone Deep Dive (Notes, Newsletters, Live/Pod, Chat)",
+      "category": "V8.6 Social Effort Suite",
+      "sizeKb": 22.6,
+      "sectionCount": 9,
+      "summary": "Dedicated Substack architecture superseding Doc 03 Substack section: Notes (Text/Visual), Free/Paid Newsletters, Recording Studio Live/Podcasts ($0 WebVTT + Podcast RSS), Subscriber Chat, and Newsletter-to-Notes inheritance."
     }
   ]
 }

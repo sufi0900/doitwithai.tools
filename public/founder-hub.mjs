@@ -1435,6 +1435,7 @@ function renderContentGritTab() {
   pills.setAttribute("aria-label", "ContentGrit Archive Documents");
   const docDefs = [
     ["overview", "Executive Overview"],
+    ["v8-6-suite", "V8.6 Social Effort Suite (10)"],
     ...docs.map((d) => [d.id, d.shortLabel]),
     ["all", `All ${docs.length} Docs`],
   ];
@@ -1454,7 +1455,7 @@ function renderContentGritTab() {
   const toolbar = el("div", "fh-toolbar");
   const input = el("input", "fh-input");
   input.type = "search";
-  input.placeholder = "Search across all 58 sections (e.g. Grit Miner, Watchdog, Redis, Calendar Agent, PCA, 301)…";
+  input.placeholder = `Search across all ${cg.meta?.totalSections || 144} sections (e.g. Grit Miner, S_process, LinkedIn CA, Substack, WASM C2PA, PCA, 301)…`;
   input.value = state.contentgritQuery || "";
   input.addEventListener("input", (e) => {
     state.contentgritQuery = e.target.value;
@@ -1501,7 +1502,7 @@ function renderContentGritTab() {
     sumPanel.append(ul);
 
     sumPanel.append(
-      el("h4", "fh-card-title", "All 6 Source Specifications Included in This Archive (Select Any Tab Above to Read in Full)"),
+      el("h4", "fh-card-title", `All ${docs.length} Source Specifications Included in This Archive (Select Any Tab Above to Read in Full)`),
       makeTable(
         ["Document", "Category", "Sections", "Size", "Source Path"],
         docs.map((d) => [d.title, d.category, String(d.sectionCount), `${d.sizeKb} KB`, d.sourcePath]),
@@ -1511,7 +1512,12 @@ function renderContentGritTab() {
     return frag;
   }
 
-  const targetDocs = activeDoc === "all" || query ? docs : docs.filter((d) => d.id === activeDoc);
+  const targetDocs =
+    activeDoc === "all" || query
+      ? docs
+      : activeDoc === "v8-6-suite"
+        ? docs.filter((d) => String(d.id || "").startsWith("v8-6-"))
+        : docs.filter((d) => d.id === activeDoc);
   let matchedTotal = 0;
   let pendingCount = 0;
 
