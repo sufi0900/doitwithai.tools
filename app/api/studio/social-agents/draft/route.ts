@@ -35,6 +35,11 @@ import {
   sanitizePlatformDraftText,
   SOCIAL_STRATEGIST_PLATFORM_ORDER,
 } from "@/lib/studio/social-agents/cartridges";
+import {
+  acquireSocialInFlightLock,
+  releaseSocialInFlightLock,
+  withBoundedTimeout,
+} from "@/lib/studio/social-agents/runtime-guards.server";
 import type {
   StudioProductionSpec,
   VideoProductionSpec,
@@ -332,15 +337,31 @@ export async function POST(request: Request) {
         ? policy.guardrails.maxSocialBlueprintOutputTokens
         : policy.guardrails.maxSocialPostOutputTokens;
 
+  const lockScope = `draft:${cartridge.key}`;
+  const lock = await acquireSocialInFlightLock(auth.userId, lockScope, 24);
+  if (!lock.acquired) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      `A ${cartridge.displayName} draft is already generating. Please wait a few seconds.`,
+      429,
+      { retryable: true, retryAfterSec: 10 },
+    );
+  }
+
+  try {
   const siteScopeId = input.siteId || ZERO_UUID;
   const [siteBrain, savedProfileRes] = await Promise.all([
-    loadCanonicalSiteBrain({
-      supabase: auth.supabase,
-      userId: auth.userId,
-      siteId: input.siteId || undefined,
-      siteUrl: input.siteUrl || input.funnelUrl,
-      fallback: { siteName: input.brandName },
-    }).catch(() => null),
+    withBoundedTimeout(
+      loadCanonicalSiteBrain({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId: input.siteId || undefined,
+        siteUrl: input.siteUrl || input.funnelUrl,
+        fallback: { siteName: input.brandName },
+      }),
+      3_500,
+      null,
+    ),
     auth.supabase
       .from("studio_social_platform_profiles")
       .select("platform_dna_json, feed_patterns_json")
@@ -358,16 +379,20 @@ export async function POST(request: Request) {
     const canCrossSync =
       !snapshot.enforcementEnabled || policy.features.knowledgeVaultCrossStudioSync;
     if (canCrossSync) {
-      const chunks = await retrieveSelectiveBrandKnowledge({
-        supabase: auth.supabase,
-        userId: auth.userId,
-        siteId: vaultSiteId,
-        queryText: `${input.topicTitle} ${input.hookAngle || ""}`.slice(0, 320),
-        matchCount: 2,
-        minSimilarity: 0.44,
-        useVector: policy.features.knowledgeVaultHybridVectorRag,
-        useServiceRoleRpc: false,
-      }).catch(() => []);
+      const chunks = await withBoundedTimeout(
+        retrieveSelectiveBrandKnowledge({
+          supabase: auth.supabase,
+          userId: auth.userId,
+          siteId: vaultSiteId,
+          queryText: `${input.topicTitle} ${input.hookAngle || ""}`.slice(0, 320),
+          matchCount: 2,
+          minSimilarity: 0.44,
+          useVector: policy.features.knowledgeVaultHybridVectorRag,
+          useServiceRoleRpc: false,
+        }),
+        2_500,
+        [],
+      );
       if (chunks.length > 0) {
         vaultBlock = formatSelectiveVaultPromptBlock({
           chunks,
@@ -453,9 +478,11 @@ CRITICAL:
         const llm = await generateStudioStructured({
           schema: videoDraftOutputSchema,
           schemaName: `social_video_blueprint_${cartridge.key}`,
+          profile: "fast",
+          compact: true,
           maxOutputTokens,
-          timeoutMs: 32_000,
-          deadline: AbortSignal.timeout(42_000),
+          timeoutMs: 16_000,
+          deadline: AbortSignal.timeout(22_000),
           temperature: 0.45,
           systemPrompt,
           userPrompt,
@@ -605,9 +632,11 @@ ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, D
         const llm = await generateStudioStructured({
           schema: visualDraftOutputSchema,
           schemaName: `social_visual_draft_${cartridge.key}`,
+          profile: "fast",
+          compact: true,
           maxOutputTokens,
-          timeoutMs: 32_000,
-          deadline: AbortSignal.timeout(42_000),
+          timeoutMs: isEditorial ? 16_000 : 14_000,
+          deadline: AbortSignal.timeout(isEditorial ? 22_000 : 19_500),
           temperature: 0.45,
           systemPrompt,
           userPrompt,
@@ -805,6 +834,18 @@ ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, D
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
   );
+  } catch (err) {
+    return studioErrorResponse(
+      "UPSTREAM_UNAVAILABLE",
+      err instanceof Error
+        ? `Social draft generation interrupted: ${err.message}`
+        : "Social draft generation temporarily unavailable. Please retry.",
+      503,
+      { retryable: true, retryAfterSec: 5 },
+    );
+  } finally {
+    await releaseSocialInFlightLock(auth.userId, lockScope);
+  }
 }
 
 function buildFallbackVisualDraft(

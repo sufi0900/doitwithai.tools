@@ -31,6 +31,11 @@ import {
   getMonthlySocialAgentUsage,
   incrementMonthlySocialAgentUsage,
 } from "@/lib/studio/social-agents/usage.server";
+import {
+  acquireSocialInFlightLock,
+  releaseSocialInFlightLock,
+  withBoundedTimeout,
+} from "@/lib/studio/social-agents/runtime-guards.server";
 import { preAnalyzeGritTranscript } from "@/lib/content-authority/ca-engine";
 import { signGritProvenanceToken } from "@/lib/content-authority/persistence.server";
 
@@ -369,15 +374,31 @@ export async function POST(request: Request) {
     };
   }
 
+  const lockScope = `ideas:${cartridge.key}`;
+  const lock = await acquireSocialInFlightLock(auth.userId, lockScope, 20);
+  if (!lock.acquired) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      `Idea cards for ${cartridge.displayName} are already generating. Please wait a few seconds.`,
+      429,
+      { retryable: true, retryAfterSec: 8 },
+    );
+  }
+
+  try {
   const siteScopeId = input.siteId || ZERO_UUID;
   const [siteBrain, profileRes, recentIdeasRes] = await Promise.all([
-    loadCanonicalSiteBrain({
-      supabase: auth.supabase,
-      userId: auth.userId,
-      siteId: input.siteId || undefined,
-      siteUrl: input.siteUrl || input.articleUrl,
-      fallback: { siteName: input.brandName },
-    }).catch(() => null),
+    withBoundedTimeout(
+      loadCanonicalSiteBrain({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId: input.siteId || undefined,
+        siteUrl: input.siteUrl || input.articleUrl,
+        fallback: { siteName: input.brandName },
+      }),
+      3_500,
+      null,
+    ),
     auth.supabase
       .from("studio_social_platform_profiles")
       .select("id, platform_dna_json, feed_patterns_json")
@@ -437,9 +458,11 @@ For EVERY idea card, choose a valid subFormat id from [${cartridge.subFormats.ma
       const llm = await generateStudioStructured({
         schema: ideaCardsOutputSchema,
         schemaName: `social_ideas_${cartridge.key}_${input.mode}`,
-        maxOutputTokens: 2200,
-        timeoutMs: 24_000,
-        deadline: AbortSignal.timeout(30_000),
+        profile: "fast",
+        compact: true,
+        maxOutputTokens: 2000,
+        timeoutMs: 14_000,
+        deadline: AbortSignal.timeout(19_500),
         temperature: 0.55,
         systemPrompt,
         userPrompt,
@@ -512,6 +535,18 @@ For EVERY idea card, choose a valid subFormat id from [${cartridge.subFormats.ma
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
   );
+  } catch (err) {
+    return studioErrorResponse(
+      "UPSTREAM_UNAVAILABLE",
+      err instanceof Error
+        ? `Idea generation interrupted: ${err.message}`
+        : "Idea generation temporarily unavailable. Please retry.",
+      503,
+      { retryable: true, retryAfterSec: 5 },
+    );
+  } finally {
+    await releaseSocialInFlightLock(auth.userId, lockScope);
+  }
 }
 
 function buildFallbackIdeas(

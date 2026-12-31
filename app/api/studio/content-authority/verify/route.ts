@@ -305,9 +305,11 @@ Inspect the ${input.chatScreenshots.length} screenshot(s) and return JSON:
       const judge = await generateStudioStructured({
         schema: layer2JudgeSchema,
         schemaName: "ca_layer2_semantic_judge",
+        profile: "fast",
+        compact: true,
         maxOutputTokens: 550,
-        timeoutMs: 14_000,
-        deadline: AbortSignal.timeout(18_000),
+        timeoutMs: 11_000,
+        deadline: AbortSignal.timeout(15_000),
         temperature: 0.15,
         systemPrompt: `You are a neutral, strictly unbiased Content Authority (CA) semantic evidence judge (V8.6).
 CRITICAL FAIRNESS LAWS:

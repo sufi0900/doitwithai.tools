@@ -165,7 +165,7 @@ export function WriterCaVerificationPanel({
           issueReceipt: true,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
         receipt?: {
@@ -180,7 +180,12 @@ export function WriterCaVerificationPanel({
         };
       };
       if (!res.ok || !data.ok || !data.receipt || !data.evaluation) {
-        setError(data.error || "Could not issue Content Authority receipt.");
+        setError(
+          data.error ||
+            (res.status === 503 || res.status === 504
+              ? "Server took too long to respond. Please click retry in a moment."
+              : `Could not issue Content Authority receipt (HTTP ${res.status}).`),
+        );
         return;
       }
       setReceipt({

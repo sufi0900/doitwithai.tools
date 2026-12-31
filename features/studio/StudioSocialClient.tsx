@@ -1113,42 +1113,6 @@ export default function StudioSocialClient() {
           </div>
         </div>
       )}
-      {/* Top Workspace Switcher: Authority Social Strategist (14 Modes) vs Classic Article Repurposer */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 dark:border-white/[0.08] dark:bg-[#0D1526]">
-        <div>
-          <p className="text-xs font-bold text-slate-900 dark:text-white">
-            Authority Social &amp; Video Studio
-          </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Platform Brand DNA → Elevated Post Idea Cards &amp; Grit Miner → Dual-Card Post + Visual/Video Blueprints &amp; Neutral CA Receipts.
-          </p>
-        </div>
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.08] dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => setSocialWorkspaceMode("strategist")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              socialWorkspaceMode === "strategist"
-                ? "bg-[#5271FF] text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            14-Mode Social Strategist
-          </button>
-          <button
-            type="button"
-            onClick={() => setSocialWorkspaceMode("classic")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              socialWorkspaceMode === "classic"
-                ? "bg-[#5271FF] text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            Classic Article Repurposer ({sources.length})
-          </button>
-        </div>
-      </div>
-
       {socialWorkspaceMode === "strategist" ? (
         <SocialStrategistWorkbench
           initialPlatformKey={channelParam || channel}
@@ -1163,9 +1127,26 @@ export default function StudioSocialClient() {
             metaDescription: s.project?.metaPack?.metaDescription || "",
           }))}
           connectedIntegrations={connectedSocials}
+          classicCount={sources.length}
+          onSwitchToClassic={() => setSocialWorkspaceMode("classic")}
+          onSelectChannel={(nextCh) => handleSelectChannelListing(nextCh as typeof channel)}
           onQuotaChanged={() => invalidateStudioQuotaCache()}
         />
-      ) : viewMode === "listing" ? (
+      ) : (
+        <>
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 dark:border-white/[0.08] dark:bg-[#0D1526]">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Viewing <strong>Classic Article Repurposer</strong> ({sources.length} saved assets).
+            </p>
+            <button
+              type="button"
+              onClick={() => setSocialWorkspaceMode("strategist")}
+              className="rounded-lg bg-[#5271FF] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#415ce0]"
+            >
+              Back to Social Strategist
+            </button>
+          </div>
+          {viewMode === "listing" ? (
         /* =====================================================================
            MODE 1: UNIFIED PLATFORM OVERVIEW (Frameless Header + 3 Cards + Table)
            ===================================================================== */
@@ -1976,7 +1957,9 @@ export default function StudioSocialClient() {
           )}
         </>
       )}
-          <SocialChannelPickerModal
+        </>
+      )}
+      <SocialChannelPickerModal
         open={channelPickerOpen}
         onClose={() => setChannelPickerOpen(false)}
       />

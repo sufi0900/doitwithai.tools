@@ -33,6 +33,11 @@ import {
   incrementMonthlySocialAgentUsage,
   markPlatformAuditCooldown,
 } from "@/lib/studio/social-agents/usage.server";
+import {
+  acquireSocialInFlightLock,
+  releaseSocialInFlightLock,
+  withBoundedTimeout,
+} from "@/lib/studio/social-agents/runtime-guards.server";
 import { runStudioVisionJsonCascade } from "@/lib/studio/social-agents/vision.server";
 
 export const dynamic = "force-dynamic";
@@ -312,25 +317,47 @@ export async function POST(request: Request) {
     );
   }
 
-  // Pull Website Brand DNA V2 + Connected Social Account Snapshot automatically
+  const lockScope = `profile:${cartridge.key}`;
+  const lock = await acquireSocialInFlightLock(auth.userId, lockScope, 24);
+  if (!lock.acquired) {
+    return studioErrorResponse(
+      "RATE_LIMITED",
+      `A ${cartridge.displayName} Brand DNA audit is already running. Please wait a few seconds for it to finish.`,
+      429,
+      { retryable: true, retryAfterSec: 10 },
+    );
+  }
+
+  try {
+  // Pull Website Brand DNA V2 + Connected Social Account Snapshot with strict 3.5s ceiling
   const [siteBrain, trackerAccountRes] = await Promise.all([
-    loadCanonicalSiteBrain({
-      supabase: auth.supabase,
-      userId: auth.userId,
-      siteId: input.siteId || undefined,
-      siteUrl: input.siteUrl,
-      fallback: { siteName: input.brandName },
-    }).catch(() => null),
-    auth.supabase
-      .from("social_tracker_accounts")
-      .select("platform, handle, profile_url, followers_count, engagement_rate, authority_score")
-      .eq("user_id", auth.userId)
-      .ilike("platform", cartridge.channelSlot)
-      .limit(1)
-      .maybeSingle(),
+    withBoundedTimeout(
+      loadCanonicalSiteBrain({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId: input.siteId || undefined,
+        siteUrl: input.siteUrl,
+        fallback: { siteName: input.brandName },
+      }),
+      3_500,
+      null,
+    ),
+    withBoundedTimeout<Record<string, unknown> | null>(
+      Promise.resolve(
+        auth.supabase
+          .from("social_tracker_accounts")
+          .select("platform, handle, profile_url, followers_count, engagement_rate, authority_score")
+          .eq("user_id", auth.userId)
+          .ilike("platform", cartridge.channelSlot)
+          .limit(1)
+          .maybeSingle(),
+      ).then((r) => (r.data as Record<string, unknown> | null) ?? null),
+      3_000,
+      null,
+    ),
   ]);
 
-  const connectedSnapshot = trackerAccountRes.data || {};
+  const connectedSnapshot = trackerAccountRes || {};
   const primaryHex = input.primaryHex || "#5271FF";
 
   // Optional Multimodal Vision Audit (AWS Bedrock Nova Pro/Lite primary -> Gemini fallback + 7d SHA-256 KV cache)
@@ -394,9 +421,11 @@ Output crisp, immediately copy-pasteable recommendations aligned strictly to ${c
       const llm = await generateStudioStructured({
         schema: profileOutputSchema,
         schemaName: `social_platform_dna_${cartridge.key}`,
-        maxOutputTokens: 2000,
-        timeoutMs: 26_000,
-        deadline: AbortSignal.timeout(34_000),
+        profile: "fast",
+        compact: true,
+        maxOutputTokens: 1800,
+        timeoutMs: 14_000,
+        deadline: AbortSignal.timeout(19_500),
         temperature: 0.35,
         systemPrompt,
         userPrompt,
@@ -493,6 +522,18 @@ Output crisp, immediately copy-pasteable recommendations aligned strictly to ${c
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
   );
+  } catch (err) {
+    return studioErrorResponse(
+      "UPSTREAM_UNAVAILABLE",
+      err instanceof Error
+        ? `Platform DNA audit interrupted: ${err.message}`
+        : "Platform DNA audit temporarily unavailable. Please retry.",
+      503,
+      { retryable: true, retryAfterSec: 5 },
+    );
+  } finally {
+    await releaseSocialInFlightLock(auth.userId, lockScope);
+  }
 }
 
 function buildDeterministicProfileFallback(

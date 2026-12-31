@@ -203,7 +203,7 @@ export function StudioContentAuthorityTab({
           issueReceipt: true,
         }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
         receipt?: { receiptCode: string; receiptUrl: string };
@@ -214,7 +214,12 @@ export function StudioContentAuthorityTab({
         };
       };
       if (!res.ok || !data.ok || !data.receipt || !data.evaluation) {
-        setError(data.error || "Verification failed.");
+        setError(
+          data.error ||
+            (res.status === 503 || res.status === 504
+              ? "Server timed out while verifying. Please retry in a moment."
+              : `Verification failed (HTTP ${res.status}).`),
+        );
         return;
       }
       setSuccessReceipt({

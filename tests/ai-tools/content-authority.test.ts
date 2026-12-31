@@ -296,3 +296,90 @@ test("SimHash near-duplicate detection & Bayesian PCA + 2027-2028 Daily Effort R
   assert.ok(md.includes("# AI VIDEO PRODUCTION BLUEPRINT"));
   assert.ok(md.includes("GLOBAL CONSISTENCY BIBLE"));
 });
+
+test("Stress & Abuse Guard #1: Oversized/malformed Grit Miner paste rejects fast without ReDoS", () => {
+  const hugeSpam = ("User: write a viral post\nAssistant: " + "lorem ipsum ".repeat(800) + "\n").repeat(12);
+  const t0 = Date.now();
+  const res = preAnalyzeGritTranscript(hugeSpam, "linkedin_personal");
+  const elapsedMs = Date.now() - t0;
+  assert.equal(res.passesGritGate, false);
+  assert.ok(elapsedMs < 250, `Expected fast rejection (<250ms), took ${elapsedMs}ms`);
+
+  const oneTurn = preAnalyzeGritTranscript("User: give me 5 hooks for pinterest", "pinterest");
+  assert.equal(oneTurn.passesGritGate, false);
+});
+
+test("Stress & Abuse Guard #2: Duplicate SimHash + Macro Keystroke Anomaly caps & flags PCA spam", () => {
+  const baseText =
+    "We tested 142 SaaS onboarding funnels and saw activation rise from 19% to 34% when removing step 3.";
+  const variantText =
+    "We tested 142 SaaS onboarding funnels and saw activation rise from 19% to 34% when removing step 3!";
+  const h1 = computeSimHash64(baseText);
+  const h2 = computeSimHash64(variantText);
+  assert.ok(hammingDistance64(h1, h2) <= 4, "Near-identical repost must trigger SimHash match");
+
+  const dupScore = computeContentAuthorityScore({
+    platform: "linkedin_personal",
+    publishedText: variantText,
+    sourceOrigin: "external_grit_miner",
+    humanWordCount: 400,
+    substantiveTurns: 6,
+    authorOAuthConnected: true,
+    brandDnaAligned: true,
+    isNearDuplicateOfPriorWork: true,
+    macroKeystrokeAnomaly: true,
+    layer2: {
+      evidenceRatio: 0.8,
+      originalityRatio: 0.8,
+      frictionSignalCount: 2,
+      claimsFirstPersonExperience: true,
+      fabricatedMetricDetected: true,
+    },
+  });
+
+  assert.ok(dupScore.antiGamingFlags.length >= 2, "Expected duplicate + anomaly/fabrication flags");
+  assert.ok(dupScore.breakdown.gamingPenalty > 0, "Expected non-zero gaming penalty");
+  assert.ok(dupScore.caScore <= 55, `Expected heavy penalty for duplicate+macro+fabricated spam, got ${dupScore.caScore}`);
+
+  // Repeated duplicate spam submissions must not inflate PCA above legitimate baseline
+  const now = Date.parse("2027-01-12T12:00:00Z");
+  const honestRollup = computeBayesianPcaRollup(
+    [{ platform: "linkedin_personal", caScore: 86, createdAt: "2027-01-12T10:00:00Z", effortMinutes: 25, humanWords: 400 }],
+    now,
+  );
+  const spammedRollup = computeBayesianPcaRollup(
+    [
+      { platform: "linkedin_personal", caScore: 86, createdAt: "2027-01-12T10:00:00Z", effortMinutes: 25, humanWords: 400 },
+      { platform: "linkedin_personal", caScore: dupScore.caScore, createdAt: "2027-01-12T10:05:00Z", effortMinutes: 1, humanWords: 0 },
+      { platform: "linkedin_personal", caScore: dupScore.caScore, createdAt: "2027-01-12T10:06:00Z", effortMinutes: 1, humanWords: 0 },
+    ],
+    now,
+  );
+  assert.ok(spammedRollup.pcaScore <= honestRollup.pcaScore, "Duplicate spam must NEVER inflate PCA");
+});
+
+test("Stress & Abuse Guard #3: All 14 cartridges survive hostile markdown/table/oversized sanitizer inputs", () => {
+  const hostileDraft =
+    "**BREAKING** #seo #ai #growth #viral #marketing #2027 #hacks #tips\n" +
+    "| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n" +
+    "Actionable breakdown of Cloudflare Worker edge latency budgets. ".repeat(120);
+
+  for (const c of ALL_SOCIAL_STRATEGIST_CARTRIDGES) {
+    const gate = resolveEffectiveMediaGate(c.key);
+    assert.ok(
+      ["text_only", "text_optional_visual", "visual_mandatory", "video_mandatory"].includes(gate),
+      `Unexpected media gate ${gate} for ${c.key}`,
+    );
+    const out = sanitizePlatformDraftText({ platformKey: c.key, text: hostileDraft });
+    assert.ok(out.cleaned.length > 0, `Sanitizer returned empty text for ${c.key}`);
+    if (c.key === "pinterest") {
+      assert.ok(out.cleaned.length <= 500, `Pinterest sanitizer exceeded 500 chars (${out.cleaned.length})`);
+    }
+    if (c.key === "medium") {
+      assert.ok(!out.cleaned.includes("| Col A |"), "Medium sanitizer must strip markdown tables");
+    }
+    if (c.key === "linkedin_personal" || c.key === "linkedin_company") {
+      assert.ok(!out.cleaned.includes("**BREAKING**"), `LinkedIn (${c.key}) must strip **bold**`);
+    }
+  }
+});
