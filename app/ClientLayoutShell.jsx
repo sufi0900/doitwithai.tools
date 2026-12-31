@@ -87,16 +87,22 @@ export default function ClientLayoutShell({ children }) {
   const isDoItAiPage = pathname === "/do-it-ai" || pathname.startsWith("/do-it-ai/");
   const isStudioPage =
     pathname === "/studio" || pathname.startsWith("/studio/");
+  const isEmbedRoute =
+    pathname === "/embed" || pathname.startsWith("/embed/");
   const isLockedAppShell = isDoItAiPage;
-  const [isEmbeddedView, setIsEmbeddedView] = useState(false);
+  const [isEmbeddedView, setIsEmbeddedView] = useState(isEmbedRoute);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (isEmbedRoute) {
+      setIsEmbeddedView(true);
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     const embedMode =
       params.get("embed") === "1" || params.get("app") === "1";
     setIsEmbeddedView(embedMode);
-  }, [pathname]);
+  }, [pathname, isEmbedRoute]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -131,6 +137,7 @@ export default function ClientLayoutShell({ children }) {
         <WorkspaceProvider>
           {!isStudioPage &&
             !isEmbeddedView &&
+            !isEmbedRoute &&
             !isStandaloneWebsiteRoute &&
             (isSlugPage ? <ConditionalGlobalHeader /> : <Header />)}
 
@@ -139,6 +146,8 @@ export default function ClientLayoutShell({ children }) {
               className={
                 isStudioPage
                   ? "h-dvh overflow-clip"
+                  : isEmbedRoute
+                  ? "min-h-0 bg-transparent"
                   : isEmbeddedView || isStandaloneWebsiteRoute
                   ? "min-h-screen"
                   : isLockedAppShell
@@ -151,9 +160,9 @@ export default function ClientLayoutShell({ children }) {
               {children}
             </main>
 
-            {!isLockedAppShell && !isEmbeddedView && !isStandaloneWebsiteRoute && !isStudioPage && <Footer />}
-            {!isLockedAppShell && !isEmbeddedView && !isStandaloneWebsiteRoute && !isStudioPage && <ScrollToTop />}
-            {!isLockedAppShell && !isEmbeddedView && !isStandaloneWebsiteRoute && !isStudioPage && pathname !== "/ai-content-writer" && <SiteAssistant />}
+            {!isLockedAppShell && !isEmbeddedView && !isEmbedRoute && !isStandaloneWebsiteRoute && !isStudioPage && <Footer />}
+            {!isLockedAppShell && !isEmbeddedView && !isEmbedRoute && !isStandaloneWebsiteRoute && !isStudioPage && <ScrollToTop />}
+            {!isLockedAppShell && !isEmbeddedView && !isEmbedRoute && !isStandaloneWebsiteRoute && !isStudioPage && pathname !== "/ai-content-writer" && <SiteAssistant />}
           </CacheProvider>
 
           <Toaster position="bottom-center" />

@@ -41,24 +41,36 @@ import {
 } from "./ui/StudioPrimitives";
 import { SocialBrandIcon } from "./SocialBrandIcon";
 import {
+  DailyBreakdownTable,
+  DailyComboGrowthChart,
+  DateRangePills,
   DeltaPill,
   PlatformTrendChart,
+  RankTierBadge,
   TrustTierBadge,
   UnifiedGrowthChart,
   formatCompactNumber,
 } from "./growth/GrowthCharts";
 import { StudioGscTab } from "./growth/StudioGscTab";
+import { StudioEmbedBuilderPanel } from "./growth/StudioEmbedBuilderPanel";
 import {
   PLATFORM_RUBRICS,
   PLATFORM_RUBRIC_MAP,
   VERIFICATION_TIER_META,
 } from "@/lib/social-tracker/platforms";
-import { computePlatformScores } from "@/lib/social-tracker/scoring";
+import {
+  buildPlatformDailyRows,
+  classifyAuthorityRank,
+  computePlatformScores,
+  filterSeriesByRange,
+} from "@/lib/social-tracker/scoring";
 import type {
   CombinedSeriesPoint,
+  GrowthTimeRange,
   LogEntryType,
   SocialPlatformId,
   SocialTrackerAccountRow,
+  SocialTrackerEmbedRow,
   SocialTrackerFaqRow,
   SocialTrackerGscSnapshotRow,
   SocialTrackerLogRow,
@@ -77,6 +89,7 @@ interface GrowthWorkspacePayload {
   gscSnapshots: SocialTrackerGscSnapshotRow[];
   logs: SocialTrackerLogRow[];
   faqs: SocialTrackerFaqRow[];
+  embeds?: SocialTrackerEmbedRow[];
   studioIntegrations: Array<{
     id: string;
     provider: string;
@@ -97,8 +110,11 @@ interface GrowthWorkspacePayload {
     historyDays: number;
     proofUploadsPerMonth: number;
     publicProfilesMax: number;
+    embedWidgetsMax?: number;
     gscFullInsightsUnlocked: boolean;
     publicGscOptInUnlocked: boolean;
+    autoDailySyncUnlocked?: boolean;
+    headlessApiUnlocked?: boolean;
   };
 }
 
@@ -134,6 +150,7 @@ export default function StudioGrowthClient() {
   const [loading, setLoading] = useState(true);
   const [workspace, setWorkspace] = useState<GrowthWorkspacePayload | null>(null);
   const [banner, setBanner] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [timeRange, setTimeRange] = useState<GrowthTimeRange>("30d");
   const [chartScale, setChartScale] = useState<"absolute" | "delta">("absolute");
   const [overviewMetric, setOverviewMetric] = useState<"audience" | "scores">("audience");
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatformId>(
@@ -260,8 +277,28 @@ export default function StudioGrowthClient() {
   const gscSnapshots = workspace?.gscSnapshots ?? [];
   const logs = workspace?.logs ?? [];
   const faqs = workspace?.faqs ?? [];
+  const embeds = workspace?.embeds ?? [];
   const profile = workspace?.profile ?? null;
   const ent = workspace?.entitlements;
+
+  const rangedSeries = useMemo(
+    () => filterSeriesByRange(workspace?.series || [], timeRange),
+    [workspace?.series, timeRange],
+  );
+
+  const rangedDailyRows = useMemo(
+    () =>
+      rangedSeries.map((pt) => ({
+        date: pt.date,
+        total: pt.socialAudience,
+        dailyDelta: pt.dailyDelta,
+        cumulativeDelta: pt.socialAudienceDelta,
+        authorityScore: pt.socialAuthority,
+        momentumScore: pt.socialMomentum,
+        gscClicks: pt.gscClicks,
+      })),
+    [rangedSeries],
+  );
 
   const accountByPlatform = useMemo(() => {
     const map = new Map<SocialPlatformId, SocialTrackerAccountRow>();
@@ -294,19 +331,30 @@ export default function StudioGrowthClient() {
     const baseVal = Number(
       selectedAccount.baseline_metrics_json?.[selectedSpec.primaryMetricKey] ?? 0,
     );
-    return [...selectedPlatformSnapshots]
-      .sort((a, b) => a.snapshot_date.localeCompare(b.snapshot_date))
-      .map((s) => {
-        const primary = Number(s.metrics_json?.[selectedSpec.primaryMetricKey] ?? 0);
-        return {
-          date: s.snapshot_date,
-          primary,
-          primaryDelta: Math.round((primary - baseVal) * 100) / 100,
-          authority: Number(s.authority_score ?? 0),
-          momentum: Number(s.momentum_score ?? 0),
-        };
-      });
-  }, [selectedAccount, selectedPlatformSnapshots, selectedSpec.primaryMetricKey]);
+    const fullRows = buildPlatformDailyRows({
+      platformId: selectedAccount.platform_id,
+      baselinePrimary: baseVal,
+      snapshots: selectedPlatformSnapshots.map((s) => ({
+        snapshotDate: s.snapshot_date,
+        metrics: s.metrics_json || {},
+        authorityScore: Number(s.authority_score ?? 0),
+        momentumScore: Number(s.momentum_score ?? 0),
+        verificationTier: s.verification_tier,
+        anomalyFlag: Boolean(s.anomaly_flag),
+        rowSha256: s.row_sha256,
+        proofUrl: s.proof_url || "",
+      })),
+    });
+    return filterSeriesByRange(fullRows, timeRange).map((r) => ({
+      date: r.date,
+      primary: r.primary,
+      primaryDelta: r.cumulativeDelta,
+      dailyDelta: r.dailyDelta,
+      authority: r.authorityScore,
+      momentum: r.momentumScore,
+      rowSha256: r.rowSha256,
+    }));
+  }, [selectedAccount, selectedPlatformSnapshots, selectedSpec.primaryMetricKey, timeRange]);
 
   const importableStudioIntegrations = useMemo(() => {
     const validIds = new Set(PLATFORM_RUBRICS.map((p) => p.id as string));
@@ -784,29 +832,32 @@ export default function StudioGrowthClient() {
         onTabChange={(id) => switchTab(id as GrowthTabId)}
         rightControls={
           activeTab === "overview" || activeTab === "social" || activeTab === "platforms" ? (
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium dark:border-white/[0.08] dark:bg-[#181C24]">
-              <button
-                type="button"
-                onClick={() => setChartScale("absolute")}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  chartScale === "absolute"
-                    ? "bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white"
-                    : "text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                Absolute Scale
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartScale("delta")}
-                className={`rounded-md px-2.5 py-1 transition ${
-                  chartScale === "delta"
-                    ? "bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white"
-                    : "text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                +Δ Since Day 0
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <DateRangePills value={timeRange} onChange={setTimeRange} />
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium dark:border-white/[0.08] dark:bg-[#181C24]">
+                <button
+                  type="button"
+                  onClick={() => setChartScale("absolute")}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    chartScale === "absolute"
+                      ? "bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white"
+                      : "text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  Absolute
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartScale("delta")}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    chartScale === "delta"
+                      ? "bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white"
+                      : "text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  +Δ Day 0
+                </button>
+              </div>
             </div>
           ) : undefined
         }
@@ -980,13 +1031,18 @@ export default function StudioGrowthClient() {
           <section className={`p-5 ${STUDIO_TOKENS.card}`}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Unified Organic Search + Social Authority Curve
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Unified Organic Search + Daily +Gain/-Drop Trajectory
+                  </h2>
+                  <RankTierBadge
+                    rank={classifyAuthorityRank(summary?.unifiedAuthorityScore ?? 0)}
+                  />
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   {chartScale === "delta"
-                    ? "Normalized to +0 on your Day-0 baseline date (GSC-style relative progress)."
-                    : "Actual recorded audience totals overlaid with archived Google Search Console clicks."}
+                    ? "Normalized to +0 on your Day-0 baseline date with green (+Gain) and red (-Drop) daily delta bars."
+                    : "Cumulative audience totals paired with daily +Gain/-Drop bars and archived Google Search Console clicks."}
                 </p>
               </div>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium dark:border-white/[0.08] dark:bg-[#14171D]">
@@ -999,7 +1055,7 @@ export default function StudioGrowthClient() {
                       : "text-slate-600 dark:text-slate-400"
                   }`}
                 >
-                  Audience + GSC
+                  Daily +Gain/-Drop
                 </button>
                 <button
                   type="button"
@@ -1014,12 +1070,35 @@ export default function StudioGrowthClient() {
                 </button>
               </div>
             </div>
-            <UnifiedGrowthChart
-              data={workspace?.series || []}
-              mode={chartScale}
-              metric={overviewMetric}
-            />
+            {overviewMetric === "scores" ? (
+              <UnifiedGrowthChart
+                data={rangedSeries}
+                mode={chartScale}
+                metric="scores"
+              />
+            ) : (
+              <DailyComboGrowthChart
+                data={rangedDailyRows}
+                mode={chartScale}
+                valueLabel="Combined Audience"
+              />
+            )}
           </section>
+
+          {/* GSC-Style Day-by-Day Gain/Drop Table */}
+          {rangedDailyRows.length > 0 && (
+            <section className={`overflow-hidden ${STUDIO_TOKENS.card}`}>
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-white/[0.08]">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Day-by-Day Gain / Drop Ledger ({timeRange.toUpperCase()})
+                </h3>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Automated daily sync runs at 00:30 UTC for API-verified channels
+                </span>
+              </div>
+              <DailyBreakdownTable rows={rangedDailyRows} maxRows={14} />
+            </section>
+          )}
 
           {/* Connected Channels Quick Grid (GSC + Every Connected Social Platform) */}
           <section className="space-y-3">
@@ -1762,11 +1841,17 @@ export default function StudioGrowthClient() {
                   <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
                     {selectedSpec.algorithmFocus2027}
                   </p>
-                  <PlatformTrendChart
-                    points={selectedPlatformChartPoints}
+                  <DailyComboGrowthChart
+                    data={selectedPlatformChartPoints.map((p) => ({
+                      date: p.date,
+                      total: p.primary,
+                      cumulativeDelta: p.primaryDelta,
+                      dailyDelta: p.dailyDelta,
+                    }))}
                     mode={chartScale}
-                    primaryLabel={selectedSpec.primaryMetricLabel}
-                    color={selectedSpec.color}
+                    valueLabel={selectedSpec.primaryMetricLabel}
+                    accent={selectedSpec.color}
+                    height={235}
                   />
 
                   {/* Ownership Verification Bar */}
@@ -1827,7 +1912,7 @@ export default function StudioGrowthClient() {
                               ? `${item.current}%`
                               : formatCompactNumber(item.current)}{" "}
                             <span className="font-normal text-slate-400">
-                              / {item.unit === "percent" ? `${item.target}%` : formatCompactNumber(item.target)}
+                              ({item.weightedContribution.toFixed(1)}/{item.weight} pts)
                             </span>
                           </span>
                         </div>
@@ -1924,7 +2009,18 @@ export default function StudioGrowthClient() {
           )}
         </div>
       ) : (
-        /* ======================== TAB 5: PUBLIC PROOF, LEDGER & LIVING FAQS ======================== */
+        /* ======================== TAB 5: PUBLIC PROOF, EMBED PIPELINE & LIVING FAQS ======================== */
+        <div className="space-y-6">
+        <StudioEmbedBuilderPanel
+          profile={profile}
+          accounts={accounts}
+          embeds={embeds}
+          embedWidgetsMax={ent?.embedWidgetsMax ?? 1}
+          publicGscOptInUnlocked={Boolean(ent?.publicGscOptInUnlocked)}
+          headlessApiUnlocked={Boolean(ent?.headlessApiUnlocked)}
+          onChanged={() => void loadWorkspace()}
+        />
+
         <div className="grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={(e) => void handleSaveProfile(e)}
@@ -2202,6 +2298,7 @@ export default function StudioGrowthClient() {
               ))}
             </div>
           </div>
+        </div>
         </div>
       )}
 

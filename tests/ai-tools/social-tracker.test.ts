@@ -9,6 +9,8 @@ import {
 } from "@/lib/social-tracker/platforms";
 import {
   buildCombinedTimeSeries,
+  buildPlatformDailyRows,
+  classifyAuthorityRank,
   computeFairGrowthIndex,
   computeGscOrganicScore,
   computeLogScaleScore,
@@ -16,7 +18,12 @@ import {
   computeSnapshotChainHash,
   computeUnifiedGrowthSummary,
   detectSnapshotAnomalies,
+  filterSeriesByRange,
+  isOriginAllowedForEmbed,
+  renderLiveSvgTrustBadge,
+  signEmbedPayloadHmac,
   verifyAccountLedgerChain,
+  verifyEmbedPayloadHmac,
 } from "@/lib/social-tracker/scoring";
 import {
   evaluateGrowthAccountAllowance,
@@ -351,4 +358,119 @@ test("Social Media Marketing 2027 flagship playbook registry is populated", () =
   assert.ok(flagship.sections.length >= 4);
   assert.ok(flagship.faqs.length >= 3);
   assert.ok(PLATFORM_RUBRIC_MAP.linkedin.kpis.length === 5);
+});
+
+test("authority rank tier classifier maps all 5 score bands accurately", () => {
+  assert.equal(classifyAuthorityRank(10).label, "Day-1 Builder");
+  assert.equal(classifyAuthorityRank(35).label, "Emerging Creator");
+  assert.equal(classifyAuthorityRank(55).label, "Rising Authority");
+  assert.equal(classifyAuthorityRank(75).label, "Established Authority");
+  assert.equal(classifyAuthorityRank(92).label, "Category Leader");
+});
+
+test("GSC-style daily +Gain/-Drop math and date-range filter handle gains, dips, and windows", () => {
+  const rows = buildPlatformDailyRows({
+    platformId: "bluesky",
+    baselinePrimary: 100,
+    snapshots: [
+      {
+        snapshotDate: "2027-01-01",
+        metrics: { followers: 120 },
+        authorityScore: 30,
+        momentumScore: 50,
+        verificationTier: "api_verified",
+        anomalyFlag: false,
+        rowSha256: "h1",
+        proofUrl: "",
+      },
+      {
+        snapshotDate: "2027-01-02",
+        metrics: { followers: 112 },
+        authorityScore: 29,
+        momentumScore: 42,
+        verificationTier: "api_verified",
+        anomalyFlag: false,
+        rowSha256: "h2",
+        proofUrl: "",
+      },
+      {
+        snapshotDate: "2027-01-20",
+        metrics: { followers: 165 },
+        authorityScore: 38,
+        momentumScore: 66,
+        verificationTier: "api_verified",
+        anomalyFlag: false,
+        rowSha256: "h3",
+        proofUrl: "",
+      },
+    ],
+  });
+
+  assert.equal(rows[0]!.dailyDelta, 20);
+  assert.equal(rows[1]!.dailyDelta, -8); // Honest negative drop!
+  assert.equal(rows[1]!.cumulativeDelta, 12);
+  assert.equal(rows[2]!.dailyDelta, 53);
+  assert.equal(rows[2]!.cumulativeDelta, 65);
+
+  const last7d = filterSeriesByRange(rows, "7d", "2027-01-20");
+  assert.equal(last7d.length, 1);
+  assert.equal(last7d[0]!.date, "2027-01-20");
+
+  const last30d = filterSeriesByRange(rows, "30d", "2027-01-20");
+  assert.equal(last30d.length, 3);
+});
+
+test("HMAC-SHA256 embed signer detects tampering and domain lock blocks unauthorized origins", async () => {
+  const secret = "unit-test-secret";
+  const canonical = "emb_12345678|sufian-mustafa|abc123|62|74|1200";
+  const sig = await signEmbedPayloadHmac(canonical, secret);
+  assert.equal(sig.length, 64);
+  assert.equal(await verifyEmbedPayloadHmac(canonical, sig, secret), true);
+  assert.equal(
+    await verifyEmbedPayloadHmac("emb_12345678|sufian-mustafa|abc123|99|99|999999", sig, secret),
+    false,
+  );
+
+  // Domain lock checks
+  assert.equal(isOriginAllowedForEmbed("https://anything.com", []), true);
+  assert.equal(
+    isOriginAllowedForEmbed("https://sufianmustafa.com/growth", ["sufianmustafa.com"]),
+    true,
+  );
+  assert.equal(
+    isOriginAllowedForEmbed("https://blog.sufianmustafa.com", ["sufianmustafa.com"]),
+    true,
+  );
+  assert.equal(
+    isOriginAllowedForEmbed("https://evil-scraper.org", ["sufianmustafa.com"]),
+    false,
+  );
+  assert.equal(
+    isOriginAllowedForEmbed("https://doitwithai.tools", ["sufianmustafa.com"]),
+    true,
+  );
+});
+
+test("uneditable live SVG trust badge escapes XML and renders metrics cleanly", () => {
+  const svg = renderLiveSvgTrustBadge({
+    displayName: 'Sufian <script>alert(1)</script>',
+    handle: "sufian-mustafa",
+    authorityScore: 68,
+    momentumScore: 81,
+    rankLabel: "Established Authority",
+    totalAudience: 12_450,
+    totalDelta: 840,
+    connectedPlatforms: 8,
+    verificationCoveragePct: 88,
+    ledgerShortHash: "a1b2c3d4e5f67890",
+    theme: "dark",
+  });
+  assert.ok(svg.startsWith("<svg "));
+  assert.ok(!svg.includes("<script>"));
+  assert.ok(svg.includes("SHA-256 VERIFIED"));
+  assert.ok(svg.includes("Established Authority"));
+  assert.ok(svg.includes("a1b2c3d4e5f6"));
+  assert.equal(STUDIO_PLAN_POLICIES.free.limits.growthEmbedWidgetsMax, 1);
+  assert.equal(STUDIO_PLAN_POLICIES.pro.limits.growthEmbedWidgetsMax, 5);
+  assert.equal(STUDIO_PLAN_POLICIES.agency.limits.growthEmbedWidgetsMax, 25);
 });

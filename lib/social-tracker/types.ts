@@ -267,10 +267,100 @@ export interface CombinedSeriesPoint {
   date: string;
   socialAudience: number;
   socialAudienceDelta: number;
+  dailyDelta: number;
   socialAuthority: number;
   socialMomentum: number;
   gscClicks: number | null;
   gscImpressions: number | null;
+}
+
+export type GrowthTimeRange = "7d" | "30d" | "90d" | "365d" | "all";
+export type EmbedLayout = "full" | "compact" | "card";
+export type EmbedTheme = "auto" | "light" | "dark";
+
+export interface AuthorityRankTier {
+  id: "day_1_builder" | "emerging_creator" | "rising_authority" | "established_authority" | "category_leader";
+  label: string;
+  minScore: number;
+  maxScore: number;
+  tone: "slate" | "blue" | "indigo" | "emerald" | "amber";
+  summary: string;
+}
+
+export interface SocialTrackerEmbedRow {
+  id: string;
+  profile_id: string;
+  user_id: string;
+  name: string;
+  selected_platforms: string[];
+  include_combined: boolean;
+  include_gsc: boolean;
+  include_daily_table: boolean;
+  include_rubric: boolean;
+  show_verify_button: boolean;
+  default_range: GrowthTimeRange;
+  default_scale: "absolute" | "delta";
+  theme: EmbedTheme;
+  layout: EmbedLayout;
+  allowed_domains: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformDailyRow {
+  date: string;
+  primary: number;
+  dailyDelta: number;
+  cumulativeDelta: number;
+  authorityScore: number;
+  momentumScore: number;
+  verificationTier: VerificationTier;
+  anomalyFlag: boolean;
+  rowSha256: string;
+  proofUrl: string;
+}
+
+/** Strict zero-leak HMAC-signed public widget DTO */
+export interface SignedEmbedPayload {
+  schemaVersion: "doitwithai-embed-v1";
+  generatedAt: string;
+  widget: {
+    id: string;
+    name: string;
+    layout: EmbedLayout;
+    theme: EmbedTheme;
+    defaultRange: GrowthTimeRange;
+    defaultScale: "absolute" | "delta";
+    includeCombined: boolean;
+    includeGsc: boolean;
+    includeDailyTable: boolean;
+    includeRubric: boolean;
+    showVerifyButton: boolean;
+    allowedDomains: string[];
+  };
+  profile: {
+    handle: string;
+    displayName: string;
+    headline: string;
+    websiteUrl: string;
+    seasonYear: number;
+    canonicalProofUrl: string;
+    ledgerJsonUrl: string;
+    ledgerCsvUrl: string;
+  };
+  rankTier: AuthorityRankTier;
+  summary: UnifiedGrowthSummary;
+  accounts: PublicTrackerProfilePayload["accounts"];
+  series: CombinedSeriesPoint[];
+  perPlatformDaily: Record<string, PlatformDailyRow[]>;
+  gscSnapshots: PublicTrackerProfilePayload["gscSnapshots"];
+  verification: {
+    ledgerIntegrityValid: boolean;
+    ledgerHeadSha256: string;
+    signatureHmacSha256: string;
+    issuedBy: "doitwithai.tools";
+  };
 }
 
 export interface AnomalyCheckResult {

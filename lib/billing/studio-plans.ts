@@ -81,6 +81,7 @@ export interface StudioPlanPolicy {
     growthProofUploadsPerMonth: number;
     growthPublicProfilesMax: number;
     growthAiAuditsPerMonth: number;
+    growthEmbedWidgetsMax: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -106,6 +107,8 @@ export interface StudioPlanPolicy {
     /** Public opt-in GSC metrics & multi-year unlimited Growth Tracker history */
     growthPublicGscOptInUnlocked: boolean;
     growthFullHistoryUnlocked: boolean;
+    growthAutoDailySyncUnlocked: boolean;
+    growthHeadlessApiUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -169,6 +172,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthProofUploadsPerMonth: 5,
       growthPublicProfilesMax: 1,
       growthAiAuditsPerMonth: 0,
+      growthEmbedWidgetsMax: 1,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -188,6 +192,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialVideoPublishUnlocked: false,
       growthPublicGscOptInUnlocked: false,
       growthFullHistoryUnlocked: false,
+      growthAutoDailySyncUnlocked: false,
+      growthHeadlessApiUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -248,6 +254,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthProofUploadsPerMonth: 25,
       growthPublicProfilesMax: 1,
       growthAiAuditsPerMonth: 5,
+      growthEmbedWidgetsMax: 2,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -267,6 +274,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialVideoPublishUnlocked: false,
       growthPublicGscOptInUnlocked: false,
       growthFullHistoryUnlocked: false,
+      growthAutoDailySyncUnlocked: false,
+      growthHeadlessApiUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -328,6 +337,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthProofUploadsPerMonth: 100,
       growthPublicProfilesMax: 3,
       growthAiAuditsPerMonth: 30,
+      growthEmbedWidgetsMax: 5,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -347,6 +357,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialVideoPublishUnlocked: true,
       growthPublicGscOptInUnlocked: true,
       growthFullHistoryUnlocked: true,
+      growthAutoDailySyncUnlocked: true,
+      growthHeadlessApiUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -407,6 +419,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthProofUploadsPerMonth: 400,
       growthPublicProfilesMax: 15,
       growthAiAuditsPerMonth: 120,
+      growthEmbedWidgetsMax: 25,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -426,6 +439,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialVideoPublishUnlocked: true,
       growthPublicGscOptInUnlocked: true,
       growthFullHistoryUnlocked: true,
+      growthAutoDailySyncUnlocked: true,
+      growthHeadlessApiUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -486,6 +501,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthProofUploadsPerMonth: -1,
       growthPublicProfilesMax: -1,
       growthAiAuditsPerMonth: -1,
+      growthEmbedWidgetsMax: -1,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -505,6 +521,8 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       directSocialVideoPublishUnlocked: true,
       growthPublicGscOptInUnlocked: true,
       growthFullHistoryUnlocked: true,
+      growthAutoDailySyncUnlocked: true,
+      growthHeadlessApiUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,

@@ -4,9 +4,13 @@ import React from "react";
 import {
   Area,
   AreaChart,
+  Bar,
   CartesianGrid,
+  Cell,
+  ComposedChart,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -16,6 +20,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  Award,
   CheckCircle2,
   Minus,
   Rss,
@@ -23,7 +28,9 @@ import {
   UserCheck,
 } from "lucide-react";
 import type {
+  AuthorityRankTier,
   CombinedSeriesPoint,
+  GrowthTimeRange,
   VerificationTier,
 } from "@/lib/social-tracker/types";
 
@@ -497,6 +504,263 @@ export function PlatformTrendChart({
           />
         </AreaChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+export function RankTierBadge({ rank }: { rank: AuthorityRankTier }) {
+  const styles: Record<AuthorityRankTier["tone"], string> = {
+    amber:
+      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    emerald:
+      "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    indigo:
+      "border-[#3B5BDB]/30 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:text-[#7E96FF]",
+    blue: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    slate:
+      "border-slate-300/80 bg-slate-100 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300",
+  };
+  return (
+    <span
+      title={rank.summary}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${styles[rank.tone]}`}
+    >
+      <Award size={11} aria-hidden="true" />
+      <span>{rank.label}</span>
+    </span>
+  );
+}
+
+export function DateRangePills({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: GrowthTimeRange;
+  onChange: (next: GrowthTimeRange) => void;
+  compact?: boolean;
+}) {
+  const options: Array<{ id: GrowthTimeRange; label: string }> = [
+    { id: "7d", label: "7D" },
+    { id: "30d", label: "30D" },
+    { id: "90d", label: "90D" },
+    { id: "365d", label: "1Y" },
+    { id: "all", label: compact ? "All" : "Since Day 0" },
+  ];
+  return (
+    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium dark:border-white/[0.08] dark:bg-[#14171D]">
+      {options.map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          onClick={() => onChange(opt.id)}
+          className={`rounded-md px-2 py-1 transition ${
+            value === opt.id
+              ? "bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * GSC-Style Day-by-Day Combo Chart:
+ * Smooth cumulative/delta curve overlaid with green (+Gain) / red (-Drop) daily change bars.
+ */
+export function DailyComboGrowthChart({
+  data,
+  mode,
+  valueLabel = "Total Audience",
+  accent = "#4F6BFF",
+  height = 255,
+}: {
+  data: Array<{
+    date: string;
+    total: number;
+    cumulativeDelta: number;
+    dailyDelta: number;
+  }>;
+  mode: "absolute" | "delta";
+  valueLabel?: string;
+  accent?: string;
+  height?: number;
+}) {
+  if (!data || data.length === 0) {
+    return (
+      <div
+        style={{ height }}
+        className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-400"
+      >
+        No daily snapshots in this time window yet. Sync channels or wait for the automated daily cron snapshot.
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ width: "100%", height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 10, right: 10, left: -8, bottom: 0 }}>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="currentColor"
+            strokeOpacity={0.09}
+            vertical={false}
+          />
+          <XAxis
+            dataKey="date"
+            tickFormatter={shortDateLabel}
+            tick={{ fontSize: 11, fill: "#64748B" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            yAxisId="left"
+            tickFormatter={formatCompactNumber}
+            tick={{ fontSize: 11, fill: "#64748B" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            tickFormatter={(v: number) => `${v > 0 ? "+" : ""}${formatCompactNumber(v)}`}
+            tick={{ fontSize: 10, fill: "#10B981" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#181C24",
+              border: "1px solid rgba(255,255,255,0.12)",
+              borderRadius: "10px",
+              fontSize: "12px",
+              color: "#F8FAFC",
+            }}
+          />
+          <ReferenceLine yAxisId="right" y={0} stroke="#64748B" strokeOpacity={0.25} />
+          <Bar
+            yAxisId="right"
+            dataKey="dailyDelta"
+            name="Daily Change (+Gain / -Drop)"
+            maxBarSize={18}
+            radius={[3, 3, 0, 0]}
+          >
+            {data.map((entry) => (
+              <Cell
+                key={entry.date}
+                fill={
+                  entry.dailyDelta > 0
+                    ? "#10B981"
+                    : entry.dailyDelta < 0
+                      ? "#F43F5E"
+                      : "#64748B"
+                }
+                fillOpacity={0.75}
+              />
+            ))}
+          </Bar>
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey={mode === "delta" ? "cumulativeDelta" : "total"}
+            name={mode === "delta" ? `${valueLabel} (+Δ Since Day 0)` : valueLabel}
+            stroke={accent}
+            strokeWidth={2.2}
+            dot={{ r: 2.5 }}
+          />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/**
+ * GSC-Style Day-by-Day Gain/Drop Table showing every chronological snapshot clearly.
+ */
+export function DailyBreakdownTable({
+  rows,
+  primaryLabel = "Total Audience",
+  maxRows = 14,
+}: {
+  rows: Array<{
+    date: string;
+    total: number;
+    dailyDelta: number;
+    cumulativeDelta: number;
+    authorityScore: number;
+    momentumScore: number;
+    gscClicks?: number | null;
+    rowSha256?: string;
+  }>;
+  primaryLabel?: string;
+  maxRows?: number;
+}) {
+  if (!rows || rows.length === 0) {
+    return (
+      <div className="p-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        No daily snapshots recorded in this window yet.
+      </div>
+    );
+  }
+
+  const newestFirst = [...rows]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, maxRows);
+  const hasGsc = newestFirst.some((r) => typeof r.gscClicks === "number");
+  const hasHash = newestFirst.some((r) => Boolean(r.rowSha256));
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead className="border-b border-slate-200 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-400">
+          <tr>
+            <th className="px-4 py-2.5">Date</th>
+            <th className="px-4 py-2.5 text-right">{primaryLabel}</th>
+            <th className="px-4 py-2.5 text-right">Daily Δ</th>
+            <th className="px-4 py-2.5 text-right">Since Day 0</th>
+            <th className="px-4 py-2.5 text-right">Auth / Mom</th>
+            {hasGsc && <th className="px-4 py-2.5 text-right">GSC Clicks</th>}
+            {hasHash && <th className="px-4 py-2.5">SHA-256</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
+          {newestFirst.map((row) => (
+            <tr key={row.date} className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02]">
+              <td className="px-4 py-2 font-medium tabular-nums text-slate-900 dark:text-white">
+                {row.date}
+              </td>
+              <td className="px-4 py-2 text-right font-semibold tabular-nums text-slate-900 dark:text-white">
+                {formatCompactNumber(row.total)}
+              </td>
+              <td className="px-4 py-2 text-right">
+                <DeltaPill value={row.dailyDelta} />
+              </td>
+              <td className="px-4 py-2 text-right">
+                <DeltaPill value={row.cumulativeDelta} />
+              </td>
+              <td className="px-4 py-2 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                {Math.round(row.authorityScore)} / {Math.round(row.momentumScore)}
+              </td>
+              {hasGsc && (
+                <td className="px-4 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {typeof row.gscClicks === "number"
+                    ? row.gscClicks.toLocaleString("en-US")
+                    : "—"}
+                </td>
+              )}
+              {hasHash && (
+                <td className="px-4 py-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  {row.rowSha256 ? `${row.rowSha256.slice(0, 12)}…` : "—"}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

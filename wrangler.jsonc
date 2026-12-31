@@ -86,6 +86,9 @@
     { "name": "STUDIO_API_RATELIMIT", "namespace_id": "11903", "simple": { "limit": 30, "period": 60 } },
     { "name": "WRITER_GENERATE_RATELIMIT", "namespace_id": "11904", "simple": { "limit": 10, "period": 60 } }
   ],
+  "triggers": {
+    "crons": ["30 0 * * *"]
+  },
   "observability": {
     "enabled": true
   }

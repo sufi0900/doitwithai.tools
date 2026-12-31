@@ -21,6 +21,7 @@ import {
   appendVerifiedAccountSnapshot,
   todayIsoDate,
 } from "@/lib/social-tracker/data.server";
+import { purgeEmbedCacheForProfile } from "@/lib/social-tracker/embed.server";
 import { PLATFORM_RUBRIC_MAP } from "@/lib/social-tracker/platforms";
 import type { SocialTrackerAccountRow } from "@/lib/social-tracker/types";
 
@@ -269,6 +270,7 @@ export async function POST(request: Request) {
         resolvedProfileUrl: outcome.resolvedProfileUrl,
         note: outcome.detail.slice(0, 220),
       });
+      await purgeEmbedCacheForProfile(auth.supabase, account.profile_id);
 
       return NextResponse.json(
         {

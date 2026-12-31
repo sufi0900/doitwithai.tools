@@ -4,8 +4,11 @@ import {
 } from "./platforms";
 import type {
   AnomalyCheckResult,
+  AuthorityRankTier,
   CombinedSeriesPoint,
   GrowthMetricsMap,
+  GrowthTimeRange,
+  PlatformDailyRow,
   PlatformKpiBreakdownItem,
   PlatformScoreResult,
   SocialPlatformId,
@@ -627,7 +630,7 @@ export function buildCombinedTimeSeries(params: {
     return sum + Math.max(0, Number(acct.baseline_metrics_json?.[spec.primaryMetricKey] ?? 0) || 0);
   }, 0);
 
-  return dates.map((date) => {
+  const rawSeries = dates.map((date) => {
     let audience = 0;
     let authSum = 0;
     let momSum = 0;
@@ -663,10 +666,291 @@ export function buildCombinedTimeSeries(params: {
       date,
       socialAudience: Math.round(audience),
       socialAudienceDelta: Math.round(audience - baselineAudienceTotal),
+      dailyDelta: 0,
       socialAuthority: count > 0 ? round2(authSum / count) : 0,
       socialMomentum: count > 0 ? round2(momSum / count) : 0,
       gscClicks: gsc ? gsc.clicks : null,
       gscImpressions: gsc ? gsc.impressions : null,
     };
   });
+
+  // Compute exact day-over-day +Gain / -Drop delta for every calendar snapshot point
+  return rawSeries.map((pt, idx) => {
+    const prev = idx > 0 ? rawSeries[idx - 1]!.socialAudience : baselineAudienceTotal;
+    return {
+      ...pt,
+      dailyDelta: Math.round(pt.socialAudience - prev),
+    };
+  });
+}
+
+/**
+ * Classifies a 0..100 Authority score into a transparent public Rank Tier.
+ */
+export function classifyAuthorityRank(score: number): AuthorityRankTier {
+  const s = clamp(Number.isFinite(score) ? score : 0, 0, 100);
+  if (s >= 85) {
+    return {
+      id: "category_leader",
+      label: "Category Leader",
+      minScore: 85,
+      maxScore: 100,
+      tone: "amber",
+      summary: "Dominant multi-channel authority backed by high verified API coverage.",
+    };
+  }
+  if (s >= 65) {
+    return {
+      id: "established_authority",
+      label: "Established Authority",
+      minScore: 65,
+      maxScore: 84,
+      tone: "emerald",
+      summary: "High-scale verified presence with compounding search and social trust.",
+    };
+  }
+  if (s >= 45) {
+    return {
+      id: "rising_authority",
+      label: "Rising Authority",
+      minScore: 45,
+      maxScore: 64,
+      tone: "indigo",
+      summary: "Strong multi-platform reach, engagement depth, and verifiable proof history.",
+    };
+  }
+  if (s >= 25) {
+    return {
+      id: "emerging_creator",
+      label: "Emerging Creator",
+      minScore: 25,
+      maxScore: 44,
+      tone: "blue",
+      summary: "Consistent shipping cadence with early verified audience traction.",
+    };
+  }
+  return {
+    id: "day_1_builder",
+    label: "Day-1 Builder",
+    minScore: 0,
+    maxScore: 24,
+    tone: "slate",
+    summary: "Early foundation stage — judged fairly on Growth Momentum rather than legacy size.",
+  };
+}
+
+/**
+ * Filters chronological date-keyed points cleanly to 7d / 30d / 90d / 365d / all.
+ */
+export function filterSeriesByRange<T extends { date: string }>(
+  points: T[],
+  range: GrowthTimeRange,
+  nowDateIso?: string,
+): T[] {
+  if (!points || points.length === 0 || range === "all") return points || [];
+  const daysMap: Record<Exclude<GrowthTimeRange, "all">, number> = {
+    "7d": 7,
+    "30d": 30,
+    "90d": 90,
+    "365d": 365,
+  };
+  const days = daysMap[range] ?? 30;
+  const anchorMs = nowDateIso ? Date.parse(`${nowDateIso}T00:00:00Z`) : Date.now();
+  const cutoffIso = new Date(anchorMs - (days - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return points.filter((p) => p.date >= cutoffIso);
+}
+
+/**
+ * Builds day-by-day +Gain / -Drop rows for a single social platform.
+ */
+export function buildPlatformDailyRows(params: {
+  platformId: SocialPlatformId;
+  baselinePrimary: number;
+  snapshots: Array<{
+    snapshotDate: string;
+    metrics: GrowthMetricsMap;
+    authorityScore: number;
+    momentumScore: number;
+    verificationTier: VerificationTier;
+    anomalyFlag: boolean;
+    rowSha256: string;
+    proofUrl: string;
+  }>;
+}): PlatformDailyRow[] {
+  const spec = PLATFORM_RUBRIC_MAP[params.platformId];
+  const ordered = [...params.snapshots].sort((a, b) =>
+    a.snapshotDate.localeCompare(b.snapshotDate),
+  );
+  let prevPrimary = Math.max(0, Number(params.baselinePrimary) || 0);
+  return ordered.map((snap) => {
+    const primary = Math.max(0, Number(snap.metrics?.[spec.primaryMetricKey] ?? 0) || 0);
+    const dailyDelta = round2(primary - prevPrimary);
+    const cumulativeDelta = round2(primary - params.baselinePrimary);
+    prevPrimary = primary;
+    return {
+      date: snap.snapshotDate,
+      primary,
+      dailyDelta,
+      cumulativeDelta,
+      authorityScore: snap.authorityScore,
+      momentumScore: snap.momentumScore,
+      verificationTier: snap.verificationTier,
+      anomalyFlag: snap.anomalyFlag,
+      rowSha256: snap.rowSha256,
+      proofUrl: snap.proofUrl,
+    };
+  });
+}
+
+/**
+ * WebCrypto HMAC-SHA256 signer for tamper-evident public embed payloads.
+ */
+export async function signEmbedPayloadHmac(
+  canonicalPayload: string,
+  secret: string,
+): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret || "doitwithai-public-ledger-v1"),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(canonicalPayload));
+  const bytes = new Uint8Array(sig);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i]!.toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+export async function verifyEmbedPayloadHmac(
+  canonicalPayload: string,
+  expectedHex: string,
+  secret: string,
+): Promise<boolean> {
+  const computed = await signEmbedPayloadHmac(canonicalPayload, secret);
+  if (computed.length !== expectedHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < computed.length; i += 1) {
+    diff |= computed.charCodeAt(i) ^ expectedHex.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Pure domain-lock validator for optional `allowed_domains` widget allowlists.
+ * Empty allowlist = open to any external website.
+ */
+export function isOriginAllowedForEmbed(
+  originOrReferer: string | null | undefined,
+  allowedDomains: string[] | null | undefined,
+): boolean {
+  const list = (allowedDomains || [])
+    .map((d) =>
+      d
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/\/.*$/, "")
+        .replace(/^www\./, ""),
+    )
+    .filter(Boolean);
+
+  if (list.length === 0) return true;
+  if (!originOrReferer || !originOrReferer.trim()) return true; // Direct browser preview or server-side fetch without Origin
+
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(originOrReferer)
+        ? originOrReferer
+        : `https://${originOrReferer}`,
+    );
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    // Always allow DoItWithAI own preview/origin
+    if (host === "doitwithai.tools" || host === "localhost" || host === "127.0.0.1") {
+      return true;
+    }
+    return list.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+  } catch {
+    return false;
+  }
+}
+
+function escapeXml(raw: string): string {
+  return String(raw || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function compactSvgNum(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (abs >= 10_000) return `${(n / 1_000).toFixed(1)}K`;
+  if (abs >= 1_000) return `${(n / 1_000).toFixed(2)}K`;
+  return Math.round(n).toLocaleString("en-US");
+}
+
+/**
+ * Pure server-side uneditable Live SVG Trust Card renderer (for GitHub READMEs, Substack, blogs).
+ */
+export function renderLiveSvgTrustBadge(params: {
+  displayName: string;
+  handle: string;
+  authorityScore: number;
+  momentumScore: number;
+  rankLabel: string;
+  totalAudience: number;
+  totalDelta: number;
+  connectedPlatforms: number;
+  verificationCoveragePct: number;
+  ledgerShortHash: string;
+  theme?: "dark" | "light";
+}): string {
+  const dark = params.theme !== "light";
+  const bg = dark ? "#14171D" : "#FFFFFF";
+  const cardBg = dark ? "#181C24" : "#F8FAFC";
+  const border = dark ? "#2A3140" : "#E2E8F0";
+  const textMain = dark ? "#F8FAFC" : "#0F172A";
+  const textSub = dark ? "#94A3B8" : "#475569";
+  const accent = dark ? "#4F6BFF" : "#3B5BDB";
+  const green = dark ? "#34D399" : "#059669";
+  const deltaColor = params.totalDelta >= 0 ? green : "#F43F5E";
+  const deltaSign = params.totalDelta > 0 ? "+" : "";
+
+  const name = escapeXml(params.displayName.slice(0, 32));
+  const rank = escapeXml(params.rankLabel);
+  const hash = escapeXml((params.ledgerShortHash || "GENESIS").slice(0, 12));
+  const aud = escapeXml(compactSvgNum(params.totalAudience));
+  const delta = escapeXml(`${deltaSign}${compactSvgNum(params.totalDelta)}`);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="148" viewBox="0 0 520 148" role="img" aria-label="${name} Verified Growth Authority Card">
+  <rect x="0.5" y="0.5" width="519" height="147" rx="14" fill="${bg}" stroke="${border}" />
+  <rect x="16" y="14" width="122" height="22" rx="6" fill="rgba(16,185,129,0.12)" stroke="rgba(16,185,129,0.35)" />
+  <circle cx="28" cy="25" r="4" fill="${green}" />
+  <text x="38" y="29" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="11" font-weight="600" fill="${green}">SHA-256 VERIFIED</text>
+  <text x="504" y="29" text-anchor="end" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="11" font-weight="600" fill="${accent}">doitwithai.tools</text>
+  <text x="16" y="56" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="700" fill="${textMain}">${name}</text>
+  <text x="504" y="56" text-anchor="end" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" font-weight="600" fill="${textSub}">${rank}</text>
+  <rect x="16" y="68" width="114" height="54" rx="9" fill="${cardBg}" stroke="${border}" />
+  <text x="26" y="85" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="10" fill="${textSub}">AUTHORITY</text>
+  <text x="26" y="109" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="19" font-weight="700" fill="${textMain}">${Math.round(params.authorityScore)}<tspan font-size="11" fill="${textSub}">/100</tspan></text>
+  <rect x="140" y="68" width="114" height="54" rx="9" fill="${cardBg}" stroke="${border}" />
+  <text x="150" y="85" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="10" fill="${textSub}">MOMENTUM</text>
+  <text x="150" y="109" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="19" font-weight="700" fill="${green}">${Math.round(params.momentumScore)}<tspan font-size="11" fill="${textSub}">/100</tspan></text>
+  <rect x="264" y="68" width="126" height="54" rx="9" fill="${cardBg}" stroke="${border}" />
+  <text x="274" y="85" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="10" fill="${textSub}">AUDIENCE (+Δ)</text>
+  <text x="274" y="109" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="17" font-weight="700" fill="${textMain}">${aud} <tspan font-size="11" fill="${deltaColor}">${delta}</tspan></text>
+  <rect x="400" y="68" width="104" height="54" rx="9" fill="${cardBg}" stroke="${border}" />
+  <text x="410" y="85" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="10" fill="${textSub}">VERIFIED</text>
+  <text x="410" y="109" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="17" font-weight="700" fill="${textMain}">${params.verificationCoveragePct}%<tspan font-size="10" fill="${textSub}"> (${params.connectedPlatforms}ch)</tspan></text>
+  <text x="16" y="138" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="${textSub}">Ledger SHA-256: ${hash}… · Live proof: doitwithai.tools/social-tracker/${escapeXml(params.handle)}</text>
+</svg>`;
 }

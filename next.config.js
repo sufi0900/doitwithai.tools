@@ -199,6 +199,9 @@ const nextConfig = {
       '/case-studies',
       '/case-studies/:path*',
       '/digital-marketing-ai-glossary',
+      '/social-media-marketing',
+      '/social-media-marketing/:path*',
+      '/social-tracker/:path*',
       '/about',
       '/contact',
       '/faq',
@@ -251,6 +254,40 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/embed/growth/:path*',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: 'frame-ancestors *',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=900',
+          },
+        ],
+      },
+      {
+        source: '/embed/growth.js',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/javascript; charset=utf-8',
+          },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
           },
         ],
       },

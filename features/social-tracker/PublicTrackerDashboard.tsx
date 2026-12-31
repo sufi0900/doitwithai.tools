@@ -17,14 +17,23 @@ import {
 } from "lucide-react";
 import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 import {
+  DailyBreakdownTable,
+  DailyComboGrowthChart,
+  DateRangePills,
   DeltaPill,
-  PlatformTrendChart,
+  RankTierBadge,
   TrustTierBadge,
   UnifiedGrowthChart,
   formatCompactNumber,
 } from "@/features/studio/growth/GrowthCharts";
 import { PLATFORM_RUBRIC_MAP } from "@/lib/social-tracker/platforms";
+import {
+  buildPlatformDailyRows,
+  classifyAuthorityRank,
+  filterSeriesByRange,
+} from "@/lib/social-tracker/scoring";
 import type {
+  GrowthTimeRange,
   PublicTrackerProfilePayload,
   SocialPlatformId,
 } from "@/lib/social-tracker/types";
@@ -45,6 +54,7 @@ export function PublicTrackerDashboard({
   data: PublicTrackerProfilePayload;
   embedded?: boolean;
 }) {
+  const [timeRange, setTimeRange] = useState<GrowthTimeRange>("30d");
   const [scaleMode, setScaleMode] = useState<"absolute" | "delta">("absolute");
   const [chartMetric, setChartMetric] = useState<"audience" | "scores">("audience");
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatformId | "all">("all");
@@ -60,24 +70,44 @@ export function PublicTrackerDashboard({
     [data.accounts, selectedPlatform],
   );
 
+  const rangedSeries = useMemo(
+    () => filterSeriesByRange(data.series, timeRange),
+    [data.series, timeRange],
+  );
+
+  const rangedCombinedDaily = useMemo(
+    () =>
+      rangedSeries.map((pt) => ({
+        date: pt.date,
+        total: pt.socialAudience,
+        dailyDelta: pt.dailyDelta,
+        cumulativeDelta: pt.socialAudienceDelta,
+        authorityScore: pt.socialAuthority,
+        momentumScore: pt.socialMomentum,
+        gscClicks: pt.gscClicks,
+      })),
+    [rangedSeries],
+  );
+
   const selectedPlatformPoints = useMemo(() => {
     if (!selectedAccount) return [];
     const spec = PLATFORM_RUBRIC_MAP[selectedAccount.platformId];
     const baseVal = Number(selectedAccount.baselineMetrics[spec.primaryMetricKey] ?? 0);
-    return data.snapshots
-      .filter((s) => s.accountId === selectedAccount.id)
-      .sort((a, b) => a.snapshotDate.localeCompare(b.snapshotDate))
-      .map((s) => {
-        const primary = Number(s.metrics[spec.primaryMetricKey] ?? 0);
-        return {
-          date: s.snapshotDate,
-          primary,
-          primaryDelta: Math.round((primary - baseVal) * 100) / 100,
-          authority: s.authorityScore,
-          momentum: s.momentumScore,
-        };
-      });
-  }, [data.snapshots, selectedAccount]);
+    const daily = buildPlatformDailyRows({
+      platformId: selectedAccount.platformId,
+      baselinePrimary: baseVal,
+      snapshots: data.snapshots.filter((s) => s.accountId === selectedAccount.id),
+    });
+    return filterSeriesByRange(daily, timeRange).map((r) => ({
+      date: r.date,
+      total: r.primary,
+      dailyDelta: r.dailyDelta,
+      cumulativeDelta: r.cumulativeDelta,
+      authorityScore: r.authorityScore,
+      momentumScore: r.momentumScore,
+      rowSha256: r.rowSha256,
+    }));
+  }, [data.snapshots, selectedAccount, timeRange]);
 
   const handleVerifyLive = async (platformId: SocialPlatformId) => {
     setVerifyingId(platformId);
@@ -118,6 +148,7 @@ export function PublicTrackerDashboard({
               <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                 Season {profile.seasonYear} · {summary.verificationCoveragePct}% Verified Sources
               </span>
+              <RankTierBadge rank={classifyAuthorityRank(summary.unifiedAuthorityScore)} />
             </div>
             <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
               {profile.displayName} — {profile.headline || "Live Verified Growth Tracker"}
@@ -256,6 +287,7 @@ export function PublicTrackerDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <DateRangePills value={timeRange} onChange={setTimeRange} compact />
             {selectedPlatform === "all" && (
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-medium dark:border-white/[0.08] dark:bg-[#14171D]">
                 <button
@@ -310,20 +342,45 @@ export function PublicTrackerDashboard({
         </div>
 
         {selectedAccount ? (
-          <PlatformTrendChart
-            points={selectedPlatformPoints}
+          <DailyComboGrowthChart
+            data={selectedPlatformPoints}
             mode={scaleMode}
-            primaryLabel={PLATFORM_RUBRIC_MAP[selectedAccount.platformId].primaryMetricLabel}
-            color={PLATFORM_RUBRIC_MAP[selectedAccount.platformId].color}
+            valueLabel={PLATFORM_RUBRIC_MAP[selectedAccount.platformId].primaryMetricLabel}
+            accent={PLATFORM_RUBRIC_MAP[selectedAccount.platformId].color}
             height={250}
           />
-        ) : (
+        ) : chartMetric === "scores" ? (
           <UnifiedGrowthChart
-            data={data.series}
+            data={rangedSeries}
             mode={scaleMode}
-            metric={chartMetric}
+            metric="scores"
             height={260}
           />
+        ) : (
+          <DailyComboGrowthChart
+            data={rangedCombinedDaily}
+            mode={scaleMode}
+            valueLabel="Combined Audience"
+            accent="#4F6BFF"
+            height={260}
+          />
+        )}
+
+        {(selectedAccount ? selectedPlatformPoints.length : rangedCombinedDaily.length) > 0 && (
+          <div className="mt-5 overflow-hidden rounded-xl border border-slate-200/80 dark:border-white/[0.06]">
+            <div className="border-b border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:border-white/[0.08] dark:text-white">
+              Day-by-Day Gain / Drop Ledger ({timeRange.toUpperCase()})
+            </div>
+            <DailyBreakdownTable
+              rows={selectedAccount ? selectedPlatformPoints : rangedCombinedDaily}
+              primaryLabel={
+                selectedAccount
+                  ? PLATFORM_RUBRIC_MAP[selectedAccount.platformId].primaryMetricLabel
+                  : "Combined Audience"
+              }
+              maxRows={12}
+            />
+          </div>
         )}
       </div>
 

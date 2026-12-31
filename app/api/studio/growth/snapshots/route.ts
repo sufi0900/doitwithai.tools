@@ -14,6 +14,7 @@ import {
   todayIsoDate,
   uploadGrowthProofScreenshot,
 } from "@/lib/social-tracker/data.server";
+import { purgeEmbedCacheForProfile } from "@/lib/social-tracker/embed.server";
 import { sanitizeMetricsMap } from "@/lib/social-tracker/platforms";
 import type {
   SnapshotSource,
@@ -174,6 +175,7 @@ export async function POST(request: Request) {
       proofSha256,
       note: parsed.data.note,
     });
+    await purgeEmbedCacheForProfile(auth.supabase, account.profile_id);
 
     return NextResponse.json(
       {

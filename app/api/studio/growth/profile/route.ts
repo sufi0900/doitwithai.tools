@@ -88,10 +88,20 @@ export async function GET(request: Request) {
     historyDays,
   });
 
+  const { data: embedRows } = workspace.profile
+    ? await auth.supabase
+        .from("social_tracker_embeds")
+        .select("*")
+        .eq("profile_id", workspace.profile.id)
+        .eq("user_id", auth.userId)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+
   return NextResponse.json(
     {
       ok: true,
       ...workspace,
+      embeds: embedRows || [],
       entitlements: {
         planTier: quota.planTier,
         planLabel: quota.policy.label,
@@ -102,10 +112,15 @@ export async function GET(request: Request) {
         historyDays: quota.policy.limits.growthHistoryDays,
         proofUploadsPerMonth: quota.policy.limits.growthProofUploadsPerMonth,
         publicProfilesMax: quota.policy.limits.growthPublicProfilesMax,
+        embedWidgetsMax: quota.policy.limits.growthEmbedWidgetsMax,
         gscFullInsightsUnlocked:
           !quota.enforcementEnabled || quota.policy.features.gscFullInsightsUnlocked,
         publicGscOptInUnlocked:
           !quota.enforcementEnabled || quota.policy.features.growthPublicGscOptInUnlocked,
+        autoDailySyncUnlocked:
+          !quota.enforcementEnabled || quota.policy.features.growthAutoDailySyncUnlocked,
+        headlessApiUnlocked:
+          !quota.enforcementEnabled || quota.policy.features.growthHeadlessApiUnlocked,
       },
     },
     { headers: STUDIO_SECURITY_HEADERS },

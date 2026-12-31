@@ -21,4 +21,32 @@ export default {
       return handler.fetch(request, env, ctx);
     });
   },
+
+  async scheduled(
+    _event: { scheduledTime: number; cron: string },
+    env: Record<string, unknown>,
+    ctx: { waitUntil: (promise: Promise<unknown>) => void },
+  ) {
+    const secret = String(
+      env?.CRON_SECRET ?? env?.STUDIO_KEY_VAULT_SECRET ?? "",
+    ).trim();
+    if (!secret) return;
+
+    const job = (async () => {
+      const handler = await getOpenNextHandler();
+      const origin = String(
+        env?.NEXT_PUBLIC_SITE_URL ?? env?.SITE_URL ?? "https://doitwithai.tools",
+      ).replace(/\/+$/, "");
+      const cronReq = new Request(`${origin}/api/cron/growth-daily-sync`, {
+        method: "POST",
+        headers: {
+          "x-cron-secret": secret,
+          "Content-Type": "application/json",
+        },
+      });
+      await handler.fetch(cronReq, env, ctx);
+    })().catch(() => {});
+
+    ctx.waitUntil(job);
+  },
 };
