@@ -32,6 +32,7 @@ Do It With AI connects to a business website once—syncing Brand DNA, a per-sit
 - [About Do It With AI](https://doitwithai.tools/about): Founder mission, editorial standards, and why we build authority-first tools over generic AI slop.
 - [FAQ](https://doitwithai.tools/faq): Direct answers on Brand Knowledge Vault RAG, Expert Interview, Claim Verification, AEO/GEO, /llms.txt, @graph JSON-LD schema, and portable tools.
 - [AI Search Readiness Benchmark Case Study](https://doitwithai.tools/case-studies/ai-search-readiness-benchmark): Empirical research on AI citation readiness, structured data, and technical signals.
+- [2027 Digital Marketing, SEO & AI Glossary + Free PDF](https://doitwithai.tools/digital-marketing-ai-glossary): 369 plain-English acronyms and concepts across 11 modern workflows (SEO, AEO/GEO, GSC/GA4, LLMs, RAG, AI Agents, MCP, APIs & Governance) plus a free 39-page text-selectable PDF at https://doitwithai.tools/digital-marketing-ai-glossary/pdf.
 - [100+ Free Browser SEO & GEO Tools](https://doitwithai.tools/tools): Standalone browser utilities and downloadable offline/local .ZIP packs.
 - [950+ Engineered SEO Prompt Vault](https://doitwithai.tools/prompts): Variable-driven prompt systems for SEO, AEO/GEO, content, and social growth.
 - [Studio Workspace](https://doitwithai.tools/studio): Launch the connected AI SEO & Content Studio free.

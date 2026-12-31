@@ -55,6 +55,12 @@ const menuData: Menu[] = [
         newTab: false,
       },
       {
+        id: 125,
+        title: "2027 Marketing & AI Glossary",
+        path: "/digital-marketing-ai-glossary",
+        newTab: false,
+      },
+      {
         id: 114,
         title: "Do It AI Command Workspace",
         path: "/do-it-ai",

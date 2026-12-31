@@ -196,6 +196,9 @@ const nextConfig = {
       '/ai-learn-earn',
       '/ai-learn-earn/:path*',
       '/free-ai-resources',
+      '/case-studies',
+      '/case-studies/:path*',
+      '/digital-marketing-ai-glossary',
       '/about',
       '/contact',
       '/faq',
@@ -227,6 +230,27 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/pdfs/doitwithai-2027-digital-marketing-ai-glossary.pdf',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/pdf',
+          },
+          {
+            key: 'Link',
+            value: '<https://doitwithai.tools/digital-marketing-ai-glossary>; rel="canonical"',
+          },
+          {
+            key: 'X-Robots-Tag',
+            value: 'index, follow',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
           },
         ],
       },

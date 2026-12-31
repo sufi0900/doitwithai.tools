@@ -25,6 +25,7 @@ const staticPaths = [
   "/ai-learn-earn",
   "/free-ai-resources",
   "/case-studies",
+  "/digital-marketing-ai-glossary",
   "/blogs",
   "/about",
   "/contact",

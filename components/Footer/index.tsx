@@ -40,6 +40,11 @@ const LEARNING_LINKS: FooterLinkItem[] = [
     href: "/case-studies/ai-search-readiness-benchmark",
     label: "AI Search Readiness Benchmark",
   },
+  {
+    href: "/digital-marketing-ai-glossary",
+    label: "2027 Marketing & AI Glossary",
+    badge: "PDF",
+  },
   { href: "/ai-seo", label: "AI SEO & GEO Hub" },
   { href: "/ai-tools", label: "AI Tools Reviews" },
   { href: "/ai-code", label: "Build with AI" },

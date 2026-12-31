@@ -844,6 +844,12 @@ const Header = () => {
                                     >
                                       › All Case Studies
                                     </Link>
+                                    <Link prefetch={false}
+                                      href="/digital-marketing-ai-glossary"
+                                      className="col-span-2 rounded-xl border border-[#5271FF]/25 bg-[#5271FF]/[0.06] px-3 py-2 text-xs font-bold text-[#4361EE] transition hover:border-[#5271FF]/60 hover:bg-[#5271FF]/10 dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#b4c2ff]"
+                                    >
+                                      › 2027 Digital Marketing, SEO &amp; AI Glossary (Free PDF)
+                                    </Link>
                                   </div>
                                 </div>
 
@@ -1153,6 +1159,17 @@ const Header = () => {
                                             <span>› Case Studies</span>
                                             <span className="text-[10px] font-normal text-slate-400">
                                               Research
+                                            </span>
+                                          </div>
+                                        </Link>
+                                        <Link prefetch={false}
+                                          href="/digital-marketing-ai-glossary"
+                                          className="block rounded-xl px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-[#5271FF]/10 hover:text-[#5271FF] dark:text-slate-200 dark:hover:bg-slate-800"
+                                        >
+                                          <div className="flex items-center justify-between">
+                                            <span>› 2027 Marketing &amp; AI Glossary</span>
+                                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                              369 + PDF
                                             </span>
                                           </div>
                                         </Link>
