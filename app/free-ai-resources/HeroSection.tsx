@@ -4,7 +4,8 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
-import { Download, Target, Clock, Award, Sparkles, CheckCircle, ArrowRight, Zap, TrendingUp, RefreshCw, Layout } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, Download, Target, Clock, Award, Sparkles, CheckCircle, ArrowRight, Zap, TrendingUp, RefreshCw, Layout } from 'lucide-react';
 import { useAnimationCleanup } from '@/components/Hero/useAnimationCleanup';
 
 const criticalContentSelectors = {
@@ -284,6 +285,41 @@ const FreeAIResourcesHero = () => {
 </div>
 </div>
 
+
+          {/* FLAGSHIP FREE DOWNLOADABLE RESOURCE: 2027 GLOSSARY + PDF */}
+          <div className="mx-auto mb-12 max-w-4xl rounded-2xl border border-[#5271FF]/30 bg-white/90 p-6 shadow-md backdrop-blur-sm dark:border-[#5271FF]/40 dark:bg-gray-800/90">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="text-left">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  Featured Free Download · 39-Page PDF (No Email Gate)
+                </span>
+                <h2 className="mt-2 text-lg font-extrabold text-gray-900 sm:text-xl dark:text-white">
+                  2027 Digital Marketing, SEO &amp; AI Glossary (369 Terms)
+                </h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  Plain-English acronyms across SEO, AEO/GEO, GA4, LLMs, RAG, AI Agents, MCP &amp; APIs — plus system maps and a 12-week roadmap.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <a
+                  href="/digital-marketing-ai-glossary/pdf?download=1"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#4361EE]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download Free PDF
+                </a>
+                <Link
+                  href="/digital-marketing-ai-glossary"
+                  prefetch={false}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:hover:text-[#9aabff]"
+                >
+                  Explore Online
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
 
           {/* CTA SECTION */}
           <div className="text-center">

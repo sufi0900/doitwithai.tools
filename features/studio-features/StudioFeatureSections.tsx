@@ -2434,6 +2434,14 @@ export function StudioFeaturesClosingCta() {
               <span>No credit card required</span>
               <span aria-hidden="true">·</span>
               <span>1-click WordPress Gutenberg sync</span>
+              <span aria-hidden="true">·</span>
+              <Link
+                href="/digital-marketing-ai-glossary"
+                prefetch={false}
+                className="font-semibold text-[#4361EE] underline underline-offset-2 hover:text-[#3B5BDB] dark:text-[#9aabff]"
+              >
+                Explore the 2027 SEO &amp; AI Glossary
+              </Link>
             </div>
           </div>
         </div>

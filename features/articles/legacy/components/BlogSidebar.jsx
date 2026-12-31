@@ -411,6 +411,7 @@ const BlogSidebar = ({
               { href: "/ai-learn-earn", icon: MoneyIcon, label: "Learn & Earn With AI" },
               { href: "/free-ai-resources", icon: GiftIcon, label: "Free AI Resources" },
               { href: "/ai-seo", icon: TrendingIcon, label: "SEO With AI" },
+              { href: "/digital-marketing-ai-glossary", icon: RocketIcon, label: "2027 Marketing & AI Glossary" },
               { href: "/ai-code", icon: CodeIcon, label: "Code With AI" }
             ].map((category, index) => (
               <li key={category.href} className="group/cat">

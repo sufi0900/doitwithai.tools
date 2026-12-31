@@ -64,7 +64,7 @@ const howToChooseAiWriterContent = [
     "That tension explains why choosing an AI content writer in 2027 is completely different from picking one two years ago. Almost every platform on the market now advertises SERP research, brand voice presets, live SEO scores, and direct CMS publishing. Yet the moment you run a real commercial or technical brief through them, the gap between a useful editorial workflow and a commodity draft generator becomes obvious fast."
   ),
   p(
-    "If you are trying to decide which AI SEO content writer tool to choose—or whether to stick with ChatGPT, Claude, or Gemini plus your own prompts—this guide gives you the exact 2027 reality check, seven evaluation criteria, and a 30-minute end-to-end test scorecard to judge any tool on real output rather than sales-page demos."
+    "If you are trying to decide which AI SEO content writer tool to choose—or whether to stick with ChatGPT, Claude, or Gemini plus your own prompts—this guide gives you the exact 2027 reality check, seven evaluation criteria, and a 30-minute end-to-end test scorecard to judge any tool on real output rather than sales-page demos. (New to terms like **RAG**, **E-E-A-T**, **AEO/GEO**, or **LLM vs. AI agent**? Keep our [2027 Digital Marketing, SEO & AI Glossary](/digital-marketing-ai-glossary#compare-llm-agent) open alongside this buyer's guide.)"
   ),
 
   h2("Quick Answer: How to Choose an AI Content Writer in 60 Seconds"),

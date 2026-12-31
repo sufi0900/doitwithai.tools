@@ -2023,6 +2023,21 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
               </li>
             </ol>
 
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Need plain-English definitions for terms used throughout this
+              study—like SSR vs. CSR, query fan-out,{" "}
+              <code>robots.txt</code> AI crawlers, <code>llms.txt</code>, or{" "}
+              AEO vs. GEO? Bookmark our{" "}
+              <Link
+                href="/digital-marketing-ai-glossary#category-ai-search-aeo-geo"
+                prefetch={false}
+                className="font-semibold text-[#5271FF] underline underline-offset-2 hover:text-[#415CE0] dark:text-[#8198FF]"
+              >
+                2027 Digital Marketing, SEO &amp; AI Glossary (369 Terms + Free PDF)
+              </Link>
+              .
+            </p>
+
             {/* Conclusion Brand Blue CTA Card */}
             <div className="rounded-2xl border border-[#5271FF]/30 bg-gradient-to-br from-[#5271FF]/10 via-white to-slate-50 p-6 sm:p-8 dark:border-[#5271FF]/40 dark:from-[#5271FF]/15 dark:via-[#111827] dark:to-[#0F1523]">
               <h3 className="text-xl font-bold text-slate-900 dark:text-white">

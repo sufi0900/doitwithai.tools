@@ -229,10 +229,15 @@ export default function NavigationClient() {
                 <span className="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-sm">Technical SEO</span>
                 <span className="bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-sm">Analytics</span>
               </div>
-              <Link href="/ai-seo" className="inline-flex items-center bg-white text-blue-700 px-6 py-3 rounded-full font-semibold hover:bg-gray-100 transition-all duration-300">
-                <SearchIcon className="mr-2" />
-                Boost Your Rankings
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href="/ai-seo" className="inline-flex items-center bg-white text-blue-700 px-6 py-3 rounded-full font-semibold hover:bg-gray-100 transition-all duration-300">
+                  <SearchIcon className="mr-2" />
+                  Boost Your Rankings
+                </Link>
+                <Link href="/digital-marketing-ai-glossary" className="inline-flex items-center border border-white/40 bg-white/10 text-white px-6 py-3 rounded-full font-semibold hover:bg-white/20 transition-all duration-300">
+                  2027 SEO &amp; AI Glossary (369 Terms + PDF) →
+                </Link>
+              </div>
             </div>
             <div className="lg:w-1/3">
               <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-6 text-center">

@@ -130,7 +130,13 @@ export default function PromptsPage() {
                 <ArrowUpRight size={18} />
               </a>
               <Link href="/tools" className={styles.textLink}>
-                Browse all 90 studio tools <ArrowUpRight size={16} />
+                Browse all 124 studio tools <ArrowUpRight size={16} />
+              </Link>
+              <Link
+                href="/digital-marketing-ai-glossary"
+                className={styles.textLink}
+              >
+                2027 SEO &amp; AI Glossary (369 terms) <ArrowUpRight size={16} />
               </Link>
             </div>
             <p className={styles.heroNote}>
@@ -220,8 +226,11 @@ export default function PromptsPage() {
               <Link href="/tools/blog-to-infographic-generator">
                 Blog to Infographic Studio <ArrowUpRight size={16} />
               </Link>
+              <Link href="/digital-marketing-ai-glossary">
+                2027 Digital Marketing &amp; AI Glossary <ArrowUpRight size={16} />
+              </Link>
               <Link href="/tools">
-                Explore all 90 tools <ArrowUpRight size={16} />
+                Explore all 124 tools <ArrowUpRight size={16} />
               </Link>
             </div>
           </div>

@@ -225,3 +225,58 @@ test("generated 2027 glossary PDF exists and route handler serves canonical Link
     `attachment; filename="${GLOSSARY_PDF_FILENAME}"`,
   );
 });
+
+test("all site-wide internal links targeting /digital-marketing-ai-glossary#... resolve to real DOM anchors", () => {
+  const validAnchors = new Set<string>([
+    "system-maps",
+    "key-distinctions",
+    "compare-llm-agent",
+    "compare-api-mcp",
+    "compare-seo-aeo-geo",
+    "glossary-explorer",
+    "model-snapshot",
+    "skills-2027",
+    "roadmap-2027",
+    "outlook-2027",
+    "download-pdf",
+    "faq",
+    ...GLOSSARY_CATEGORIES.map((c) => `category-${c.id}`),
+    ...ALL_GLOSSARY_TERMS.map((t) => `term-${t.slug}`),
+  ]);
+
+  const filesToScan = [
+    "features/tool-catalog/ToolResources.tsx",
+    "app/prompts/[slug]/page.tsx",
+    "app/case-studies/[slug]/page.tsx",
+    "app/ai-content-writer/page.tsx",
+    "features/articles/legacy/articles/howToChooseAiContentWriter.js",
+    "features/articles/legacy/staticArticles.js",
+  ];
+
+  const brokenAnchors: string[] = [];
+  let totalFragmentLinks = 0;
+
+  for (const relFile of filesToScan) {
+    const content = fs.readFileSync(path.join(process.cwd(), relFile), "utf8");
+    const matches = content.matchAll(
+      /\/digital-marketing-ai-glossary#([a-z0-9-]+)/g,
+    );
+    for (const match of matches) {
+      totalFragmentLinks += 1;
+      const anchor = match[1];
+      if (!validAnchors.has(anchor)) {
+        brokenAnchors.push(`${relFile} -> #${anchor}`);
+      }
+    }
+  }
+
+  assert.ok(
+    totalFragmentLinks >= 20,
+    `Expected >= 20 contextual glossary fragment links across templates/articles, found ${totalFragmentLinks}`,
+  );
+  assert.deepEqual(
+    brokenAnchors,
+    [],
+    `Broken glossary fragment anchors:\n${brokenAnchors.join("\n")}`,
+  );
+});

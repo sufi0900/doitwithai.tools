@@ -401,6 +401,9 @@ export default function AiContentWriterPage() {
             <Link href="/studio/onboarding" prefetch={false}>
               Connect your website <ArrowRight size={16} />
             </Link>
+            <Link href="/digital-marketing-ai-glossary#compare-llm-agent" prefetch={false}>
+              2027 SEO &amp; AI Glossary <ArrowRight size={16} />
+            </Link>
           </div>
         </section>
       </div>

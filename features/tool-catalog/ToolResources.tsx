@@ -98,6 +98,45 @@ const TOPIC_PROMPT_GUIDES: Record<
   ],
 };
 
+const TOPIC_GLOSSARY_LINKS: Record<string, { href: string; title: string }> = {
+  "ai-search": {
+    href: "/digital-marketing-ai-glossary#category-ai-search-aeo-geo",
+    title: "AI Search, AEO, GEO & Citation Terminology (2027 Glossary)",
+  },
+  technical: {
+    href: "/digital-marketing-ai-glossary#category-seo-fundamentals",
+    title: "Technical SEO, Core Web Vitals, SSR & Schema Definitions",
+  },
+  "on-page": {
+    href: "/digital-marketing-ai-glossary#category-content-ux-cro",
+    title: "On-Page SEO, E-E-A-T, Structured Data & CRO Glossary",
+  },
+  writing: {
+    href: "/digital-marketing-ai-glossary#category-content-ux-cro",
+    title: "Content Strategy, Information Gain & AI Writing Terms",
+  },
+  keywords: {
+    href: "/digital-marketing-ai-glossary#category-seo-fundamentals",
+    title: "Keyword Research, Search Intent & Topical Authority Terms",
+  },
+  "off-page": {
+    href: "/digital-marketing-ai-glossary#term-digital-pr",
+    title: "Off-Page SEO, Backlinks & Digital PR Glossary",
+  },
+  social: {
+    href: "/digital-marketing-ai-glossary#category-social-video-email",
+    title: "Social Media, Video Retention & Email Deliverability Glossary",
+  },
+  conversion: {
+    href: "/digital-marketing-ai-glossary#category-content-ux-cro",
+    title: "Content Repurposing, CRO & Distribution Metrics Glossary",
+  },
+  "local-seo": {
+    href: "/digital-marketing-ai-glossary#term-local-seo-gbp",
+    title: "Local SEO, Google Business Profile & NAP Definitions",
+  },
+};
+
 export default function ToolResources({ slug }: { slug: string }) {
   // On main-site /tools/<slug> routes, ToolResources runs as a Server Component (typeof window === "undefined").
   // When a tool page is natively mounted client-side inside a user's transferred website, suppress main-site links.
@@ -112,6 +151,8 @@ export default function ToolResources({ slug }: { slug: string }) {
   );
   const primaryTopic = tool.topics?.[0] || "on-page";
   const promptGuides = TOPIC_PROMPT_GUIDES[primaryTopic] || TOPIC_PROMPT_GUIDES["on-page"];
+  const glossaryLink =
+    TOPIC_GLOSSARY_LINKS[primaryTopic] || TOPIC_GLOSSARY_LINKS["on-page"];
 
   return (
     <aside
@@ -137,6 +178,15 @@ export default function ToolResources({ slug }: { slug: string }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={glossaryLink.href}
+                prefetch={false}
+                className="text-primary underline hover:text-[#3453d1] dark:text-blue-200"
+              >
+                {glossaryLink.title}
+              </Link>
+            </li>
             {tool.relatedGuides.map((guide) => (
               <li key={guide.path}>
                 <Link

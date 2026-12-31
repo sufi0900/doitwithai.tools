@@ -15,7 +15,7 @@ import PromptStudioPromoCard from "@/features/prompts/PromptStudioPromoCard";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2 } from "lucide-react";
 import PromptBuilder from "@/features/prompts/PromptBuilder";
 import { promptCategories } from "@/features/prompts/catalog";
 import {
@@ -71,6 +71,135 @@ export function generateMetadata({
     },
   };
 }
+const PROMPT_GLOSSARY_BRIDGE: Record<
+  string,
+  { href: string; label: string; context: string }
+> = {
+  "ai-search-aeo-geo": {
+    href: "/digital-marketing-ai-glossary#compare-seo-aeo-geo",
+    label: "Compare SEO vs. AEO vs. GEO & AI Search Terms (2027 Glossary)",
+    context:
+      "Plain-English definitions of AEO, GEO, AI Overviews, query fan-out, RAG, grounding, and llms.txt.",
+  },
+  "technical-seo-audit-schema": {
+    href: "/digital-marketing-ai-glossary#category-seo-fundamentals",
+    label: "Technical SEO, JSON-LD @graph & Core Web Vitals Definitions",
+    context:
+      "Quick reference for LCP, INP, CLS, SSR vs. CSR, canonicals, robots.txt, and structured data.",
+  },
+  "keyword-research": {
+    href: "/digital-marketing-ai-glossary#term-search-intent",
+    label: "Keyword Research, Search Intent & Topical Authority Glossary",
+    context:
+      "Clear breakdowns of search intent, long-tail keywords, KD, topical maps, and GSC striking-distance queries.",
+  },
+  "search-intent": {
+    href: "/digital-marketing-ai-glossary#term-search-intent",
+    label: "Search Intent, SERP & Funnel Terminology (2027 Glossary)",
+    context:
+      "Connect TOFU/MOFU/BOFU intent stages directly to keyword formats and conversion goals.",
+  },
+  "topic-clustering-authority": {
+    href: "/digital-marketing-ai-glossary#term-topical-map",
+    label: "Topical Maps, Topic Clusters & Cannibalization Definitions",
+    context:
+      "Reference definitions for pillar pages, entity SEO, internal linking, and cannibalization checks.",
+  },
+  "on-page-seo-writing": {
+    href: "/digital-marketing-ai-glossary#category-content-ux-cro",
+    label: "E-E-A-T, Information Gain & On-Page SEO Definitions",
+    context:
+      "Explore plain-English explanations of E-E-A-T, SME proof, claim verification, SXO, and CRO.",
+  },
+  "meta-title": {
+    href: "/digital-marketing-ai-glossary#term-meta-title-description",
+    label: "Meta Title, CTR & SERP Snippet Terminology (2027 Glossary)",
+    context:
+      "Understand how title tags, organic CTR, H1 hierarchy, and zero-click search interact.",
+  },
+  "linkedin-personal-branding": {
+    href: "/digital-marketing-ai-glossary#category-social-video-email",
+    label: "Social Media, EGC & Distribution Metrics Glossary",
+    context:
+      "Plain-English definitions of EGC, hooks, reach vs. impressions, engagement rate, and Open Graph tags.",
+  },
+  "youtube-video-scripts": {
+    href: "/digital-marketing-ai-glossary#term-youtube-seo",
+    label: "YouTube SEO, Watch Time & Video Retention Glossary",
+    context:
+      "Master AVD, audience retention, completion rate, hooks, and short-form discovery metrics.",
+  },
+  "content-repurposing": {
+    href: "/digital-marketing-ai-glossary#category-social-video-email",
+    label: "Social, Video, Newsletter & Deliverability Glossary",
+    context:
+      "Reference terms covering SMM, SMO, ESPs, SPF/DKIM/DMARC, UTMs, and cross-channel distribution.",
+  },
+  "infographic-data-visualization": {
+    href: "/digital-marketing-ai-glossary#category-content-ux-cro",
+    label: "Structured Content, UX & WCAG Accessibility Glossary",
+    context:
+      "Explore definitions for structured content, WCAG alt text, readability, and link-earning assets.",
+  },
+  "link-building-digital-pr": {
+    href: "/digital-marketing-ai-glossary#term-digital-pr",
+    label: "Backlinks, Unlinked Mentions & Digital PR Glossary",
+    context:
+      "Understand referring domains, link earning, Digital PR, anchor text, and unlinked brand mentions.",
+  },
+  "local-seo-gbp": {
+    href: "/digital-marketing-ai-glossary#term-local-seo-gbp",
+    label: "Local SEO, Google Business Profile & NAP Definitions",
+    context:
+      "Quick definitions of GBP local ranking signals, NAP consistency, and LocalBusiness schema.",
+  },
+};
+
+function PromptGlossaryBridge({ promptId }: { promptId: string }) {
+  const item = PROMPT_GLOSSARY_BRIDGE[promptId] || {
+    href: "/digital-marketing-ai-glossary",
+    label: "2027 Digital Marketing, SEO & AI Glossary (369 Terms + Free PDF)",
+    context:
+      "Plain-English definitions across SEO, AEO/GEO, GA4, LLMs, RAG, AI Agents, MCP & APIs.",
+  };
+
+  return (
+    <div className="bg-white pb-12 dark:bg-slate-950">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <aside
+          aria-label="Companion 2027 Glossary reference"
+          className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/80 px-5 py-4 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-[#0F172A]"
+        >
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#5271FF]/25 bg-[#5271FF]/10 text-[#4361EE] dark:border-[#5271FF]/35 dark:text-[#9aabff]">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
+                Companion 2027 Reference · 369 Terms + Free PDF
+              </p>
+              <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+                {item.label}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                {item.context}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={item.href}
+            prefetch={false}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#5271FF]/35 bg-white px-4 py-2 text-xs font-bold text-[#4361EE] transition hover:bg-[#5271FF] hover:text-white dark:border-[#5271FF]/45 dark:bg-[#0B1222] dark:text-[#9aabff] dark:hover:bg-[#5271FF] dark:hover:text-white"
+          >
+            Open Glossary Section
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 export default function PromptDetailPage({
   params,
 }: {
@@ -152,47 +281,104 @@ export default function PromptDetailPage({
     ],
   };
   if (prompt.id === "keyword-research")
-    return <KeywordPromptArticle schema={schema} />;
+    return (
+      <>
+        <KeywordPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "content-repurposing")
-    return <RepurposingPromptArticle schema={schema} />;
+    return (
+      <>
+        <RepurposingPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "youtube-video-scripts")
-    return <VideoScriptPromptArticle schema={schema} />;
+    return (
+      <>
+        <VideoScriptPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "on-page-seo-writing")
-    return <OnPageWritingPromptArticle schema={schema} />;
+    return (
+      <>
+        <OnPageWritingPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "local-seo-gbp")
-    return <LocalSeoPromptArticle schema={schema} />;
+    return (
+      <>
+        <LocalSeoPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "ai-search-aeo-geo")
-    return <AiSearchPromptArticle schema={schema} />;
+    return (
+      <>
+        <AiSearchPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "technical-seo-audit-schema")
-    return <TechnicalSeoPromptArticle schema={schema} />;
+    return (
+      <>
+        <TechnicalSeoPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "link-building-digital-pr")
-    return <LinkBuildingPromptArticle schema={schema} />;
+    return (
+      <>
+        <LinkBuildingPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "linkedin-personal-branding")
-    return <LinkedinB2bPromptArticle schema={schema} />;
+    return (
+      <>
+        <LinkedinB2bPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "infographic-data-visualization")
-    return <InfographicVizPromptArticle schema={schema} />;
+    return (
+      <>
+        <InfographicVizPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "topic-clustering-authority")
-    return <TopicClusterPromptArticle schema={schema} />;
+    return (
+      <>
+        <TopicClusterPromptArticle schema={schema} />
+        <PromptGlossaryBridge promptId={prompt.id} />
+      </>
+    );
   if (prompt.id === "search-intent")
     return (
       <>
         <IntentPromptArticle schema={schema} />
-        <div className="bg-white pb-10 dark:bg-slate-950">
+        <div className="bg-white pb-6 dark:bg-slate-950">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <PromptStudioPromoCard promptId="search-intent" />
           </div>
         </div>
+        <PromptGlossaryBridge promptId={prompt.id} />
       </>
     );
   if (prompt.id === "meta-title")
     return (
       <>
         <MetaPromptArticle schema={schema} />
-        <div className="bg-white pb-10 dark:bg-slate-950">
+        <div className="bg-white pb-6 dark:bg-slate-950">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <PromptStudioPromoCard promptId="meta-title" />
           </div>
         </div>
+        <PromptGlossaryBridge promptId={prompt.id} />
       </>
     );
   return (

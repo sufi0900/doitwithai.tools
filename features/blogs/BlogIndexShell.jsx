@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 /* eslint-disable react/no-unescaped-entities */
 import React from 'react';
+import Link from 'next/link';
 
 export default function StaticBlogsPageShell({
   initialServerData,
@@ -61,6 +62,25 @@ export default function StaticBlogsPageShell({
       <div className="text-xl xs:text-2xl sm:text-3xl md:text-3xl font-bold text-teal-600 dark:text-teal-400">Weekly</div>
       <div className="text-xs xs:text-sm text-gray-600 dark:text-gray-400 mt-1 uppercase tracking-wider font-medium">Updates</div>
     </div>
+  </div>
+
+  {/* Featured Reference Strip: 2027 Digital Marketing, SEO & AI Glossary */}
+  <div className="mx-auto mt-8 flex max-w-3xl flex-col items-center justify-between gap-3 rounded-2xl border border-[#5271FF]/25 bg-white/90 px-5 py-3.5 text-left shadow-sm sm:flex-row dark:border-[#5271FF]/35 dark:bg-slate-900/80">
+    <div>
+      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
+        2027 Flagship Field Guide · Free 39-Page PDF
+      </p>
+      <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+        Digital Marketing, SEO &amp; AI Glossary: 369 Acronyms, System Maps &amp; Roadmap
+      </p>
+    </div>
+    <Link
+      href="/digital-marketing-ai-glossary"
+      prefetch={false}
+      className="inline-flex shrink-0 items-center rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#4361EE]"
+    >
+      Explore Glossary →
+    </Link>
   </div>
 </section>
 

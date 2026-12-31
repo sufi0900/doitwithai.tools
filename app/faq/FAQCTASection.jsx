@@ -57,22 +57,23 @@ export default function FAQCTASection () {
             </Link>
           </div>
           
-          {/* Knowledge Base */}
+          {/* 2027 SEO & AI Glossary */}
           <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl p-8 text-center shadow-md hover:shadow-lg transition-all duration-300 border border-green-100 dark:border-green-800/30">
             <div className="bg-green-100 dark:bg-green-800/30 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
               <FileText className="w-8 h-8 text-green-600 dark:text-green-300" />
             </div>
             <h3 className="text-xl font-bold text-gray-800 dark:text-white mb-4">
-              Knowledge Base
+              2027 SEO &amp; AI Glossary
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Browse our extensive documentation for detailed guides and tutorials
+              Look up 369 plain-English definitions across SEO, AEO/GEO, GA4, RAG, MCP &amp; APIs—plus a free 39-page PDF
             </p>
             <Link 
-              href="/" 
+              href="/digital-marketing-ai-glossary" 
+              prefetch={false}
               className="inline-flex items-center justify-center px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors duration-300"
             >
-              Explore Resources
+              Browse Glossary &amp; PDF
             </Link>
           </div>
         </div>

@@ -149,6 +149,12 @@ export default function SeoListingHero() {
             >
               SEO Prompts
             </Link>
+            <Link
+              href="/digital-marketing-ai-glossary"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition hover:border-emerald-300/60 hover:bg-emerald-500/25 hover:text-white"
+            >
+              2027 SEO &amp; AI Glossary
+            </Link>
           </nav>
 
           {/* 3-Pillar Micro-Strip */}
@@ -224,6 +230,25 @@ export default function SeoListingHero() {
               </span>
             </Link>
           ))}
+        </div>
+
+        {/* Companion Reference Banner: 2027 Digital Marketing, SEO & AI Glossary */}
+        <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#5271FF]/25 bg-gradient-to-r from-[#5271FF]/[0.06] via-white to-slate-50 px-5 py-4 sm:flex-row sm:items-center dark:border-[#5271FF]/35 dark:from-[#5271FF]/15 dark:via-[#0B1222] dark:to-[#0B1222]">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#4361EE] dark:text-[#9aabff]">
+              2027 Reference Field Guide · 369 Terms + Free 39-Page PDF
+            </p>
+            <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+              Need plain-English definitions for AEO, GEO, E-E-A-T, CWV, RAG, MCP &amp; GA4?
+            </p>
+          </div>
+          <Link
+            href="/digital-marketing-ai-glossary"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#4361EE]"
+          >
+            Explore 2027 Glossary
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 

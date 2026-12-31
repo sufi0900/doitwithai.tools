@@ -173,6 +173,11 @@ const CLOSING_EXPLORE_LINKS = [
     icon: BookOpen,
   },
   {
+    label: "2027 SEO & AI Glossary",
+    href: "/digital-marketing-ai-glossary",
+    icon: BookOpen,
+  },
+  {
     label: "Prompt Library",
     href: "/prompts",
     icon: Terminal,

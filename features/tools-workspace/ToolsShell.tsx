@@ -468,6 +468,13 @@ export default function ToolsShell({ children }: { children: ReactNode }) {
             <Link href="/tools/categories" onClick={() => setDrawerOpen(false)}>
               All categories
             </Link>
+            <Link
+              href="/digital-marketing-ai-glossary"
+              prefetch={false}
+              onClick={() => setDrawerOpen(false)}
+            >
+              2027 SEO &amp; AI Glossary
+            </Link>
           </div>
         </details>
       </nav>

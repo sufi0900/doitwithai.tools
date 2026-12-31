@@ -292,7 +292,7 @@ const afterKeywordResearchContent = [
     "After completing keyword research, the next step is to turn your raw keyword list into an organized, page-by-page content and optimization plan before writing a single word. Start by cleaning out irrelevant or outdated queries, analyzing the search intent behind each phrase, and grouping related keywords into topic clusters around a shared reader task. From there, map each keyword cluster to an existing URL you can upgrade or a new page you need to create, prioritize the best-fit opportunities, build a structured content brief, write and optimize the page with natural on-page keyword placement and internal links, and measure impressions, clicks, and positions in [Google Search Console](/ai-seo/check-google-keyword-rankings)."
   ),
   p(
-    "Collecting hundreds of keywords in a spreadsheet is the easy part—the difficult part is deciding which searches actually deserve to be written and which page on your website should serve each task."
+    "Collecting hundreds of keywords in a spreadsheet is the easy part—the difficult part is deciding which searches actually deserve to be written and which page on your website should serve each task. (If you want a quick plain-English refresher on terms like **search intent**, **topical authority**, **keyword cannibalization**, or **GSC**, keep our [2027 Digital Marketing, SEO & AI Glossary](/digital-marketing-ai-glossary#term-search-intent) handy as you follow each step.)"
   ),
   p(
     "When **Do It With AI Tools** first launched, new pages often started with an idea that sounded helpful on paper: an SEO tutorial, a prompt template, or a browser utility. Serving the reader mattered from day one, yet topics were frequently chosen before checking real search demand, query phrasing, and page-level competition."
@@ -983,7 +983,7 @@ const checkKeywordRankingsContent = [
     "**For turning Page-2 rankings into immediate clicks (60 Seconds, Free Browser Tool):** Export your Search Console queries and drop the file into the free [GSC Striking Distance Keyword Finder](/tools/gsc-striking-distance-finder) on **Do It With AI Tools** to isolate every keyword ranking between **Positions 8 and 20** with high impressions and low click-through rates (CTR)."
   ),
   p(
-    "If you just finished building your keyword list and haven't mapped or published your pages yet, start with the companion workflow guide on [What to Do After Keyword Research: Turn Your List Into a Content Plan](/ai-seo/what-to-do-after-keyword-research). Once your pages are live, use the methods below to track and grow your rankings."
+    "If you just finished building your keyword list and haven't mapped or published your pages yet, start with the companion workflow guide on [What to Do After Keyword Research: Turn Your List Into a Content Plan](/ai-seo/what-to-do-after-keyword-research). Need quick definitions for metrics like **CTR**, **GSC Generative AI reports**, **AI Overviews**, or **striking-distance keywords**? Reference our [2027 SEO & AI Glossary](/digital-marketing-ai-glossary#term-gsc). Once your pages are live, use the methods below to track and grow your rankings."
   ),
 
   toolPromo({

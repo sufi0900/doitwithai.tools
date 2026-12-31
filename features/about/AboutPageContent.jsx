@@ -801,6 +801,13 @@ export default function AboutPageContent() {
                   >
                     Read Blog
                   </Link>
+                  <Link
+                    href="/digital-marketing-ai-glossary"
+                    prefetch={false}
+                    className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-5 py-3.5 text-sm font-bold text-slate-800 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9aabff]"
+                  >
+                    2027 Glossary
+                  </Link>
                 </div>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Download, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Download, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import ToolCatalog from "@/features/tool-catalog/ToolCatalog";
 import { collectionSchema, tools } from "@/features/tool-catalog/catalog";
 
@@ -201,6 +201,13 @@ export default function ToolsPage() {
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   Offline .ZIP Tools
+                </Link>
+                <Link
+                  href="/digital-marketing-ai-glossary"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-[#5271FF]/50 hover:text-[#4361EE] sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-[#5271FF]/60 dark:hover:text-[#9aabff]"
+                >
+                  <BookOpen className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
+                  2027 SEO &amp; AI Glossary
                 </Link>
               </div>
             </div>
