@@ -90,6 +90,8 @@ export interface StudioPlanPolicy {
     caVerificationsPerMonth: number;
     caVisionAuditsPerMonth: number;
     gritMinerExtractionsPerMonth: number;
+    /** Private AI Team News Feed proactive daily cap per website */
+    teamFeedDailyProactiveCap: number;
   };
   features: {
     editorialPlannerUnlocked: boolean;
@@ -121,6 +123,10 @@ export interface StudioPlanPolicy {
     caPublicEmbedPcaUnlocked: boolean;
     /** Browser keyframe screen-recording audits for Platform Brand DNA (Starter+) */
     socialKeyframeAuditUnlocked: boolean;
+    /** Private AI Team News Feed Pro+ capabilities (peer comments, web briefs, custom teammate names/avatars) */
+    teamFeedPeerInteractionsUnlocked: boolean;
+    teamFeedWebBriefsUnlocked: boolean;
+    teamFeedCustomTeammatesUnlocked: boolean;
   };
   /** Internal safety caps (never shown to users as token counters) */
   guardrails: {
@@ -194,6 +200,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       caVerificationsPerMonth: 6,
       caVisionAuditsPerMonth: 2,
       gritMinerExtractionsPerMonth: 2,
+      teamFeedDailyProactiveCap: 2,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -217,6 +224,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthHeadlessApiUnlocked: false,
       caPublicEmbedPcaUnlocked: false,
       socialKeyframeAuditUnlocked: false,
+      teamFeedPeerInteractionsUnlocked: false,
+      teamFeedWebBriefsUnlocked: false,
+      teamFeedCustomTeammatesUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 0.4,
@@ -287,6 +297,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       caVerificationsPerMonth: 35,
       caVisionAuditsPerMonth: 10,
       gritMinerExtractionsPerMonth: 15,
+      teamFeedDailyProactiveCap: 3,
     },
     features: {
       editorialPlannerUnlocked: false,
@@ -310,6 +321,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthHeadlessApiUnlocked: false,
       caPublicEmbedPcaUnlocked: false,
       socialKeyframeAuditUnlocked: true,
+      teamFeedPeerInteractionsUnlocked: false,
+      teamFeedWebBriefsUnlocked: false,
+      teamFeedCustomTeammatesUnlocked: false,
     },
     guardrails: {
       softMonthlyCostUsd: 2.5,
@@ -381,6 +395,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       caVerificationsPerMonth: 150,
       caVisionAuditsPerMonth: 40,
       gritMinerExtractionsPerMonth: 60,
+      teamFeedDailyProactiveCap: 6,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -404,6 +419,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthHeadlessApiUnlocked: true,
       caPublicEmbedPcaUnlocked: true,
       socialKeyframeAuditUnlocked: true,
+      teamFeedPeerInteractionsUnlocked: true,
+      teamFeedWebBriefsUnlocked: true,
+      teamFeedCustomTeammatesUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 6.0,
@@ -474,6 +492,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       caVerificationsPerMonth: 500,
       caVisionAuditsPerMonth: 150,
       gritMinerExtractionsPerMonth: 200,
+      teamFeedDailyProactiveCap: 8,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -497,6 +516,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthHeadlessApiUnlocked: true,
       caPublicEmbedPcaUnlocked: true,
       socialKeyframeAuditUnlocked: true,
+      teamFeedPeerInteractionsUnlocked: true,
+      teamFeedWebBriefsUnlocked: true,
+      teamFeedCustomTeammatesUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 16.0,
@@ -567,6 +589,7 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       caVerificationsPerMonth: -1,
       caVisionAuditsPerMonth: -1,
       gritMinerExtractionsPerMonth: -1,
+      teamFeedDailyProactiveCap: 10,
     },
     features: {
       editorialPlannerUnlocked: true,
@@ -590,6 +613,9 @@ export const STUDIO_PLAN_POLICIES: Record<StudioPlanTier, StudioPlanPolicy> = {
       growthHeadlessApiUnlocked: true,
       caPublicEmbedPcaUnlocked: true,
       socialKeyframeAuditUnlocked: true,
+      teamFeedPeerInteractionsUnlocked: true,
+      teamFeedWebBriefsUnlocked: true,
+      teamFeedCustomTeammatesUnlocked: true,
     },
     guardrails: {
       softMonthlyCostUsd: 999,

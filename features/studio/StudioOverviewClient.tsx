@@ -34,6 +34,7 @@ import {
   type StudioPipelineStep,
 } from "./ui";
 import { BrandDnaEditorCard } from "./BrandDnaEditorCard";
+import { OverviewTeamFeedStrip } from "./ui/OverviewTeamFeedStrip";
 import { SiteLogoAvatar } from "./SiteLogoAvatar";
 import {
   studioApiPost,
@@ -705,6 +706,11 @@ export default function StudioOverviewClient() {
               ]
         }
       />
+
+      {/* Private Per-Website AI Team Feed Preview Strip */}
+      {!isProfile && (
+        <OverviewTeamFeedStrip siteId={activeSite.id} siteName={activeSite.name} />
+      )}
 
       {/* Growth & Authority Tracker Quick Bridge */}
       <section

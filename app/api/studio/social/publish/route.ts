@@ -30,6 +30,7 @@ import {
   studioErrorResponse,
 } from "@/lib/studio/security-guard.server";
 import { getAuthenticatedStudioSupabase } from "@/lib/studio/supabase-auth.server";
+import { emitStudioFeedEvent } from "@/lib/studio/team-feed/engine.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -185,6 +186,7 @@ export async function POST(request: Request) {
     enforcementEnabled: quota.enforcementEnabled,
     publishesUsed: usage.publishes,
     isVideo: Boolean(input.videoUrl),
+    selectedSocialChannels: quota.selectedSocialChannels,
   });
   if (!publishAllowance.allowed) {
     return NextResponse.json(
@@ -325,6 +327,25 @@ export async function POST(request: Request) {
 
       const updatedUsage = await incrementMonthlySocialPublishUsage(auth.userId, {
         publishes: 1,
+      });
+
+      // Fire-and-forget live completion card into this site's Private AI Team Feed (non-fatal)
+      void emitStudioFeedEvent({
+        supabase: auth.supabase,
+        userId: auth.userId,
+        siteId: input.siteId,
+        channelSlot: input.provider,
+        title: `Live ${input.provider.charAt(0).toUpperCase() + input.provider.slice(1)} post published`,
+        caption: `Your ${input.provider} post "${(input.title || input.caption).slice(0, 80)}" is now live. I will track engagement signals in Growth Tracker and flag when it's ready for a follow-up angle.`,
+        cardPayload: {
+          subtitle: result.permalink || undefined,
+          badge: "Published Live",
+        },
+        ctaPrimary: result.permalink
+          ? { label: "View Live Post", href: result.permalink, external: true, variant: "primary" }
+          : { label: "Open Growth Tracker", href: "/studio/growth", variant: "primary" },
+        ctaSecondary: { label: "Open Social Studio", href: "/studio/social", variant: "secondary" },
+        targetEntityId: `pub:${input.provider}:${result.postId || Date.now()}`,
       });
 
       return {

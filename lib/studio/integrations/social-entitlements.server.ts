@@ -125,12 +125,35 @@ export function evaluateSocialConnectAllowance(params: {
   targetProvider: string;
   tier: StudioPlanTier;
   enforcementEnabled: boolean;
+  selectedSocialChannels?: string[];
 }): SocialAllowanceDecision {
   const policy = STUDIO_PLAN_POLICIES[params.tier];
   const provider = params.targetProvider.trim().toLowerCase();
 
   if (!params.enforcementEnabled) {
     return { allowed: true, allowSecondMetaChannel: true };
+  }
+
+  // Unified Free (2) / Starter (3) Active Social Channel Gate across Integrations, Social Studio & Team Feed
+  const planChannelsCap = policy.limits.socialChannelsMax;
+  const picked = (params.selectedSocialChannels || [])
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  if (planChannelsCap > 0 && planChannelsCap < 13 && picked.length > 0) {
+    const allowedSet = new Set(picked.slice(0, planChannelsCap));
+    const providerAllowed =
+      provider === "meta"
+        ? allowedSet.has("facebook") || allowedSet.has("instagram")
+        : allowedSet.has(provider);
+    if (!providerAllowed) {
+      const nextTier = getNextUpgradeTier(params.tier) ?? "pro";
+      return {
+        allowed: false,
+        code: "CHANNEL_LIMIT_REACHED",
+        upgradeTarget: nextTier,
+        message: `Your ${policy.label} plan restricts active integrations, publishing, and Team Feed strictly to your ${planChannelsCap} selected social channel${planChannelsCap === 1 ? "" : "s"} (${picked.slice(0, planChannelsCap).join(", ")}). Upgrade to ${STUDIO_PLAN_POLICIES[nextTier].label} to unlock all 13 channels.`,
+      };
+    }
   }
 
   // Video publishing channels (YouTube Shorts & TikTok) are Pro+
@@ -213,12 +236,31 @@ export function evaluateSocialPublishAllowance(params: {
   enforcementEnabled: boolean;
   publishesUsed: number;
   isVideo?: boolean;
+  selectedSocialChannels?: string[];
 }): SocialAllowanceDecision {
   const policy = STUDIO_PLAN_POLICIES[params.tier];
   const provider = params.targetProvider.trim().toLowerCase();
 
   if (!params.enforcementEnabled) {
     return { allowed: true };
+  }
+
+  // Unified Free (2) / Starter (3) Active Social Channel Gate across Integrations, Publishing & Team Feed
+  const planChannelsCap = policy.limits.socialChannelsMax;
+  const picked = (params.selectedSocialChannels || [])
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  if (planChannelsCap > 0 && planChannelsCap < 13 && picked.length > 0) {
+    const allowedSet = new Set(picked.slice(0, planChannelsCap));
+    if (!allowedSet.has(provider)) {
+      const nextTier = getNextUpgradeTier(params.tier) ?? "pro";
+      return {
+        allowed: false,
+        code: "CHANNEL_LIMIT_REACHED",
+        upgradeTarget: nextTier,
+        message: `Publishing on ${provider} is inactive on your ${policy.label} plan (active channels: ${picked.slice(0, planChannelsCap).join(", ")}). Upgrade to ${STUDIO_PLAN_POLICIES[nextTier].label} to unlock all channels.`,
+      };
+    }
   }
 
   if (

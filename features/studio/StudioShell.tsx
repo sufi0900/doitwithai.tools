@@ -20,6 +20,7 @@ import {
   type LucideIcon,
   Mail,
   Menu,
+  Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   PlugZap,
@@ -92,6 +93,12 @@ const SOCIAL_PLATFORM_SUBLINKS: Array<{ channel: string; label: string }> = [
 ];
 
 const SIDEBAR_ITEMS: SidebarNavItem[] = [
+  {
+    href: "/studio/feed",
+    label: "Team Feed",
+    icon: Newspaper,
+    group: "brand",
+  },
   {
     href: "/studio/overview",
     label: "Overview & Brand DNA",
@@ -519,6 +526,22 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     };
   }, [activeSite, studio.sites]);
   const siteArticlesCount = articleCount?.siteId === (activeSite?.id ?? null) ? articleCount.count : 0;
+  const [feedUnread, setFeedUnread] = useState<{ siteId: string | null; count: number }>({
+    siteId: null,
+    count: 0,
+  });
+  useEffect(() => {
+    const onFeedUnread = (e: Event) => {
+      const detail = (e as CustomEvent<{ siteId?: string; unreadCount?: number }>).detail;
+      if (detail?.siteId) {
+        setFeedUnread({ siteId: detail.siteId, count: Number(detail.unreadCount || 0) });
+      }
+    };
+    window.addEventListener("doitwithai:studio-feed-unread", onFeedUnread);
+    return () => window.removeEventListener("doitwithai:studio-feed-unread", onFeedUnread);
+  }, []);
+  const siteFeedUnreadCount =
+    feedUnread.siteId === (activeSite?.id ?? null) ? feedUnread.count : 0;
   const liveArticleLimit = liveQuota.limitFor("article");
   const maxArticles = liveArticleLimit > 0 ? liveArticleLimit : ARTICLE_LIMITS[studio.planTier];
   const isHubOrOnboarding =
@@ -707,7 +730,16 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                     active ? "text-[#9aabff]" : "text-slate-400"
                   }`}
                 />
-                {!compact && <span className="truncate">{item.label}</span>}
+                {!compact && (
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="truncate">{item.label}</span>
+                    {item.href === "/studio/feed" && siteFeedUnreadCount > 0 && (
+                      <span className="rounded-full bg-[#3B5BDB] px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-[#4F6BFF]">
+                        {siteFeedUnreadCount > 9 ? "9+" : siteFeedUnreadCount}
+                      </span>
+                    )}
+                  </span>
+                )}
               </Link>
             );
           })}

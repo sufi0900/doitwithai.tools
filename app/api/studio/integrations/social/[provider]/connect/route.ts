@@ -115,6 +115,7 @@ export async function POST(
       targetProvider: "bluesky",
       tier: quota.planTier,
       enforcementEnabled: quota.enforcementEnabled,
+      selectedSocialChannels: quota.selectedSocialChannels,
     });
     if (!connectCheck.allowed) {
       return NextResponse.json(
@@ -219,6 +220,7 @@ export async function POST(
     targetProvider: provider,
     tier: quota.planTier,
     enforcementEnabled: quota.enforcementEnabled,
+    selectedSocialChannels: quota.selectedSocialChannels,
   });
   if (!connectCheck.allowed) {
     return NextResponse.json(
