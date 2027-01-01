@@ -583,15 +583,52 @@ function mergeFaqs(existingFaqs, extraFaqs) {
  * Merge code-defined SEO overrides into a Sanity article document.
  * Safe to call on server (articleData.js) and client (ArticleChildComp.jsx).
  */
+const IMAGE_CAPTION_BACKFILLS = {
+  "coding:chatgpt-portfolio-website": {
+    "6bafcf69d810":
+      "Drag and drop your portfolio project folder into Netlify Drop to deploy your HTML, CSS, and JavaScript site live in seconds.",
+  },
+};
+
+function normalizeArticleImages(data, articleKey) {
+  if (!Array.isArray(data?.content)) return data;
+  const backfills = IMAGE_CAPTION_BACKFILLS[articleKey];
+  let changed = false;
+  const nextContent = data.content.map((block) => {
+    if (!block || block._type !== "image") return block;
+    const cleanedAlt =
+      typeof block.alt === "string"
+        ? block.alt.replace(/\s+/g, " ").trim()
+        : block.alt;
+    const backfillCaption = backfills && block._key ? backfills[block._key] : null;
+    const needsCaption =
+      Boolean(backfillCaption) &&
+      !block.imageDescription &&
+      !block.imageDescriptionOfBlockImg &&
+      !block.caption;
+    const needsAltClean = cleanedAlt !== block.alt;
+    if (!needsCaption && !needsAltClean) return block;
+    changed = true;
+    return {
+      ...block,
+      ...(needsAltClean ? { alt: cleanedAlt } : {}),
+      ...(needsCaption ? { caption: backfillCaption } : {}),
+    };
+  });
+  return changed ? { ...data, content: nextContent } : data;
+}
+
 export function applySeoOverrides(data, schemaType) {
   if (!data) return data;
   const type = data._type || schemaType;
-  const override = seoArticleOverrides[`${type}:${slugOf(data)}`];
-  if (!override) return data;
+  const articleKey = `${type}:${slugOf(data)}`;
+  const normalizedData = normalizeArticleImages(data, articleKey);
+  const override = seoArticleOverrides[articleKey];
+  if (!override) return normalizedData;
   const { title, metatitle, metadesc, relatedToolSlugs, extraFaqs, ...enhancement } = override;
-  const mergedFaqs = extraFaqs ? mergeFaqs(data.faqs, extraFaqs) : data.faqs;
+  const mergedFaqs = extraFaqs ? mergeFaqs(normalizedData.faqs, extraFaqs) : normalizedData.faqs;
   return {
-    ...data,
+    ...normalizedData,
     ...(title ? { title } : {}),
     ...(metatitle ? { metatitle } : {}),
     ...(metadesc ? { metadesc } : {}),
