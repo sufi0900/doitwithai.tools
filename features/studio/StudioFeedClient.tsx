@@ -673,7 +673,7 @@ export default function StudioFeedClient() {
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
               {/* CENTER VERTICAL SOCIAL FEED COLUMN */}
               <div className="xl:col-span-8">
-                <div className="mx-auto w-full max-w-[600px] space-y-6">
+                <div className="mx-auto w-full max-w-[540px] space-y-6">
                   {loading ? (
                     <TeamFeedShimmer
                       siteName={workspace.siteName}

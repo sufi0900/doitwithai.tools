@@ -528,3 +528,125 @@ export const FEED_CATEGORY_META: Record<
       "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300",
   },
 };
+
+export interface FeedCardVisualTheme {
+  id:
+    | "critical_alert"
+    | "action_alert"
+    | "performance_win"
+    | "opportunity"
+    | "backlog_nudge"
+    | "strategy_tip"
+    | "normal_update";
+  eyebrow: string;
+  pillLabel: string;
+  /** Tailwind gradient + background classes (Light + Dark parity) strictly for the middle visual canvas */
+  canvasGradientClass: string;
+  /** Radial glow orb color inside the 3D visual card */
+  glowHex: string;
+  /** Accent text color for the eyebrow / hero stat subtitle inside the visual card */
+  eyebrowAccentClass: string;
+  /** Category pill inside top-right of the visual poster */
+  posterPillClass: string;
+}
+
+/**
+ * Post-Sensitivity Visual Theme Resolver:
+ * Drives ONLY the middle visual poster's gradient mood & signal tone so users immediately
+ * recognize critical alerts, wins, opportunities, strategy tips, and calm recaps while
+ * keeping all Studio buttons strictly locked to our brand palette (#3B5BDB / #4F6BFF).
+ */
+export function getFeedCardVisualTheme(
+  category: FeedCategory,
+  score?: number | null,
+): FeedCardVisualTheme {
+  if (category === "ALERT_DECAY_HEALTH" && typeof score === "number" && score < 60) {
+    return {
+      id: "critical_alert",
+      eyebrow: "CRITICAL FIX NEEDED",
+      pillLabel: "Urgent Alert",
+      canvasGradientClass:
+        "bg-gradient-to-br from-rose-100 via-red-50 to-orange-50 dark:from-[#4C1020] dark:via-[#2A0E19] dark:to-[#130D14]",
+      glowHex: "#F43F5E",
+      eyebrowAccentClass: "text-rose-700 dark:text-rose-300",
+      posterPillClass:
+        "bg-rose-600 text-white shadow-xs dark:bg-rose-500/90 dark:text-white",
+    };
+  }
+  if (category === "ALERT_DECAY_HEALTH") {
+    return {
+      id: "action_alert",
+      eyebrow: "ACTION NEEDED",
+      pillLabel: "Action Alert",
+      canvasGradientClass:
+        "bg-gradient-to-br from-amber-100 via-amber-50 to-orange-50 dark:from-[#4A2B0C] dark:via-[#2A1A0E] dark:to-[#131116]",
+      glowHex: "#F59E0B",
+      eyebrowAccentClass: "text-amber-800 dark:text-amber-300",
+      posterPillClass:
+        "bg-amber-600 text-white shadow-xs dark:bg-amber-500/90 dark:text-slate-950",
+    };
+  }
+  if (category === "WIN_PERFORMANCE") {
+    return {
+      id: "performance_win",
+      eyebrow: "PERFORMANCE WIN",
+      pillLabel: "Positive Momentum",
+      canvasGradientClass:
+        "bg-gradient-to-br from-emerald-100 via-teal-50 to-cyan-50 dark:from-[#0B3E33] dark:via-[#0D2627] dark:to-[#0B131B]",
+      glowHex: "#10B981",
+      eyebrowAccentClass: "text-emerald-800 dark:text-emerald-300",
+      posterPillClass:
+        "bg-emerald-600 text-white shadow-xs dark:bg-emerald-500/90 dark:text-slate-950",
+    };
+  }
+  if (category === "OPPORTUNITY_DISCOVERY") {
+    return {
+      id: "opportunity",
+      eyebrow: "GROWTH OPPORTUNITY",
+      pillLabel: "New Opportunity",
+      canvasGradientClass:
+        "bg-gradient-to-br from-indigo-100 via-blue-50 to-sky-50 dark:from-[#1B2B6E] dark:via-[#151E44] dark:to-[#0C1222]",
+      glowHex: "#5B7BFF",
+      eyebrowAccentClass: "text-[#3B5BDB] dark:text-[#9CB0FF]",
+      posterPillClass:
+        "bg-[#3B5BDB] text-white shadow-xs dark:bg-[#4F6BFF] dark:text-white",
+    };
+  }
+  if (category === "EXISTING_QUEUE_NUDGE") {
+    return {
+      id: "backlog_nudge",
+      eyebrow: "READY IN YOUR BACKLOG",
+      pillLabel: "From Backlog",
+      canvasGradientClass:
+        "bg-gradient-to-br from-violet-100 via-purple-50 to-indigo-50 dark:from-[#361B61] dark:via-[#21153D] dark:to-[#110F1F]",
+      glowHex: "#8B5CF6",
+      eyebrowAccentClass: "text-violet-800 dark:text-violet-300",
+      posterPillClass:
+        "bg-violet-600 text-white shadow-xs dark:bg-violet-500/90 dark:text-white",
+    };
+  }
+  if (category === "PLAYBOOK_WEB_BRIEF") {
+    return {
+      id: "strategy_tip",
+      eyebrow: "2027 STRATEGY PLAYBOOK",
+      pillLabel: "Strategy Tip",
+      canvasGradientClass:
+        "bg-gradient-to-br from-sky-100 via-cyan-50 to-blue-50 dark:from-[#0E364B] dark:via-[#102234] dark:to-[#0B121D]",
+      glowHex: "#0EA5E9",
+      eyebrowAccentClass: "text-sky-800 dark:text-sky-300",
+      posterPillClass:
+        "bg-sky-600 text-white shadow-xs dark:bg-sky-500/90 dark:text-slate-950",
+    };
+  }
+  return {
+    id: "normal_update",
+    eyebrow: "WORKSPACE UPDATE",
+    pillLabel: category === "ONBOARDING_KICKSTART" ? "Quick Setup" : "Team Recap",
+    canvasGradientClass:
+      "bg-gradient-to-br from-slate-100 via-indigo-50/70 to-blue-50/60 dark:from-[#1E2744] dark:via-[#161C31] dark:to-[#0E121E]",
+    glowHex: "#64748B",
+    eyebrowAccentClass: "text-slate-700 dark:text-slate-300",
+    posterPillClass:
+      "bg-slate-800 text-white shadow-xs dark:bg-white/15 dark:text-white",
+  };
+}

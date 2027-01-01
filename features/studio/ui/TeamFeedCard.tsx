@@ -12,11 +12,10 @@ import {
   Link2,
   MoreHorizontal,
   PlugZap,
-  ThumbsUp,
   VolumeX,
   X,
 } from "lucide-react";
-import { FEED_CATEGORY_META } from "@/lib/studio/team-feed/registry";
+import { getFeedCardVisualTheme } from "@/lib/studio/team-feed/registry";
 import type { FeedAgentId, FeedPostDto } from "@/lib/studio/team-feed/types";
 import { TeammateAvatar } from "./TeammateAvatar";
 
@@ -31,6 +30,14 @@ function formatRelativeTime(iso: string): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   return `${days}d ago`;
+}
+
+function formatLikedByNames(isLiked: boolean, peerNames: string[]): string {
+  const all = isLiked ? ["You", ...peerNames] : peerNames;
+  if (all.length === 0) return "";
+  if (all.length === 1) return all[0]!;
+  if (all.length === 2) return `${all[0]} and ${all[1]}`;
+  return `${all.slice(0, -1).join(", ")}, and ${all[all.length - 1]}`;
 }
 
 export function TeamFeedCard({
@@ -55,24 +62,67 @@ export function TeamFeedCard({
   onMuteAgent: (agentId: FeedAgentId) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const catMeta = FEED_CATEGORY_META[post.category];
   const payload = post.cardPayload || {};
+  const visualTheme = getFeedCardVisualTheme(post.category, payload.score);
+
   const isLiked = post.userReaction === "helpful";
-  const totalLikes = (isLiked ? 1 : 0) + post.peerLikes.length;
+  const peerNames = post.peerLikes.map((l) => l.displayName).filter(Boolean);
+  const totalLikes = (isLiked ? 1 : 0) + peerNames.length;
+  const likedByText = formatLikedByNames(isLiked, peerNames);
+
   const showNotConnectedBadge =
     Boolean(post.agentChannelSlot) &&
     Boolean(post.agentSupportsDirectIntegration) &&
     !post.agentIntegrationConnected;
 
+  // Determine the hero focal readout for the Concept-B portrait visual centerpiece
+  const metrics = payload.metrics || [];
+  let heroValue: string | null = null;
+  let heroLabel: string | null = null;
+  let heroDelta: string | null = null;
+  let secondaryMetrics = metrics;
+
+  if (typeof payload.score === "number") {
+    heroValue = `${payload.score}/100`;
+    heroLabel =
+      post.category === "WIN_PERFORMANCE"
+        ? "AUTHORITY SCORE"
+        : post.category === "ALERT_DECAY_HEALTH"
+          ? "CURRENT SCORE"
+          : "READINESS SCORE";
+  } else if (metrics.length > 0) {
+    // Prefer the first non-zero metric as the focal hero number for strongest visual impact
+    const bestIdx = Math.max(
+      0,
+      metrics.findIndex((m) => m.value !== "0" && m.value !== "0/100"),
+    );
+    const chosen = metrics[bestIdx] || metrics[0]!;
+    heroValue = chosen.value;
+    heroLabel = chosen.label.toUpperCase();
+    heroDelta = chosen.delta || null;
+    secondaryMetrics = metrics.filter((_, idx) => idx !== bestIdx);
+  } else if (typeof payload.idleDays === "number" && payload.idleDays > 0) {
+    heroValue = `${payload.idleDays}d`;
+    heroLabel = "WAITING IN BACKLOG";
+  }
+
+  const footerContextLabel =
+    payload.url
+      ? payload.url.replace(/^https?:\/\//i, "").replace(/\/$/, "")
+      : payload.sourceLabel ||
+        (post.agentChannelSlot
+          ? `${post.agentChannelSlot} Studio`
+          : post.agentRole);
+
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition hover:border-slate-300/90 dark:border-white/[0.08] dark:bg-[#181C24] dark:hover:border-white/[0.14]">
-      {/* 1. SOCIAL AUTHOR HEADER */}
-      <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
+    <article className="relative overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_14px_34px_-16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:-translate-y-[1px] hover:border-slate-300 hover:shadow-[0_18px_40px_-14px_rgba(15,23,42,0.24)] dark:border-white/[0.1] dark:bg-[#171B24] dark:shadow-[0_18px_42px_-16px_rgba(0,0,0,0.7)] dark:hover:border-white/[0.16]">
+      {/* 1. CLEAN SOCIAL AUTHOR HEADER */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => onOpenTeammate(post.agentId)}
-            className="shrink-0 rounded-full transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/30"
+            className="shrink-0 rounded-full transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/35"
             title={`View ${post.agentName}'s profile & customize avatar`}
           >
             <TeammateAvatar
@@ -80,7 +130,7 @@ export function TeamFeedCard({
               customAvatarUrl={post.agentCustomAvatarUrl}
               channelSlot={post.agentChannelSlot}
               name={post.agentName}
-              size="lg"
+              size="md"
               isActiveNow={isAuthorActiveNow}
               showPresenceDot
             />
@@ -91,43 +141,56 @@ export function TeamFeedCard({
               <button
                 type="button"
                 onClick={() => onOpenTeammate(post.agentId)}
-                className="truncate text-[15px] font-semibold leading-tight text-slate-900 hover:text-[#3B5BDB] dark:text-white dark:hover:text-[#7E96FF]"
+                className="truncate text-[14px] font-bold leading-tight text-slate-900 hover:text-[#3B5BDB] dark:text-white dark:hover:text-[#7E96FF]"
               >
                 {post.agentName}
               </button>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
-                {post.agentRole}
-              </span>
-            </div>
-
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <span>{formatRelativeTime(post.visibleAt)}</span>
               {showNotConnectedBadge && (
                 <Link
                   href="/studio/integrations"
                   className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/15 dark:text-amber-300"
                 >
-                  <PlugZap size={10} />
+                  <PlugZap size={9} />
                   <span>Not Connected</span>
                 </Link>
               )}
               {post.actedAt && (
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 size={11} />
-                  Action started
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 size={10} />
+                  Started
                 </span>
               )}
             </div>
+            <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+              {post.agentRole} · {formatRelativeTime(post.visibleAt)}
+            </p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <span
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${catMeta.badgeClass}`}
-          >
-            {catMeta.label}
-          </span>
+          {post.ctaPrimary &&
+            (post.ctaPrimary.external ? (
+              <a
+                href={post.ctaPrimary.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.08] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/15 dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#9CB0FF] dark:hover:bg-[#4F6BFF]/25"
+              >
+                <span className="max-w-[140px] truncate">{post.ctaPrimary.label}</span>
+                <ExternalLink size={10} />
+              </a>
+            ) : (
+              <Link
+                href={post.ctaPrimary.href}
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.08] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/15 dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#9CB0FF] dark:hover:bg-[#4F6BFF]/25"
+              >
+                <span className="max-w-[140px] truncate">{post.ctaPrimary.label}</span>
+                <ArrowRight size={10} />
+              </Link>
+            ))}
+
           <div className="relative">
             <button
               type="button"
@@ -138,7 +201,7 @@ export function TeamFeedCard({
               <MoreHorizontal size={16} />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-white/10 dark:bg-[#1E232E]">
+              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1E232E]">
                 <button
                   type="button"
                   onClick={() => {
@@ -148,17 +211,6 @@ export function TeamFeedCard({
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
                 >
                   <span>View {post.agentName}&apos;s Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onDismiss(post.id);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]"
-                >
-                  <X size={13} />
-                  <span>Hide this post</span>
                 </button>
                 <button
                   type="button"
@@ -177,100 +229,113 @@ export function TeamFeedCard({
         </div>
       </div>
 
-      {/* 2. SOCIAL POST BODY (CONVERSATIONAL HUMAN UPDATE) */}
-      <div className="px-5 pb-3.5">
-        <p className="text-[15px] leading-[1.6] text-slate-800 dark:text-slate-100">
-          {post.caption}
-        </p>
-      </div>
+      {/* 2. VISUAL-FIRST 3D COLOR-CODED PORTRAIT GRAPHIC CANVAS (CONCEPT B) */}
+      <div
+        className={`relative flex min-h-[345px] flex-col justify-between overflow-hidden border-y border-slate-200/80 px-6 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(15,23,42,0.06)] dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.45)] ${visualTheme.canvasGradientClass}`}
+      >
+        {/* Subtle 3D volumetric ambient glows + micro dot-grid depth */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 right-[-40px] h-56 w-56 rounded-full opacity-25 blur-3xl dark:opacity-30"
+          style={{ background: visualTheme.glowHex }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-[-40px] h-52 w-52 rounded-full opacity-15 blur-3xl dark:opacity-20"
+          style={{ background: visualTheme.glowHex }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+            backgroundSize: "20px 20px",
+          }}
+        />
 
-      {/* 3. VERTICAL SOCIAL RICH ATTACHMENT PREVIEW CARD */}
-      <div className="mx-5 mb-3.5 overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50/80 dark:border-white/[0.07] dark:bg-[#13161D]">
-        {/* Attachment Header & Summary */}
-        <div className="space-y-3 p-4">
-          <div className="flex items-start justify-between gap-2.5">
-            <div className="min-w-0 flex-1">
-              {payload.sourceLabel && (
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                  {payload.sourceLabel}
-                </p>
-              )}
-              <h3 className="text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
-                {post.title}
-              </h3>
-              {payload.subtitle && (
-                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {payload.subtitle}
+        {/* Top Poster Bar: Eyebrow + Sensitivity Pill */}
+        <div className="relative flex items-center justify-between gap-2">
+          <span
+            className={`text-[10px] font-bold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
+          >
+            {visualTheme.eyebrow}
+          </span>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${visualTheme.posterPillClass}`}
+          >
+            {visualTheme.pillLabel}
+          </span>
+        </div>
+
+        {/* Centerpiece Visual Hierarchy (Big Hero Metric / Score / Structured Takeaway) */}
+        <div className="relative my-auto space-y-4 py-6 text-center">
+          {heroValue && (
+            <div className="space-y-1">
+              <div className="inline-flex items-baseline justify-center gap-2">
+                <span className="text-[48px] font-black leading-none tracking-tight tabular-nums text-slate-900 drop-shadow-[0_4px_16px_rgba(15,23,42,0.08)] dark:text-white dark:drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)] sm:text-[54px]">
+                  {heroValue}
+                </span>
+                {heroDelta && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+                      heroDelta.startsWith("-")
+                        ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    {heroDelta}
+                  </span>
+                )}
+              </div>
+              {heroLabel && (
+                <p
+                  className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
+                >
+                  {heroLabel}
                 </p>
               )}
             </div>
+          )}
 
-            {typeof payload.score === "number" && (
-              <span
-                className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${
-                  payload.score >= 80
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                    : payload.score >= 65
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                      : "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                }`}
-              >
-                {payload.score}/100
-              </span>
-            )}
-            {typeof payload.idleDays === "number" && payload.idleDays > 0 && (
-              <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
-                {payload.idleDays}d waiting
-              </span>
+          <div className="mx-auto max-w-md space-y-1.5">
+            <h3
+              className={`font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white ${
+                heroValue ? "text-[18px] sm:text-[19px]" : "text-[22px] sm:text-[24px]"
+              }`}
+            >
+              {post.title}
+            </h3>
+            {payload.subtitle && (
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-white/75">
+                {payload.subtitle}
+              </p>
             )}
           </div>
 
-          {/* Compact Vertical-Friendly Metric Cards */}
-          {payload.metrics && payload.metrics.length > 0 && (
-            <div
-              className={`grid gap-2 ${
-                payload.metrics.length === 1
-                  ? "grid-cols-1"
-                  : payload.metrics.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-3"
-              }`}
-            >
-              {payload.metrics.map((m, idx) => (
+          {/* Compact Secondary Stat Chips inside Visual (when 2+ metrics exist) */}
+          {secondaryMetrics.length > 0 && (
+            <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-2 pt-1">
+              {secondaryMetrics.slice(0, 3).map((m, i) => (
                 <div
-                  key={idx}
-                  className="rounded-lg border border-slate-200/80 bg-white px-3 py-2.5 dark:border-white/[0.06] dark:bg-[#181C24]"
+                  key={i}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-900/[0.08] bg-white/75 px-3 py-1.5 shadow-xs backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.07]"
                 >
-                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-white/65">
                     {m.label}
-                  </p>
-                  <div className="mt-0.5 flex items-baseline gap-1.5">
-                    <span className="text-base font-bold tabular-nums text-slate-900 dark:text-white">
-                      {m.value}
-                    </span>
-                    {m.delta && (
-                      <span
-                        className={`text-[11px] font-semibold tabular-nums ${
-                          m.tone === "positive"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : m.tone === "negative"
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-slate-500"
-                        }`}
-                      >
-                        {m.delta}
-                      </span>
-                    )}
-                  </div>
+                  </span>
+                  <span className="text-xs font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    {m.value}
+                  </span>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Actionable Checklist Points */}
+          {/* Crisp Elevated Checklist (for Strategy Tips & Alert Fixes without big numbers) */}
           {payload.bullets && payload.bullets.length > 0 && (
-            <ul className="space-y-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              {payload.bullets.map((b, i) => (
+            <ul className="mx-auto max-w-md space-y-2 rounded-2xl border border-slate-900/[0.08] bg-white/75 p-3.5 text-left text-xs leading-relaxed text-slate-700 shadow-xs backdrop-blur-md dark:border-white/[0.12] dark:bg-black/25 dark:text-white/85">
+              {payload.bullets.slice(0, 3).map((b, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <Check
                     size={13}
@@ -281,170 +346,178 @@ export function TeamFeedCard({
               ))}
             </ul>
           )}
-
-          {/* Topic Tags */}
-          {payload.tags && payload.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {payload.tags.map((tag, i) => (
-                <span
-                  key={i}
-                  className="rounded-full border border-slate-200/90 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
-                >
-                  #{tag.replace(/^#/, "").replace(/\s+/g, "")}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Gentle Non-Blocking Integration Hint when OAuth Channel Isn't Connected Yet */}
-          {payload.integrationNote && showNotConnectedBadge && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
-              <span className="flex items-center gap-1.5 leading-snug">
-                <Link2 size={12} className="shrink-0" />
-                <span>{payload.integrationNote}</span>
-              </span>
-              <Link
-                href="/studio/integrations"
-                className="shrink-0 font-semibold text-amber-900 underline hover:opacity-80 dark:text-amber-100"
-              >
-                Connect →
-              </Link>
-            </div>
-          )}
         </div>
 
-        {/* Embedded Attachment Action Bar (Just like a LinkedIn / Facebook Rich Card CTA!) */}
-        {(post.ctaPrimary || post.ctaSecondary) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-white/80 px-4 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.02]">
-            {post.ctaPrimary &&
-              (post.ctaPrimary.external ? (
-                <a
-                  href={post.ctaPrimary.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => onMarkActed(post.id)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]"
-                >
-                  <span>{post.ctaPrimary.label}</span>
-                  <ExternalLink size={12} />
-                </a>
-              ) : (
-                <Link
-                  href={post.ctaPrimary.href}
-                  onClick={() => onMarkActed(post.id)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]"
-                >
-                  <span>{post.ctaPrimary.label}</span>
-                  <ArrowRight size={12} />
-                </Link>
-              ))}
+        {/* Bottom Translucent 3D Action Pill Strip (Locked Strictly to Brand Color!) */}
+        <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-900/[0.08] bg-white/80 px-3.5 py-2.5 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md dark:border-white/[0.12] dark:bg-black/35">
+          <span className="truncate text-[11px] font-medium text-slate-600 dark:text-white/75">
+            {footerContextLabel}
+          </span>
+          {post.ctaPrimary &&
+            (post.ctaPrimary.external ? (
+              <a
+                href={post.ctaPrimary.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#3B5BDB] transition hover:underline dark:text-[#8DA4FF]"
+              >
+                <span>{post.ctaPrimary.label}</span>
+                <ExternalLink size={12} />
+              </a>
+            ) : (
+              <Link
+                href={post.ctaPrimary.href}
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#3B5BDB] transition hover:underline dark:text-[#8DA4FF]"
+              >
+                <span>{post.ctaPrimary.label}</span>
+                <ArrowRight size={12} />
+              </Link>
+            ))}
+        </div>
+      </div>
 
-            {post.ctaSecondary &&
-              (post.ctaSecondary.external ? (
-                <a
-                  href={post.ctaSecondary.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => onMarkActed(post.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
-                >
-                  <span>{post.ctaSecondary.label}</span>
-                  <ExternalLink size={12} />
-                </a>
-              ) : (
-                <Link
-                  href={post.ctaSecondary.href}
-                  onClick={() => onMarkActed(post.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]"
-                >
-                  <span>{post.ctaSecondary.label}</span>
-                </Link>
-              ))}
+      {/* 3. CONVERSATIONAL SOCIAL CAPTION (BELOW THE VISUAL!) */}
+      <div className="space-y-2.5 px-4 pt-3.5 pb-3">
+        <p className="text-[14px] leading-[1.6] text-slate-800 dark:text-slate-100">
+          <button
+            type="button"
+            onClick={() => onOpenTeammate(post.agentId)}
+            className="mr-1.5 font-bold text-slate-950 hover:text-[#3B5BDB] dark:text-white dark:hover:text-[#7E96FF]"
+          >
+            {post.agentName}
+          </button>
+          <span>{post.caption}</span>
+        </p>
+
+        {/* Subtle Non-Blocking Integration Hint when OAuth Social Channel Isn't Connected Yet */}
+        {payload.integrationNote && showNotConnectedBadge && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+            <span className="flex items-center gap-1.5 leading-snug">
+              <Link2 size={12} className="shrink-0" />
+              <span>{payload.integrationNote}</span>
+            </span>
+            <Link
+              href="/studio/integrations"
+              className="shrink-0 font-semibold text-[#3B5BDB] hover:underline dark:text-[#8DA4FF]"
+            >
+              Connect →
+            </Link>
+          </div>
+        )}
+
+        {/* 4. WHO LIKED THIS POST (LIVE NAMES + COUNT) */}
+        {(totalLikes > 0 || post.comments.length > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {totalLikes > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]">
+                  <Heart size={9} className="fill-current" />
+                </span>
+                <span>
+                  Liked by{" "}
+                  <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                    {likedByText}
+                  </strong>
+                </span>
+              </div>
+            ) : (
+              <span />
+            )}
+            {post.comments.length > 0 && (
+              <span>
+                {post.comments.length} team{" "}
+                {post.comments.length === 1 ? "comment" : "comments"}
+              </span>
+            )}
           </div>
         )}
       </div>
 
-      {/* 4. SOCIAL ENGAGEMENT SUMMARY LINE (Likes & Comments Counter) */}
-      {(totalLikes > 0 || post.comments.length > 0) && (
-        <div className="flex items-center justify-between gap-2 px-5 pb-2.5 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex items-center gap-1.5">
+      {/* 5. COMPACT BOTTOM SOCIAL REACTION BAR (AFTER CAPTION & LIKED-BY — ZERO STRETCHED BLOCKS!) */}
+      <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 px-4 py-2.5 dark:border-white/[0.07]">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleLike(post.id)}
+            aria-pressed={isLiked}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
+              isLiked
+                ? "bg-[#3B5BDB]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#8DA4FF]"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            }`}
+          >
+            <Heart
+              size={15}
+              className={`transition-transform duration-150 ${
+                isLiked ? "scale-110 fill-current text-[#3B5BDB] dark:text-[#8DA4FF]" : ""
+              }`}
+            />
+            <span>{isLiked ? "Liked" : "Like"}</span>
             {totalLikes > 0 && (
-              <>
-                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#3B5BDB] text-white dark:bg-[#4F6BFF]">
-                  <ThumbsUp size={9} className="fill-current" />
-                </span>
-                <span>
-                  {isLiked && post.peerLikes.length > 0
-                    ? `You and ${post.peerLikes.map((l) => l.displayName).join(", ")}`
-                    : isLiked
-                      ? "You liked this briefing"
-                      : `${post.peerLikes.map((l) => l.displayName).join(" & ")} endorsed this`}
-                </span>
-              </>
+              <span className="tabular-nums opacity-85">{totalLikes}</span>
             )}
-          </div>
-          {post.comments.length > 0 && (
-            <span>
-              {post.comments.length} team{" "}
-              {post.comments.length === 1 ? "comment" : "comments"}
-            </span>
-          )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleBookmark(post.id)}
+            aria-pressed={post.isBookmarked}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
+              post.isBookmarked
+                ? "bg-[#3B5BDB]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#8DA4FF]"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            }`}
+          >
+            <Bookmark
+              size={15}
+              className={`transition-transform duration-150 ${
+                post.isBookmarked ? "scale-110 fill-current" : ""
+              }`}
+            />
+            <span>{post.isBookmarked ? "Saved" : "Save"}</span>
+          </button>
         </div>
-      )}
 
-      {/* 5. FULL-WIDTH FACEBOOK / LINKEDIN REACTION ACTION BAR */}
-      <div className="grid grid-cols-3 gap-1 border-t border-slate-200/80 px-3 py-1.5 dark:border-white/[0.07]">
-        <button
-          type="button"
-          onClick={() => onToggleLike(post.id)}
-          aria-pressed={isLiked}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-semibold transition-all duration-150 ${
-            isLiked
-              ? "bg-[#3B5BDB]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#8DA4FF]"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
-          }`}
-        >
-          <ThumbsUp
-            size={15}
-            className={`transition-transform duration-150 ${
-              isLiked ? "scale-110 fill-current text-[#3B5BDB] dark:text-[#8DA4FF]" : ""
-            }`}
-          />
-          <span>{isLiked ? "Liked" : "Like"}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {post.ctaSecondary &&
+            (post.ctaSecondary.external ? (
+              <a
+                href={post.ctaSecondary.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#8DA4FF]"
+              >
+                <span>{post.ctaSecondary.label}</span>
+                <ExternalLink size={11} />
+              </a>
+            ) : (
+              <Link
+                href={post.ctaSecondary.href}
+                onClick={() => onMarkActed(post.id)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#8DA4FF]"
+              >
+                <span>{post.ctaSecondary.label}</span>
+              </Link>
+            ))}
 
-        <button
-          type="button"
-          onClick={() => onToggleBookmark(post.id)}
-          aria-pressed={post.isBookmarked}
-          className={`flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-semibold transition-all duration-150 ${
-            post.isBookmarked
-              ? "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
-          }`}
-        >
-          <Bookmark
-            size={15}
-            className={`transition-transform duration-150 ${
-              post.isBookmarked ? "scale-110 fill-current" : ""
-            }`}
-          />
-          <span>{post.isBookmarked ? "Saved" : "Save"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onDismiss(post.id)}
-          className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
-        >
-          <X size={15} />
-          <span>Dismiss</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onDismiss(post.id)}
+            aria-label="Dismiss post"
+            title="Dismiss post"
+            className="inline-flex items-center justify-center rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-slate-200"
+          >
+            <X size={15} />
+          </button>
+        </div>
       </div>
 
-      {/* 6. CROSS-TEAMMATE PEER SYNERGY COMMENTS (SOCIAL THREAD STYLE) */}
+      {/* 6. CROSS-TEAMMATE PEER SYNERGY COMMENTS */}
       {post.comments.length > 0 && (
-        <div className="space-y-2.5 border-t border-slate-200/70 bg-slate-50/50 px-5 py-3.5 dark:border-white/[0.06] dark:bg-white/[0.015]">
+        <div className="space-y-2.5 border-t border-slate-200/70 bg-slate-50/60 px-4 py-3.5 dark:border-white/[0.06] dark:bg-white/[0.015]">
           {post.comments.map((c) => (
             <div key={c.id} className="flex items-start gap-2.5">
               <button
@@ -482,7 +555,7 @@ export function TeamFeedCard({
                     onClick={() => onToggleCommentLike(post.id, c.id)}
                     className={`inline-flex items-center gap-1 text-[11px] font-semibold transition ${
                       c.userLiked
-                        ? "text-rose-600 dark:text-rose-400"
+                        ? "text-[#3B5BDB] dark:text-[#8DA4FF]"
                         : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                     }`}
                   >

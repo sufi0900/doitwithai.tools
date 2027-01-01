@@ -5,6 +5,7 @@ import {
   channelSupportsDirectIntegration,
   CORE_FEED_TEAMMATES,
   CURATED_TEAMMATE_AVATARS,
+  getFeedCardVisualTheme,
   isValidCustomAvatarUrl,
   SOCIAL_FEED_TEAMMATES,
 } from "../../lib/studio/team-feed/registry";
@@ -294,4 +295,15 @@ test("Social Integration Awareness & Activate-All Plan Guard across all 13 socia
   assert.equal(freeAll.eligibleActiveAgentIds.size, 9);
   assert.equal(freeAll.eligibleActiveAgentIds.has("social_youtube"), false);
   assert.equal(freeAll.decisions.social_youtube.planLocked, true);
+});
+
+test("Post-Sensitivity Visual Theme Resolver maps all 7 sensitivity moods cleanly", () => {
+  assert.equal(getFeedCardVisualTheme("ALERT_DECAY_HEALTH", 42).id, "critical_alert");
+  assert.equal(getFeedCardVisualTheme("ALERT_DECAY_HEALTH", 71).id, "action_alert");
+  assert.equal(getFeedCardVisualTheme("WIN_PERFORMANCE", 86).id, "performance_win");
+  assert.equal(getFeedCardVisualTheme("OPPORTUNITY_DISCOVERY").id, "opportunity");
+  assert.equal(getFeedCardVisualTheme("EXISTING_QUEUE_NUDGE").id, "backlog_nudge");
+  assert.equal(getFeedCardVisualTheme("PLAYBOOK_WEB_BRIEF").id, "strategy_tip");
+  assert.equal(getFeedCardVisualTheme("COMPLETION_DIGEST").id, "normal_update");
+  assert.equal(getFeedCardVisualTheme("ONBOARDING_KICKSTART").id, "normal_update");
 });
