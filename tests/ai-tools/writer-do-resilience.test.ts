@@ -84,7 +84,12 @@ test("Stress Test #1: 12-section heavy article drafts cleanly without auto-infog
     },
     request: async (_p, sec) => ({
       data: {
-        bodyMarkdown: `${sec.h2Text} focuses on repeatable practitioner execution. `.repeat(15),
+        bodyMarkdown: [
+          `${sec.h2Text} focuses on repeatable practitioner execution that compounds organic reach across every quarter.`,
+          `- **Audit high-leverage assets:** Identify the top 20% of articles driving 80% of qualified conversions and organic clicks.`,
+          `- **Eliminate low-value busywork:** Cut generic filler workflows so editors focus on original data and clear decision frameworks.`,
+          `- **Measure compounding retention:** Track returning readers, assisted signups, and search impressions every 30 days.`,
+        ].join("\n\n"),
       },
       provider: "bedrock:us.anthropic.claude-sonnet-4-6",
     }),
@@ -101,10 +106,16 @@ test("Stress Test #1: 12-section heavy article drafts cleanly without auto-infog
     project.writerWorkspace?.email?.subject,
     "How to apply the 80/20 rule this week",
   );
-  // Auto-infographic nodes stayed empty during DO background drafting (zero infographic-studio bloat)
-  assert.equal(
-    project.sections.every((s) => (s.infographicConfig?.nodes?.length ?? 0) === 0),
-    true,
+  // Article section infographics are generated cleanly on drafted body sections
+  const sectionsWithVisuals = project.sections.filter(
+    (s) =>
+      (s.infographicConfig?.nodes?.length ?? 0) > 0 ||
+      Boolean((s.infographicConfig as any)?.visualBrief?.title) ||
+      Boolean(s.infographicConfig?.title?.trim()),
+  );
+  assert.ok(
+    sectionsWithVisuals.length >= 10,
+    `Expected >= 10 sections with generated visuals, got ${sectionsWithVisuals.length}`,
   );
 });
 
@@ -135,8 +146,8 @@ test("Stress Test #2: WriterJobs DO enforces zero-cheerio RAG, RAM diet, and 2-s
   assert.match(doSrc, /wasInterruptedMidFlight && nextOomRecoveries >= 2/);
   assert.match(doSrc, /DO_ISOLATE_RESET_CAP/);
 
-  // 4. Background section drafting no longer calls refreshVisual
-  assert.doesNotMatch(jobsSrc, /refreshVisual/);
+  // 4. Article section infographics remain active in background drafting (safe inside dedicated 75KB DO worker)
+  assert.match(jobsSrc, /refreshVisual/);
 
   // 5. Enrichment prompt no longer generates generic socialPack posts
   assert.doesNotMatch(genSrc, /concise social hook, key takeaway, discussion prompt/);

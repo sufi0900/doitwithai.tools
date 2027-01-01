@@ -6,6 +6,7 @@ import {
   hash,
   inputRevision,
   patchWorkspace,
+  refreshVisual,
   setSectionBody,
   stripDuplicateIntroParagraph,
   wordCount,
@@ -107,7 +108,15 @@ export async function draftPendingSections(options: {
               now.metaPack.aeoDirectAnswer50Words || workspace(now).quickAnswerBox || "",
             )
           : res.data.bodyMarkdown;
-      const updated = setSectionBody(targetSec, cleanBody);
+      let updated = setSectionBody(targetSec, cleanBody);
+      try {
+        updated = refreshVisual(updated, now);
+      } catch {
+        updated = {
+          ...updated,
+          infographicConfig: { ...updated.infographicConfig, nodes: [] },
+        };
+      }
       const w = workspace(now);
       return {
         ...now,
