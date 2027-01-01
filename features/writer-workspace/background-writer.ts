@@ -86,8 +86,25 @@ export function resolveWriterJobsBinding<TService>(
   env: Record<string, unknown> | undefined,
   owner: string,
 ): TService | undefined {
-  const ns = env?.WRITER_JOBS as WriterJobsNamespace<TService> | undefined;
+  // Prefer the dedicated lightweight `doitwithai-writer-do` worker (`WRITER_JOBS_V2`)
+  // so background jobs never share the 128 MB V8 isolate with Next.js OpenNext.
+  const ns = (env?.WRITER_JOBS_V2 ?? env?.WRITER_JOBS) as
+    | WriterJobsNamespace<TService>
+    | undefined;
   if (!ns) return undefined;
+  if (typeof ns.getByName === "function") return ns.getByName(owner);
+  if (typeof ns.idFromName === "function" && typeof ns.get === "function") {
+    return ns.get(ns.idFromName(owner));
+  }
+  return undefined;
+}
+
+export function resolveLegacyWriterJobsBinding<TService>(
+  env: Record<string, unknown> | undefined,
+  owner: string,
+): TService | undefined {
+  if (!env?.WRITER_JOBS_V2 || !env?.WRITER_JOBS) return undefined;
+  const ns = env.WRITER_JOBS as WriterJobsNamespace<TService>;
   if (typeof ns.getByName === "function") return ns.getByName(owner);
   if (typeof ns.idFromName === "function" && typeof ns.get === "function") {
     return ns.get(ns.idFromName(owner));

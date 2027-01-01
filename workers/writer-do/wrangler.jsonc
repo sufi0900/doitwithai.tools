@@ -1,0 +1,28 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "doitwithai-writer-do",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [
+      { "name": "WRITER_JOBS_V2", "class_name": "WriterJobsV2" }
+    ]
+  },
+  "migrations": [
+    { "tag": "writer-jobs-v2-init", "new_sqlite_classes": ["WriterJobsV2"] }
+  ],
+  "services": [
+    { "binding": "MAIN_APP", "service": "doitwithai-tools" }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "STUDIO_CACHE_KV",
+      "id": "655cdf55d6284680afa8c3b06fd95219"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

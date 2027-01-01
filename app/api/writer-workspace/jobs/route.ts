@@ -4,7 +4,11 @@ import { z } from "zod";
 import { normalizeBlogProjectState } from "@/lib/blog-writer/project-state";
 import { BodyError, readBoundedJson } from "@/lib/ai-tools/request-body";
 import { checkStudioRateLimit } from "@/lib/studio/studio-llm-gateway.server";
-import { isWriterJobPending, resolveWriterJobsBinding } from "@/features/writer-workspace/background-writer";
+import {
+  isWriterJobPending,
+  resolveLegacyWriterJobsBinding,
+  resolveWriterJobsBinding,
+} from "@/features/writer-workspace/background-writer";
 import { workspace } from "@/features/writer-workspace/model";
 import type { WriterJobService } from "@/features/writer-workspace/background-writer-do";
 import { requireWriterAccount } from "@/features/writer-workspace/writer-auth.server";
@@ -66,6 +70,15 @@ function writerJobs(owner: string): WriterJobService | undefined {
   }
 }
 
+function legacyWriterJobs(owner: string): WriterJobService | undefined {
+  try {
+    const { env } = getCloudflareContext();
+    return resolveLegacyWriterJobsBinding<WriterJobService>(env as Record<string, unknown>, owner);
+  } catch {
+    return undefined;
+  }
+}
+
 function unavailable(action: string, message: string, error?: unknown) {
   const reference = crypto.randomUUID();
   globalThis.console.warn("Writer job request failed", {
@@ -83,7 +96,24 @@ export const GET = requireWriterAccount(async (request, owner) => {
   try {
     const jobs = writerJobs(owner);
     if (!jobs) return unavailable("read", "Background writing is temporarily unavailable.");
-    return id ? json({ job: await jobs.get(id) }) : json({ jobs: await jobs.list() });
+    const legacy = legacyWriterJobs(owner);
+    if (id) {
+      const found = await jobs.get(id);
+      if (found) return json({ job: found });
+      const legacyFound = legacy ? await legacy.get(id).catch(() => null) : null;
+      return json({ job: legacyFound });
+    }
+    const [v2List, legacyList] = await Promise.all([
+      jobs.list(),
+      legacy ? legacy.list().catch(() => []) : Promise.resolve([]),
+    ]);
+    if (!legacyList.length) return json({ jobs: v2List });
+    const seen = new Set(v2List.map((j) => j.projectId));
+    const merged = [
+      ...v2List,
+      ...legacyList.filter((j) => !seen.has(j.projectId)),
+    ].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+    return json({ jobs: merged.slice(0, 100) });
   } catch (error) {
     return unavailable("read", "Could not load writing progress. Try again in a moment.", error);
   }
@@ -346,11 +376,14 @@ export const POST = requireWriterAccount(async (request, owner) => {
 
     if (body.action === "resume") {
       const existing = await jobs.get(body.id);
-      if (existing && !existing.quotaCharged) {
+      const legacy = legacyWriterJobs(owner);
+      const legacyJob = !existing && legacy ? await legacy.get(body.id).catch(() => null) : null;
+      const targetJob = existing || legacyJob;
+      if (targetJob && !targetJob.quotaCharged) {
         const quota = await checkStudioQuotaAvailable({
           userId: owner,
           action: "article",
-          domain: existing.project?.brandSiteUrl || null,
+          domain: targetJob.project?.brandSiteUrl || null,
         });
         if (!quota.allowed) {
           return json(
@@ -367,9 +400,22 @@ export const POST = requireWriterAccount(async (request, owner) => {
           );
         }
       }
+      // Seamlessly migrate legacy WRITER_JOBS checkpoints onto the isolated WRITER_JOBS_V2 worker on Retry!
+      if (!existing && legacyJob && legacyJob.project) {
+        const migrated = await jobs.start(owner, legacyJob.project, false);
+        void legacy?.change(body.id, "delete").catch(() => {});
+        return json({ job: migrated });
+      }
     }
 
-    return json({ job: await jobs.change(body.id, body.action) });
+    const updated = await jobs.change(body.id, body.action);
+    if (!updated) {
+      const legacy = legacyWriterJobs(owner);
+      if (legacy) {
+        return json({ job: await legacy.change(body.id, body.action) });
+      }
+    }
+    return json({ job: updated });
   } catch (error) {
     if (error instanceof BodyError) return json({ error: error.message }, error.status);
     if (error instanceof Error && error.message.includes("is now locked")) return json({ code: "schedule_locked", error: error.message }, 423);
