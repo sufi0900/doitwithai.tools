@@ -39,6 +39,14 @@ const ImgDescPortableText = React.memo(({ value }) => {
     []
   );
 
+  if (typeof value === "string") {
+    return (
+      <p className="text-[11px] sm:text-xs md:text-sm font-medium leading-relaxed text-gray-700 dark:text-gray-300 transition-colors duration-300 hover:text-gray-900 dark:hover:text-gray-100 m-0">
+        {value.trim()}
+      </p>
+    );
+  }
+  if (!Array.isArray(value)) return null;
   return <PortableText value={value} components={components} />;
 });
 
@@ -88,12 +96,19 @@ const ArticleHeader = ({ data }) => {
     return null;
   }, [data?.mainImage]);
 
+  const mainImageCaption =
+    data?.mainImage?.imageDescription || data?.mainImage?.caption || null;
+
   const hasImageDescription = useMemo(() => {
-    if (!data?.mainImage?.imageDescription) return false;
-    return data.mainImage.imageDescription.some((block) =>
-      block.children?.some((child) => child.text && child.text.trim().length > 0)
+    if (!mainImageCaption) return false;
+    if (typeof mainImageCaption === "string") {
+      return mainImageCaption.trim().length > 0;
+    }
+    if (!Array.isArray(mainImageCaption)) return false;
+    return mainImageCaption.some((block) =>
+      block?.children?.some((child) => child?.text && child.text.trim().length > 0)
     );
-  }, [data?.mainImage?.imageDescription]);
+  }, [mainImageCaption]);
 
   if (!data || !data.title || !imageUrls?.main) {
     return <LoadingSkeleton />;
@@ -144,7 +159,7 @@ const ArticleHeader = ({ data }) => {
                         </svg>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <ImgDescPortableText value={data.mainImage.imageDescription} />
+                        <ImgDescPortableText value={mainImageCaption} />
                       </div>
                     </div>
                   </figcaption>

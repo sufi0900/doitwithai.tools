@@ -453,41 +453,60 @@ image: ({ value, index }) => {
                 </div>
 
                 {/* Enhanced image description with proper mobile sizing (same as video caption) */}
-                {value.imageDescription && (
-                <div className="mt-3 sm:mt-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                  <div className="flex items-start gap-2 sm:gap-3">
-                    
-                    {/* Caption icon - no vertical alignment class needed here */}
-                    <div className="flex-shrink-0">
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                        <svg
-                          className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4 text-blue-500"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
+                {(() => {
+                  const rawCaption =
+                    value.imageDescription ||
+                    value.imageDescriptionOfBlockImg ||
+                    value.caption;
+                  const hasCaption =
+                    typeof rawCaption === "string"
+                      ? rawCaption.trim().length > 0
+                      : Array.isArray(rawCaption)
+                      ? rawCaption.some((block) =>
+                          block?.children?.some(
+                            (child) =>
+                              typeof child?.text === "string" &&
+                              child.text.trim().length > 0
+                          )
+                        )
+                      : false;
+                  if (!hasCaption) return null;
+                  return (
+                    <figcaption className="mt-3 sm:mt-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <div className="flex items-start gap-2 sm:gap-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                            <svg
+                              className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-4 md:h-4 text-blue-500"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                          </div>
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div>
+                            {typeof rawCaption === "string" ? (
+                              <p className="text-sm sm:text-base leading-[1.7] text-gray-800 dark:text-gray-300 hover:text-gray-950 dark:hover:text-gray-50 mb-1 mt-1 font-medium transition-all duration-300 ease-in-out">
+                                {rawCaption.trim()}
+                              </p>
+                            ) : (
+                              <PortableText value={rawCaption} components={imgdesc} />
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    
-                    {/* Caption text container */}
-                   {/* Updated Caption text container */}
-<div className="flex-1 min-w-0">
-  {/* Changed <p> to <div> to avoid nested <p> tags */}
-  <div>
-    <PortableText value={value.imageDescription} components={imgdesc} />
-  </div>
-</div>
-                    
-                  </div>
-                </div>
-              )}
+                    </figcaption>
+                  );
+                })()}
 
               </figure>
             </div>
