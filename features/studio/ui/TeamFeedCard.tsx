@@ -229,27 +229,31 @@ export function TeamFeedCard({
         </div>
       </div>
 
-      {/* 2. VISUAL-FIRST 3D COLOR-CODED PORTRAIT GRAPHIC CANVAS (CONCEPT B) */}
+      {/* 2. VISUAL-FIRST 3D COLOR-CODED PORTRAIT GRAPHIC CANVAS (ALWAYS RICH IN LIGHT & DARK MODE) */}
       <div
-        className={`relative flex min-h-[345px] flex-col justify-between overflow-hidden border-y border-slate-200/90 px-6 py-6 shadow-[inset_0_2px_10px_rgba(15,23,42,0.06),inset_0_-1px_0_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.45)] ${visualTheme.canvasGradientClass}`}
+        className="relative flex min-h-[340px] flex-col justify-between overflow-hidden border-y px-6 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),inset_0_-1px_0_rgba(0,0,0,0.45)]"
+        style={{
+          background: visualTheme.posterBgCss,
+          borderColor: visualTheme.posterBorderCss,
+        }}
       >
         {/* Subtle 3D volumetric ambient glows + micro dot-grid depth */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 right-[-40px] h-56 w-56 rounded-full opacity-25 blur-3xl dark:opacity-30"
+          className="pointer-events-none absolute -top-20 right-[-40px] h-56 w-56 rounded-full opacity-35 blur-3xl"
           style={{ background: visualTheme.glowHex }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-[-40px] h-52 w-52 rounded-full opacity-15 blur-3xl dark:opacity-20"
+          className="pointer-events-none absolute -bottom-24 left-[-40px] h-52 w-52 rounded-full opacity-25 blur-3xl"
           style={{ background: visualTheme.glowHex }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.07]"
+          className="pointer-events-none absolute inset-0 opacity-[0.08]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+              "radial-gradient(circle at 1px 1px, #FFFFFF 1px, transparent 0)",
             backgroundSize: "20px 20px",
           }}
         />
@@ -257,31 +261,39 @@ export function TeamFeedCard({
         {/* Top Poster Bar: Eyebrow + Sensitivity Pill */}
         <div className="relative flex items-center justify-between gap-2">
           <span
-            className={`text-xs font-bold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
+            className="text-xs font-extrabold uppercase tracking-[0.15em]"
+            style={{ color: visualTheme.eyebrowColor }}
           >
             {visualTheme.eyebrow}
           </span>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${visualTheme.posterPillClass}`}
+            className="rounded-full px-3 py-0.5 text-xs font-bold shadow-sm"
+            style={{
+              background: visualTheme.pillBgCss,
+              color: visualTheme.pillTextColor,
+            }}
           >
             {visualTheme.pillLabel}
           </span>
         </div>
 
-        {/* Centerpiece Visual Hierarchy (Big Hero Metric / Score / Structured Takeaway) */}
+        {/* Centerpiece Visual Hierarchy (Guaranteed Crisp White Contrast on Rich Poster) */}
         <div className="relative my-auto space-y-4 py-6 text-center">
           {heroValue && (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="inline-flex items-baseline justify-center gap-2">
-                <span className="text-[48px] font-black leading-none tracking-tight tabular-nums text-slate-900 drop-shadow-[0_4px_16px_rgba(15,23,42,0.08)] dark:text-white dark:drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)] sm:text-[54px]">
+                <span
+                  className="text-[48px] font-black leading-none tracking-tight tabular-nums text-white sm:text-[54px]"
+                  style={{ textShadow: "0 6px 24px rgba(0, 0, 0, 0.42)" }}
+                >
                   {heroValue}
                 </span>
                 {heroDelta && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
                       heroDelta.startsWith("-")
-                        ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        ? "bg-rose-500/25 text-rose-100"
+                        : "bg-emerald-500/25 text-emerald-100"
                     }`}
                   >
                     {heroDelta}
@@ -290,7 +302,8 @@ export function TeamFeedCard({
               </div>
               {heroLabel && (
                 <p
-                  className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
+                  className="text-xs font-extrabold uppercase tracking-[0.16em]"
+                  style={{ color: visualTheme.eyebrowColor }}
                 >
                   {heroLabel}
                 </p>
@@ -298,16 +311,17 @@ export function TeamFeedCard({
             </div>
           )}
 
-          <div className="mx-auto max-w-md space-y-1.5">
+          <div className="mx-auto max-w-md space-y-2">
             <h3
-              className={`font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white ${
-                heroValue ? "text-[18px] sm:text-[19px]" : "text-[22px] sm:text-[24px]"
+              className={`font-extrabold leading-snug tracking-tight text-white ${
+                heroValue ? "text-[19px] sm:text-[20px]" : "text-[22px] sm:text-[25px]"
               }`}
+              style={{ textShadow: "0 2px 12px rgba(0, 0, 0, 0.35)" }}
             >
               {post.title}
             </h3>
             {payload.subtitle && (
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-white/75">
+              <p className="text-[13px] leading-relaxed text-white/85">
                 {payload.subtitle}
               </p>
             )}
@@ -319,12 +333,12 @@ export function TeamFeedCard({
               {secondaryMetrics.slice(0, 3).map((m, i) => (
                 <div
                   key={i}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-900/[0.08] bg-white/75 px-3 py-1.5 shadow-xs backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.07]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-black/25 px-3 py-1.5 backdrop-blur-md"
                 >
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-white/65">
+                  <span className="text-xs font-medium text-white/75">
                     {m.label}
                   </span>
-                  <span className="text-xs font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  <span className="text-xs font-extrabold tabular-nums text-white">
                     {m.value}
                   </span>
                 </div>
@@ -334,12 +348,13 @@ export function TeamFeedCard({
 
           {/* Crisp Elevated Checklist (for Strategy Tips & Alert Fixes without big numbers) */}
           {payload.bullets && payload.bullets.length > 0 && (
-            <ul className="mx-auto max-w-md space-y-2 rounded-2xl border border-slate-900/[0.08] bg-white/75 p-3.5 text-left text-xs leading-relaxed text-slate-700 shadow-xs backdrop-blur-md dark:border-white/[0.12] dark:bg-black/25 dark:text-white/85">
+            <ul className="mx-auto max-w-md space-y-2 rounded-2xl border border-white/15 bg-black/30 p-3.5 text-left text-xs leading-relaxed text-white/90 backdrop-blur-md">
               {payload.bullets.slice(0, 3).map((b, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <Check
                     size={13}
-                    className="mt-0.5 shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]"
+                    className="mt-0.5 shrink-0"
+                    style={{ color: visualTheme.eyebrowColor }}
                   />
                   <span>{b}</span>
                 </li>
@@ -348,9 +363,9 @@ export function TeamFeedCard({
           )}
         </div>
 
-        {/* Bottom Translucent 3D Action Pill Strip (Locked Strictly to Brand Color!) */}
-        <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-900/[0.1] bg-white/90 px-3.5 py-2.5 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.2)] backdrop-blur-md dark:border-white/[0.12] dark:bg-black/35">
-          <span className="truncate text-[11px] font-medium text-slate-600 dark:text-white/75">
+        {/* Bottom Translucent 3D Action Pill Strip */}
+        <div className="relative flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 shadow-[0_8px_22px_-8px_rgba(0,0,0,0.45)] backdrop-blur-md">
+          <span className="truncate text-xs font-medium text-white/80">
             {footerContextLabel}
           </span>
           {post.ctaPrimary &&
@@ -360,7 +375,7 @@ export function TeamFeedCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onMarkActed(post.id)}
-                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#3B5BDB] transition hover:underline dark:text-[#8DA4FF]"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-white transition hover:opacity-90"
               >
                 <span>{post.ctaPrimary.label}</span>
                 <ExternalLink size={12} />
@@ -369,7 +384,7 @@ export function TeamFeedCard({
               <Link
                 href={post.ctaPrimary.href}
                 onClick={() => onMarkActed(post.id)}
-                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#3B5BDB] transition hover:underline dark:text-[#8DA4FF]"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-white transition hover:opacity-90"
               >
                 <span>{post.ctaPrimary.label}</span>
                 <ArrowRight size={12} />

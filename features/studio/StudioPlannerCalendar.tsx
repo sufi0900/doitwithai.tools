@@ -52,6 +52,27 @@ function statusPillClasses(status: UnifiedCalendarEntry["status"]): string {
   }
 }
 
+function entryCardClasses(
+  status: UnifiedCalendarEntry["status"],
+  selected: boolean,
+): string {
+  if (selected) {
+    return "border-[#3B5BDB] bg-[#3B5BDB]/12 text-[#1E2E7A] shadow-xs ring-1 ring-[#3B5BDB]/25 dark:border-[#4F6BFF] dark:bg-[#4F6BFF]/20 dark:text-white dark:ring-[#4F6BFF]/35";
+  }
+  switch (status) {
+    case "published":
+      return "border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-900 hover:border-emerald-500/45 hover:bg-emerald-500/[0.13] dark:border-emerald-400/20 dark:bg-emerald-500/[0.12] dark:text-emerald-100";
+    case "review":
+      return "border-amber-500/30 bg-amber-500/[0.09] text-amber-950 hover:border-amber-500/50 hover:bg-amber-500/[0.14] dark:border-amber-400/25 dark:bg-amber-500/[0.12] dark:text-amber-100";
+    case "scheduled":
+      return "border-violet-500/25 bg-violet-500/[0.08] text-violet-950 hover:border-violet-500/45 hover:bg-violet-500/[0.13] dark:border-violet-400/20 dark:bg-violet-500/[0.12] dark:text-violet-100";
+    case "drafting":
+      return "border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.07] text-slate-900 hover:border-[#3B5BDB]/45 hover:bg-[#3B5BDB]/[0.12] dark:border-[#4F6BFF]/25 dark:bg-[#4F6BFF]/[0.13] dark:text-slate-100";
+    default:
+      return "border-slate-200/90 bg-slate-50/90 text-slate-800 hover:border-slate-300 hover:bg-slate-100 dark:border-white/[0.09] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]";
+  }
+}
+
 function EntryChip({
   entry,
   selected,
@@ -68,23 +89,21 @@ function EntryChip({
   const status = calendarStatuses[entry.status] || calendarStatuses.idea;
   return (
     <div
-      className={`group/chip flex min-h-7 w-full min-w-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-left text-xs transition ${
-        selected
-          ? "border-[#4F6BFF]/55 bg-[#4F6BFF]/12 text-slate-900 dark:text-white"
-          : "border-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
-      }`}
+      className={`group/chip flex w-full min-w-0 items-center gap-1 rounded-lg border px-2 py-1.5 text-left text-xs shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition ${entryCardClasses(entry.status, selected)}`}
     >
       <button
         type="button"
         onClick={onClick}
         aria-pressed={selected}
         title={`${entry.title} · ${status.label}${entry.timeLabel ? ` · ${entry.timeLabel}` : ""}`}
-        className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+        className="flex min-w-0 flex-1 flex-col gap-0.5 text-left"
       >
-        <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate font-medium">{entry.title}</span>
+        <span className="flex w-full min-w-0 items-center gap-1.5">
+          <span className={`size-2 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold leading-tight">{entry.title}</span>
+        </span>
         {!compact && entry.timeLabel && (
-          <span className="hidden shrink-0 text-xs tabular-nums text-slate-400 xl:inline">
+          <span className="pl-3.5 text-[11px] font-medium tabular-nums opacity-70">
             {entry.timeLabel}
           </span>
         )}
@@ -98,9 +117,9 @@ function EntryChip({
           }}
           title="Open article in Writer"
           aria-label={`Open ${entry.title} in Writer`}
-          className="hidden shrink-0 rounded p-0.5 text-slate-400 opacity-0 transition hover:bg-white hover:text-[#3B5BDB] group-hover/chip:opacity-100 dark:hover:bg-white/10 dark:hover:text-[#8DA2FF] lg:inline-flex"
+          className="hidden shrink-0 rounded-md p-1 text-slate-400 opacity-0 transition hover:bg-white hover:text-[#3B5BDB] group-hover/chip:opacity-100 dark:hover:bg-white/10 dark:hover:text-[#8DA2FF] lg:inline-flex"
         >
-          <ArrowUpRight size={12} />
+          <ArrowUpRight size={13} />
         </button>
       )}
     </div>
@@ -312,13 +331,13 @@ export function StudioPlannerCalendar({
 
   return (
     <section className={`${STUDIO_TOKENS.card} min-w-0 overflow-hidden`} aria-label="Editorial calendar">
-      <header className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="font-semibold text-slate-900 dark:text-white" aria-live="polite">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white" aria-live="polite">
             {monthLabel.format(day)}
           </h2>
-          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
-            <Clock size={11} className="text-[#4F6BFF]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+            <Clock size={12} className="text-[#3B5BDB] dark:text-[#6B8AFF]" />
             Times in {tzLabel}
           </span>
         </div>
@@ -400,7 +419,7 @@ export function StudioPlannerCalendar({
           {weekdays.map((label, colIdx) => (
             <div
               key={label}
-              className="relative select-none border-r border-slate-200/70 py-2 text-xs font-medium text-slate-500 last:border-r-0 dark:border-white/[0.08] dark:text-slate-400"
+              className="relative select-none border-r border-slate-200/75 bg-slate-50/75 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 last:border-r-0 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-slate-400"
             >
               {label}
               {colIdx < 6 && (
@@ -437,8 +456,14 @@ export function StudioPlannerCalendar({
                     return (
                       <div
                         key={key}
-                        style={{ minHeight: `${rowHeight}px` }}
-                        className="flex min-w-0 flex-col border-r border-slate-200 last:border-r-0 dark:border-white/10"
+                        style={{ minHeight: `${Math.max(rowHeight, 136)}px` }}
+                        className={`flex min-w-0 flex-col border-r border-slate-200/80 transition last:border-r-0 dark:border-white/[0.07] ${
+                          !inMonth
+                            ? "bg-slate-50/55 dark:bg-black/15"
+                            : key === todayKey
+                              ? "bg-[#3B5BDB]/[0.03] dark:bg-[#4F6BFF]/[0.05]"
+                              : "bg-white hover:bg-slate-50/50 dark:bg-[#181C26] dark:hover:bg-white/[0.02]"
+                        }`}
                       >
                         <button
                           type="button"
@@ -454,9 +479,22 @@ export function StudioPlannerCalendar({
                           aria-label={`${dayLabel.format(date)}, ${dayEntries.length} ${dayEntries.length === 1 ? "article" : "articles"}`}
                           aria-current={key === todayKey ? "date" : undefined}
                           aria-pressed={key === currentKey}
-                          className="flex min-h-9 w-full items-center justify-between gap-1 px-2 text-xs tabular-nums enabled:hover:bg-slate-50 aria-pressed:bg-[#4F6BFF]/10 aria-pressed:text-[#3B5BDB] aria-[current=date]:font-bold disabled:text-slate-400 dark:enabled:hover:bg-white/5 dark:aria-pressed:text-[#8DA2FF]"
+                          className="flex min-h-10 w-full items-center justify-between gap-1 px-2.5 pt-1.5 text-xs tabular-nums enabled:hover:bg-slate-50/70 disabled:text-slate-400 dark:enabled:hover:bg-white/[0.04] dark:disabled:text-slate-600"
                         >
-                          <time dateTime={key}>{date.getDate()}</time>
+                          <time
+                            dateTime={key}
+                            className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold transition ${
+                              key === todayKey
+                                ? "bg-[#3B5BDB] text-white shadow-sm dark:bg-[#4F6BFF]"
+                                : key === currentKey
+                                  ? "bg-[#3B5BDB]/15 text-[#3B5BDB] dark:bg-[#4F6BFF]/25 dark:text-[#9AABFF]"
+                                  : inMonth
+                                    ? "text-slate-700 dark:text-slate-200"
+                                    : "text-slate-400 dark:text-slate-600"
+                            }`}
+                          >
+                            {date.getDate()}
+                          </time>
                           {dayEntries.length > 0 && (
                             <span className="inline-flex items-center gap-1">
                               <span className="flex h-2 items-center gap-0.5 md:hidden" aria-hidden="true">

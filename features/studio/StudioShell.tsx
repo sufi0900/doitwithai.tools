@@ -908,7 +908,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                         }`}
                       >
                         {isEmail ? (
-                          <SocialBrandIcon channel="Email" size={18} />
+                          <SocialBrandIcon channel="Email" size={22} />
                         ) : (
                           <Icon
                             size={16}
@@ -996,10 +996,10 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                   <span className="flex min-w-0 items-center gap-2.5">
                                     <SocialBrandIcon
                                       channel={sub.channel}
-                                      size={18}
+                                      size={24}
                                     />
                                     {!compact && (
-                                      <span className="truncate">
+                                      <span className="truncate text-[12.5px] font-medium">
                                         {sub.label}
                                       </span>
                                     )}

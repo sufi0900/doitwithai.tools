@@ -540,8 +540,17 @@ export interface FeedCardVisualTheme {
     | "normal_update";
   eyebrow: string;
   pillLabel: string;
-  /** Tailwind gradient + background classes (Light + Dark parity) strictly for the middle visual canvas */
+  /** Tailwind gradient + background classes kept for backwards compatibility */
   canvasGradientClass: string;
+  /** Bulletproof inline CSS linear-gradient rendered identically in Light & Dark mode (rich 3D poster!) */
+  posterBgCss: string;
+  /** Subtle luminous top/bottom border inside the poster */
+  posterBorderCss: string;
+  /** Crisp eyebrow label color with WCAG AAA contrast against posterBgCss */
+  eyebrowColor: string;
+  /** Category pill background & text color inside top-right of poster */
+  pillBgCss: string;
+  pillTextColor: string;
   /** Radial glow orb color inside the 3D visual card */
   glowHex: string;
   /** Accent text color for the eyebrow / hero stat subtitle inside the visual card */
@@ -552,9 +561,9 @@ export interface FeedCardVisualTheme {
 
 /**
  * Post-Sensitivity Visual Theme Resolver:
- * Drives ONLY the middle visual poster's gradient mood & signal tone so users immediately
- * recognize critical alerts, wins, opportunities, strategy tips, and calm recaps while
- * keeping all Studio buttons strictly locked to our brand palette (#3B5BDB / #4F6BFF).
+ * Every visual poster uses a rich, deep, 3D color-coded gradient (rendered via inline CSS so
+ * it can NEVER be purged or washed out to white in Light Mode OR Dark Mode) with guaranteed
+ * high-contrast white typography on top. Surrounding card frames adapt cleanly to Light/Dark.
  */
 export function getFeedCardVisualTheme(
   category: FeedCategory,
@@ -566,11 +575,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "CRITICAL FIX NEEDED",
       pillLabel: "Urgent Alert",
       canvasGradientClass:
-        "bg-gradient-to-br from-rose-100 via-red-50 to-orange-50 dark:from-[#4C1020] dark:via-[#2A0E19] dark:to-[#130D14]",
+        "bg-gradient-to-br from-[#6B1228] via-[#3F0E1D] to-[#1A0D16]",
+      posterBgCss:
+        "linear-gradient(145deg, #7A142D 0%, #441020 52%, #1C0D16 100%)",
+      posterBorderCss: "rgba(251, 113, 133, 0.28)",
+      eyebrowColor: "#FDA4AF",
+      pillBgCss: "#E11D48",
+      pillTextColor: "#FFFFFF",
       glowHex: "#F43F5E",
-      eyebrowAccentClass: "text-rose-700 dark:text-rose-300",
-      posterPillClass:
-        "bg-rose-600 text-white shadow-xs dark:bg-rose-500/90 dark:text-white",
+      eyebrowAccentClass: "text-rose-200",
+      posterPillClass: "bg-rose-600 text-white shadow-sm",
     };
   }
   if (category === "ALERT_DECAY_HEALTH") {
@@ -579,11 +593,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "ACTION NEEDED",
       pillLabel: "Action Alert",
       canvasGradientClass:
-        "bg-gradient-to-br from-amber-100 via-amber-50 to-orange-50 dark:from-[#4A2B0C] dark:via-[#2A1A0E] dark:to-[#131116]",
+        "bg-gradient-to-br from-[#6B3B0B] via-[#3D220D] to-[#1A1314]",
+      posterBgCss:
+        "linear-gradient(145deg, #78420A 0%, #42250D 52%, #1B1312 100%)",
+      posterBorderCss: "rgba(251, 191, 36, 0.30)",
+      eyebrowColor: "#FDE68A",
+      pillBgCss: "#F59E0B",
+      pillTextColor: "#111827",
       glowHex: "#F59E0B",
-      eyebrowAccentClass: "text-amber-800 dark:text-amber-300",
-      posterPillClass:
-        "bg-amber-600 text-white shadow-xs dark:bg-amber-500/90 dark:text-slate-950",
+      eyebrowAccentClass: "text-amber-200",
+      posterPillClass: "bg-amber-500 text-slate-950 shadow-sm",
     };
   }
   if (category === "WIN_PERFORMANCE") {
@@ -592,11 +611,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "PERFORMANCE WIN",
       pillLabel: "Positive Momentum",
       canvasGradientClass:
-        "bg-gradient-to-br from-emerald-100 via-teal-50 to-cyan-50 dark:from-[#0B3E33] dark:via-[#0D2627] dark:to-[#0B131B]",
+        "bg-gradient-to-br from-[#0B5A49] via-[#0C3533] to-[#0B171E]",
+      posterBgCss:
+        "linear-gradient(145deg, #0D614F 0%, #0D3936 52%, #0B1820 100%)",
+      posterBorderCss: "rgba(52, 211, 153, 0.28)",
+      eyebrowColor: "#6EE7B7",
+      pillBgCss: "#10B981",
+      pillTextColor: "#052E16",
       glowHex: "#10B981",
-      eyebrowAccentClass: "text-emerald-800 dark:text-emerald-300",
-      posterPillClass:
-        "bg-emerald-600 text-white shadow-xs dark:bg-emerald-500/90 dark:text-slate-950",
+      eyebrowAccentClass: "text-emerald-200",
+      posterPillClass: "bg-emerald-500 text-slate-950 shadow-sm",
     };
   }
   if (category === "OPPORTUNITY_DISCOVERY") {
@@ -605,11 +629,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "GROWTH OPPORTUNITY",
       pillLabel: "New Opportunity",
       canvasGradientClass:
-        "bg-gradient-to-br from-indigo-100 via-blue-50 to-sky-50 dark:from-[#1B2B6E] dark:via-[#151E44] dark:to-[#0C1222]",
+        "bg-gradient-to-br from-[#233B9B] via-[#182661] to-[#0D142B]",
+      posterBgCss:
+        "linear-gradient(145deg, #243EA3 0%, #18255E 52%, #0D142B 100%)",
+      posterBorderCss: "rgba(129, 140, 248, 0.30)",
+      eyebrowColor: "#A5B4FC",
+      pillBgCss: "#4F6BFF",
+      pillTextColor: "#FFFFFF",
       glowHex: "#5B7BFF",
-      eyebrowAccentClass: "text-[#3B5BDB] dark:text-[#9CB0FF]",
-      posterPillClass:
-        "bg-[#3B5BDB] text-white shadow-xs dark:bg-[#4F6BFF] dark:text-white",
+      eyebrowAccentClass: "text-indigo-200",
+      posterPillClass: "bg-[#4F6BFF] text-white shadow-sm",
     };
   }
   if (category === "EXISTING_QUEUE_NUDGE") {
@@ -618,11 +647,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "READY IN YOUR BACKLOG",
       pillLabel: "From Backlog",
       canvasGradientClass:
-        "bg-gradient-to-br from-violet-100 via-purple-50 to-indigo-50 dark:from-[#361B61] dark:via-[#21153D] dark:to-[#110F1F]",
+        "bg-gradient-to-br from-[#4B2387] via-[#2C184F] to-[#141024]",
+      posterBgCss:
+        "linear-gradient(145deg, #4E248C 0%, #2E1952 52%, #141026 100%)",
+      posterBorderCss: "rgba(196, 181, 253, 0.28)",
+      eyebrowColor: "#DDD6FE",
+      pillBgCss: "#7C3AED",
+      pillTextColor: "#FFFFFF",
       glowHex: "#8B5CF6",
-      eyebrowAccentClass: "text-violet-800 dark:text-violet-300",
-      posterPillClass:
-        "bg-violet-600 text-white shadow-xs dark:bg-violet-500/90 dark:text-white",
+      eyebrowAccentClass: "text-violet-200",
+      posterPillClass: "bg-violet-600 text-white shadow-sm",
     };
   }
   if (category === "PLAYBOOK_WEB_BRIEF") {
@@ -631,11 +665,16 @@ export function getFeedCardVisualTheme(
       eyebrow: "2027 STRATEGY PLAYBOOK",
       pillLabel: "Strategy Tip",
       canvasGradientClass:
-        "bg-gradient-to-br from-sky-100 via-cyan-50 to-blue-50 dark:from-[#0E364B] dark:via-[#102234] dark:to-[#0B121D]",
+        "bg-gradient-to-br from-[#0E4B6A] via-[#0F2C43] to-[#0B1522]",
+      posterBgCss:
+        "linear-gradient(145deg, #0E4F70 0%, #0F2E46 52%, #0B1522 100%)",
+      posterBorderCss: "rgba(56, 189, 248, 0.28)",
+      eyebrowColor: "#7DD3FC",
+      pillBgCss: "#0EA5E9",
+      pillTextColor: "#082F49",
       glowHex: "#0EA5E9",
-      eyebrowAccentClass: "text-sky-800 dark:text-sky-300",
-      posterPillClass:
-        "bg-sky-600 text-white shadow-xs dark:bg-sky-500/90 dark:text-slate-950",
+      eyebrowAccentClass: "text-sky-200",
+      posterPillClass: "bg-sky-500 text-slate-950 shadow-sm",
     };
   }
   return {
@@ -643,10 +682,15 @@ export function getFeedCardVisualTheme(
     eyebrow: "WORKSPACE UPDATE",
     pillLabel: category === "ONBOARDING_KICKSTART" ? "Quick Setup" : "Team Recap",
     canvasGradientClass:
-      "bg-gradient-to-br from-slate-100 via-indigo-50/70 to-blue-50/60 dark:from-[#1E2744] dark:via-[#161C31] dark:to-[#0E121E]",
+      "bg-gradient-to-br from-[#23314F] via-[#182136] to-[#0F1421]",
+    posterBgCss:
+      "linear-gradient(145deg, #243352 0%, #192238 52%, #0F1422 100%)",
+    posterBorderCss: "rgba(148, 163, 184, 0.24)",
+    eyebrowColor: "#CBD5E1",
+    pillBgCss: "rgba(255, 255, 255, 0.16)",
+    pillTextColor: "#FFFFFF",
     glowHex: "#64748B",
-    eyebrowAccentClass: "text-slate-700 dark:text-slate-300",
-    posterPillClass:
-      "bg-slate-800 text-white shadow-xs dark:bg-white/15 dark:text-white",
+    eyebrowAccentClass: "text-slate-200",
+    posterPillClass: "bg-white/15 text-white shadow-sm",
   };
 }

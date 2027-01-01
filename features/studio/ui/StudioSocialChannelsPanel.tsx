@@ -38,7 +38,7 @@ const DIRECT_SOCIAL_SET = new Set([
 ]);
 
 function ChannelIconBadge({ channel }: { channel: string }) {
-  return <SocialBrandIcon channel={channel} size={24} withBadge />;
+  return <SocialBrandIcon channel={channel} size={38} withBadge />;
 }
 
 function StatusPill({

@@ -190,8 +190,8 @@
 
 .desktopNav {
   display: flex;
-  flex: 0 0 240px;
-  width: 240px;
+  flex: 0 0 272px;
+  width: 272px;
   min-height: 0;
   border-inline-end: 1px solid var(--studio-border);
   background: var(--studio-shell-bg);
