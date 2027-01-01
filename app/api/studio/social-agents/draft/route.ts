@@ -379,7 +379,7 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join("\n\n");
 
-    const userPrompt = `Create a crisp, complete ${cartridge.displayName} (${subFormat.label}) Publish Metadata Card + Scene-by-Scene AI Video Production Blueprint.
+    const userPrompt = `Create a crisp, high-signal ${cartridge.displayName} (${subFormat.label}) Publish Metadata Card + Scene-by-Scene AI Video Production Blueprint.
 - Topic: ${input.topicTitle}
 - Hook Angle: ${input.hookAngle || "N/A"}
 - Destination URL: ${input.funnelUrl || input.siteUrl || "N/A"}
@@ -387,11 +387,10 @@ export async function POST(request: Request) {
 - Hard Visual Exclusions: ${hardConstraints.join("; ") || "None"}
 - ${interviewBlock}
 
-CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
-1. Return exactly 4–6 tight scenes (S01 through S05/S06) from 0.0s to the final CTA so every scene stays punchy and JSON completes fast without truncation.
-2. For each scene's \`sceneType\`, use one of: "ai_video_clip", "freeze_bridge", "3d_ui_walkthrough", "focused_ui_widget", "3d_logo_outro".
-3. Lock AI clips to 3–5 seconds with 1–2 concise chronological beats and clear physics locks (laptop/monitor screens face the subject). Keep raw video prompts text-free (put overlay words in topPill/heroText/captionLine).
-4. Keep captions, titles, thumbnailBoldOverlay (<=5 words), and pinnedComment tightly aligned with seconds 0–3.`;
+CRITICAL (KEEP JSON FAST, COMPACT & HIGH-IMPACT — ~1,200 TOKENS TOTAL):
+1. Return exactly 4–5 tight scenes (S01 hook, S02 bridge, S03–S04 demo/proof, S05 CTA outro) from 0.0s to the end.
+2. For each scene, focus on the high-signal creative fields: sceneId, chapterLabel, sceneType ("ai_video_clip" | "freeze_bridge" | "3d_ui_walkthrough" | "focused_ui_widget" | "3d_logo_outro"), startSec, endSec, singleFocusConcept, visualPrompt (text-free, 1–2 concise sentences), voiceoverLine, topPill, heroText, captionLine, and sfxCue. Keep every string tight and specific to ${brandName}.
+3. Never invent fake metrics not provided above. Align captions, titles, thumbnailBoldOverlay (<=5 words), and pinnedComment strictly with seconds 0–3.`;
 
     const defaultTags = deriveNicheHashtags(input.topicTitle, brandName, siteBrain);
     const videoNormCtx = {
@@ -402,13 +401,13 @@ CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
       isLongForm: isLongFormVideo,
       defaultHashtags: defaultTags,
     };
-    const videoMaxTokens = Math.max(maxOutputTokens, 3200);
+    const videoMaxTokens = Math.max(maxOutputTokens, 2800);
 
     let vData: NormalizedVideoDraftOutput;
     if (isStudioAiConfigured()) {
-      const videoDeadlineAt = Date.now() + 26_000;
+      const videoDeadlineAt = Date.now() + 34_000;
       const runVideoLlm = async (promptText: string, maxTok: number, reqTimeoutMs: number) => {
-        const remainingMs = Math.max(4_000, videoDeadlineAt - Date.now());
+        const remainingMs = Math.max(5_000, videoDeadlineAt - Date.now());
         const llm = await generateStudioStructured({
           schema: videoDraftLlmSchema,
           schemaName: `social_video_blueprint_${cartridge.key}`,
@@ -428,7 +427,7 @@ CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
       };
 
       try {
-        const primary = await runVideoLlm(userPrompt, videoMaxTokens, 16_000);
+        const primary = await runVideoLlm(userPrompt, videoMaxTokens, 18_000);
         vData = primary.data;
         modelUsed = primary.model;
       } catch (primaryErr) {
@@ -436,12 +435,12 @@ CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
           `[social-agents/draft] video blueprint primary attempt failed (${cartridge.key}):`,
           primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
         );
-        // Fast compact 4-scene recovery if >=7.5s remain before resorting to baseline fallback
-        if (videoDeadlineAt - Date.now() >= 7_500) {
+        // Fast compact 4-scene recovery if >=8s remain before resorting to baseline fallback
+        if (videoDeadlineAt - Date.now() >= 8_000) {
           try {
             const compactPrompt = `Return compact valid JSON for a 4-scene ${cartridge.displayName} video blueprint about "${input.topicTitle}" for ${brandName} (${domainLabel}, hex ${brandHex}).
-Include postPayload (title, abTitles, mainBody, pinnedComment, hashtagsOrTags) and videoBlueprint (targetDurationSec, voiceProfile, visualStyleAnchor, protagonistOrMascotLock, fullVoiceoverScript, thumbnailBoldOverlay, thumbnailCoverRule, thumbnailPrompt, and exactly 4 concise scenes: S01 hook, S02 bridge, S03 proof/walkthrough, S04 CTA outro). Keep every field crisp and concrete.`;
-            const retry = await runVideoLlm(compactPrompt, 2600, 11_000);
+Include postPayload (title, mainBody, pinnedComment, hashtagsOrTags) and videoBlueprint (targetDurationSec, fullVoiceoverScript, thumbnailBoldOverlay, thumbnailPrompt, and 4 concise scenes with chapterLabel, sceneType, startSec, endSec, singleFocusConcept, visualPrompt, voiceoverLine, captionLine). Keep each field concise.`;
+            const retry = await runVideoLlm(compactPrompt, 2200, 14_000);
             vData = retry.data;
             modelUsed = retry.model;
           } catch (retryErr) {

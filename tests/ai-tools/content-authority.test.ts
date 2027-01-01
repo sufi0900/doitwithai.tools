@@ -607,4 +607,72 @@ test("Resilient Video & Visual Blueprint Schemas: Zod v4 JSON Schema safe + coer
   // 4. Fast Bedrock cascade MUST put low-latency Nova ahead of slow 20s+ Ergo reasoning models
   assert.equal(STUDIO_BEDROCK_FAST_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
   assert.ok(!/ergo/i.test(STUDIO_BEDROCK_FAST_CASCADE[0]), "Slow reasoning model must never lead fast cascade");
+
+  // 5. Bedrock Nova stress test: null optional fields + stringified numbers ("45", "3.5") + oversized text MUST NOT throw!
+  const novaMessy = videoDraftLlmSchema.parse({
+    postPayload: {
+      title: "Avoid the #1 Mistake International Students Make With Their English Test Results",
+      abTitles: null,
+      mainBody: "Check your test expiry date and subsection scores before lodging your visa application.",
+      pinnedComment: null,
+      hashtagsOrTags: null,
+    },
+    videoBlueprint: {
+      targetDurationSec: "45s",
+      voiceProfile: null,
+      visualStyleAnchor: null,
+      protagonistOrMascotLock: null,
+      fullVoiceoverScript: null,
+      thumbnailBoldOverlay: "CHECK SUBSECTION SCORES FIRST ".repeat(6),
+      thumbnailCoverRule: null,
+      thumbnailPrompt: null,
+      thumbnailOffsetMs: "8200",
+      scenes: [
+        {
+          sceneId: null,
+          chapterLabel: "Hook",
+          sceneType: "ai_video_clip",
+          startSec: "0.0",
+          endSec: "3.5",
+          singleFocusConcept: "Student discovering expired PTE score right before visa deadline",
+          shotAndCameraPath: null,
+          chronologicalActionBeats: null,
+          physicsAndDirectionLocks: null,
+          visualPrompt: "Natural sunlit desk shot of student checking official test scorecard.",
+          negativePrompt: null,
+          topPill: null,
+          heroText: null,
+          captionLine: null,
+          voiceoverLine: "One overlooked expiry rule rejects thousands of applications.",
+          brollOrUiCue: null,
+          sfxCue: null,
+          transitionOut: null,
+        },
+        {
+          sceneId: "S02",
+          chapterLabel: "Outro",
+          sceneType: "cta_outro",
+          durationSec: "5",
+          singleFocusConcept: "Think Higher Consultants checklist CTA",
+          visualPrompt: "Clean dark outro card with subtle brand accent glow.",
+          voiceoverLine: "Grab our pre-lodgement checklist at thinkhigher.com.au.",
+        },
+      ],
+    },
+  });
+  const normNova = normalizeVideoDraftOutput(novaMessy, {
+    topicTitle: "English test mistake",
+    brandName: "Think Higher Consultants",
+    domainLabel: "thinkhigher.com.au",
+    brandHex: "#E8312A",
+    isLongForm: false,
+    defaultHashtags: ["#StudyInAustralia"],
+  });
+  assert.equal(normNova.videoBlueprint.targetDurationSec, 45);
+  assert.equal(normNova.videoBlueprint.thumbnailOffsetMs, 8200);
+  assert.equal(normNova.videoBlueprint.scenes.length, 2);
+  assert.equal(normNova.videoBlueprint.scenes[0]!.startSec, 0);
+  assert.equal(normNova.videoBlueprint.scenes[0]!.endSec, 3.5);
+  assert.equal(normNova.videoBlueprint.scenes[1]!.endSec, 8.5);
+  assert.ok(normNova.videoBlueprint.fullVoiceoverScript.includes("One overlooked expiry rule"));
 });
