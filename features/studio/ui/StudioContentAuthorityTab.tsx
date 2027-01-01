@@ -24,6 +24,7 @@ import type {
   PlatformPcaSummary,
 } from "@/lib/content-authority/ca-engine";
 import { STUDIO_TOKENS } from "./StudioPrimitives";
+import { CaVerifyShimmer } from "./SocialStudioShimmers";
 
 interface PcaProfileRow {
   pca_score: number;
@@ -92,13 +93,16 @@ function buildLast126DaysHeatmap(
 
 export function StudioContentAuthorityTab({
   siteId,
+  siteName,
 }: {
   siteId?: string;
+  siteName?: string;
 }) {
   const [loading, setLoading] = useState(true);
   const [pca, setPca] = useState<PcaProfileRow | null>(null);
   const [receipts, setReceipts] = useState<CaReceiptRow[]>([]);
   const [filterPlatform, setFilterPlatform] = useState("all");
+  const [ledgerScope, setLedgerScope] = useState<"site" | "all">("site");
 
   // External Grit Miner / Post Verifier Form
   const [platform, setPlatform] = useState("linkedin_personal");
@@ -122,8 +126,13 @@ export function StudioContentAuthorityTab({
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      const qs = new URLSearchParams({
+        platform: filterPlatform,
+        scope: siteId ? ledgerScope : "all",
+      });
+      if (siteId) qs.set("siteId", siteId);
       const res = await authorizedWebsiteFetch(
-        `/api/studio/content-authority/receipts?platform=${encodeURIComponent(filterPlatform)}`,
+        `/api/studio/content-authority/receipts?${qs.toString()}`,
       );
       if (res.ok) {
         const d = (await res.json()) as {
@@ -136,7 +145,7 @@ export function StudioContentAuthorityTab({
     } finally {
       setLoading(false);
     }
-  }, [filterPlatform]);
+  }, [filterPlatform, siteId, ledgerScope]);
 
   useEffect(() => {
     void loadData();
@@ -246,6 +255,44 @@ export function StudioContentAuthorityTab({
 
   return (
     <div className="space-y-6">
+      {siteId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-4 py-2.5 dark:border-white/[0.08] dark:bg-[#0D1526]">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Showing verified Content Authority ledger for{" "}
+            <strong className="text-slate-900 dark:text-white">
+              {ledgerScope === "site" ? siteName || "Active Website" : "All Workspaces"}
+            </strong>
+            .
+          </p>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold dark:border-white/[0.08] dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => setLedgerScope("site")}
+              className={`rounded-md px-2.5 py-1 transition ${
+                ledgerScope === "site"
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-[#16213B] dark:text-white"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+              }`}
+            >
+              This Website
+            </button>
+            <button
+              type="button"
+              onClick={() => setLedgerScope("all")}
+              className={`rounded-md px-2.5 py-1 transition ${
+                ledgerScope === "all"
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-[#16213B] dark:text-white"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+              }`}
+            >
+              All Workspaces
+            </button>
+          </div>
+        </div>
+      )}
+
+      {submitting && <CaVerifyShimmer />}
+
       {/* 1. CREATOR BAYESIAN PCA KPI STRIP */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className={`p-5 ${STUDIO_TOKENS.card}`}>

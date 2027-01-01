@@ -248,11 +248,14 @@ export async function POST(request: Request) {
       .eq("user_id", auth.userId)
       .order("created_at", { ascending: false })
       .limit(40),
-    auth.supabase
-      .from("studio_site_integrations")
-      .select("provider, status")
-      .eq("user_id", auth.userId)
-      .eq("status", "connected"),
+    input.siteId
+      ? auth.supabase
+          .from("studio_site_integrations")
+          .select("provider, status")
+          .eq("user_id", auth.userId)
+          .eq("site_id", input.siteId)
+          .eq("status", "connected")
+      : Promise.resolve({ data: [] as Array<{ provider: string; status: string }> }),
   ]);
 
   const isNearDuplicate = (priorReceiptsRes.data || []).some(
@@ -262,8 +265,7 @@ export async function POST(request: Request) {
     (integrationsRes.data || []).map((r) => String(r.provider || "").toLowerCase()),
   );
   const platformRoot = input.platform.split("_")[0] || input.platform;
-  const authorOAuthConnected =
-    connectedProviders.has(platformRoot) || connectedProviders.size > 0;
+  const authorOAuthConnected = connectedProviders.has(platformRoot);
 
   // 3. Optional Vision Screenshot Audit (AWS Bedrock Nova primary -> Gemini Vision fallback + SHA-256 KV cache!)
   let screenshotAudit: Record<string, unknown> = {};

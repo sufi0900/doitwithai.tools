@@ -226,13 +226,21 @@ export async function persistVerifiedCaReceipt(params: {
 }> {
   const admin = getStudioServiceRoleClient() || params.supabase;
 
-  const { data: trackerProfile } = await admin
-    .from("social_tracker_profiles")
-    .select("id")
-    .eq("user_id", params.userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  const { data: trackerProfile } = params.siteId
+    ? await admin
+        .from("social_tracker_profiles")
+        .select("id")
+        .eq("user_id", params.userId)
+        .eq("site_id", params.siteId)
+        .limit(1)
+        .maybeSingle()
+    : await admin
+        .from("social_tracker_profiles")
+        .select("id")
+        .eq("user_id", params.userId)
+        .is("site_id", null)
+        .limit(1)
+        .maybeSingle();
 
   // 1. Save private grit_session
   const { data: sessionRow } = await admin
@@ -270,6 +278,7 @@ export async function persistVerifiedCaReceipt(params: {
     .insert({
       receipt_code: receiptCode,
       user_id: params.userId,
+      site_id: params.siteId || null,
       profile_id: trackerProfile?.id ?? null,
       session_id: sessionRow?.id ?? null,
       platform: params.platform,

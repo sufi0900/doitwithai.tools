@@ -122,9 +122,9 @@ export async function loadAuthenticatedGrowthWorkspace(params: {
   const profiles = (allProfiles || []) as SocialTrackerProfileRow[];
   let profile: SocialTrackerProfileRow | null = null;
   if (siteId) {
+    // STRICT MULTI-SITE ISOLATION: Never fall back to another website's Growth profile!
     profile = profiles.find((p) => p.site_id === siteId) ?? null;
-  }
-  if (!profile) {
+  } else {
     profile = profiles.find((p) => p.site_id === null) ?? profiles[0] ?? null;
   }
 

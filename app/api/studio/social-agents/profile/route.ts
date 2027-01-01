@@ -21,6 +21,7 @@ import {
 import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
+  type SiteBrainContext,
 } from "@/lib/studio/site-brain.server";
 import {
   getPlatformCartridge,
@@ -147,21 +148,51 @@ export async function GET(request: Request) {
     query = query.eq("platform_key", platformKey);
   }
 
-  const [{ data: profiles }, { data: trackerAccounts }, usage] = await Promise.all([
-    query,
-    auth.supabase
-      .from("social_tracker_accounts")
-      .select("platform, handle, profile_url, followers_count, engagement_rate, authority_score")
-      .eq("user_id", auth.userId)
-      .limit(20),
-    getMonthlySocialAgentUsage(auth.userId),
-  ]);
+  const UUID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const validSiteId = siteId && UUID_RE.test(siteId) ? siteId : null;
+
+  const [{ data: profiles }, siteTrackerProfileRes, siteIntegRes, usage] =
+    await Promise.all([
+      query,
+      validSiteId
+        ? auth.supabase
+            .from("social_tracker_profiles")
+            .select("id")
+            .eq("user_id", auth.userId)
+            .eq("site_id", validSiteId)
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null as { id: string } | null }),
+      validSiteId
+        ? auth.supabase
+            .from("studio_site_integrations")
+            .select("id, provider, status, account_label, site_url")
+            .eq("user_id", auth.userId)
+            .eq("site_id", validSiteId)
+            .eq("status", "connected")
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+      getMonthlySocialAgentUsage(auth.userId),
+    ]);
+
+  const trackerProfileId = siteTrackerProfileRes.data?.id ?? null;
+  const { data: trackerAccounts } = trackerProfileId
+    ? await auth.supabase
+        .from("social_tracker_accounts")
+        .select(
+          "platform_id, account_handle, display_label, profile_url, current_metrics_json, authority_score, momentum_score, verification_tier",
+        )
+        .eq("user_id", auth.userId)
+        .eq("profile_id", trackerProfileId)
+        .limit(20)
+    : { data: [] };
 
   return NextResponse.json(
     {
       ok: true,
       profiles: profiles || [],
       connectedTrackerAccounts: trackerAccounts || [],
+      connectedIntegrations: siteIntegRes.data || [],
       usage,
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
@@ -329,8 +360,8 @@ export async function POST(request: Request) {
   }
 
   try {
-  // Pull Website Brand DNA V2 + Connected Social Account Snapshot with strict 3.5s ceiling
-  const [siteBrain, trackerAccountRes] = await Promise.all([
+  // Pull Website Brand DNA V2 + STRICTLY site-scoped Connected Social Snapshot (3.5s ceiling)
+  const [siteBrain, siteTrackerAndInteg] = await Promise.all([
     withBoundedTimeout(
       loadCanonicalSiteBrain({
         supabase: auth.supabase,
@@ -343,21 +374,62 @@ export async function POST(request: Request) {
       null,
     ),
     withBoundedTimeout<Record<string, unknown> | null>(
-      Promise.resolve(
-        auth.supabase
-          .from("social_tracker_accounts")
-          .select("platform, handle, profile_url, followers_count, engagement_rate, authority_score")
-          .eq("user_id", auth.userId)
-          .ilike("platform", cartridge.channelSlot)
-          .limit(1)
-          .maybeSingle(),
-      ).then((r) => (r.data as Record<string, unknown> | null) ?? null),
+      (async () => {
+        if (!input.siteId) return null;
+        const [trackerProfRes, integRes] = await Promise.all([
+          auth.supabase
+            .from("social_tracker_profiles")
+            .select("id")
+            .eq("user_id", auth.userId)
+            .eq("site_id", input.siteId)
+            .limit(1)
+            .maybeSingle(),
+          auth.supabase
+            .from("studio_site_integrations")
+            .select("provider, account_label, site_url")
+            .eq("user_id", auth.userId)
+            .eq("site_id", input.siteId)
+            .eq("status", "connected")
+            .ilike("provider", cartridge.channelSlot)
+            .limit(1)
+            .maybeSingle(),
+        ]);
+
+        let trackerAcc: Record<string, unknown> | null = null;
+        if (trackerProfRes.data?.id) {
+          const { data } = await auth.supabase
+            .from("social_tracker_accounts")
+            .select(
+              "platform_id, account_handle, profile_url, current_metrics_json, authority_score, momentum_score, verification_tier",
+            )
+            .eq("user_id", auth.userId)
+            .eq("profile_id", trackerProfRes.data.id)
+            .ilike("platform_id", cartridge.channelSlot)
+            .limit(1)
+            .maybeSingle();
+          trackerAcc = (data as Record<string, unknown> | null) ?? null;
+        }
+
+        if (!trackerAcc && !integRes.data) return null;
+        return {
+          ...(trackerAcc || {}),
+          handle:
+            (trackerAcc?.account_handle as string | undefined) ||
+            (integRes.data?.account_label as string | undefined) ||
+            undefined,
+          profile_url:
+            (trackerAcc?.profile_url as string | undefined) ||
+            (integRes.data?.site_url as string | undefined) ||
+            undefined,
+          oauthConnected: Boolean(integRes.data),
+        };
+      })(),
       3_000,
       null,
     ),
   ]);
 
-  const connectedSnapshot = trackerAccountRes || {};
+  const connectedSnapshot = siteTrackerAndInteg || {};
   const primaryHex = input.primaryHex || "#5271FF";
 
   // Optional Multimodal Vision Audit (AWS Bedrock Nova Pro/Lite primary -> Gemini fallback + 7d SHA-256 KV cache)
@@ -393,6 +465,7 @@ Return strict JSON with keys: visualContrastScore (0-100), observedVisualArchety
   if (isStudioAiConfigured()) {
     const systemPrompt = [
       `You are an elite 2027 ${cartridge.displayName} Strategist & Profile Architect.`,
+      `STRICT BRAND ISOLATION & FACTUAL INTEGRITY: Write 100% specifically for the active website/brand provided below (its exact industry, services, audience, and geography). NEVER inject generic AI/SEO/SaaS jargon or unrelated niche terms unless the active website itself is an AI/SEO business. NEVER invent fake follower counts, fake client counts, or fake benchmarks.`,
       `PLATFORM 2027 ALGORITHM REALITY: ${cartridge.algorithm2027Summary}`,
       `NON-NEGOTIABLE RULES:\n- ${cartridge.algorithm2027Rules.join("\n- ")}`,
       `TOPIC ALTITUDE PRINCIPLE: ${cartridge.topicAltitudePrinciple}`,
@@ -407,15 +480,17 @@ Return strict JSON with keys: visualContrastScore (0-100), observedVisualArchety
 - Setup Mode: ${input.setupMode}
 - Primary Goal: ${input.goal}
 - Brand / Site: ${input.brandName || siteBrain?.siteName || "Connected Brand"} (${input.siteUrl || siteBrain?.siteUrl || "N/A"})
+- Exact Brand Niche: ${siteBrain?.niche || "Use the connected website's domain and content"}
+- Exact Target Audience: ${siteBrain?.audience || "Use the connected website's audience"}
 - Exact Brand Hex Lock: ${primaryHex}
-- Handle / Profile URL: ${input.handleOrUrl || (connectedSnapshot as { handle?: string }).handle || "Not provided yet"}
-- Connected Social Stats: ${JSON.stringify(connectedSnapshot)}
+- Handle / Profile URL: ${input.handleOrUrl || (connectedSnapshot as { handle?: string }).handle || "Not connected yet (standalone strategy mode)"}
+- Connected Social Stats (for this site only): ${Object.keys(connectedSnapshot).length > 0 ? JSON.stringify(connectedSnapshot) : "No social account connected yet for this site"}
 - Current Bio / About: ${input.currentBio || "Starting from scratch"}
 - Recent Posts Sample: ${input.recentPostsSample || "None provided"}
 - Hard User Visual Constraints: ${input.hardVisualConstraints || "None specified"}
 ${visionInsights ? `- Multimodal Vision Feed Audit Insights: ${JSON.stringify(visionInsights)}` : ""}
 
-Output crisp, immediately copy-pasteable recommendations aligned strictly to ${cartridge.displayName}'s 2027 rules.`;
+Output crisp, immediately copy-pasteable recommendations aligned strictly to ${cartridge.displayName}'s 2027 rules and this brand's exact industry.`;
 
     try {
       const llm = await generateStudioStructured({
@@ -437,6 +512,7 @@ Output crisp, immediately copy-pasteable recommendations aligned strictly to ${c
         cartridge,
         input.brandName || siteBrain?.siteName || "Your Brand",
         primaryHex,
+        siteBrain,
         input.hardVisualConstraints,
         visionInsights,
       );
@@ -446,6 +522,7 @@ Output crisp, immediately copy-pasteable recommendations aligned strictly to ${c
       cartridge,
       input.brandName || siteBrain?.siteName || "Your Brand",
       primaryHex,
+      siteBrain,
       input.hardVisualConstraints,
       visionInsights,
     );
@@ -518,6 +595,7 @@ Output crisp, immediately copy-pasteable recommendations aligned strictly to ${c
       ok: true,
       profile: savedRow,
       visionMeta,
+      usedFallback: modelUsed === "deterministic-fallback",
       policyLabel: STUDIO_PLAN_POLICIES[snapshot.planTier].label,
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
@@ -540,18 +618,48 @@ function buildDeterministicProfileFallback(
   cartridge: ReturnType<typeof getPlatformCartridge>,
   brandName: string,
   primaryHex: string,
+  siteBrain: SiteBrainContext | null,
   hardConstraints?: string,
   vision?: z.infer<typeof visionAuditSchema> | null,
 ): z.infer<typeof profileOutputSchema> {
+  const niche = (siteBrain?.niche || "").trim();
+  const audience = (siteBrain?.audience || "").trim();
+  const offer = (siteBrain?.coreOfferSummary || "").trim();
+  const siteHost = (siteBrain?.apexHost || "").trim();
+  const pillars =
+    siteBrain?.verifiedPillars && siteBrain.verifiedPillars.length >= 2
+      ? siteBrain.verifiedPillars.slice(0, 4)
+      : niche
+        ? [
+            `${niche} Guides & Walkthroughs`,
+            `Common Mistakes & Pitfalls in ${niche}`,
+            `Client & Practical Case Breakdowns`,
+          ]
+        : [
+            `${brandName} Core Services & Guides`,
+            `Common Client Mistakes & Solutions`,
+            `Real-World Lessons & Checklists`,
+          ];
+
+  const headline = niche
+    ? `${brandName} | ${niche}`.slice(0, 140)
+    : `${brandName} — Official ${cartridge.displayName} Profile`;
+
+  const bio = offer
+    ? `${offer}${siteHost ? ` Explore resources at ${siteHost}.` : ""}`.slice(0, 480)
+    : niche
+      ? `Helping ${audience || "clients and readers"} navigate ${niche} with clear, practical guidance from ${brandName}.${siteHost ? ` Visit ${siteHost}.` : ""}`.slice(0, 480)
+      : `Practical guidance, checklists, and clear answers from ${brandName}.${siteHost ? ` Visit ${siteHost}.` : ""}`;
+
   return {
     profileAudit: {
-      readinessScore: vision ? Math.round(vision.visualContrastScore * 0.85) : 68,
-      optimizedHeadlineOrName: `${brandName} — Authority-First ${cartridge.displayName} Insights & Playbooks`,
-      optimizedBio: `Building verifiable systems and practical playbooks at ${brandName}. Sharing real test data, live workflows, and proven 2027 lessons.`,
-      bannerOrVisualBrief: `Design using ${cartridge.visualAndVideoRules.primaryAspectRatio} (${cartridge.visualAndVideoRules.dimensionsPx.width}x${cartridge.visualAndVideoRules.dimensionsPx.height}) with ${primaryHex} primary brand color on deep midnight navy (#0B1226). ${cartridge.visualAndVideoRules.safeZonesSummary}`,
+      readinessScore: vision ? Math.round(vision.visualContrastScore * 0.85) : 55,
+      optimizedHeadlineOrName: headline,
+      optimizedBio: bio,
+      bannerOrVisualBrief: `Design using ${cartridge.visualAndVideoRules.primaryAspectRatio} (${cartridge.visualAndVideoRules.dimensionsPx.width}x${cartridge.visualAndVideoRules.dimensionsPx.height}) featuring ${brandName}'s primary brand color (${primaryHex}) with crisp contrast and clean typography. ${cartridge.visualAndVideoRules.safeZonesSummary}`,
       setupChecklist: cartridge.profileOptimizationFields.slice(0, 5).map((f) => ({
         item: f,
-        recommendation: `Align this section strictly with your 2–3 core niche pillars and ${cartridge.displayName}'s 2027 algorithm rules.`,
+        recommendation: `Align this section specifically with ${brandName}'s ${niche || "core"} focus and ${cartridge.displayName}'s 2027 ranking signals.`,
       })),
       reachKillersDiagnosed:
         vision?.visualReachKillers.length
@@ -559,15 +667,11 @@ function buildDeterministicProfileFallback(
           : cartridge.visualAndVideoRules.hardAntiPatterns.slice(0, 3),
     },
     platformDna: {
-      lockedTopicPillars: [
-        "Original Benchmarks & Data Teardowns",
-        "Step-by-Step Operational Playbooks",
-        "Contrarian Lessons & Failures",
-      ],
-      voiceAndPerspectiveRule: cartridge.algorithm2027Rules[0] || "Practitioner-first, proof-backed voice.",
+      lockedTopicPillars: pillars,
+      voiceAndPerspectiveRule: cartridge.algorithm2027Rules[0] || "Clear, practitioner-first voice grounded in real experience.",
       topicAltitudeRule: cartridge.topicAltitudePrinciple,
       formattingAndLinkRule: cartridge.formattingGuards.linkPlacementRule,
-      recommendedWeeklyCadence: "3–4 high-authority posts/week + daily thoughtful peer replies",
+      recommendedWeeklyCadence: "3–4 focused posts/week + consistent replies to relevant niche discussions",
       recommendedSubFormat: cartridge.subFormats[0]?.id || "standard_post",
       brandHexLock: primaryHex,
       hardVisualConstraints: hardConstraints
@@ -577,7 +681,7 @@ function buildDeterministicProfileFallback(
     feedPatterns: {
       avoidRepeatingTopics: [],
       winningVisualStyles: cartridge.visualAndVideoRules.winningArchetypes.slice(0, 4),
-      immediateNextStep: `Move to Tab 2 (Post Idea Cards) to generate 8–10 elevated ${cartridge.displayName} ideas locked to this Brand DNA.`,
+      immediateNextStep: `Move to Tab 2 (Post Idea Cards) to generate niche-specific ${cartridge.displayName} ideas for ${brandName}.`,
     },
   };
 }

@@ -92,8 +92,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Frame every video around a high-stakes curiosity gap or live visual proof demonstration (e.g., watching a real workflow succeed or collapse) rather than a dry lecture.",
     topicAltitudeExamples: [
       {
-        microTopic: "Google scaled content abuse policy",
-        elevatedAngle: "Why 1-Click AI Blogs Collapse After Google Core Updates (Watch 50 Posts Flatline vs. the 60/40 Human Workflow).",
+        microTopic: "Common industry mistake or policy update",
+        elevatedAngle: "Why Most People Get Stuck at Step 2 (Watch the Old Shortcut Fail vs. the Step-by-Step Method That Works).",
       },
     ],
     formattingGuards: {
@@ -131,20 +131,20 @@ export const TIER2_V86_CARTRIDGES: Record<
       {
         id: "hook_visual",
         label: "What unmistakable visual moment happens in seconds 0–3 to stop the scroll?",
-        placeholder: "e.g., Creator clicks glowing red 'Publish 50 AI Posts' button -> GSC traffic cliff drops to zero",
+        placeholder: "e.g., Show the exact mistake, rejection letter, or before/after contrast in the first 3 seconds...",
         whyItMatters: "Hooks viewers visually by 0.1s and directly anchors the Thumbnail + Title promise.",
       },
       {
         id: "real_demo",
-        label: "Which exact real screen, metric, or mechanism will viewers see proven on screen?",
-        placeholder: "e.g., Live Studio Knowledge Vault + 60-Second Expert Interview turning a generic draft into CA 89",
-        whyItMatters: "Eliminates generic 3D filler and grounds every scene in literal proof.",
+        label: "Which exact real screen, walkthrough, metric, or step will viewers see proven on screen?",
+        placeholder: "e.g., Walk through the exact checklist, portal screen, or real comparison viewers need to see...",
+        whyItMatters: "Eliminates generic filler and grounds every scene in concrete proof.",
       },
       {
         id: "pinned_debate",
-        label: "What binary question + CTA link should we pin in the comments within 60 seconds?",
-        placeholder: "e.g., Are you still editing AI drafts manually or using a guided workflow? Free tier: doitwithai.tools/studio",
-        whyItMatters: "Drives comment velocity while the video loops.",
+        label: "What binary question + website link should we pin in the comments within 60 seconds?",
+        placeholder: "e.g., Ask a clear either/or question for your audience + add your website guide URL...",
+        whyItMatters: "Drives comment velocity while the video plays or loops.",
       },
     ],
     profileOptimizationFields: [
@@ -211,11 +211,11 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Lead caption with 1 curiosity hook sentence above '...more' + binary debate question in Pinned Comment.",
     ],
     topicAltitudePrinciple:
-      "Turn abstract SaaS/marketing lessons into visceral, punchy 3-second conflict scenes viewers feel immediately before seeing the solution.",
+      "Turn abstract industry lessons into visceral, punchy 3-second conflict scenes viewers recognize immediately before seeing the solution.",
     topicAltitudeExamples: [
       {
-        microTopic: "Human-in-the-loop AI editing",
-        elevatedAngle: "Stop hitting 'Generate' and praying — here's the 60-second rule that turns invisible AI blogs into authority magnets.",
+        microTopic: "Avoiding a costly beginner mistake",
+        elevatedAngle: "Stop guessing on this step — here is the 60-second check that saves weeks of delays.",
       },
     ],
     formattingGuards: {
@@ -252,20 +252,20 @@ export const TIER2_V86_CARTRIDGES: Record<
       {
         id: "conflict_hook",
         label: "What common mistake or visual shock kicks off seconds 0–3?",
-        placeholder: "e.g., Publishing 50 1-click AI posts and watching impressions crash to 0",
-        whyItMatters: "3-second hold rate determines whether TikTok pushes beyond the 200-view test pool.",
+        placeholder: "e.g., Name the #1 costly mistake your audience makes before they realize it...",
+        whyItMatters: "3-second hold rate determines whether TikTok pushes beyond the initial test pool.",
       },
       {
         id: "proof_beat",
         label: "What concrete proof or quick demo happens between seconds 10–35?",
-        placeholder: "e.g., Showing the actual Search Console curve + 3-step Brand Knowledge Vault flow",
-        whyItMatters: "Earns saves, shares, and full S_media + S_evidence CA credit.",
+        placeholder: "e.g., Show the exact 3-step checklist, real example, or side-by-side comparison...",
+        whyItMatters: "Earns saves, shares, and stronger visual credibility.",
       },
       {
         id: "loop_payoff",
         label: "What crisp final takeaway or binary comment question closes the loop?",
-        placeholder: "e.g., Would you trust a 1-click AI article, or only one with proof receipts?",
-        whyItMatters: "Sustains watch time past 100% via seamless rewatches and comment debates.",
+        placeholder: "e.g., Ask which option or challenge your viewers are facing right now...",
+        whyItMatters: "Sustains watch time past 100% via rewatches and comment replies.",
       },
     ],
     profileOptimizationFields: [
@@ -332,8 +332,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Design every Instagram asset so someone immediately taps Send to a teammate or hits Save as a pocket visual reference.",
     topicAltitudeExamples: [
       {
-        microTopic: "AI content audit checklist",
-        elevatedAngle: "Save this 5-Slide Cheat Sheet before you hit Publish on any AI-assisted blog post in 2027.",
+        microTopic: "Step-by-step audience checklist",
+        elevatedAngle: "Save this 5-Slide Cheat Sheet before you make your next big decision on this topic.",
       },
     ],
     formattingGuards: {
@@ -376,21 +376,21 @@ export const TIER2_V86_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "dm_share_trigger",
-        label: "Why would a marketer or founder DM this post to a colleague right now?",
-        placeholder: "e.g., It shows the exact 4 checks to prevent Google spam drops in 10 seconds.",
+        label: "Why would someone in your audience DM this post to a friend or colleague right now?",
+        placeholder: "e.g., It summarizes the exact 4 checks they need to avoid a common setback in 10 seconds...",
         whyItMatters: "DM Sends per Reach is Instagram's #1 non-follower distribution signal.",
       },
       {
         id: "visual_proof",
         label: "What real visual, chart, or demo moment anchors Slide 1 / Frame 1?",
-        placeholder: "e.g., Before/after score comparison from our live audit study",
-        whyItMatters: "Grounds S_media and stops the thumb-scroll.",
+        placeholder: "e.g., Before/after comparison, official checklist breakdown, or real client visual...",
+        whyItMatters: "Stops the thumb-scroll and proves real-world expertise.",
       },
       {
         id: "bio_bridge",
         label: "What clean callout points readers to your bio link or free resource?",
-        placeholder: "e.g., Grab the free checker at doitwithai.tools (link in bio)",
-        whyItMatters: "Converts saves into warm traffic cleanly.",
+        placeholder: "e.g., Mention the free guide, checklist, or booking link in your bio...",
+        whyItMatters: "Converts saves into warm website traffic cleanly.",
       },
     ],
     profileOptimizationFields: [
@@ -454,8 +454,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Compress lessons into sharp, bookmarkable insights with zero throat-clearing — every sentence should earn the next line.",
     topicAltitudeExamples: [
       {
-        microTopic: "RAG knowledge vault architecture",
-        elevatedAngle: "We tested hybrid pgvector + FTS vs. pure vector search across 1,000+ client docs. Here's why pure vector missed 31% of exact brand terms:",
+        microTopic: "Comparing two competing options or methods",
+        elevatedAngle: "We compared Option A vs. Option B in real client scenarios. Here is why most people pick the wrong one first:",
       },
     ],
     formattingGuards: {
@@ -490,20 +490,20 @@ export const TIER2_V86_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "sharp_claim",
-        label: "What single sharp claim or real number starts Tweet 1?",
-        placeholder: "e.g., Audited 1,129 domains: 98.1% fail AI citation readiness on 1 simple thing.",
-        whyItMatters: "Hooks builders in <1 second and triggers bookmarks.",
+        label: "What single sharp claim or real observation starts Tweet 1?",
+        placeholder: "e.g., State one concrete, counter-intuitive insight or verified fact from your work...",
+        whyItMatters: "Hooks readers in <1 second and triggers bookmarks.",
       },
       {
         id: "real_mechanism",
-        label: "What exact workflow, bug, or trade-off proves it in Tweets 2–5?",
-        placeholder: "e.g., Missing entity @graph + buried answers below 400 words of intro fluff",
-        whyItMatters: "Delivers genuine information gain instead of recycled thread slop.",
+        label: "What exact workflow, mistake, or trade-off proves it in Tweets 2–5?",
+        placeholder: "e.g., List the 2–3 exact causes or steps most people overlook...",
+        whyItMatters: "Delivers genuine information gain instead of recycled thread filler.",
       },
       {
         id: "reply_link",
-        label: "What link or tool goes into the final self-reply?",
-        placeholder: "e.g., Free checker: https://doitwithai.tools/tools/ai-citation-readiness-checker",
+        label: "What link or resource on your site goes into the final self-reply?",
+        placeholder: "e.g., Paste the exact guide, service, or resource URL on your website...",
         whyItMatters: "Captures clicks without throttling Tweet 1 reach.",
       },
     ],
@@ -560,8 +560,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Lead with an honest, relatable builder question or crisp contrarian take that invites immediate replies.",
     topicAltitudeExamples: [
       {
-        microTopic: "AI SEO writing tools",
-        elevatedAngle: "Honest question for founders: have you seen a single unedited 1-click AI blog post actually stick on Page 1 this year?",
+        microTopic: "Common industry debate",
+        elevatedAngle: "Honest question for anyone navigating this right now: what is the one rule or myth you wish someone had explained on day one?",
       },
     ],
     formattingGuards: {
@@ -593,19 +593,19 @@ export const TIER2_V86_CARTRIDGES: Record<
       {
         id: "conversation_spark",
         label: "What candid lesson or peer question kicks off the conversation?",
-        placeholder: "e.g., Just realized our best-performing post took 14 mins of real notes instead of 10 AI prompts.",
+        placeholder: "e.g., Share one honest lesson or question that invites real replies from your audience...",
         whyItMatters: "Threads prioritizes authentic reply chains.",
       },
       {
         id: "proof_detail",
         label: "What concrete detail goes into your 90-second self-reply?",
-        placeholder: "e.g., Breakdown of the exact 3 signals that lifted our saves 3x",
+        placeholder: "e.g., Add the exact step, tip, or real detail that deepens the first post...",
         whyItMatters: "Triggers immediate reply velocity and depth.",
       },
       {
         id: "topic_tag",
         label: "Which single Topic Tag fits your niche audience best?",
-        placeholder: "e.g., Content Marketing",
+        placeholder: "e.g., Enter one concise topic tag matching your industry...",
         whyItMatters: "Routes the post into the right Threads interest graph.",
       },
     ],
@@ -661,8 +661,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Frame topics around practical, everyday business outcomes and community-friendly lessons.",
     topicAltitudeExamples: [
       {
-        microTopic: "Core Web Vitals optimization",
-        elevatedAngle: "How cutting 1.8 seconds of mobile load time turned invisible blog posts into steady leads (3 fixes any site owner can check today).",
+        microTopic: "Practical service improvement checklist",
+        elevatedAngle: "How fixing one overlooked step turned stressful delays into smooth approvals (3 checks anyone can run today).",
       },
     ],
     formattingGuards: {
@@ -693,20 +693,20 @@ export const TIER2_V86_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "real_story",
-        label: "What real customer lesson, test, or workflow moment anchors this post?",
-        placeholder: "e.g., A client rebuilt 12 service pages with real proof photos and doubled inquiries.",
+        label: "What real customer lesson, outcome, or workflow moment anchors this post?",
+        placeholder: "e.g., Share a real client question, before/after result, or helpful behind-the-scenes lesson...",
         whyItMatters: "Real stories trigger shares and authentic comments on Facebook.",
       },
       {
         id: "practical_steps",
         label: "What 2–3 simple takeaways can readers apply today?",
-        placeholder: "e.g., 1. Add 1 real screenshot per section · 2. Cite your exact test date · 3. Link related guides",
+        placeholder: "e.g., 1. First practical check · 2. Second key step · 3. Final action item",
         whyItMatters: "Earns saves and shares.",
       },
       {
         id: "first_comment_url",
-        label: "Which URL belongs in the First Comment?",
-        placeholder: "e.g., https://doitwithai.tools/ai-seo",
+        label: "Which URL on your website belongs in the First Comment?",
+        placeholder: "e.g., Paste the exact page or guide URL on your website...",
         whyItMatters: "Preserves organic feed reach while driving clicks.",
       },
     ],
@@ -763,8 +763,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Strip away all marketing polish; write like an engineer or operator sharing raw field notes with peers in a workshop.",
     topicAltitudeExamples: [
       {
-        microTopic: "AI SEO studio launch",
-        elevatedAngle: "We audited 1,129 websites for AI search citations — here's the raw breakdown of what actually correlated with being cited (and 3 things that didn't matter at all).",
+        microTopic: "Sharing real field experience with peers",
+        elevatedAngle: "Here is an honest breakdown of what actually worked in practice (and 3 popular tips that turned out to be a waste of time).",
       },
     ],
     formattingGuards: {
@@ -795,20 +795,20 @@ export const TIER2_V86_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "raw_data",
-        label: "What raw numbers, test results, or exact steps are you sharing openly?",
-        placeholder: "e.g., Tested 25 pages over 45 days; 14 gained top-10 impressions, 11 stayed flat because...",
+        label: "What raw observations, timelines, or exact steps are you sharing openly?",
+        placeholder: "e.g., Share concrete real-world results, edge cases, or exact steps you observed...",
         whyItMatters: "Raw empirical evidence earns upvotes and avoids moderator removal.",
       },
       {
         id: "candid_flaw",
         label: "What failed, broke, or surprised you negatively?",
-        placeholder: "e.g., Our first automated schema script broke breadcrumbs on 8 pages.",
+        placeholder: "e.g., Mention one limitation, snag, or mistake you ran into honestly...",
         whyItMatters: "Authenticity signal #1 on Reddit.",
       },
       {
         id: "peer_question",
         label: "What genuine question do you want other practitioners in the subreddit to weigh in on?",
-        placeholder: "e.g., Has anyone else seen Bing/Perplexity pick up llms.txt faster than Google?",
+        placeholder: "e.g., Ask an open, specific question to compare notes with peers in your field...",
         whyItMatters: "Drives authentic comment depth.",
       },
     ],
@@ -864,8 +864,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Answer the exact underlying intent of the question better than anyone else on Page 1 of Google.",
     topicAltitudeExamples: [
       {
-        microTopic: "How to prevent AI content from hurting SEO",
-        elevatedAngle: "Direct 2-sentence answer distinguishing Google's Scaled Content Abuse rule from human-directed research + 4 verifiable steps.",
+        microTopic: "Frequently asked client question",
+        elevatedAngle: "Direct 2-sentence answer clarifying the exact rule and common exception + 4 verifiable steps to follow.",
       },
     ],
     formattingGuards: {
@@ -897,19 +897,19 @@ export const TIER2_V86_CARTRIDGES: Record<
       {
         id: "exact_question",
         label: "What exact Quora question are you answering?",
-        placeholder: "e.g., Does Google penalize AI-generated blog posts in 2027?",
-        whyItMatters: "Locks direct-answer alignment for both Quora and Google SERP snippets.",
+        placeholder: "e.g., Paste the exact real question people in your niche are searching...",
+        whyItMatters: "Locks direct-answer alignment for both Quora and search snippets.",
       },
       {
         id: "lived_proof",
-        label: "What concrete first-hand result or workflow supports your answer?",
-        placeholder: "e.g., Across 40 pages, posts with original charts & SME quotes ranked 3x faster.",
+        label: "What concrete first-hand result or case supports your answer?",
+        placeholder: "e.g., Share a real client outcome, official rule, or practical observation...",
         whyItMatters: "Builds immediate expert credibility.",
       },
       {
         id: "step_summary",
         label: "What 3 numbered steps should the reader take next?",
-        placeholder: "e.g., 1. Audit thin pages · 2. Add original proof · 3. Verify claims",
+        placeholder: "e.g., 1. Verify eligibility · 2. Prepare proof · 3. Follow up on milestones",
         whyItMatters: "Improves scannability and upvotes.",
       },
     ],
@@ -965,8 +965,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Share crisp, transparent build notes, open benchmarks, and genuinely useful tools directly.",
     topicAltitudeExamples: [
       {
-        microTopic: "Free SEO tools launch",
-        elevatedAngle: "Built a clean, zero-signup AI citation readiness checker after auditing 1,129 sites. Full benchmark + free tool here:",
+        microTopic: "Sharing a practical resource or update",
+        elevatedAngle: "Put together a clean, straightforward guide answering the #1 question we kept getting this week. Full resource here:",
       },
     ],
     formattingGuards: {
@@ -997,20 +997,20 @@ export const TIER2_V86_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "build_note",
-        label: "What did you ship, test, or measure today?",
-        placeholder: "e.g., Added deterministic SHA-256 verification to our growth ledger.",
-        whyItMatters: "Bluesky rewards real indie craft and transparency.",
+        label: "What did you publish, verify, or notice firsthand today?",
+        placeholder: "e.g., Share one concise observation, update, or lesson from your work today...",
+        whyItMatters: "Bluesky rewards genuine craft, honesty, and transparency.",
       },
       {
         id: "concrete_artifact",
-        label: "What link, screenshot, or number can readers inspect right away?",
-        placeholder: "e.g., Live public receipt link or benchmark screenshot",
+        label: "What link, screenshot, or fact can readers inspect right away?",
+        placeholder: "e.g., Paste your guide URL, official source, or visual proof description...",
         whyItMatters: "Direct links perform great on Bluesky.",
       },
       {
         id: "alt_text_focus",
         label: "If attaching an image, what exact detail should the alt-text describe?",
-        placeholder: "e.g., Bar chart showing 98.1% vs 8.7% pass rates across 1,129 domains",
+        placeholder: "e.g., Concisely describe the chart, checklist, or photo shown in the visual...",
         whyItMatters: "Community trust & accessibility standard on Bluesky.",
       },
     ],

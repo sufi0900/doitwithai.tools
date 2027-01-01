@@ -54,6 +54,7 @@ import {
 import { StudioGscTab } from "./growth/StudioGscTab";
 import { StudioEmbedBuilderPanel } from "./growth/StudioEmbedBuilderPanel";
 import { StudioContentAuthorityTab } from "./ui/StudioContentAuthorityTab";
+import { GrowthWorkspaceShimmer } from "./ui/SocialStudioShimmers";
 import {
   PLATFORM_RUBRICS,
   PLATFORM_RUBRIC_MAP,
@@ -259,6 +260,9 @@ export default function StudioGrowthClient() {
   }, [siteId, activeSite?.name, activeSite?.url, channelParam, selectedPlatform]);
 
   useEffect(() => {
+    // STRICT MULTI-SITE ISOLATION: Immediately wipe previous website's tracker state on site switch!
+    setWorkspace(null);
+    setBanner(null);
     void loadWorkspace();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteId]);
@@ -889,17 +893,13 @@ export default function StudioGrowthClient() {
       )}
 
       {loading ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className={`h-24 animate-pulse ${STUDIO_TOKENS.card}`} />
-            ))}
-          </div>
-          <div className={`h-72 animate-pulse ${STUDIO_TOKENS.card}`} />
-        </div>
+        <GrowthWorkspaceShimmer siteName={activeSite?.name} />
       ) : activeTab === "authority" ? (
         /* ======================== TAB 5: CONTENT AUTHORITY (CA / PCA & 2027-2028 EFFORT LEDGER) ======================== */
-        <StudioContentAuthorityTab siteId={siteId || undefined} />
+        <StudioContentAuthorityTab
+          siteId={siteId || undefined}
+          siteName={activeSite?.name}
+        />
       ) : activeTab === "gsc" ? (
         /* ======================== TAB 2: GOOGLE SEARCH CONSOLE ======================== */
         <StudioGscTab
@@ -911,7 +911,7 @@ export default function StudioGrowthClient() {
           onSnapshotSaved={() => void loadWorkspace()}
         />
       ) : !profile ? (
-        /* ======================== FIRST-TIME SETUP CARD ======================== */
+        /* ======================== FIRST-TIME SETUP CARD (ISOLATED PER WEBSITE!) ======================== */
         <div className={`mx-auto max-w-2xl p-6 sm:p-8 ${STUDIO_TOKENS.card}`}>
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:text-[#7E96FF]">
@@ -919,10 +919,11 @@ export default function StudioGrowthClient() {
             </span>
             <div>
               <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                Initialize Your Verified Growth & Authority Profile
+                Start Growth Tracking for {activeSite?.name || "This Website"}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Claim your tracker handle to lock immutable Day-0 baselines, sync your Studio social channels, and optionally publish a verifiable proof page.
+                Each website in your Studio has its own isolated Growth Tracker. Claim a handle for{" "}
+                <strong>{activeSite?.name || "this brand"}</strong> to track channels with OAuth or publicly without connecting any social logins.
               </p>
             </div>
           </div>

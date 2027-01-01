@@ -54,15 +54,15 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Sustained cadence: 3–4 native posts/week paired with 5–10 daily 10+ word practitioner comments.",
     ],
     topicAltitudePrinciple:
-      "Elevate narrow single-tag SEO mechanics 1–2 levels into executive/founder stakes, strategic trade-offs, and lived operational proof — keep micro-tactics inside the middle body as concrete evidence, never as the Slide 1 / Line 1 opener.",
+      "Elevate narrow single-step tactics 1–2 levels into strategic stakes, decision trade-offs, and lived operational proof — keep granular steps inside the middle body as concrete evidence, never as a dry textbook Line 1 opener.",
     topicAltitudeExamples: [
       {
-        microTopic: "Meta title optimization tips",
-        elevatedAngle: "Why 90% of SaaS blogs stall on Page 2 even when their on-page SEO scores hit 95/100 (and the 3-line shift that doubled our CTR).",
+        microTopic: "Basic checklist or how-to step",
+        elevatedAngle: "Why experienced teams still stall on the same hidden bottleneck — and the 3-step shift that fixes it reliably.",
       },
       {
-        microTopic: "How to add JSON-LD schema",
-        elevatedAngle: "AI search engines don't read your brand the way Google did in 2022 — here's what broke when we audited 1,129 live sites.",
+        microTopic: "Technical setup or rule change",
+        elevatedAngle: "The old playbook stopped working this year — here is what actually broke in practice and what replaced it.",
       },
     ],
     formattingGuards: {
@@ -113,20 +113,20 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       {
         id: "lived_friction",
         label: "What actually broke, surprised you, or failed first on this topic?",
-        placeholder: "e.g., Our first 14 automated posts got 0 clicks until we saw...",
-        whyItMatters: "LinkedIn's 2026 anti-slop classifier & V8.6 S_evidence reward lived operational friction over smooth platitudes.",
+        placeholder: "e.g., Describe one real client setback, hidden delay, or mistake you caught firsthand...",
+        whyItMatters: "LinkedIn's ranking model rewards lived operational friction and real insight over smooth platitudes.",
       },
       {
         id: "concrete_metric",
-        label: "What exact number, timeframe, tool, or cost backs your point?",
-        placeholder: "e.g., Audited 1,129 sites in Q4; 98.1% missed entity schema; LCP dropped 3.4s -> 1.6s",
-        whyItMatters: "Falsifiable operational metrics separate practitioner authority from generic AI tips.",
+        label: "What exact number, timeframe, or real outcome backs your point?",
+        placeholder: "e.g., Share a real timeline, cost saved, turnaround time, or verified client result from your own work...",
+        whyItMatters: "Concrete, verifiable facts separate genuine practitioner authority from generic commentary.",
       },
       {
         id: "contrarian_rule",
         label: "What specific rule or contrarian decision do you now follow because of this?",
-        placeholder: "e.g., We never publish without 1 verified chart and a 5-min comment link.",
-        whyItMatters: "Drives saves (~4x like weight) and substantive threaded comments (~2.4x reach).",
+        placeholder: "e.g., State the exact rule or pre-check your team never skips anymore...",
+        whyItMatters: "Drives saves (~4x like weight) and substantive threaded replies (~2.4x reach).",
       },
     ],
     profileOptimizationFields: [
@@ -194,8 +194,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Slide 1 MUST open on a Category Entry Point (CEP) business bottleneck or verified eye-opening stat — never narrow single-tag micro-jargon. Micro-tactics appear cleanly inside Slides 3–6 as numbered Shifts.",
     topicAltitudeExamples: [
       {
-        microTopic: "Internal link anchor text best practices",
-        elevatedAngle: "96.55% of web pages get zero Google traffic — it isn't won on volume. It's won on architecture signals (4 Operational Shifts).",
+        microTopic: "Single granular tactic or requirement",
+        elevatedAngle: "Why most people miss the real bottleneck in this process — and the 4 practical shifts that consistently produce better outcomes.",
       },
     ],
     formattingGuards: {
@@ -247,21 +247,21 @@ export const TIER1_DEEP_CARTRIDGES: Record<
     authorityInterviewQuestions: [
       {
         id: "verified_benchmark",
-        label: "What verified benchmark, customer dataset, or internal study anchors Slide 1?",
-        placeholder: "e.g., Our 1,129-site AI Search Readiness Benchmark found only 8.7% passed all 4 pillars",
-        whyItMatters: "Anchors Slide 1 with an unmistakable, source-cited Category Entry Point stat.",
+        label: "What verified benchmark, customer dataset, or internal insight anchors Slide 1?",
+        placeholder: "e.g., Share one real client pattern, official policy rule, or verified stat from your industry...",
+        whyItMatters: "Anchors Slide 1 with an unmistakable, credible Category Entry Point.",
       },
       {
         id: "operational_shifts",
-        label: "What 3–4 concrete operational shifts or workflow lessons belong on Slides 3–6?",
-        placeholder: "e.g., Shift 1: Entity graph first; Shift 2: Answer capsules; Shift 3: Proof assets",
+        label: "What 3–4 concrete operational shifts or workflow steps belong on Slides 3–6?",
+        placeholder: "e.g., Step 1: Audit eligibility · Step 2: Prepare proof · Step 3: Verify timeline",
         whyItMatters: "Gives Slides 3–6 non-overlapping, save-worthy tactical utility.",
       },
       {
         id: "destination_offer",
-        label: "What single URL/tool/guide should Slide 7 & the caption point readers to?",
-        placeholder: "e.g., https://doitwithai.tools/case-studies/ai-search-readiness-benchmark",
-        whyItMatters: "Enforces the single-focus CTA discipline on Slide 7.",
+        label: "What single URL, service page, or guide should Slide 7 & the caption point readers to?",
+        placeholder: "e.g., Paste the exact page URL on your website for this topic...",
+        whyItMatters: "Enforces single-focus CTA discipline on Slide 7.",
       },
     ],
     profileOptimizationFields: [
@@ -330,8 +330,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Translate topics into save-worthy visual checklists, concrete prompt packs, original benchmark posters, and future-planning templates people want to pin to a board and revisit later.",
     topicAltitudeExamples: [
       {
-        microTopic: "Technical SEO audit checklist",
-        elevatedAngle: "76 FREE TECHNICAL SEO PROMPTS: Fix Hidden Crawl Errors in 3 Steps (Dark-Mode Cheat Sheet Poster).",
+        microTopic: "Step-by-step industry checklist",
+        elevatedAngle: "THE COMPLETE 3-STEP CHECKLIST: Avoid Common Delays & Costly Mistakes (High-Contrast Dark-Mode Reference Poster).",
       },
     ],
     formattingGuards: {
@@ -386,19 +386,19 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       {
         id: "destination_url",
         label: "Which exact live URL on your site does this Pin drive clicks to (and exact verified facts on that page)?",
-        placeholder: "e.g., https://doitwithai.tools/prompts/technical-seo — verified: 76 free prompts, no signup",
-        whyItMatters: "Prevents hallucinated claims/badges and verifies 7–14 day URL cooldown hygiene.",
+        placeholder: "e.g., Paste your exact live page URL + any verified numbers, eligibility details, or offers on that page...",
+        whyItMatters: "Prevents fabricated claims or badges and enforces 7–14 day URL cooldown hygiene.",
       },
       {
         id: "save_hook",
         label: "What 3 concrete steps, metrics, or checklist items make this Pin worth saving to a board?",
-        placeholder: "e.g., 01 Crawl Index Audit · 02 Schema Graph Fix · 03 Core Web Vitals Check",
+        placeholder: "e.g., 01 First Requirement · 02 Key Milestone · 03 Final Pre-Check",
         whyItMatters: "Save Rate is Pinterest's strongest organic distribution signal.",
       },
       {
         id: "target_board",
         label: "Which keyword-named Pinterest board & search phrase should this Pin rank for?",
-        placeholder: "e.g., Board: 'AI SEO & Search Marketing Workflows' | Keyword: 'technical seo prompts'",
+        placeholder: "e.g., Board name matching your niche + the exact phrase your audience searches on Pinterest...",
         whyItMatters: "Completes the 4-way OCR + Title + Description + Board SEO lock.",
       },
     ],
@@ -473,8 +473,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Notes win on crisp contrarian observations, builder lessons, and quoteable mental models; Newsletters win on deep lived case studies that hand readers a practical utility they can run immediately.",
     topicAltitudeExamples: [
       {
-        microTopic: "How to check if a site is ready for AI search",
-        elevatedAngle: "Note: Most teams think AI search is a new keyword trick. After auditing 1,129 domains, it's actually a proof problem. (Newsletter: Full 4-pillar teardown + free checker inside Utility Bridge).",
+        microTopic: "Common industry misconception",
+        elevatedAngle: "Note: Most beginners assume success here is about shortcuts. In real client work, clarity and preparation win every time. (Newsletter: Deep walkthrough + free checklist inside Utility Bridge).",
       },
     ],
     formattingGuards: {
@@ -520,19 +520,19 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       {
         id: "sharp_thesis",
         label: "What single sharp belief or observation from your real work anchors this Note or Issue?",
-        placeholder: "e.g., Shipping 100 generic AI posts hurts trust more than shipping 4 proof-backed ones.",
+        placeholder: "e.g., Share one clear conviction or myth-busting insight from your direct experience...",
         whyItMatters: "Substack's Notes discovery graph rewards unmistakable personal voice and restackable convictions.",
       },
       {
         id: "worked_example",
         label: "What real case, experiment, or behind-the-scenes detail proves your point?",
-        placeholder: "e.g., When we rebuilt our internal linking graph on 40 pages, impressions rose 3x in 28 days.",
-        whyItMatters: "Anchors S_evidence and keeps readers subscribing for practical substance.",
+        placeholder: "e.g., Describe a real situation, client case, or test outcome that backs up your thesis...",
+        whyItMatters: "Grounds the essay in concrete evidence and keeps subscribers coming back for substance.",
       },
       {
         id: "utility_bridge",
-        label: "For Newsletter issues: which free tool, guide, or resource belongs in the 3-Layer Utility Bridge?",
-        placeholder: "e.g., Free AI Citation Readiness Checker (doitwithai.tools/tools/ai-citation-readiness-checker)",
+        label: "For Newsletter issues: which free guide, checklist, or resource on your site belongs in the 3-Layer Utility Bridge?",
+        placeholder: "e.g., Paste the exact resource title and URL from your own website...",
         whyItMatters: "Converts owned subscribers cleanly without sounding pushy or salesy.",
       },
     ],
@@ -593,8 +593,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Medium editors instantly reject keyword-stuffed 'How to Do X in 2027' SEO guides. Elevate the topic into a candid narrative essay: what broke, what you discovered, and the human/strategic implication for builders.",
     topicAltitudeExamples: [
       {
-        microTopic: "Best AI content writing workflow for SEO",
-        elevatedAngle: "I Audited 1,129 Websites to See Why AI Content Stopped Ranking — The Real Problem Wasn't Google.",
+        microTopic: "Standard how-to guide for your niche",
+        elevatedAngle: "What Actually Goes Wrong Behind the Scenes — And the Quiet Process Change That Fixed Everything.",
       },
     ],
     formattingGuards: {
@@ -642,19 +642,19 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       {
         id: "opening_story",
         label: "What specific moment, failure, or discovery opens this essay's first 2 paragraphs?",
-        placeholder: "e.g., Three months ago we watched 40 'perfect' SEO pages flatline at 12 impressions/day...",
+        placeholder: "e.g., Describe a vivid turning point, unexpected client challenge, or real lesson that opens the story...",
         whyItMatters: "A lived narrative opening drives Medium's >50% Read Ratio and Boost eligibility.",
       },
       {
         id: "evidence_core",
-        label: "What original numbers, experiments, or screenshots anchor the middle of the essay?",
-        placeholder: "e.g., 1,129-site dataset, 28-day GSC recovery curve, side-by-side comparison of 2 workflows",
-        whyItMatters: "Separates Boost-worthy essays from generic AI summaries.",
+        label: "What original numbers, observations, or real comparisons anchor the middle of the essay?",
+        placeholder: "e.g., Share real before-and-after results, timelines, or side-by-side comparisons from your practice...",
+        whyItMatters: "Separates Boost-worthy essays from generic summaries.",
       },
       {
         id: "soft_cta_bridge",
-        label: "Which 1–2 genuinely helpful resources should appear after the 60% mark (90/10 rule)?",
-        placeholder: "e.g., Free benchmark dataset + open checklist tool",
+        label: "Which 1–2 genuinely helpful resources on your site should appear after the 60% mark (90/10 rule)?",
+        placeholder: "e.g., Link to a practical guide, calculator, or free consultation checklist on your site...",
         whyItMatters: "Protects publication acceptance while still routing warm readers back to your site.",
       },
     ],

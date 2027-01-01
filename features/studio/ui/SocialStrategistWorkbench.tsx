@@ -58,6 +58,12 @@ import { STUDIO_TOKENS } from "./StudioPrimitives";
 import { LinkedInVectorCarouselPreview } from "./LinkedInVectorCarouselPreview";
 import { StudioSocialPublishModal } from "./StudioSocialPublishModal";
 import type { StudioSiteIntegration } from "./StudioSiteIntegrationsPanel";
+import {
+  CaVerifyShimmer,
+  SocialAuditShimmer,
+  SocialDraftShimmer,
+  SocialIdeasShimmer,
+} from "./SocialStudioShimmers";
 
 export interface StrategistArticleSource {
   id: string;
@@ -205,6 +211,8 @@ export function SocialStrategistWorkbench({
   siteUrl,
   brandName,
   primaryHex,
+  siteNiche = "",
+  sitePillars = [],
   articles,
   connectedIntegrations,
   classicCount = 0,
@@ -217,6 +225,8 @@ export function SocialStrategistWorkbench({
   siteUrl: string;
   brandName: string;
   primaryHex: string;
+  siteNiche?: string;
+  sitePillars?: string[];
   articles: StrategistArticleSource[];
   connectedIntegrations: StudioSiteIntegration[];
   classicCount?: number;
@@ -263,6 +273,7 @@ export function SocialStrategistWorkbench({
   const [fromVideoKeyframes, setFromVideoKeyframes] = useState(false);
   const [extractingFrames, setExtractingFrames] = useState(false);
   const [auditingProfile, setAuditingProfile] = useState(false);
+  const [profileUsedFallback, setProfileUsedFallback] = useState(false);
   const [profileError, setProfileError] = useState("");
 
   // ── TAB 2: POST IDEA CARDS & GRIT MINER STATE ──────────────────────────────
@@ -295,6 +306,7 @@ export function SocialStrategistWorkbench({
   const [proofGateExpanded, setProofGateExpanded] = useState(true);
   const [qualityGateOpen, setQualityGateOpen] = useState(false);
   const [generatingDraft, setGeneratingDraft] = useState(false);
+  const [draftUsedFallback, setDraftUsedFallback] = useState(false);
   const [draftError, setDraftError] = useState("");
 
   // Generated Dual-Card output
@@ -372,10 +384,61 @@ export function SocialStrategistWorkbench({
     setDraftError("");
   }, [cartridge]);
 
+  // STRICT MULTI-SITE ISOLATION RESET: Immediately clear all local state when switching websites!
+  useEffect(() => {
+    setSavedProfile(null);
+    setHandleOrUrl("");
+    setCurrentBio("");
+    setHardVisualConstraints("");
+    setAuditFrames([]);
+    setProfileUsedFallback(false);
+    setProfileError("");
+    setIdeas([]);
+    setFocusAngle("");
+    setSelectedArticleId("");
+    setCustomKeyword("");
+    setIdeasNotice("");
+    setIdeasError("");
+    setActiveIdea(null);
+    setTopicTitle("");
+    setHookAngle("");
+    setFunnelUrl(siteUrl || "");
+    setInterviewAnswers({});
+    setDraftTitle("");
+    setInitialAiBody("");
+    setEditableBody("");
+    setFollowUpComment("");
+    setHashtagsOrTags([]);
+    setExtraMeta({});
+    setAppliedFixes([]);
+    setProductionSpec(null);
+    setUploadedVisualUrl("");
+    setUploadedVideoUrl("");
+    setIssuedReceipt(null);
+    setDraftUsedFallback(false);
+    setDraftError("");
+  }, [siteId, siteUrl]);
+
+  // Determine strictly site-scoped connection state for the active social channel
+  const connectedChannelIntegration = useMemo(() => {
+    if (!cartridge.directPublishProvider) return null;
+    const target = cartridge.directPublishProvider.toLowerCase();
+    return (
+      connectedIntegrations.find(
+        (i) =>
+          String(i.status || "").toLowerCase() === "connected" &&
+          String(i.provider || "").toLowerCase() === target,
+      ) || null
+    );
+  }, [cartridge.directPublishProvider, connectedIntegrations]);
+
   // Load saved Platform DNA & Post Ideas for selected platform
   const loadPlatformData = useCallback(async () => {
     setProfileLoading(true);
     setIdeasLoading(true);
+    setSavedProfile(null);
+    setIdeas([]);
+    setProfileUsedFallback(false);
     const qs = new URLSearchParams({
       platformKey,
       ...(siteId ? { siteId } : {}),
@@ -391,7 +454,7 @@ export function SocialStrategistWorkbench({
         };
         const found = d.profiles?.[0] || null;
         setSavedProfile(found);
-        if (found?.handle_or_url) setHandleOrUrl(found.handle_or_url);
+        setHandleOrUrl(found?.handle_or_url || "");
       }
       if (ideasRes.ok) {
         const d = (await ideasRes.json().catch(() => ({}))) as {
@@ -570,10 +633,12 @@ export function SocialStrategistWorkbench({
     if (auditingProfile) return;
     setAuditingProfile(true);
     setProfileError("");
+    setProfileUsedFallback(false);
     try {
       const { data, errorMessage } = await postJsonSafe<{
         ok?: boolean;
         error?: string;
+        usedFallback?: boolean;
         profile?: SavedPlatformProfile;
       }>("/api/studio/social-agents/profile", {
         platformKey,
@@ -597,6 +662,7 @@ export function SocialStrategistWorkbench({
         return;
       }
       setSavedProfile(data.profile);
+      setProfileUsedFallback(Boolean(data.usedFallback));
       setAuditFrames([]);
       onQuotaChanged?.();
     } finally {
@@ -713,6 +779,7 @@ export function SocialStrategistWorkbench({
       const { data, errorMessage } = await postJsonSafe<{
         ok?: boolean;
         error?: string;
+        usedFallback?: boolean;
         postPayload?: Record<string, unknown>;
         productionSpec?: StudioProductionSpec;
         appliedFormatFixes?: string[];
@@ -751,6 +818,7 @@ export function SocialStrategistWorkbench({
       setHashtagsOrTags(Array.isArray(pp.hashtagsOrTags) ? pp.hashtagsOrTags.map(String) : []);
       setExtraMeta(pp);
       setProductionSpec(data.productionSpec || null);
+      setDraftUsedFallback(Boolean(data.usedFallback));
       setAppliedFixes(data.appliedFormatFixes || []);
       if (data.mergedEffortSeed) setMergedEffortSeed(data.mergedEffortSeed);
       setProofGateExpanded(false);
@@ -942,6 +1010,29 @@ export function SocialStrategistWorkbench({
                 >
                   {gateBadge.label}
                 </span>
+                {cartridge.directPublishProvider ? (
+                  connectedChannelIntegration ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Connected
+                      {connectedChannelIntegration.account_label
+                        ? ` · ${connectedChannelIntegration.account_label}`
+                        : ""}
+                    </span>
+                  ) : (
+                    <Link
+                      href="/studio/integrations"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.1] dark:bg-slate-900 dark:text-slate-300"
+                    >
+                      <span>Standalone Copy Mode</span>
+                      <span className="text-[#5271FF] dark:text-[#9aabff]">· Connect {cartridge.shortLabel} →</span>
+                    </Link>
+                  )
+                ) : (
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.1] dark:bg-slate-900 dark:text-slate-300">
+                    Native Copy &amp; Export
+                  </span>
+                )}
               </div>
               <p className="mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
                 Set your {cartridge.shortLabel} Brand DNA once, generate elevated post ideas, and ship proof-backed posts with tailored visual or video blueprints.
@@ -1244,11 +1335,12 @@ export function SocialStrategistWorkbench({
 
           {/* Saved Profile Audit & Platform DNA Output */}
           <div className={`space-y-5 p-6 lg:col-span-7 ${STUDIO_TOKENS.card}`}>
-            {profileLoading ? (
-              <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-                <Loader2 size={16} className="mr-2 animate-spin" />
-                Loading {cartridge.displayName} Brand DNA...
-              </div>
+            {auditingProfile || profileLoading ? (
+              <SocialAuditShimmer
+                brandName={brandName}
+                platformName={cartridge.displayName}
+                mode={auditingProfile ? "audit" : "load"}
+              />
             ) : !savedProfile ? (
               <div className="space-y-5">
                 <div>
@@ -1281,6 +1373,20 @@ export function SocialStrategistWorkbench({
               </div>
             ) : (
               <div className="space-y-5">
+                {profileUsedFallback && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                    <span>
+                      Quick baseline generated from <strong>{brandName}</strong>&apos;s Site Brain while the AI timed out. Re-run for a deeper custom audit.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleRunProfileAudit()}
+                      className="rounded-lg border border-amber-500/40 bg-white/80 px-2.5 py-1 font-semibold text-amber-900 hover:bg-white dark:bg-slate-900/70 dark:text-amber-100"
+                    >
+                      Re-run AI Audit
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
@@ -1459,7 +1565,7 @@ export function SocialStrategistWorkbench({
                   type="text"
                   value={focusAngle}
                   onChange={(e) => setFocusAngle(e.target.value)}
-                  placeholder="Optional focus topic (e.g., 2027 AI search benchmarks, founder lessons, common mistakes)..."
+                  placeholder={`Optional focus topic for ${brandName}${sitePillars.length > 0 ? ` (e.g., ${sitePillars.slice(0, 2).join(", ")}, common mistakes)` : siteNiche ? ` (e.g., ${siteNiche} checklists, real client mistakes)` : " (e.g., common mistakes, step-by-step guides, real case lessons)"}...`}
                   className={`${FIELD_CLS} flex-1`}
                 />
                 <button
@@ -1531,7 +1637,7 @@ export function SocialStrategistWorkbench({
                   rows={5}
                   value={gritTranscript}
                   onChange={(e) => setGritTranscript(e.target.value)}
-                  placeholder={"User: I audited 1,129 websites and noticed...\nAssistant: ...\nUser: Let's dig into why JSON-LD broke on dynamic pages..."}
+                  placeholder={`User: Paste your real multi-turn ChatGPT, Claude, or Gemini research notes for ${brandName} here...\nAssistant: ...\nUser: Let's dig into the exact steps, trade-offs, and client pitfalls we observed...`}
                   className={`${FIELD_CLS} font-mono text-xs leading-relaxed`}
                 />
                 <button
@@ -1565,11 +1671,12 @@ export function SocialStrategistWorkbench({
           </div>
 
           {/* Saved Post Idea Cards Grid */}
-          {ideasLoading ? (
-            <div className="flex h-40 items-center justify-center text-sm text-slate-500">
-              <Loader2 size={16} className="mr-2 animate-spin" />
-              Loading saved Idea Cards...
-            </div>
+          {generatingIdeas || ideasLoading ? (
+            <SocialIdeasShimmer
+              brandName={brandName}
+              platformName={cartridge.displayName}
+              count={4}
+            />
           ) : ideas.length === 0 ? (
             <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
               <p className="text-base font-semibold text-slate-800 dark:text-slate-100">
@@ -1780,7 +1887,11 @@ export function SocialStrategistWorkbench({
                             [q.id]: e.target.value,
                           }))
                         }
-                        placeholder={q.placeholder}
+                        placeholder={
+                          siteUrl && /url/i.test(q.id)
+                            ? `e.g., ${siteUrl.replace(/\/+$/, "")}/your-page — plus key verified facts on that page`
+                            : q.placeholder
+                        }
                         className={FIELD_CLS}
                       />
                     </div>
@@ -1823,7 +1934,28 @@ export function SocialStrategistWorkbench({
           </div>
 
           {/* Step B: Spacious 7/5 Dual Workspace (Post Editor + Visual/Video Blueprint) */}
-          {(editableBody || productionSpec) && (
+          {generatingDraft ? (
+            <SocialDraftShimmer
+              brandName={brandName}
+              platformName={cartridge.displayName}
+              brandHex={primaryHex}
+            />
+          ) : (editableBody || productionSpec) && (
+            <div className="space-y-4">
+              {draftUsedFallback && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                  <span>
+                    Quick structured baseline drafted for <strong>{brandName}</strong> while AI response timed out. Click Regenerate for a fuller custom draft.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleGenerateDraft()}
+                    className="rounded-lg border border-amber-500/40 bg-white/80 px-2.5 py-1 font-semibold text-amber-900 hover:bg-white dark:bg-slate-900/70 dark:text-amber-100"
+                  >
+                    Regenerate Draft
+                  </button>
+                </div>
+              )}
             <div className="grid gap-6 xl:grid-cols-12">
               {/* LEFT (7 COLS): POST / CAPTION EDITOR */}
               <div className={`space-y-5 p-6 xl:col-span-7 ${STUDIO_TOKENS.card}`}>
@@ -2343,6 +2475,12 @@ export function SocialStrategistWorkbench({
                       </p>
                     )}
 
+                    {verifyingCa && (
+                      <div className="mt-3">
+                        <CaVerifyShimmer />
+                      </div>
+                    )}
+
                     {issuedReceipt && (
                       <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-emerald-700 dark:text-emerald-300">
                         <CheckCircle2 size={14} />
@@ -2383,7 +2521,7 @@ export function SocialStrategistWorkbench({
                       <span>Verify &amp; Issue Receipt</span>
                     </button>
 
-                    {cartridge.directPublishProvider ? (
+                    {cartridge.directPublishProvider && connectedChannelIntegration ? (
                       <button
                         type="button"
                         disabled={!publishReadyCheck.canDirectPublish}
@@ -2410,20 +2548,48 @@ export function SocialStrategistWorkbench({
                                 : "Upload Asset to Publish"}
                         </span>
                       </button>
+                    ) : cartridge.directPublishProvider && !connectedChannelIntegration ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => copyText("finalCopy", editableBody)}
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#415ce0]"
+                        >
+                          {copiedKey === "finalCopy" ? <Check size={14} /> : <Copy size={14} />}
+                          <span>
+                            {copiedKey === "finalCopy"
+                              ? "Copied!"
+                              : `Copy Post for ${cartridge.shortLabel}`}
+                          </span>
+                        </button>
+                        <Link
+                          href="/studio/integrations"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          <span>Connect {cartridge.shortLabel} for 1-Click Publish</span>
+                          <ExternalLink size={12} />
+                        </Link>
+                      </>
                     ) : (
                       <button
                         type="button"
                         onClick={() => copyText("finalCopy", editableBody)}
                         className="inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#415ce0]"
                       >
-                        <Copy size={14} />
-                        <span>Copy for {cartridge.displayName}</span>
+                        {copiedKey === "finalCopy" ? <Check size={14} /> : <Copy size={14} />}
+                        <span>
+                          {copiedKey === "finalCopy"
+                            ? "Copied!"
+                            : `Copy for ${cartridge.displayName}`}
+                        </span>
                       </button>
                     )}
                   </div>
                 </div>
 
-                {!publishReadyCheck.canDirectPublish &&
+                {cartridge.directPublishProvider &&
+                  connectedChannelIntegration &&
+                  !publishReadyCheck.canDirectPublish &&
                   !publishReadyCheck.isCopyOnly &&
                   publishReadyCheck.reason && (
                     <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
@@ -2432,6 +2598,7 @@ export function SocialStrategistWorkbench({
                     </div>
                   )}
               </div>
+            </div>
             </div>
           )}
         </div>

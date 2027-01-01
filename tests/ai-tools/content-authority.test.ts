@@ -383,3 +383,35 @@ test("Stress & Abuse Guard #3: All 14 cartridges survive hostile markdown/table/
     }
   }
 });
+
+test("Universal Rules Guard: Zero hardcoded DoItWithAI / AI-SEO / 1,129 niche leaks in any of the 14 cartridges", () => {
+  const forbiddenPatterns = [
+    /doitwithai\.tools/i,
+    /1,129/,
+    /98\.1%/,
+    /technical-seo/i,
+    /core web vitals/i,
+    /entity schema/i,
+    /\bAI SEO\b/i,
+    /contentgrit/i,
+    /#DoItWithAI/i,
+  ];
+  for (const c of ALL_SOCIAL_STRATEGIST_CARTRIDGES) {
+    const serialized = JSON.stringify({
+      algorithm2027Summary: c.algorithm2027Summary,
+      algorithm2027Rules: c.algorithm2027Rules,
+      topicAltitudePrinciple: c.topicAltitudePrinciple,
+      topicAltitudeExamples: c.topicAltitudeExamples,
+      visualAndVideoRules: c.visualAndVideoRules,
+      authorityInterviewQuestions: c.authorityInterviewQuestions,
+      profileOptimizationFields: c.profileOptimizationFields,
+    });
+    for (const re of forbiddenPatterns) {
+      assert.equal(
+        re.test(serialized),
+        false,
+        `Forbidden hardcoded brand/niche pattern ${re} leaked into cartridge "${c.key}"`,
+      );
+    }
+  }
+});

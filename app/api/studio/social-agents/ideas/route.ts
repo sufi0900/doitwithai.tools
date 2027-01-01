@@ -21,6 +21,7 @@ import {
 import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
+  type SiteBrainContext,
 } from "@/lib/studio/site-brain.server";
 import {
   getPlatformCartridge,
@@ -406,13 +407,23 @@ export async function POST(request: Request) {
       .eq("site_scope_id", siteScopeId)
       .eq("platform_key", cartridge.key)
       .maybeSingle(),
-    auth.supabase
-      .from("studio_social_post_ideas")
-      .select("elevated_title")
-      .eq("user_id", auth.userId)
-      .eq("platform_key", cartridge.key)
-      .order("created_at", { ascending: false })
-      .limit(12),
+    input.siteId
+      ? auth.supabase
+          .from("studio_social_post_ideas")
+          .select("elevated_title")
+          .eq("user_id", auth.userId)
+          .eq("site_id", input.siteId)
+          .eq("platform_key", cartridge.key)
+          .order("created_at", { ascending: false })
+          .limit(12)
+      : auth.supabase
+          .from("studio_social_post_ideas")
+          .select("elevated_title")
+          .eq("user_id", auth.userId)
+          .is("site_id", null)
+          .eq("platform_key", cartridge.key)
+          .order("created_at", { ascending: false })
+          .limit(12),
   ]);
 
   const savedProfile = profileRes.data;
@@ -428,16 +439,20 @@ export async function POST(request: Request) {
 
     const systemPrompt = [
       `You are an elite 2027 ${cartridge.displayName} Editorial Strategist and Topic Altitude Translator.`,
+      `STRICT BRAND ISOLATION & ZERO FABRICATION LAW:
+- Ground 100% of ideas, terminology, pillars, and hooks in the active website's real niche, audience, and offers below. NEVER leak unrelated SaaS/AI/SEO terminology into non-AI businesses.
+- NEVER invent fake sample sizes, fake client counts, fake audit totals, or fake percentages (e.g., NEVER fabricate "when we audited 1,243 applications", "we compared 5,000 cases", or "42% increase") unless those exact numbers appear verbatim in the Site Brain or user input below.
+- When no specific metrics are supplied yet, frame ideas around concrete mechanisms, diagnostic breakdowns, decision frameworks, common pitfalls, and checklists that the author can back with their own real experience.`,
       `PLATFORM REALITY: ${cartridge.algorithm2027Summary}`,
       `TOPIC ALTITUDE PRINCIPLE: ${cartridge.topicAltitudePrinciple}`,
-      `EXAMPLES OF ELEVATION:\n${cartridge.topicAltitudeExamples.map((e) => `- Micro: "${e.microTopic}" -> Elevated: "${e.elevatedAngle}"`).join("\n")}`,
+      `STRUCTURAL ELEVATION PATTERNS:\n${cartridge.topicAltitudeExamples.map((e) => `- Narrow tactic: "${e.microTopic}" -> Elevated angle: "${e.elevatedAngle}"`).join("\n")}`,
       `VALID SUB-FORMATS: ${allowedSubFormats}`,
       siteBrain ? formatSiteBrainSystemBlock(siteBrain) : "",
       savedProfile?.platform_dna_json
         ? `SAVED PLATFORM BRAND DNA:\n${JSON.stringify(savedProfile.platform_dna_json)}`
         : "",
       recentTitles.length > 0
-        ? `AVOID REPEATING THESE RECENT IDEAS:\n- ${recentTitles.join("\n- ")}`
+        ? `AVOID REPEATING THESE RECENT IDEAS FOR THIS WEBSITE:\n- ${recentTitles.join("\n- ")}`
         : "",
     ]
       .filter(Boolean)
@@ -470,10 +485,20 @@ For EVERY idea card, choose a valid subFormat id from [${cartridge.subFormats.ma
       ideasOut = llm.data.ideas;
       modelUsed = llm.model || "studio-llm";
     } catch {
-      ideasOut = buildFallbackIdeas(cartridge, input.articleTitle || input.sourceKeyword || siteBrain?.siteName || "Your Niche", input.articleUrl || input.siteUrl || null);
+      ideasOut = buildFallbackIdeas(
+        cartridge,
+        input.articleTitle || input.sourceKeyword || siteBrain?.niche || siteBrain?.siteName || "Your Niche",
+        input.articleUrl || input.siteUrl || null,
+        siteBrain,
+      );
     }
   } else {
-    ideasOut = buildFallbackIdeas(cartridge, input.articleTitle || input.sourceKeyword || siteBrain?.siteName || "Your Niche", input.articleUrl || input.siteUrl || null);
+    ideasOut = buildFallbackIdeas(
+      cartridge,
+      input.articleTitle || input.sourceKeyword || siteBrain?.niche || siteBrain?.siteName || "Your Niche",
+      input.articleUrl || input.siteUrl || null,
+      siteBrain,
+    );
   }
 
   const rowsToInsert = ideasOut.map((idea) => ({
@@ -531,6 +556,7 @@ For EVERY idea card, choose a valid subFormat id from [${cartridge.subFormats.ma
     {
       ok: true,
       ideas: insertedRows || [],
+      usedFallback: modelUsed === "deterministic-fallback",
       gritEffortMeta: input.mode === "grit_miner" ? gritEffortMeta : null,
     },
     { status: 200, headers: STUDIO_SECURITY_HEADERS },
@@ -553,53 +579,59 @@ function buildFallbackIdeas(
   cartridge: ReturnType<typeof getPlatformCartridge>,
   topic: string,
   funnelUrl: string | null,
+  siteBrain: SiteBrainContext | null,
 ): z.infer<typeof ideaCardsOutputSchema>["ideas"] {
   const defaultFmt = cartridge.subFormats[0]?.id || "standard_post";
   const videoMode = cartridge.subFormats[0]?.defaultVideoStyle || null;
+  const pillars = siteBrain?.verifiedPillars || [];
+  const p1 = pillars[0] || `${topic} Fundamentals`;
+  const p2 = pillars[1] || `${topic} Checklists`;
+  const p3 = pillars[2] || `Common ${topic} Mistakes`;
+  const audience = siteBrain?.audience || "readers and clients";
   return [
     {
-      microTopic: `${topic} common mistake`,
-      elevatedTitle: `Why Most ${topic} Efforts Flatline in 2027 (And the 3 Signals That Actually Move the Needle)`,
-      hookPreview: `We stopped optimizing for volume and rebuilt around verifiable proof — here is what changed first.`,
+      microTopic: `${topic} common mistakes`,
+      elevatedTitle: `The Most Overlooked Mistake ${audience} Make With ${topic} (And How to Fix It Early)`,
+      hookPreview: `Most delays and wasted effort start with one avoidable early step — here is the exact decision checklist to prevent it.`,
       subFormat: defaultFmt,
       videoStyleMode: videoMode,
-      pillar: "Contrarian Lessons & Failures",
+      pillar: p3,
       targetMetric: "Saves & Substantive Replies",
       funnelUrl,
-      altitudeRationale: `Elevates ${topic} from narrow tactic into high-stakes strategic shift for ${cartridge.displayName}.`,
+      altitudeRationale: `Turns ${topic} into a clear mistake-prevention framework native to ${cartridge.displayName}.`,
     },
     {
-      microTopic: `${topic} workflow breakdown`,
-      elevatedTitle: `The Exact 3-Step ${topic} System We Use Before Publishing Anything Live`,
-      hookPreview: `Step 1 catches 80% of generic fluff before a single reader ever sees the post.`,
+      microTopic: `${topic} step-by-step checklist`,
+      elevatedTitle: `The Complete Step-by-Step ${topic} Checklist Before You Take Action`,
+      hookPreview: `Keep this practical breakdown handy so you never miss a critical requirement or hidden deadline.`,
       subFormat: defaultFmt,
       videoStyleMode: videoMode,
-      pillar: "Step-by-Step Operational Playbooks",
+      pillar: p2,
       targetMetric: "Bookmarks & Shares",
       funnelUrl,
-      altitudeRationale: `Packages a repeatable workflow into a save-worthy ${cartridge.displayName} format.`,
+      altitudeRationale: `Packages core expertise into a save-worthy ${cartridge.displayName} reference.`,
     },
     {
-      microTopic: `${topic} benchmark teardown`,
-      elevatedTitle: `What Real Data Revealed When We Audited ${topic} Across Live Workflows`,
-      hookPreview: `Almost everyone copies the same surface habit while missing the 1 metric that drives authority.`,
+      microTopic: `${topic} myths vs reality`,
+      elevatedTitle: `Myths vs. Reality: What Actually Matters When Planning ${topic}`,
+      hookPreview: `A lot of outdated advice still circulates online — here is how the process really works today.`,
       subFormat: defaultFmt,
       videoStyleMode: videoMode,
-      pillar: "Original Benchmarks & Data Teardowns",
+      pillar: p1,
       targetMetric: "Dwell Time & Clicks",
       funnelUrl,
-      altitudeRationale: `Leads with empirical authority instead of opinionated advice.`,
+      altitudeRationale: `Contrasts common misconceptions against clear practitioner reality without fabricating numbers.`,
     },
     {
-      microTopic: `${topic} before vs after`,
-      elevatedTitle: `Before vs. After: Replacing 1-Click Automation With Proof-Backed ${topic}`,
-      hookPreview: `The difference isn't more tools — it's adding 60 seconds of real lived proof before publishing.`,
+      microTopic: `${topic} decision framework`,
+      elevatedTitle: `How to Choose the Right Path for ${topic}: A Clear 3-Part Decision Matrix`,
+      hookPreview: `Instead of guessing between options, evaluate these three practical criteria side by side.`,
       subFormat: defaultFmt,
       videoStyleMode: videoMode,
-      pillar: "Build-in-Public Proof",
+      pillar: p1,
       targetMetric: "Profile Visits & Comments",
       funnelUrl,
-      altitudeRationale: `Creates clear contrast tension that triggers curiosity without clickbait.`,
+      altitudeRationale: `Gives ${audience} an immediately useful framework tailored to ${cartridge.displayName}.`,
     },
   ];
 }

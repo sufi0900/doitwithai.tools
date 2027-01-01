@@ -225,11 +225,13 @@ export default function StudioSocialClient() {
     return subscribeStudioState(() => setStudio(loadStudioState()));
   }, []);
 
-  // Sync URL mode parameter & reset to clean listing when sidebar distribution link is clicked
+  // Sync URL mode parameter & ALWAYS reset Classic Archive -> default Strategist when switching channels!
   useEffect(() => {
     if (modeParam === "workbench") {
+      setSocialWorkspaceMode("classic");
       setViewMode("workbench");
     } else {
+      setSocialWorkspaceMode("strategist");
       setViewMode("listing");
     }
   }, [channelParam, modeParam]);
@@ -238,6 +240,7 @@ export default function StudioSocialClient() {
     const onReset = (e: Event) => {
       const target = (e as CustomEvent<string>).detail || "";
       if (target.startsWith("/studio/social")) {
+        setSocialWorkspaceMode("strategist");
         setViewMode("listing");
         setSwitcherOpen(false);
       }
@@ -291,8 +294,9 @@ export default function StudioSocialClient() {
 
   useEffect(() => {
     const sid = activeSite?.id || "";
+    // Immediately clear previous site's connected socials to prevent cross-site UI flash
+    setConnectedSocials([]);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid)) {
-      setConnectedSocials([]);
       return;
     }
     let cancelled = false;
@@ -1119,7 +1123,13 @@ export default function StudioSocialClient() {
           siteId={activeSite?.id || ""}
           siteUrl={activeSite?.url || ""}
           brandName={activeSite?.name || "Your Brand"}
-          primaryHex="#5271FF"
+          primaryHex={
+            activeSite?.brandColorHex ||
+            activeSite?.auditSnapshot?.brandColors?.[0] ||
+            "#5271FF"
+          }
+          siteNiche={activeSite?.niche || ""}
+          sitePillars={activeSite?.detectedContentPillars || []}
           articles={sources.map((s) => ({
             id: s.id,
             title: s.title,

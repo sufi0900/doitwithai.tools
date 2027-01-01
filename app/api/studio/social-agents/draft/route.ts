@@ -23,6 +23,7 @@ import {
 import {
   formatSiteBrainSystemBlock,
   loadCanonicalSiteBrain,
+  type SiteBrainContext,
 } from "@/lib/studio/site-brain.server";
 import {
   formatSelectiveVaultPromptBlock,
@@ -448,6 +449,7 @@ export async function POST(request: Request) {
 
     const systemPrompt = [
       `You are an Executive 2027 ${cartridge.displayName} Video Producer & AI Video Prompt Architect.`,
+      `STRICT BRAND ISOLATION & ZERO FABRICATION LAW: Keep 100% of copy, hashtags, visual prompts, and workspace references strictly locked to ${brandName} (${domainLabel}) and its actual niche. NEVER mention unrelated brands or invent fake metrics/case counts not provided in the Site Brain, Knowledge Vault, or user's Proof Answers.`,
       `PLATFORM REALITY: ${cartridge.algorithm2027Summary}`,
       `RULES:\n- ${cartridge.algorithm2027Rules.join("\n- ")}`,
       `VIDEO STYLE MODE: ${videoStyle === "story_hook_freeze_bridge" ? "Mode 1 — Stylized 3D/Character Cold-Open Visual Hook (0–3s) + 1.3s Documentary Freeze-Frame Story Bridge + 2–4.5s Rapid Breakdown Scenes + Branded CTA Outro" : videoStyle === "dark_glass_3d_ui_walkthrough" ? "Mode 2 — Apple/Linear-Grade Dark-Glass 3D UI SaaS Walkthrough (continuous C2 quintic dolly-in from 100% uncropped frame 1, 1 idea/scene, zero abstract crystals, logo strictly on final CTA)" : "Mode 3 — 9:16 Sound-Off Silent Micro-Motion Pinterest Video (10–15s, 3 progressive value beats 01/02/03, climax frame locked as thumbnailOffset)"}.`,
@@ -490,10 +492,26 @@ CRITICAL:
         vData = llm.data;
         modelUsed = llm.model || "studio-llm";
       } catch {
-        vData = buildFallbackVideoDraft(cartridge.displayName, input.topicTitle, brandName, domainLabel, brandHex, isLongFormVideo);
+        vData = buildFallbackVideoDraft(
+          cartridge.displayName,
+          input.topicTitle,
+          brandName,
+          domainLabel,
+          brandHex,
+          isLongFormVideo,
+          siteBrain,
+        );
       }
     } else {
-      vData = buildFallbackVideoDraft(cartridge.displayName, input.topicTitle, brandName, domainLabel, brandHex, isLongFormVideo);
+      vData = buildFallbackVideoDraft(
+        cartridge.displayName,
+        input.topicTitle,
+        brandName,
+        domainLabel,
+        brandHex,
+        isLongFormVideo,
+        siteBrain,
+      );
     }
 
     const sanitized = sanitizePlatformDraftText({
@@ -600,6 +618,7 @@ CRITICAL:
 
     const systemPrompt = [
       `You are an elite 2027 ${cartridge.displayName} Strategist, Copywriter & Creative Director.`,
+      `STRICT BRAND ISOLATION & ZERO FABRICATION LAW: Keep 100% of copy, boards, hashtags, alt text, and visual prompts strictly locked to ${brandName} (${domainLabel}), its exact industry, and its exact primary brand color (${brandHex}). NEVER leak unrelated SaaS/AI/SEO terminology or invent fake client counts/audit statistics not explicitly given in Site Brain, Knowledge Vault, or user's Proof Answers.`,
       `PLATFORM REALITY: ${cartridge.algorithm2027Summary}`,
       `MANDATORY RULES:\n- ${cartridge.algorithm2027Rules.join("\n- ")}`,
       `FORMATTING GUARDS: Link Rule: ${cartridge.formattingGuards.linkPlacementRule}. Extra: ${cartridge.formattingGuards.extraRules.join(" | ")}`,
@@ -644,10 +663,26 @@ ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, D
         sData = llm.data;
         modelUsed = llm.model || "studio-llm";
       } catch {
-        sData = buildFallbackVisualDraft(cartridge, input.topicTitle, brandName, domainLabel, brandHex, wantsVectorCarousel);
+        sData = buildFallbackVisualDraft(
+          cartridge,
+          input.topicTitle,
+          brandName,
+          domainLabel,
+          brandHex,
+          wantsVectorCarousel,
+          siteBrain,
+        );
       }
     } else {
-      sData = buildFallbackVisualDraft(cartridge, input.topicTitle, brandName, domainLabel, brandHex, wantsVectorCarousel);
+      sData = buildFallbackVisualDraft(
+        cartridge,
+        input.topicTitle,
+        brandName,
+        domainLabel,
+        brandHex,
+        wantsVectorCarousel,
+        siteBrain,
+      );
     }
 
     const sanitized = sanitizePlatformDraftText({
@@ -816,6 +851,7 @@ ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, D
       subFormatId: subFormat.id,
       mediaGate: subFormat.mediaGate,
       directPublishProvider: cartridge.directPublishProvider,
+      usedFallback: modelUsed === "deterministic-fallback",
       postPayload: finalPostPayload,
       productionSpec: finalProductionSpec,
       appliedFormatFixes,
@@ -848,6 +884,24 @@ ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, D
   }
 }
 
+function deriveNicheHashtags(
+  topic: string,
+  brandName: string,
+  siteBrain: SiteBrainContext | null,
+): string[] {
+  const rawTokens = `${siteBrain?.niche || ""} ${topic} ${brandName}`
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !/^(this|that|with|from|your|into|about|guide|tips|2026|2027)$/i.test(w));
+  const unique: string[] = [];
+  for (const t of rawTokens) {
+    const tag = `#${t.charAt(0).toUpperCase()}${t.slice(1).toLowerCase()}`;
+    if (!unique.includes(tag)) unique.push(tag);
+    if (unique.length >= 3) break;
+  }
+  return unique.length > 0 ? unique : ["#Strategy", "#Checklist", "#Guide"];
+}
+
 function buildFallbackVisualDraft(
   cartridge: ReturnType<typeof getPlatformCartridge>,
   topic: string,
@@ -855,32 +909,36 @@ function buildFallbackVisualDraft(
   domain: string,
   brandHex: string,
   wantsCarousel: boolean,
+  siteBrain: SiteBrainContext | null,
 ): z.infer<typeof visualDraftOutputSchema> {
+  const niche = (siteBrain?.niche || topic).trim();
+  const hashtags = deriveNicheHashtags(topic, brandName, siteBrain);
+  const nicheBoard = siteBrain?.verifiedPillars?.[0] || `${niche} Guides`;
   return {
     postPayload: {
       title: topic,
-      mainBody: `Most teams approach ${topic} by chasing volume instead of verifiable signals.\n\nWhen we shifted our workflow at ${brandName} to lead with concrete evidence and structured distribution, the quality gap became immediate.\n\nHere are the 3 operational shifts that actually work in 2027:\n1. Start with one lived failure or benchmark, not generic theory.\n2. Format specifically for ${cartridge.displayName}'s native dwell signals.\n3. Back every claim with an inspectable artifact.\n\nWhat is the single biggest bottleneck you've seen with ${topic} this year?`,
-      followUpComment: `Full breakdown & free resources: https://${domain}`,
-      hashtagsOrTags: ["#AISearch", "#ContentAuthority", "#Marketing2027"],
-      altText: `Editorial visual card summarizing 3 operational shifts for ${topic} by ${brandName}.`,
+      mainBody: `Many people approach ${topic} without a clear step-by-step plan and run into avoidable roadblocks.\n\nAt ${brandName}, breaking ${topic} into concrete, verifiable steps makes every decision clearer:\n1. Clarify your exact eligibility, scope, or goal before starting.\n2. Verify every required document or input against official criteria.\n3. Follow a structured timeline instead of rushing at the last minute.\n\nWhat is the biggest question you still have about ${topic}?`,
+      followUpComment: `Full guide & resources: https://${domain}`,
+      hashtagsOrTags: hashtags,
+      altText: `Editorial visual card summarizing 3 practical steps for ${topic} by ${brandName}.`,
       boardOrPublicationTargets:
         cartridge.key === "medium"
-          ? ["Better Marketing", "The Startup", "Towards AI", "Entrepreneur's Handbook"]
-          : [`${topic} Workflows`, "AI SEO & Content Marketing"],
+          ? ["The Startup", "Better Advice", "Illumination", "Entrepreneur's Handbook"]
+          : [nicheBoard, `${topic.slice(0, 42)} Checklist`],
       seoTitle: topic.slice(0, 58),
-      seoDescription: `Practical 2027 breakdown of ${topic} backed by concrete workflows from ${brandName}.`.slice(0, 152),
+      seoDescription: `Practical step-by-step breakdown of ${topic} from ${brandName}.`.slice(0, 152),
       founderRepostPrompt: wantsCarousel
-        ? `We broke down the exact ${topic} framework our team uses right now — Slide 4 is the shift most teams skip.`
+        ? `We broke down the exact ${topic} framework our team walks clients through — Slide 4 highlights the step most people overlook.`
         : null,
       extraNotesBatch: null,
       disclosureOrPolicyNote:
         cartridge.key === "medium"
-          ? "Edit in your own voice and disclose any AI-assisted visual per Medium's Dec 2026 Partner Program guidelines."
+          ? "Edit in your own voice and disclose any AI-assisted visuals per Medium's Partner Program guidelines."
           : null,
     },
     visualBlueprint: {
       archetype: cartridge.visualAndVideoRules.winningArchetypes[0] || "High-Contrast Editorial Card",
-      eyebrowText: "2027 FIELD PLAYBOOK",
+      eyebrowText: "PRACTICAL GUIDE",
       hookOverlayText: topic.split(/\s+/).slice(0, 7).join(" "),
       externalAiImagePrompt: cartridge.visualAndVideoRules.externalPromptFormula
         .replace(/\{\{TOPIC\}\}/g, topic)
@@ -888,20 +946,20 @@ function buildFallbackVisualDraft(
         .replace(/\{\{BRAND_HEX\}\}/g, brandHex)
         .replace(/\{\{ACCENT_HEX\}\}/g, "#F5C451")
         .replace(/\{\{ASPECT_RATIO\}\}/g, cartridge.visualAndVideoRules.primaryAspectRatio)
-        .replace(/\{\{ARCHETYPE\}\}/g, cartridge.visualAndVideoRules.winningArchetypes[0] || "Dark-Mode Editorial Poster")
-        .replace(/\{\{EYEBROW_TEXT\}\}/g, "2027 PLAYBOOK")
-        .replace(/\{\{CTA_TEXT\}\}/g, "SAVE THIS FRAMEWORK")
+        .replace(/\{\{ARCHETYPE\}\}/g, cartridge.visualAndVideoRules.winningArchetypes[0] || "High-Contrast Editorial Poster")
+        .replace(/\{\{EYEBROW_TEXT\}\}/g, "STEP-BY-STEP GUIDE")
+        .replace(/\{\{CTA_TEXT\}\}/g, "SAVE THIS CHECKLIST")
         .replace(/\{\{DOMAIN_WATERMARK\}\}/g, domain.toUpperCase()),
       negativePrompt: cartridge.visualAndVideoRules.negativeConstraints.join(" "),
       vectorCarouselSlides: wantsCarousel
         ? [
-            { slideNumber: 1, role: "hook", eyebrowPill: "2027 BENCHMARK", headline: topic.slice(0, 64), statCallout: "3x", bodyLine: "Volume alone stalls on Page 2. Structured authority signals win.", actionBar: null, sourceCitation: `${brandName} Field Study`, ctaPillText: null },
-            { slideNumber: 2, role: "reframe", eyebrowPill: "THE SHIFT", headline: "It isn't won on volume. It's won on proof.", statCallout: null, bodyLine: "Generic drafts blend into the feed in 0.3 seconds. Concrete mechanisms earn saves.", actionBar: "Swipe for the 4 operational shifts", sourceCitation: null, ctaPillText: null },
-            { slideNumber: 3, role: "shift", eyebrowPill: "SHIFT 01", headline: "Lead with lived friction, not theory", statCallout: null, bodyLine: "Name the exact bottleneck or failure before proposing any framework.", actionBar: "Action: Add 1 real limitation to every draft", sourceCitation: "Verified Practice", ctaPillText: null },
-            { slideNumber: 4, role: "shift", eyebrowPill: "SHIFT 02", headline: "Pair every claim with visual evidence", statCallout: null, bodyLine: "Screenshots, benchmarks, and crisp vector diagrams drive 4x save weight.", actionBar: "Action: Attach 1 original proof asset", sourceCitation: "Platform Signal", ctaPillText: null },
-            { slideNumber: 5, role: "shift", eyebrowPill: "SHIFT 03", headline: "Match platform-native format discipline", statCallout: null, bodyLine: "Zero raw markdown, clean safe margins, and link-safe distribution.", actionBar: "Action: Put destination links in caption", sourceCitation: "Distribution Hygiene", ctaPillText: null },
-            { slideNumber: 6, role: "proof", eyebrowPill: "SHIFT 04", headline: "Track verified effort next to growth", statCallout: "85+", bodyLine: "Attach a tamper-evident Content Authority receipt to build compounding trust.", actionBar: "Action: Issue a CA Receipt before publish", sourceCitation: domain, ctaPillText: null },
-            { slideNumber: 7, role: "cta", eyebrowPill: "NEXT STEP", headline: "Build authority you can prove.", statCallout: null, bodyLine: `Run the full workflow & free tools on ${domain}.`, actionBar: null, sourceCitation: `${brandName} · ${domain} · Direct link in caption`, ctaPillText: "Open the full toolkit in caption →" },
+            { slideNumber: 1, role: "hook", eyebrowPill: "PRACTICAL GUIDE", headline: topic.slice(0, 64), statCallout: null, bodyLine: `A clear, structured breakdown of ${topic} from ${brandName}.`, actionBar: null, sourceCitation: brandName, ctaPillText: null },
+            { slideNumber: 2, role: "reframe", eyebrowPill: "THE REAL CHALLENGE", headline: "Clarity beats guesswork every time.", statCallout: null, bodyLine: "Most delays happen because key requirements are checked too late in the process.", actionBar: "Swipe for the 4 practical steps", sourceCitation: null, ctaPillText: null },
+            { slideNumber: 3, role: "shift", eyebrowPill: "STEP 01", headline: "Audit requirements before starting", statCallout: null, bodyLine: "List every prerequisite, deadline, and decision point upfront in one place.", actionBar: "Action: Review your baseline checklist first", sourceCitation: brandName, ctaPillText: null },
+            { slideNumber: 4, role: "shift", eyebrowPill: "STEP 02", headline: "Prepare verified supporting proof", statCallout: null, bodyLine: "Organize clear documentation and real examples before moving forward.", actionBar: "Action: Double-check official criteria", sourceCitation: brandName, ctaPillText: null },
+            { slideNumber: 5, role: "shift", eyebrowPill: "STEP 03", headline: "Avoid the most common bottlenecks", statCallout: null, bodyLine: "Build buffer time around external review stages and verification steps.", actionBar: "Action: Map milestones backwards from your goal", sourceCitation: brandName, ctaPillText: null },
+            { slideNumber: 6, role: "proof", eyebrowPill: "STEP 04", headline: "Review everything with an expert lens", statCallout: null, bodyLine: "A focused final check prevents avoidable rejections and saves weeks.", actionBar: "Action: Run a final pre-submission review", sourceCitation: domain, ctaPillText: null },
+            { slideNumber: 7, role: "cta", eyebrowPill: "NEXT STEP", headline: `Get clear guidance on ${topic.slice(0, 38)}.`, statCallout: null, bodyLine: `Explore the full guide and resources at ${domain}.`, actionBar: null, sourceCitation: `${brandName} · ${domain}`, ctaPillText: "See the full guide in caption →" },
           ]
         : null,
     },
@@ -915,27 +973,29 @@ function buildFallbackVideoDraft(
   domain: string,
   brandHex: string,
   isLongForm: boolean,
+  siteBrain: SiteBrainContext | null,
 ): z.infer<typeof videoDraftOutputSchema> {
+  const hashtags = deriveNicheHashtags(topic, brandName, siteBrain);
   return {
     postPayload: {
-      title: `${topic} — The 2027 Proof Workflow`.slice(0, 65),
+      title: `${topic} — Step-by-Step Guide`.slice(0, 65),
       abTitles: [
-        `Why Most ${topic} Fails in 2027`,
-        `${topic}: 1-Click Spam vs. Real Authority`,
+        `The Most Common ${topic} Mistake to Avoid`,
+        `${topic}: What You Need to Know First`,
       ],
-      mainBody: `Most ${topic} workflows collapse because they skip verifiable proof.\n\nWatch the exact step-by-step system we use at ${brandName} to build authority that compounds.\n\nTry the guided workflow: https://${domain}/studio`,
-      pinnedComment: `Are you still editing drafts manually or using a proof-backed workflow? Free tier is live at https://${domain}/studio`,
-      hashtagsOrTags: ["#AISEO", "#ContentAuthority", "#Marketing2027", "#DoItWithAI"],
+      mainBody: `Most setbacks with ${topic} happen when one key requirement gets overlooked early.\n\nWatch the exact step-by-step walkthrough from ${brandName} so you can plan with confidence.\n\nFull checklist & resources: https://${domain}`,
+      pinnedComment: `What is your biggest question about ${topic} right now? Full checklist at https://${domain}`,
+      hashtagsOrTags: hashtags,
     },
     videoBlueprint: {
       targetDurationSec: isLongForm ? 360 : 42,
-      voiceProfile: "Energetic, crisp peer narrator, zero dead air >0.25s",
-      visualStyleAnchor: `Apple/Linear-grade obsidian dark glass (#090E1C) 3D product film with crisp ${brandHex} rim light and shallow volumetric backlight`,
-      protagonistOrMascotLock: `Modern creator in dark casual hoodie beside matte-dark desk and ${brandHex} accent lighting`,
-      fullVoiceoverScript: `One-click generic content is dead. If your workflow skips real proof, ${platformLabel} buries it in hours. Here is the 3-step proof workflow we run at ${brandName}: first, capture real lived data; second, build a crisp visual artifact; third, verify every claim before publishing.`,
-      thumbnailBoldOverlay: "PROOF BEATS VOLUME",
-      thumbnailCoverRule: "Capture peak tension visual from seconds 1.5–2.5 centered inside 4:5/1:1 grid safe zone",
-      thumbnailPrompt: `High-contrast ${isLongForm ? "16:9" : "9:16"} editorial frame showing a crisp dark-glass UI alert contrasting flat generic traffic vs rising verified authority curve in ${brandHex} and emerald #10B981. Zero clutter, bold space for 3-word overlay.`,
+      voiceProfile: "Clear, authoritative, helpful peer narrator with tight pacing and zero dead air >0.25s",
+      visualStyleAnchor: `Clean modern editorial studio aesthetic (#090E1C) accented strictly with ${brandName}'s primary brand color (${brandHex}) and crisp natural lighting`,
+      protagonistOrMascotLock: `Approachable specialist from ${brandName} at a clean modern desk with subtle ${brandHex} brand accents`,
+      fullVoiceoverScript: `Before you start ${topic}, pause and check this one step first. Most delays happen when people jump straight in without verifying the core criteria. Here is the 3-step checklist we recommend at ${brandName}: first, confirm your exact eligibility and goals; second, prepare every supporting detail in order; third, review your timeline before submitting.`,
+      thumbnailBoldOverlay: "CHECK THIS FIRST",
+      thumbnailCoverRule: "Capture peak visual clarity from seconds 1.5–2.5 centered inside 4:5/1:1 grid safe zone",
+      thumbnailPrompt: `High-contrast ${isLongForm ? "16:9" : "9:16"} editorial frame illustrating ${topic} with a clear side-by-side mistake vs. verified checklist contrast using ${brandHex} accents. Clean composition with negative space for a 3-word bold overlay.`,
       thumbnailOffsetMs: 8200,
       scenes: [
         {
@@ -944,19 +1004,19 @@ function buildFallbackVideoDraft(
           sceneType: "ai_video_clip",
           startSec: 0,
           endSec: 3.5,
-          singleFocusConcept: "Immediate conflict action — clicking 1-click publish triggers flatline",
-          shotAndCameraPath: "Medium over-the-shoulder push-in onto laptop screen facing creator",
-          chronologicalActionBeats: ["0.0–1.5s: Creator taps glowing red bulk-publish button.", "1.5–3.5s: Reach curve flatlines immediately; cut on peak shock before any ending gesture."],
-          physicsAndDirectionLocks: ["Laptop screen faces creator naturally (never reversed)."],
-          visualPrompt: `Over-the-shoulder 3D editorial shot in obsidian studio with ${brandHex} rim light, creator pressing a red publish button on a sleek dark laptop, immediate screen pulse. No embedded text, no watermarks.`,
-          negativePrompt: "reversed laptop screen, extra fingers, thumbs-up, background music, garbled text",
-          topPill: "STOP DOING THIS",
-          heroText: "1-CLICK SPAM DIES",
-          captionLine: "One-click generic content is dead.",
-          voiceoverLine: "One-click generic content is dead.",
-          brollOrUiCue: "Dark editor UI with flatlining chart",
-          sfxCue: "0.05s crisp mouse click + low sub-thud",
-          transitionOut: "1.3s Documentary Freeze-Frame Bridge",
+          singleFocusConcept: `Immediate visual tension illustrating the #1 avoidable mistake in ${topic}`,
+          shotAndCameraPath: "Medium over-the-shoulder push-in onto clean desk and checklist screen facing the presenter",
+          chronologicalActionBeats: ["0.0–1.5s: Presenter highlights a commonly missed requirement on a crisp checklist.", "1.5–3.5s: Smooth transition cue to the structured 3-step solution."],
+          physicsAndDirectionLocks: ["Screen and documents face the presenter naturally (never reversed)."],
+          visualPrompt: `Clean modern editorial shot with subtle ${brandHex} accent lighting, specialist reviewing a clear checklist related to ${topic} at a minimalist desk, crisp natural depth of field. No embedded text, no watermarks.`,
+          negativePrompt: "reversed laptop screen, extra fingers, garbled text, unrelated logos, clutter",
+          topPill: "BEFORE YOU START",
+          heroText: "AVOID THIS DELAY",
+          captionLine: `Before you start ${topic}, check this one step first.`,
+          voiceoverLine: `Before you start ${topic}, pause and check this one step first.`,
+          brollOrUiCue: `Clean checklist card illustrating ${topic}`,
+          sfxCue: "0.05s crisp tap + subtle transition whoosh",
+          transitionOut: "Clean cut into Step 1",
         },
         {
           sceneId: "S02_bridge",
@@ -979,23 +1039,23 @@ function buildFallbackVideoDraft(
           transitionOut: "0.2s whip-reveal upward",
         },
         {
-          sceneId: "S03_ui_proof",
-          chapterLabel: "PROOF WORKFLOW",
+          sceneId: "S03_step_walkthrough",
+          chapterLabel: "STEP-BY-STEP WALKTHROUGH",
           sceneType: "3d_ui_walkthrough",
           startSec: 5.0,
           endSec: 12.0,
-          singleFocusConcept: "Live Authority Interview & Brand Knowledge Vault inside Studio",
+          singleFocusConcept: `Clear 3-step visual breakdown of ${topic} tailored to ${brandName}'s audience`,
           shotAndCameraPath: "100% uncropped establishing float (2s) -> C2 quintic dolly-in zoom 1.8x -> fluid pan",
-          chronologicalActionBeats: ["5.0–7.0s: Full dark UI floats smoothly.", "7.0–12.0s: Smooth quintic dolly into verified proof checklist."],
+          chronologicalActionBeats: ["5.0–7.0s: Clean overview checklist floats smoothly.", "7.0–12.0s: Smooth dolly-in highlighting the exact 3 required steps in order."],
           physicsAndDirectionLocks: ["1:1 pixel aspect ratio locked; zero frozen static frames."],
-          visualPrompt: `Apple/Linear-grade dark-glass 3D UI showcase floating in obsidian #090E1C space with crisp ${brandHex} lighting, smooth oil-damped gimbal dolly-in. No garbled AI text.`,
-          negativePrompt: "stretched UI, static frozen frame, third-party competitor logos",
-          topPill: "STEP 1: REAL PROOF",
-          heroText: "60-SECOND INTERVIEW",
-          captionLine: "Add 60 seconds of real lived proof before drafting.",
-          voiceoverLine: "First, add 60 seconds of real lived proof and data before generating a single sentence.",
-          brollOrUiCue: `${domain} Studio Authority Interview panel`,
-          sfxCue: "Soft glass chime + tactile UI tick",
+          visualPrompt: `Modern dark-glass visual card showcase floating in obsidian #090E1C space with crisp ${brandHex} lighting, smooth oil-damped gimbal dolly-in. No garbled AI text.`,
+          negativePrompt: "stretched UI, static frozen frame, unrelated third-party logos",
+          topPill: "THE 3-STEP CHECKLIST",
+          heroText: "VERIFY BEFORE YOU START",
+          captionLine: `Follow these 3 checks for ${topic} before moving forward.`,
+          voiceoverLine: `First, confirm your exact criteria; second, organize every supporting document; third, double-check your timeline.`,
+          brollOrUiCue: `${brandName} clean step-by-step checklist visual`,
+          sfxCue: "Soft glass chime + tactile tick",
           transitionOut: "0.35s smooth quintic dissolve",
         },
         {
@@ -1004,16 +1064,16 @@ function buildFallbackVideoDraft(
           sceneType: "3d_logo_outro",
           startSec: 12.0,
           endSec: 16.0,
-          singleFocusConcept: "Verified CA Receipt badge + clean brand logo reveal",
+          singleFocusConcept: `Clean ${brandName} brand emblem + next-step resource reveal`,
           shotAndCameraPath: "Centered smooth dolly-out revealing clean brand badge",
-          chronologicalActionBeats: ["12.0–14.0s: Verified CA 89/100 gauge locks in emerald #10B981.", "14.0–16.0s: Clean brand emblem + domain reveal."],
+          chronologicalActionBeats: ["12.0–14.0s: Key takeaway summary locks in cleanly.", `14.0–16.0s: Clean ${brandName} emblem + ${domain} reveal.`],
           physicsAndDirectionLocks: ["Standalone logo appears strictly here on final CTA."],
           visualPrompt: `Minimalist luxury dark-glass outro card on #090E1C with refined ${brandHex} and emerald #10B981 backlight glow. Text-free plate for clean vector logo composite.`,
           negativePrompt: "cluttered multi-button webpage, garbled URL text",
-          topPill: "TRY IT FREE",
+          topPill: "NEXT STEP",
           heroText: domain.toUpperCase(),
-          captionLine: `Try the full workflow free at ${domain}.`,
-          voiceoverLine: `Verify every post and build compounding authority at ${domain}.`,
+          captionLine: `Explore the full guide at ${domain}.`,
+          voiceoverLine: `Get the full step-by-step checklist and guidance at ${domain}.`,
           brollOrUiCue: `${brandName} official logo + clean CTA card`,
           sfxCue: "Subtle confirmation chime",
           transitionOut: "Clean seamless loop to S01",
