@@ -735,7 +735,7 @@ export function StudioTechnicalV3Workspace({
                 <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">
                   {apexHost || "Not connected"}
                 </span>
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-slate-500 dark:bg-white/[0.07] dark:text-slate-400">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-slate-500 dark:bg-white/[0.07] dark:text-slate-400">
                   {selectableUrls.length}
                 </span>
               </div>
@@ -915,7 +915,7 @@ export function StudioTechnicalV3Workspace({
                                 rep?.pageTitle ||
                                 formatShortUrlPath(item.pageUrl)}
                             </h3>
-                            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                               HTTP {rep?.httpStatus || 200}
                             </span>
                           </div>
@@ -1197,7 +1197,7 @@ export function StudioTechnicalV3Workspace({
                         </span>
                         {item.badge ? (
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] tabular-nums ${
+                            className={`rounded px-1.5 py-0.5 text-xs tabular-nums ${
                               active
                                 ? "bg-white/20 text-white"
                                 : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
@@ -1333,7 +1333,7 @@ export function StudioTechnicalV3Workspace({
                               key={cell.label}
                               className="rounded-lg border border-slate-200/80 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-white/[0.02]"
                             >
-                              <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                 {cell.label}
                               </p>
                               <p
@@ -1359,7 +1359,7 @@ export function StudioTechnicalV3Workspace({
                             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                               Multi-Page Sitemap Health Sampler
                             </h3>
-                            <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+                            <span className="rounded-full border border-indigo-400/30 bg-indigo-500/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
                               Pro+
                             </span>
                           </div>
@@ -1412,7 +1412,7 @@ export function StudioTechnicalV3Workspace({
                                     {row.ttfbMs}ms
                                   </span>
                                   <span
-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                    className={`rounded px-1.5 py-0.5 text-xs font-bold ${
                                       row.healthy
                                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                         : row.isRedirect
@@ -1480,7 +1480,7 @@ export function StudioTechnicalV3Workspace({
                                       window.setTimeout(() => setCopiedFixKey(null), 1600);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200"
+                                  className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/15 dark:bg-white/[0.05] dark:text-slate-200"
                                 >
                                   {copiedFixKey === fix.key ? (
                                     <>
@@ -1495,7 +1495,7 @@ export function StudioTechnicalV3Workspace({
                                   )}
                                 </button>
                               </div>
-                              <pre className="max-h-36 flex-1 overflow-auto bg-slate-950 p-3 font-mono text-[10px] leading-relaxed text-slate-200">
+                              <pre className="max-h-36 flex-1 overflow-auto bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200">
                                 {fix.code}
                               </pre>
                             </div>
@@ -1563,7 +1563,7 @@ export function StudioTechnicalV3Workspace({
                                   <span className="text-xs font-semibold text-slate-900 dark:text-white">
                                     {pillar.title}
                                   </span>
-                                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${style.badge}`}>
+                                  <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${style.badge}`}>
                                     {style.label}
                                   </span>
                                 </div>
@@ -1607,7 +1607,7 @@ export function StudioTechnicalV3Workspace({
                                 </div>
                               </div>
                               <span
-                                className={`shrink-0 rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                className={`shrink-0 rounded px-2 py-0.5 text-xs font-bold uppercase ${
                                   issue.severity === "high"
                                     ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
                                     : issue.severity === "medium"
@@ -1746,7 +1746,7 @@ export function StudioTechnicalV3Workspace({
                                       {m.title}
                                     </span>
                                     <span
-                                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${style.badge}`}
+                                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${style.badge}`}
                                     >
                                       {style.label}
                                     </span>
@@ -1915,7 +1915,7 @@ export function StudioTechnicalV3Workspace({
                                         </p>
                                       ) : null}
                                     </div>
-                                    <span className="rounded border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
+                                    <span className="rounded border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
                                       {opp.category || "PERFORMANCE"}
                                     </span>
                                   </div>
@@ -1979,7 +1979,7 @@ export function StudioTechnicalV3Workspace({
                                   <p className={`text-2xl font-extrabold tabular-nums ${style.value}`}>
                                     {cat.score ?? "—"}
                                   </p>
-                                  <p className="mt-1 text-[10px] font-bold tracking-wider text-slate-700 dark:text-slate-200">
+                                  <p className="mt-1 text-xs font-bold tracking-wider text-slate-700 dark:text-slate-200">
                                     {cat.label}
                                   </p>
                                   <p className={`mt-0.5 text-[11px] font-semibold ${style.value}`}>
@@ -2035,7 +2035,7 @@ export function StudioTechnicalV3Workspace({
                                       <span className="font-mono font-semibold tabular-nums">
                                         {row.valText}
                                       </span>
-                                      <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${st.badge}`}>
+                                      <span className={`rounded px-2 py-0.5 text-xs font-bold uppercase ${st.badge}`}>
                                         {st.label}
                                       </span>
                                     </div>
@@ -2079,7 +2079,7 @@ export function StudioTechnicalV3Workspace({
                           <div key={file.label} className={`rounded-xl border p-4 ${st.card}`}>
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-bold">{file.label}</span>
-                              <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${st.badge}`}>
+                              <span className={`rounded px-2 py-0.5 text-xs font-semibold ${st.badge}`}>
                                 {file.ok ? "Found" : "Missing"}
                               </span>
                             </div>
@@ -2120,7 +2120,7 @@ export function StudioTechnicalV3Workspace({
                                   {row.vendor}
                                 </td>
                                 <td className="px-4 py-3">
-                                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
+                                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
                                     {row.purpose}
                                   </span>
                                 </td>

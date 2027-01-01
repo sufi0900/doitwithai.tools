@@ -498,12 +498,12 @@ export function StudioCsvImportModal({
                                       return next;
                                     })
                                   }
-                                  className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-[#4F6BFF] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                                  className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:border-[#4F6BFF] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                                 >
                                   +{idea.secondaryKeywords.length} variants
                                 </button>
                               )}
-                              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                                 Fit {idea.brandFitScore}
                               </span>
                             </div>
@@ -514,7 +514,7 @@ export function StudioCsvImportModal({
                               {idea.secondaryKeywords.map((sec) => (
                                 <span
                                   key={sec}
-                                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
                                 >
                                   {sec}
                                 </span>

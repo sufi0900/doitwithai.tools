@@ -655,7 +655,7 @@ export default function StudioEmailClient() {
                       setNewKeyword(kw.keyword);
                       setNewHeadline(kw.suggestedTitle);
                     }}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-white"
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-white"
                   >
                     {kw.keyword}
                   </button>
@@ -1376,7 +1376,7 @@ export default function StudioEmailClient() {
                           {active ? (
                             <Check size={12} className="shrink-0" />
                           ) : (
-                            <span className="tabular-nums text-[10px] font-semibold text-slate-400">
+                            <span className="tabular-nums text-xs font-semibold text-slate-400">
                               #{idx + 1}
                             </span>
                           )}

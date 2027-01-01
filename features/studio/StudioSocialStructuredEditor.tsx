@@ -521,7 +521,7 @@ export default function StudioSocialStructuredEditor({
                   key={idx}
                   className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-white/[0.08] dark:bg-[#14171D]"
                 >
-                  <span className="text-[10px] font-bold uppercase text-[#3B5BDB] dark:text-[#8CA3FF]">
+                  <span className="text-xs font-bold uppercase text-[#3B5BDB] dark:text-[#8CA3FF]">
                     Slide {slide.slideNumber}
                   </span>
                   <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
@@ -1270,7 +1270,7 @@ export default function StudioSocialStructuredEditor({
                 >
                   <span className="min-w-0 flex-1 font-medium text-slate-900 dark:text-white">
                     #{i + 1} {t}{" "}
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       ({t.length}c)
                     </span>
                   </span>
@@ -1534,7 +1534,7 @@ export default function StudioSocialStructuredEditor({
                 {ruleSpec.label} Native Copy &amp; Structure Studio
               </h3>
               {dataSource && (
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
                   {dataSource === "ai"
                     ? "AI 2026 Pack"
                     : dataSource === "deterministic-fallback"

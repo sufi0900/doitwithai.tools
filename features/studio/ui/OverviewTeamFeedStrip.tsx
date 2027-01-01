@@ -111,7 +111,7 @@ export function OverviewTeamFeedStrip({
             Latest From Your AI Team
           </h2>
           {data.unreadCount > 0 && (
-            <span className="rounded-full bg-[#3B5BDB] px-2 py-0.5 text-[10px] font-bold text-white dark:bg-[#4F6BFF]">
+            <span className="rounded-full bg-[#3B5BDB] px-2 py-0.5 text-xs font-bold text-white dark:bg-[#4F6BFF]">
               {data.unreadCount} new
             </span>
           )}
@@ -153,7 +153,7 @@ export function OverviewTeamFeedStrip({
                       </span>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${catMeta.badgeClass}`}
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${catMeta.badgeClass}`}
                     >
                       {catMeta.label}
                     </span>

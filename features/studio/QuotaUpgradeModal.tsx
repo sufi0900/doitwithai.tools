@@ -84,9 +84,13 @@ export default function QuotaUpgradeModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quota-upgrade-title"
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-studioBackdropIn motion-reduce:animate-none"
+      onClick={onClose}
     >
-      <div className="relative w-full max-w-3xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl sm:p-8">
+      <div
+        className="relative w-full max-w-3xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl animate-studioModalIn motion-reduce:animate-none sm:p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           aria-label="Close upgrade modal"
@@ -160,7 +164,7 @@ export default function QuotaUpgradeModal({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[#9aabff]">
                   Pro
                 </span>
-                <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-300">
                   Most Popular
                 </span>
               </div>

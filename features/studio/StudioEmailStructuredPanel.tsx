@@ -200,7 +200,7 @@ export default function StudioEmailStructuredPanel({
                 AI Newsletter Pack (2026 Deliverability &amp; CTR)
               </h3>
               {dataSource && (
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-300">
+                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
                   {dataSource === "ai"
                     ? "AI 2026 Pack"
                     : dataSource === "deterministic-fallback"
@@ -288,7 +288,7 @@ export default function StudioEmailStructuredPanel({
                     #{idx + 1} {subj}
                   </button>
                   <span
-                    className={`shrink-0 tabular-nums font-mono text-[10px] ${
+                    className={`shrink-0 tabular-nums font-mono text-xs ${
                       mobileSafe ? "text-emerald-500" : "text-amber-500"
                     }`}
                   >
@@ -391,7 +391,7 @@ export default function StudioEmailStructuredPanel({
 
             <div className="grid gap-2 sm:grid-cols-2">
               <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-white/[0.08] dark:bg-[#14171D]">
-                <span className="text-[10px] font-semibold uppercase text-slate-500">
+                <span className="text-xs font-semibold uppercase text-slate-500">
                   Primary CTA Button Copy
                 </span>
                 <p className="mt-0.5 font-semibold text-[#3B5BDB] dark:text-[#8CA3FF]">
@@ -399,7 +399,7 @@ export default function StudioEmailStructuredPanel({
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs dark:border-white/[0.08] dark:bg-[#14171D]">
-                <span className="text-[10px] font-semibold uppercase text-slate-500">
+                <span className="text-xs font-semibold uppercase text-slate-500">
                   P.S. Line
                 </span>
                 <p className="mt-0.5 text-slate-700 dark:text-slate-300">

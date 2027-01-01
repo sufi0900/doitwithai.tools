@@ -670,10 +670,10 @@ export default function StudioVaultClient() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
+                      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
                         {formatCategoryLabel(item.category)}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
                         <Lock size={10} />
                         Locked
                       </span>
@@ -727,11 +727,11 @@ export default function StudioVaultClient() {
                 <div>
                   {/* Card Meta Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                    <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
                       {formatCategoryLabel(item.category)}
                     </span>
                     {hydrateWithBrand && hydrated.replacementsCount > 0 && activeSite && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         <Sparkles size={10} />
                         Brand-Hydrated ({hydrated.replacementsCount})
                       </span>
@@ -749,7 +749,7 @@ export default function StudioVaultClient() {
                         <span className="h-2.5 w-2.5 rounded-full bg-rose-500/75" />
                         <span className="h-2.5 w-2.5 rounded-full bg-amber-400/75" />
                         <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/75" />
-                        <span className="ml-2 font-mono text-[10.5px] font-medium text-slate-400">
+                        <span className="ml-2 font-mono text-xs font-medium text-slate-400">
                           prompt.md
                           {activeSite && hydrateWithBrand
                             ? ` · ${activeSite.name}`
@@ -764,7 +764,7 @@ export default function StudioVaultClient() {
                             [item.id]: !prev[item.id],
                           }))
                         }
-                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
                       >
                         {isExpanded ? (
                           <>
@@ -826,7 +826,7 @@ export default function StudioVaultClient() {
                         <Bot size={14} aria-hidden="true" />
                         <span>Run in DoIt AI</span>
                         {!canOneClickRun && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-xs font-bold text-amber-200">
                             <Lock size={9} aria-hidden="true" />
                             Pro+
                           </span>
@@ -853,7 +853,7 @@ export default function StudioVaultClient() {
 
                     {isMenuOpen && (
                       <div className="absolute right-0 bottom-full z-30 mb-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#0D1526]">
-                        <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">
                           Run Customized Prompt In
                         </p>
                         {AI_TARGETS.map((target) => (
@@ -873,12 +873,12 @@ export default function StudioVaultClient() {
                                     {target.label}
                                   </span>
                                   {target.recommended && (
-                                    <span className="shrink-0 rounded bg-[#5271FF]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5271FF] dark:text-[#9aabff]">
+                                    <span className="shrink-0 rounded bg-[#5271FF]/15 px-1.5 py-0.5 text-xs font-bold uppercase text-[#5271FF] dark:text-[#9aabff]">
                                       Best
                                     </span>
                                   )}
                                 </div>
-                                <p className="mt-0.5 truncate text-[10.5px] text-slate-500 dark:text-slate-400">
+                                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                                   {target.hint}
                                 </p>
                               </div>

@@ -1110,7 +1110,7 @@ export function StudioOffPageV3Workspace({
                             <h3 className="truncate text-sm font-semibold tracking-tight text-slate-900 group-hover:text-[#3B5BDB] dark:text-white dark:group-hover:text-[#8BA3FF]">
                               {item.pageTitle || formatShortUrlPath(item.pageUrl)}
                             </h3>
-                            <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
+                            <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#8BA3FF]">
                               {oppCount > 0 ? `${oppCount} Backlink Plays` : item.pageType || "Off-Page"}
                             </span>
                           </div>
@@ -1387,7 +1387,7 @@ export function StudioOffPageV3Workspace({
                         </span>
                         {item.badge ? (
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] tabular-nums ${
+                            className={`rounded px-1.5 py-0.5 text-xs tabular-nums ${
                               active
                                 ? "bg-white/20 text-white"
                                 : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
@@ -1480,11 +1480,11 @@ export function StudioOffPageV3Workspace({
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="rounded bg-[#3B5BDB]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                    <span className="rounded bg-[#3B5BDB]/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#3B5BDB] dark:text-[#8BA3FF]">
                                       {opp.strategy}
                                     </span>
                                     <span
-                                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                      className={`rounded px-2 py-0.5 text-xs font-bold uppercase ${
                                         opp.difficulty === "Easy"
                                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                           : opp.difficulty === "Medium"
@@ -1700,7 +1700,7 @@ export function StudioOffPageV3Workspace({
                           </div>
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                                 wikidataEntity?.found
                                   ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                   : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -1764,7 +1764,7 @@ export function StudioOffPageV3Workspace({
                                       {surface.label}
                                     </span>
                                     <span
-                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                                         surface.found
                                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                           : "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"
@@ -1783,7 +1783,7 @@ export function StudioOffPageV3Workspace({
                                       href={surface.profileUrl}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="mt-1.5 inline-flex items-center gap-1 truncate font-mono text-[10px] text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+                                      className="mt-1.5 inline-flex items-center gap-1 truncate font-mono text-xs text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
                                     >
                                       <span className="truncate max-w-[240px]">
                                         {surface.profileUrl}
@@ -1864,7 +1864,7 @@ export function StudioOffPageV3Workspace({
                                         {item.title}
                                       </a>
                                       <span
-                                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                                           item.verificationStatus === "unlinked-confirmed"
                                             ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                                             : item.verificationStatus === "already-linked"
@@ -1879,7 +1879,7 @@ export function StudioOffPageV3Workspace({
                                             : "Verify Manually"}
                                       </span>
                                     </div>
-                                    <p className="mt-1 truncate font-mono text-[10px] text-slate-500">
+                                    <p className="mt-1 truncate font-mono text-xs text-slate-500">
                                       {item.url}
                                     </p>
                                     {item.snippet ? (
@@ -1995,7 +1995,7 @@ export function StudioOffPageV3Workspace({
                                     >
                                       {r.title}
                                     </a>
-                                    <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                                    <p className="mt-0.5 truncate font-mono text-xs text-slate-500">
                                       {r.domain}
                                     </p>
                                     <div className="mt-2 flex items-center gap-2">
@@ -2054,14 +2054,14 @@ export function StudioOffPageV3Workspace({
                                     className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs dark:border-white/[0.08] dark:bg-[#14171D]"
                                   >
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:text-orange-300">
+                                      <span className="rounded bg-orange-500/15 px-1.5 py-0.5 text-xs font-bold text-orange-700 dark:text-orange-300">
                                         {t.community}
                                       </span>
                                       <a
                                         href={t.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#3B5BDB] hover:underline dark:text-[#8BA3FF]"
                                       >
                                         Open Thread <ExternalLink size={10} />
                                       </a>
@@ -2132,7 +2132,7 @@ export function StudioOffPageV3Workspace({
                                 <td className="px-5 py-3.5 font-semibold">
                                   {row.domain}
                                   {row.isOwnSite ? (
-                                    <span className="ml-2 rounded bg-[#3B5BDB]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                    <span className="ml-2 rounded bg-[#3B5BDB]/15 px-1.5 py-0.5 text-xs font-bold text-[#3B5BDB] dark:text-[#8BA3FF]">
                                       Your Site
                                     </span>
                                   ) : null}
@@ -2306,7 +2306,7 @@ export function StudioOffPageV3Workspace({
                                     )}
                                   </td>
                                   <td className="px-4 py-3">
-                                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase dark:bg-white/10">
+                                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold uppercase dark:bg-white/10">
                                       {row.relType}
                                     </span>
                                   </td>
@@ -2448,7 +2448,7 @@ export function StudioOffPageV3Workspace({
                           {guestQualityScore}
                           <span className="text-xs font-normal text-slate-400">/100</span>
                         </p>
-                        <span className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase ${guestStyles.badge}`}>
+                        <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold uppercase ${guestStyles.badge}`}>
                           {guestQualityScore >= 75
                             ? "Safe to Pitch"
                             : guestQualityScore >= 50
@@ -2589,7 +2589,7 @@ export function StudioOffPageV3Workspace({
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                             {haroWordCount} words
                           </span>
                           <button
@@ -2680,7 +2680,7 @@ export function StudioOffPageV3Workspace({
                                 {prPack.linkableAssets.map((asset, idx) => (
                                   <div key={idx} className="flex flex-wrap items-start justify-between gap-3 p-4 text-xs">
                                     <div className="min-w-0 flex-1">
-                                      <span className="rounded bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#3B5BDB] dark:text-[#8BA3FF]">
+                                      <span className="rounded bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-bold uppercase text-[#3B5BDB] dark:text-[#8BA3FF]">
                                         {asset.assetFormat}
                                       </span>
                                       <p className="mt-1.5 font-bold text-slate-900 dark:text-white">

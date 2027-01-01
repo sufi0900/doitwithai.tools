@@ -66,7 +66,7 @@ export function StudioErrorAlert({
               {title}
             </p>
             {code && (
-              <span className="rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-rose-700 dark:text-rose-300">
+              <span className="rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 font-mono text-xs font-medium text-rose-700 dark:text-rose-300">
                 {code}
               </span>
             )}

@@ -9,20 +9,20 @@ import { ChevronDown, Download, ExternalLink, Wrench } from "lucide-react";
  * dark mode and crisp editorial light mode established in /studio/writer.
  */
 export const STUDIO_TOKENS = {
-  canvas: "min-h-full bg-[#F8FAFC] text-slate-900 dark:bg-[#14171D] dark:text-slate-100",
+  canvas: "min-h-full bg-[#F2F5FA] text-slate-900 dark:bg-[#12161F] dark:text-slate-100",
   container: "mx-auto w-full max-w-[1320px] space-y-6 px-4 py-6 sm:px-6",
-  card: "rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24]",
-  hairline: "border-slate-200 dark:border-white/[0.08]",
+  card: "rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_8px_22px_-14px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#181C26] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.58)]",
+  hairline: "border-slate-200/90 dark:border-white/[0.08]",
   primaryBtn:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]",
+    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#3B5BDB] px-3.5 py-2 text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.14)] transition hover:bg-[#364FC7] dark:bg-[#4F6BFF] dark:hover:bg-[#435EE8]",
   secondaryBtn:
-    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white",
+    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:shadow-none dark:hover:border-white/20 dark:hover:bg-white/[0.08] dark:hover:text-white",
   ghostBtn:
     "inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white",
   input:
-    "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#14171D] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#4F6BFF]",
+    "h-9 w-full rounded-lg border border-slate-200/90 bg-white px-3 text-[13px] text-slate-900 placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:border-[#3B5BDB] focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/15 dark:border-white/10 dark:bg-[#14171D] dark:text-slate-100 dark:placeholder:text-slate-500 dark:shadow-none dark:focus:border-[#4F6BFF]",
   select:
-    "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#181C24] dark:text-slate-200 dark:focus:border-[#4F6BFF]",
+    "h-9 rounded-lg border border-slate-200/90 bg-white px-2.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:border-[#3B5BDB] focus:outline-none dark:border-white/10 dark:bg-[#181C26] dark:text-slate-200 dark:shadow-none dark:focus:border-[#4F6BFF]",
 } as const;
 
 export function StudioPageCanvas({
@@ -177,9 +177,9 @@ export function StudioKpiStrip({ items }: { items: StudioKpiItem[] }) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#181C24]"
+          className="rounded-xl border border-slate-200/90 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_8px_20px_-14px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#181C26] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_10px_24px_-14px_rgba(0,0,0,0.55)]"
         >
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
             {item.label}
           </p>
           <p
@@ -225,7 +225,7 @@ export function StudioStatusBadge({
           : "bg-slate-400";
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
       <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} aria-hidden="true" />
       <span>{label}</span>
     </span>
@@ -244,7 +244,7 @@ export function StudioTableShell({
 }) {
   return (
     <div
-      className={`overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181C24] ${className}`}
+      className={`overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_8px_22px_-14px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#181C26] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_28px_-16px_rgba(0,0,0,0.58)] ${className}`}
     >
       <div className="overflow-x-auto">{children}</div>
     </div>
@@ -307,7 +307,7 @@ export function StudioQuickToolsDropdown({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
+          className="absolute right-0 z-40 mt-2 w-60 origin-top-right animate-studioPopoverIn rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl motion-reduce:animate-none dark:border-white/10 dark:bg-[#1E2433]"
         >
           {items.map((item) =>
             item.onClick ? (
@@ -399,7 +399,7 @@ export function StudioExportMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1B1F27]"
+          className="absolute right-0 z-40 mt-2 w-52 origin-top-right animate-studioPopoverIn rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl motion-reduce:animate-none dark:border-white/10 dark:bg-[#1E2433]"
         >
           {options.map((opt) => (
             <button
@@ -415,7 +415,7 @@ export function StudioExportMenu({
             >
               <span>{opt.label}</span>
               {opt.hint && (
-                <span className="text-[10px] uppercase text-slate-400">{opt.hint}</span>
+                <span className="text-[11px] uppercase text-slate-400">{opt.hint}</span>
               )}
             </button>
           ))}

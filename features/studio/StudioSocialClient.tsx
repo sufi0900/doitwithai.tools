@@ -9,7 +9,6 @@ import { StudioUpgradeCard } from "./ui/StudioUpgradeCard";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import JSZip from "jszip";
 import {
   ArrowLeft,
   ArrowRight,
@@ -826,6 +825,7 @@ export default function StudioSocialClient() {
     if (!selectedSource || !activePreview.svg) return;
     setExportBusy("Packaging ZIP...");
     try {
+      const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
       zip.file("caption.txt", captionText);
       if (structuredPayload) {
@@ -895,7 +895,7 @@ export default function StudioSocialClient() {
                       setNewKeyword(kw.keyword);
                       setNewHeadline(kw.suggestedTitle);
                     }}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-white"
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-[#4F6BFF] dark:hover:text-white"
                   >
                     {kw.keyword}
                   </button>
@@ -1319,7 +1319,7 @@ export default function StudioSocialClient() {
                         <div>
                           <div className="bg-slate-100/80 p-3 dark:bg-[#11141A]">
                             <div className="mb-2 flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#181C24] dark:text-slate-300">
                                 <SocialBrandIcon channel={channel} size={11} />
                                 <span>{styleLabel}</span>
                               </span>

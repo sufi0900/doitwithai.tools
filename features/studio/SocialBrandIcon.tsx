@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 export interface SocialBrandStyleMeta {
   color: string;
@@ -14,7 +14,8 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     color: "#E1306C",
     tintBg: "rgba(225, 48, 108, 0.14)",
     borderTint: "rgba(225, 48, 108, 0.38)",
-    gradientCss: "linear-gradient(135deg, #F58529 0%, #DD2A7B 55%, #8134AF 100%)",
+    gradientCss:
+      "linear-gradient(135deg, #FEDA75 0%, #FA7E1E 28%, #D62976 62%, #962FBF 85%, #4F5BD5 100%)",
   },
   Facebook: {
     color: "#1877F2",
@@ -27,9 +28,9 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     borderTint: "rgba(10, 102, 194, 0.42)",
   },
   X: {
-    color: "#1D9BF0",
-    tintBg: "rgba(29, 155, 240, 0.14)",
-    borderTint: "rgba(29, 155, 240, 0.38)",
+    color: "#0F1419",
+    tintBg: "rgba(15, 20, 25, 0.14)",
+    borderTint: "rgba(148, 163, 184, 0.35)",
   },
   Pinterest: {
     color: "#E60023",
@@ -42,15 +43,14 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     borderTint: "rgba(255, 0, 0, 0.38)",
   },
   TikTok: {
-    color: "#FE2C55",
+    color: "#111116",
     tintBg: "rgba(254, 44, 85, 0.14)",
     borderTint: "rgba(254, 44, 85, 0.38)",
-    gradientCss: "linear-gradient(135deg, #25F4EE 0%, #000000 45%, #FE2C55 100%)",
   },
   Threads: {
-    color: "#A855F7",
-    tintBg: "rgba(168, 85, 247, 0.14)",
-    borderTint: "rgba(168, 85, 247, 0.38)",
+    color: "#111116",
+    tintBg: "rgba(148, 163, 184, 0.16)",
+    borderTint: "rgba(148, 163, 184, 0.38)",
   },
   Reddit: {
     color: "#FF4500",
@@ -78,14 +78,14 @@ export const SOCIAL_BRAND_META: Record<string, SocialBrandStyleMeta> = {
     borderTint: "rgba(255, 103, 25, 0.38)",
   },
   Medium: {
-    color: "#10B981",
-    tintBg: "rgba(16, 185, 129, 0.14)",
-    borderTint: "rgba(16, 185, 129, 0.38)",
+    color: "#121212",
+    tintBg: "rgba(148, 163, 184, 0.16)",
+    borderTint: "rgba(148, 163, 184, 0.35)",
   },
   All: {
-    color: "#5271FF",
-    tintBg: "rgba(82, 113, 255, 0.14)",
-    borderTint: "rgba(82, 113, 255, 0.38)",
+    color: "#3B5BDB",
+    tintBg: "rgba(59, 91, 219, 0.14)",
+    borderTint: "rgba(59, 91, 219, 0.38)",
   },
 };
 
@@ -93,9 +93,15 @@ export function getSocialBrandMeta(channel: string): SocialBrandStyleMeta {
   return SOCIAL_BRAND_META[channel] || SOCIAL_BRAND_META.All!;
 }
 
+/**
+ * Official Full-Color Filled Brand Icons (Buffer / Ahrefs / Linear grade).
+ * Every platform renders its authentic filled brand container + crisp vector mark
+ * so Pinterest, LinkedIn, Instagram, YouTube, TikTok, Facebook, Substack, Bluesky,
+ * Threads, X, Medium, Reddit, and Quora are immediately recognizable at any size.
+ */
 export function SocialBrandIcon({
   channel,
-  size = 15,
+  size = 18,
   className = "",
   withBadge = false,
   solidColor,
@@ -106,323 +112,433 @@ export function SocialBrandIcon({
   withBadge?: boolean;
   solidColor?: string;
 }) {
+  const uid = useId().replace(/:/g, "");
   const meta = getSocialBrandMeta(channel);
-  const iconColor = solidColor || (withBadge ? "#FFFFFF" : meta.color);
+  const effectiveSize = withBadge ? Math.max(size + 14, 34) : Math.max(size, 16);
+  const mono = Boolean(solidColor);
 
-  const glyph = (() => {
+  const renderBrandSvg = (px: number) => {
     switch (channel) {
-      case "Instagram":
+      case "Instagram": {
+        const gradId = `ig-grad-${uid}`;
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
+            {!mono && (
+              <defs>
+                <linearGradient id={gradId} x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#FEDA75" />
+                  <stop offset="28%" stopColor="#FA7E1E" />
+                  <stop offset="60%" stopColor="#D62976" />
+                  <stop offset="85%" stopColor="#962FBF" />
+                  <stop offset="100%" stopColor="#4F5BD5" />
+                </linearGradient>
+              </defs>
+            )}
             <rect
-              x="2.5"
-              y="2.5"
-              width="19"
-              height="19"
-              rx="5.5"
-              stroke={iconColor}
-              strokeWidth="2.1"
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="6"
+              fill={mono ? solidColor : `url(#${gradId})`}
             />
-            <circle
-              cx="12"
-              cy="12"
-              r="4.3"
-              stroke={iconColor}
-              strokeWidth="2.1"
+            <rect
+              x="5.3"
+              y="5.3"
+              width="13.4"
+              height="13.4"
+              rx="4"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
             />
-            <circle cx="17.5" cy="6.5" r="1.4" fill={iconColor} />
+            <circle cx="12" cy="12" r="3.2" stroke="#FFFFFF" strokeWidth="1.8" />
+            <circle cx="16.1" cy="7.9" r="1.05" fill="#FFFFFF" />
           </svg>
         );
+      }
+
       case "Facebook":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
+            <circle cx="12" cy="12" r="11" fill={mono ? solidColor : "#1877F2"} />
             <path
-              d="M14.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8.4V13h2.7v8h3.4Z"
-              fill={iconColor}
+              d="M15.15 15.25l.47-3.07h-2.95v-2c0-.84.41-1.66 1.73-1.66h1.34V5.9s-1.22-.21-2.38-.21c-2.43 0-4.01 1.47-4.01 4.14v2.35H6.65v3.07h2.7v7.42c.54.09 1.1.13 1.67.13s1.13-.04 1.65-.13v-7.42h2.48Z"
+              fill="#FFFFFF"
             />
           </svg>
         );
+
       case "LinkedIn":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
             <rect
-              x="2.5"
-              y="2.5"
-              width="19"
-              height="19"
-              rx="4"
-              stroke={iconColor}
-              strokeWidth="2"
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5"
+              fill={mono ? solidColor : "#0A66C2"}
             />
-            <circle cx="7.8" cy="8.2" r="1.35" fill={iconColor} />
-            <rect x="6.7" y="10.8" width="2.2" height="6.8" rx="0.6" fill={iconColor} />
+            <circle cx="7.2" cy="7.3" r="1.65" fill="#FFFFFF" />
+            <rect x="5.75" y="10.2" width="2.9" height="8.5" rx="0.5" fill="#FFFFFF" />
             <path
-              d="M11.2 10.8h2.1v1c.5-.7 1.3-1.2 2.4-1.2 1.9 0 3.1 1.2 3.1 3.5v3.5h-2.2v-3.2c0-1.1-.5-1.8-1.5-1.8-1 0-1.7.7-1.7 1.8v3.2h-2.2v-6.8Z"
-              fill={iconColor}
+              d="M10.8 10.2h2.75v1.18h.04c.38-.72 1.32-1.48 2.72-1.48 2.91 0 3.45 1.91 3.45 4.4v4.4h-2.88v-3.9c0-.93-.02-2.13-1.3-2.13-1.3 0-1.5 1.02-1.5 2.06v3.97H10.8v-8.5Z"
+              fill="#FFFFFF"
             />
           </svg>
         );
-      case "X":
-        return (
-          <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className={className}
-          >
-            <path
-              d="M18.2 3.5h3l-6.6 7.5 7.7 9.5h-6l-4.7-6.1-5.4 6.1H3.1l7-8-7.4-9h6.2l4.2 5.5 5.1-5.5Zm-1.1 15.2h1.7L8 5.2H6.2l10.9 13.5Z"
-              fill={iconColor}
-            />
-          </svg>
-        );
+
       case "Pinterest":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
-            <circle
-              cx="12"
-              cy="12"
-              r="9.5"
-              stroke={iconColor}
-              strokeWidth="2"
-            />
+            <circle cx="12" cy="12" r="11" fill={mono ? solidColor : "#E60023"} />
             <path
-              d="M10.4 18.8c-.2-1 .1-2.2.5-3.4l.8-3.3s-.2-.4-.2-1c0-1 .6-1.7 1.3-1.7.6 0 .9.5.9 1 0 .6-.4 1.6-.6 2.5-.2.7.4 1.3 1.1 1.3 1.3 0 2.3-1.4 2.3-3.4 0-1.8-1.3-3-3.1-3-2.1 0-3.4 1.6-3.4 3.2 0 .6.2 1.3.5 1.7.1.1.1.2.1.3l-.2.8c0 .1-.1.2-.3.1-1-.5-1.6-1.9-1.6-3.1 0-2.5 1.8-4.8 5.3-4.8 2.8 0 4.9 2 4.9 4.6 0 2.8-1.7 5-4.1 5-.8 0-1.6-.4-1.8-.9l-.5 2c-.2.7-.7 1.5-1.1 2l-.9-.9Z"
-              fill={iconColor}
+              d="M12.22 5.2c-3.75 0-5.82 2.48-5.82 5.18 0 1.25.67 2.81 1.75 3.31.16.08.25.04.29-.12.03-.12.18-.74.25-1.02.02-.09.01-.17-.06-.26-.36-.43-.64-1.22-.64-1.96 0-1.89 1.44-3.72 3.89-3.72 2.12 0 3.6 1.44 3.6 3.51 0 2.34-1.18 3.96-2.72 3.96-.85 0-1.49-.7-1.28-1.56.24-1.03.72-2.14.72-2.88 0-.66-.36-1.22-1.09-1.22-.86 0-1.56.89-1.56 2.09 0 .76.26 1.28.26 1.28l-1.04 4.4c-.27 1.15-.02 2.57.01 2.71.02.09.11.11.17.04.09-.11 1.19-1.56 1.56-2.99.11-.42.63-2.46.63-2.46.32.6 1.24 1.12 2.22 1.12 2.92 0 4.91-2.66 4.91-6.22 0-2.69-2.29-5.19-5.85-5.19Z"
+              fill="#FFFFFF"
             />
           </svg>
         );
+
       case "YouTube":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
             <rect
-              x="2"
-              y="4.8"
-              width="20"
-              height="14.4"
-              rx="4.2"
-              stroke={iconColor}
-              strokeWidth="2"
+              x="1"
+              y="3.5"
+              width="22"
+              height="17"
+              rx="5"
+              fill={mono ? solidColor : "#FF0000"}
             />
-            <path d="M10 9.1L15.8 12 10 14.9V9.1Z" fill={iconColor} />
+            <path d="M9.8 8.6L16.2 12L9.8 15.4V8.6Z" fill="#FFFFFF" />
           </svg>
         );
+
       case "TikTok":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#111116"}
+              stroke={mono ? "none" : "rgba(255,255,255,0.14)"}
+              strokeWidth="0.8"
+            />
+            {!mono && (
+              <>
+                <path
+                  d="M14.3 5.2v8.4a3.1 3.1 0 1 1-2.2-2.96V8.4a5.3 5.3 0 1 0 4.4 5.22V9.3a5.5 5.5 0 0 0 3 .86V7.95a3.5 3.5 0 0 1-3-2.75h-2.2Z"
+                  fill="#25F4EE"
+                  transform="translate(-0.7,-0.55)"
+                />
+                <path
+                  d="M14.3 5.2v8.4a3.1 3.1 0 1 1-2.2-2.96V8.4a5.3 5.3 0 1 0 4.4 5.22V9.3a5.5 5.5 0 0 0 3 .86V7.95a3.5 3.5 0 0 1-3-2.75h-2.2Z"
+                  fill="#FE2C55"
+                  transform="translate(0.65,0.55)"
+                />
+              </>
+            )}
             <path
-              d="M14.8 3.5v10.2a3.8 3.8 0 1 1-2.8-3.67V7.4a6.4 6.4 0 1 0 5.4 6.3V8.6a6.8 6.8 0 0 0 3.6 1.05V7.1a4.3 4.3 0 0 1-3.6-3.6h-2.6Z"
-              fill={iconColor}
+              d="M14.3 5.2v8.4a3.1 3.1 0 1 1-2.2-2.96V8.4a5.3 5.3 0 1 0 4.4 5.22V9.3a5.5 5.5 0 0 0 3 .86V7.95a3.5 3.5 0 0 1-3-2.75h-2.2Z"
+              fill="#FFFFFF"
             />
           </svg>
         );
+
+      case "X":
+        return (
+          <svg
+            width={px}
+            height={px}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={`shrink-0 ${className}`}
+          >
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#0F1419"}
+              stroke={mono ? "none" : "rgba(255,255,255,0.16)"}
+              strokeWidth="0.8"
+            />
+            <path
+              d="M16.6 5.6h2.25l-4.92 5.62 5.79 7.18h-4.53l-3.55-4.64-4.06 4.64H5.33l5.26-6.01-5.56-6.79h4.65l3.21 4.24 3.71-4.24Zm-.79 11.49h1.25L8.96 6.84H7.62l8.19 10.25Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        );
+
       case "Threads":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
-            <path
-              d="M16.5 10.6c-.4-2.2-2-3.4-4.3-3.4-2.7 0-4.7 2-4.7 4.8 0 2.9 2 4.8 4.8 4.8 2.2 0 3.7-1 4.4-2.5m-1.7-2.4c-.3 1.4-1.3 2.3-2.6 2.3-1.2 0-2.1-.8-2.1-2s.9-2 2.2-2c1.5 0 2.5 1.1 2.5 2.7 0 2.2-1.2 3.8-3.2 4.3"
-              stroke={iconColor}
-              strokeWidth="2"
-              strokeLinecap="round"
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#121218"}
+              stroke={mono ? "none" : "rgba(255,255,255,0.16)"}
+              strokeWidth="0.8"
             />
-            <circle cx="12" cy="12" r="9.5" stroke={iconColor} strokeWidth="1.8" />
-          </svg>
-        );
-      case "Reddit":
-        return (
-          <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className={className}
-          >
-            <circle cx="12" cy="13.5" r="7" stroke={iconColor} strokeWidth="2" />
-            <path d="M12 6.5l1.5-3.3 3.2.8" stroke={iconColor} strokeWidth="1.9" strokeLinecap="round" />
-            <circle cx="9.6" cy="13" r="1" fill={iconColor} />
-            <circle cx="14.4" cy="13" r="1" fill={iconColor} />
-            <path d="M9.7 16c.7.6 1.5.9 2.3.9s1.6-.3 2.3-.9" stroke={iconColor} strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        );
-      case "Quora":
-        return (
-          <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className={className}
-          >
-            <circle cx="11.5" cy="11.2" r="7.2" stroke={iconColor} strokeWidth="2.1" />
             <path
-              d="M14.2 14.8l4.3 4.7"
-              stroke={iconColor}
-              strokeWidth="2.2"
-              strokeLinecap="round"
+              d="M16.25 11.05c-.12-.06-.25-.11-.38-.16-.22-2.22-1.45-3.49-3.67-3.5-1.48-.01-2.66.62-3.28 1.66l1.36.93c.42-.64 1.15-.97 1.92-.96 1.12.01 1.85.56 2.02 1.65-.63-.11-1.3-.14-2-.1-2.01.11-3.3 1.27-3.22 2.89.04.86.45 1.61 1.14 2.11.6.44 1.38.65 2.19.6 1.07-.06 1.92-.47 2.51-1.22.46-.58.75-1.34.86-2.29.53.32.92.75 1.14 1.27.38.9.4 2.38-.78 3.55-1.05 1.04-2.32 1.49-4.22 1.51-2.12-.02-3.72-.7-4.76-2.03-.98-1.25-1.49-3.04-1.51-5.32.02-2.28.53-4.07 1.51-5.32 1.04-1.33 2.64-2.01 4.76-2.03 2.13.02 3.76.7 4.84 2.04.52.65.91 1.43 1.16 2.33l1.52-.4c-.31-1.15-.8-2.14-1.48-2.98-1.37-1.69-3.39-2.56-6.03-2.58h-.02c-2.63.02-4.63.89-5.95 2.58C5.67 6.99 5.02 9.1 5 11.65v.02c.02 2.55.67 4.66 1.92 6.27 1.32 1.69 3.32 2.56 5.95 2.58h.02c2.33-.02 4-.63 5.36-1.97 1.78-1.76 1.72-3.97 1.13-5.33-.41-.96-1.21-1.73-2.13-2.17Zm-3.98 3.53c-.9.05-1.83-.35-1.87-1.21-.03-.64.46-1.34 1.94-1.43.17-.01.34-.02.51-.02.54 0 1.05.05 1.51.16-.17 2.12-1.18 2.44-2.09 2.5Z"
+              fill="#FFFFFF"
             />
           </svg>
         );
-      case "Bluesky":
-        return (
-          <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className={className}
-          >
-            <path
-              d="M5.7 4.4c2.4 1.8 5 5.4 6.3 7.6 1.3-2.2 3.9-5.8 6.3-7.6 1.7-1.3 4.2-2.2 4.2.8 0 .6-.3 5.1-.5 5.8-.7 2.4-3.1 3-5.3 2.6 3.8.6 4.8 2.8 2.7 4.9-4 4-5.7-1-6.2-2.4-.1-.3-.2-.4-.2-.3 0-.1-.1 0-.2.3-.5 1.4-2.2 6.4-6.2 2.4-2.1-2.1-1.1-4.3 2.7-4.9-2.2.4-4.6-.2-5.3-2.6-.2-.7-.5-5.2-.5-5.8 0-3 2.5-2.1 4.2-.8Z"
-              fill={iconColor}
-            />
-          </svg>
-        );
+
       case "Substack":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
-            <path d="M4 4h16v2.6H4V4Zm0 4.4h16V11H4V8.4Zm0 4.4h16V21l-8-4.5L4 21v-8.2Z" fill={iconColor} />
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#FF6719"}
+            />
+            <path
+              d="M6.2 5.7h11.6v1.9H6.2V5.7Zm0 3.2h11.6v1.9H6.2V8.9Zm0 3.2h11.6v6.5L12 15.35 6.2 18.6v-6.5Z"
+              fill="#FFFFFF"
+            />
           </svg>
         );
+
       case "Medium":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
-            <ellipse cx="6.5" cy="12" rx="4.5" ry="5.5" fill={iconColor} />
-            <ellipse cx="14.2" cy="12" rx="2.3" ry="5.1" fill={iconColor} />
-            <ellipse cx="19.3" cy="12" rx="1.1" ry="4.5" fill={iconColor} />
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#121216"}
+              stroke={mono ? "none" : "rgba(255,255,255,0.16)"}
+              strokeWidth="0.8"
+            />
+            <ellipse cx="7.4" cy="12" rx="3.9" ry="4.1" fill="#FFFFFF" />
+            <ellipse cx="14.1" cy="12" rx="2.0" ry="3.85" fill="#FFFFFF" />
+            <ellipse cx="18.3" cy="12" rx="0.95" ry="3.45" fill="#FFFFFF" />
           </svg>
         );
+
+      case "Bluesky":
+        return (
+          <svg
+            width={px}
+            height={px}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={`shrink-0 ${className}`}
+          >
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#0085FF"}
+            />
+            <path
+              d="M7.2 6.5c1.85 1.38 3.85 4.18 4.8 5.95.95-1.77 2.95-4.57 4.8-5.95 1.32-.98 3.2-1.72 3.2.62 0 .46-.25 3.9-.4 4.46-.53 1.85-2.38 2.33-4.05 2.02 2.9.48 3.65 2.13 2.05 3.76-3.05 3.1-4.38-.78-4.72-1.85-.06-.2-.1-.29-.12-.22-.02-.07-.06.02-.12.22-.34 1.07-1.67 4.95-4.72 1.85-1.6-1.63-.85-3.28 2.05-3.76-1.67.31-3.52-.17-4.05-2.02-.15-.56-.4-4-.4-4.46 0-2.34 1.88-1.6 3.2-.62Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        );
+
+      case "Reddit":
+        return (
+          <svg
+            width={px}
+            height={px}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={`shrink-0 ${className}`}
+          >
+            <circle cx="12" cy="12" r="11" fill={mono ? solidColor : "#FF4500"} />
+            <path
+              d="M17.8 12.1a1.55 1.55 0 0 0-2.6-1.13 7.6 7.6 0 0 0-3.1-.88l.53-2.5 1.74.37a1.1 1.1 0 1 0 .14-.64l-1.95-.41a.32.32 0 0 0-.38.25l-.59 2.78a7.6 7.6 0 0 0-3.13.88 1.55 1.55 0 1 0-1.7 2.53 3.1 3.1 0 0 0-.04.47c0 2.38 2.76 4.3 6.18 4.3 3.42 0 6.18-1.92 6.18-4.3 0-.16-.01-.32-.04-.47a1.55 1.55 0 0 0 .86-1.25Z"
+              fill="#FFFFFF"
+            />
+            <circle cx="9.7" cy="13.2" r="0.95" fill={mono ? "#111" : "#FF4500"} />
+            <circle cx="14.3" cy="13.2" r="0.95" fill={mono ? "#111" : "#FF4500"} />
+            <path
+              d="M9.7 15.5c.65.5 1.45.75 2.3.75s1.65-.25 2.3-.75"
+              stroke={mono ? "#111" : "#FF4500"}
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        );
+
+      case "Quora":
+        return (
+          <svg
+            width={px}
+            height={px}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className={`shrink-0 ${className}`}
+          >
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#B92B27"}
+            />
+            <path
+              d="M12.1 5.6c-3.45 0-6.1 2.48-6.1 5.85 0 3.32 2.62 5.75 6.02 5.75.7 0 1.38-.1 2.01-.32.56.78 1.24 1.52 2.35 1.52.8 0 1.42-.38 1.72-.94l-.68-.86c-.2.22-.42.34-.7.34-.5 0-.86-.44-1.24-1.08 1.62-1.06 2.67-2.77 2.67-4.41 0-3.37-2.62-5.85-6.05-5.85Zm0 9.65c-1.88 0-3.22-1.56-3.22-3.8 0-2.25 1.34-3.85 3.22-3.85 1.88 0 3.2 1.6 3.2 3.85 0 1.18-.38 2.2-1.01 2.9-.53-.67-1.18-1.14-2.06-1.14-.72 0-1.32.34-1.7.82l.68.82c.25-.22.52-.32.8-.32.42 0 .74.26 1.07.72h-.98Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        );
+
       case "Email":
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
             <rect
-              x="2.5"
-              y="4.5"
-              width="19"
-              height="15"
-              rx="3"
-              stroke={iconColor}
-              strokeWidth="2"
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : "#10B981"}
             />
-            <path
-              d="M3.5 6.5L12 13l8.5-6.5"
-              stroke={iconColor}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <rect x="5" y="7" width="14" height="10" rx="2" stroke="#FFFFFF" strokeWidth="1.8" />
+            <path d="M5.8 8.3L12 12.8l6.2-4.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         );
+
       default:
         return (
           <svg
-            width={size}
-            height={size}
+            width={px}
+            height={px}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            className={className}
+            className={`shrink-0 ${className}`}
           >
-            <circle cx="18" cy="5" r="2.8" stroke={iconColor} strokeWidth="2" />
-            <circle cx="6" cy="12" r="2.8" stroke={iconColor} strokeWidth="2" />
-            <circle cx="18" cy="19" r="2.8" stroke={iconColor} strokeWidth="2" />
+            <rect
+              x="1"
+              y="1"
+              width="22"
+              height="22"
+              rx="5.5"
+              fill={mono ? solidColor : meta.color}
+            />
+            <circle cx="16.2" cy="7.2" r="2" fill="#FFFFFF" />
+            <circle cx="7.8" cy="12" r="2" fill="#FFFFFF" />
+            <circle cx="16.2" cy="16.8" r="2" fill="#FFFFFF" />
             <path
-              d="M8.5 10.7l7-4.4m-7 7l7 4.4"
-              stroke={iconColor}
-              strokeWidth="2"
+              d="M9.6 11l4.8-2.8m-4.8 4.8 4.8 2.8"
+              stroke="#FFFFFF"
+              strokeWidth="1.7"
               strokeLinecap="round"
             />
           </svg>
         );
     }
-  })();
+  };
 
-  if (!withBadge) return glyph;
+  if (!withBadge) {
+    return renderBrandSvg(effectiveSize);
+  }
 
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-xl shadow-xs"
+      className="inline-flex shrink-0 items-center justify-center rounded-xl shadow-[0_6px_16px_-6px_rgba(15,23,42,0.35)]"
       style={{
-        width: size + 16,
-        height: size + 16,
-        background: meta.gradientCss || meta.color,
+        width: effectiveSize,
+        height: effectiveSize,
       }}
     >
-      {glyph}
+      {renderBrandSvg(effectiveSize)}
     </span>
   );
 }

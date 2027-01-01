@@ -123,7 +123,7 @@ export default function PricingPageClient() {
               }`}
             >
               <span>Yearly Founding Pass</span>
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-600 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-300">
                 Save 45%
               </span>
             </button>

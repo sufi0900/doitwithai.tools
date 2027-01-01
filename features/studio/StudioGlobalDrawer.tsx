@@ -377,7 +377,7 @@ function DoItAiThinkingCard({
             <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" style={{ animation: "studioCopilotDot 1.1s ease-in-out 360ms infinite" }} />
           </span>
         </div>
-        <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#5271FF] dark:text-[#9aabff]">
+        <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-xs font-bold tabular-nums text-[#5271FF] dark:text-[#9aabff]">
           Step {stepIdx + 1}/{stages.length}
         </span>
       </div>
@@ -1054,7 +1054,7 @@ export function DoItAiWorkspace({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-sm font-bold">DoIt AI</span>
-                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                  <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
                     Studio
                   </span>
                 </div>
@@ -1075,7 +1075,7 @@ export function DoItAiWorkspace({
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
-            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="mb-2 px-2 text-xs font-bold uppercase tracking-wider text-slate-400">
               Saved Chats ({threads.length})
             </p>
             {threads.length > 0 ? (
@@ -1102,7 +1102,7 @@ export function DoItAiWorkspace({
                         />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-semibold">{thr.title}</p>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             {thr.messages.length} msgs ·{" "}
                             {formatThreadTime(thr.updatedAtIso)}
                           </p>
@@ -1149,7 +1149,7 @@ export function DoItAiWorkspace({
                       : "DoIt AI Workspace"
                     : "DoIt AI"}
                 </h2>
-                <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF] dark:text-[#9aabff]">
+                <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-xs font-bold text-[#5271FF] dark:text-[#9aabff]">
                   Studio
                 </span>
               </div>
@@ -1177,7 +1177,7 @@ export function DoItAiWorkspace({
               <History size={13} />
               <span className="hidden sm:inline">History</span>
               {threads.length > 0 && (
-                <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                <span className="rounded-full bg-slate-200 px-1.5 text-xs font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
                   {threads.length}
                 </span>
               )}
@@ -1259,7 +1259,7 @@ export function DoItAiWorkspace({
                         />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-semibold">{thr.title}</p>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             {thr.messages.length} msgs ·{" "}
                             {formatThreadTime(thr.updatedAtIso)}
                           </p>
@@ -1455,7 +1455,7 @@ export function DoItAiWorkspace({
                               Studio Workspace &amp; Quick Navigation
                             </span>
                             {msg.workspaceHighlights && (
-                              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                                 <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200">
                                   {msg.workspaceHighlights.articleCount}{" "}
                                   Articles
@@ -1532,7 +1532,7 @@ export function DoItAiWorkspace({
                               >
                                 <div>
                                   {tool.category && (
-                                    <span className="inline-block rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5271FF] dark:text-[#9aabff]">
+                                    <span className="inline-block rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-[#5271FF] dark:text-[#9aabff]">
                                       {tool.category}
                                     </span>
                                   )}
@@ -1605,7 +1605,7 @@ export function DoItAiWorkspace({
                                   ) : null}
                                   <div className="flex flex-1 flex-col justify-between p-3.5">
                                     <div>
-                                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                                         {art.badge || "Do It With AI Tools"}
                                       </span>
                                       <h4 className="mt-1 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">
@@ -1665,7 +1665,7 @@ export function DoItAiWorkspace({
                                       loading="lazy"
                                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                                     />
-                                    <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
+                                    <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-xs font-semibold text-white backdrop-blur-xs">
                                       <ZoomIn size={11} />
                                       Enlarge
                                     </span>
@@ -1734,7 +1734,7 @@ export function DoItAiWorkspace({
                                   <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                       <div className="flex items-center gap-2">
-                                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-xs font-bold text-amber-600 dark:text-amber-400">
                                           {idx + 1}
                                         </span>
                                         <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white">
@@ -1742,7 +1742,7 @@ export function DoItAiWorkspace({
                                         </h4>
                                       </div>
                                       {p.category && (
-                                        <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+                                        <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
                                           {p.category}
                                         </span>
                                       )}
@@ -1780,7 +1780,7 @@ export function DoItAiWorkspace({
                       {/* 9. Live Web Grounded Sources */}
                       {msg.liveWebSources && msg.liveWebSources.length > 0 && (
                         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3">
-                          <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                             <Globe size={11} />
                             Live Web Grounded Sources
                           </p>
@@ -1872,7 +1872,7 @@ export function DoItAiWorkspace({
                               art.title,
                             )
                           }
-                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                          className="rounded border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
                         >
                           Article
                         </button>
@@ -1886,7 +1886,7 @@ export function DoItAiWorkspace({
                               "LinkedIn",
                             )
                           }
-                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                          className="rounded border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
                         >
                           Social
                         </button>
@@ -1899,7 +1899,7 @@ export function DoItAiWorkspace({
                               art.title,
                             )
                           }
-                          className="rounded border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
+                          className="rounded border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-[#5271FF] hover:text-[#5271FF] dark:border-slate-700 dark:text-slate-300"
                         >
                           Email
                         </button>
@@ -1924,13 +1924,13 @@ export function DoItAiWorkspace({
           }}
           className="border-t border-slate-200 px-5 py-3.5 dark:border-slate-800/90"
         >
-          <div className="mb-2 flex items-center justify-between text-[10.5px] text-slate-400 dark:text-slate-500">
+          <div className="mb-2 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
             <span>PII-scrubbed quality logs help improve AI accuracy (30-day retention).</span>
             <button
               type="button"
               disabled={savingPrivacy}
               onClick={() => void toggleAiQualityLogging()}
-              className={`ml-2 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+              className={`ml-2 shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold transition ${
                 aiLoggingEnabled
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
                   : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
@@ -2002,11 +2002,11 @@ export function DoItAiWorkspace({
       {/* Visual Diagram Enlarge Lightbox */}
       {lightboxVisual && (
         <div
-          className="fixed inset-0 z-[10060] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[10060] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm animate-studioBackdropIn motion-reduce:animate-none"
           onClick={() => setLightboxVisual(null)}
         >
           <div
-            className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0B1222] shadow-2xl"
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0B1222] shadow-2xl animate-studioModalIn motion-reduce:animate-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -2107,14 +2107,22 @@ export default function StudioGlobalDrawer({ activeSite }: Props) {
   if (drawer.type !== "open-copilot") return null;
 
   return (
-    <div className="fixed inset-0 z-[10040] flex justify-end bg-slate-950/60 backdrop-blur-xs">
-      <DoItAiWorkspace
-        activeSite={activeSite}
-        mode="drawer"
-        initialPrompt={drawer.prompt || null}
-        autoSendInitial={Boolean(drawer.autoSend)}
-        onCloseDrawer={() => setDrawer({ type: "close" })}
-      />
+    <div
+      className="fixed inset-0 z-[10040] flex justify-end bg-slate-950/60 backdrop-blur-xs animate-studioBackdropIn motion-reduce:animate-none"
+      onClick={() => setDrawer({ type: "close" })}
+    >
+      <div
+        className="flex h-full w-full justify-end animate-studioDrawerIn motion-reduce:animate-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DoItAiWorkspace
+          activeSite={activeSite}
+          mode="drawer"
+          initialPrompt={drawer.prompt || null}
+          autoSendInitial={Boolean(drawer.autoSend)}
+          onCloseDrawer={() => setDrawer({ type: "close" })}
+        />
+      </div>
     </div>
   );
 }

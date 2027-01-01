@@ -1410,7 +1410,7 @@ export default function StudioKeywordsClient() {
       {activeSite && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-500/20 bg-indigo-500/[0.05] px-3.5 py-2 text-xs text-slate-700 dark:border-indigo-400/20 dark:bg-indigo-500/[0.08] dark:text-slate-200">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
               <Sparkles size={11} />
               Site Brain Active
             </span>
@@ -1760,9 +1760,9 @@ export default function StudioKeywordsClient() {
           <div className="space-y-3">
             <StudioTableShell>
               <table className="w-full min-w-[760px] lg:min-w-0 divide-y divide-slate-200/80 text-left text-xs dark:divide-white/[0.06]">
-                <thead className="bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
+                <thead className="bg-slate-50/90 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-white/[0.02] dark:text-slate-400">
                   <tr>
-                    <th className="w-10 px-3 py-2.5">
+                    <th className="w-10 px-3.5 py-3">
                       <input
                         type="checkbox"
                         aria-label="Select all keywords on this page"
@@ -1792,11 +1792,11 @@ export default function StudioKeywordsClient() {
                         className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF]"
                       />
                     </th>
-                    <th className="px-4 py-2.5">Keyword &amp; Suggested Article</th>
-                    <th className="px-3 py-2.5">Cluster</th>
-                    <th className="px-3 py-2.5">Intent</th>
-                    <th className="px-3 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="px-4 py-3">Keyword &amp; Suggested Article</th>
+                    <th className="px-3.5 py-3">Cluster</th>
+                    <th className="px-3.5 py-3">Intent</th>
+                    <th className="px-3.5 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
@@ -1855,9 +1855,9 @@ export default function StudioKeywordsClient() {
                           className="size-3.5 rounded border-slate-300 text-[#4F6BFF] focus:ring-[#4F6BFF] disabled:cursor-not-allowed disabled:opacity-40"
                         />
                       </td>
-                      <td className="max-w-md px-4 py-3">
+                      <td className="max-w-md px-4 py-3.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="font-semibold text-slate-900 dark:text-white">
+                          <p className="text-[13px] font-semibold text-slate-900 dark:text-white">
                             {item.keyword}
                           </p>
                           {(() => {
@@ -1865,7 +1865,7 @@ export default function StudioKeywordsClient() {
                             if (!srcMeta) return null;
                             return (
                               <span
-                                className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9.5px] font-semibold ${srcMeta.className}`}
+                                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${srcMeta.className}`}
                               >
                                 {srcMeta.label}
                               </span>
@@ -1878,37 +1878,37 @@ export default function StudioKeywordsClient() {
                                   ? `Weak SERP domains in Top 10: ${item.weakSerpDomains.join(", ")}`
                                   : "User-generated forums detected in Top 10"
                               }
-                              className="inline-flex shrink-0 items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 dark:text-emerald-300"
+                              className="inline-flex shrink-0 items-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
                             >
                               Weak SERP ({item.weakSerpCount})
                             </span>
                           ) : null}
                           {isNewlyAdded && (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#6C83FF]/40 dark:bg-[#4F6BFF]/20 dark:text-[#A5B8FF]">
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#4F6BFF]/30 bg-[#4F6BFF]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#3B5BDB] dark:border-[#6C83FF]/40 dark:bg-[#4F6BFF]/20 dark:text-[#A5B8FF]">
                               <span className="size-1.5 rounded-full bg-[#4F6BFF] dark:bg-[#8DA2FF]" />
                               New
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                           {item.suggestedTitle}
                         </p>
                         {item.articleAngle && (
-                          <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
                             {item.articleAngle}
                           </p>
                         )}
                       </td>
-                      <td className="px-3 py-3">
-                        <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
+                      <td className="px-3.5 py-3.5">
+                        <span className="inline-block rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300">
                           {item.clusterName}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3">
+                      <td className="whitespace-nowrap px-3.5 py-3.5">
                         <span className="capitalize font-medium text-slate-700 dark:text-slate-300">
                           {item.intent}
                         </span>
-                        <span className="block text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                        <span className="mt-0.5 block text-xs tabular-nums text-slate-500 dark:text-slate-400">
                           {[
                             typeof item.searchVolume === "number"
                               ? `${item.searchVolume.toLocaleString()}/mo${
@@ -1948,7 +1948,7 @@ export default function StudioKeywordsClient() {
                                 item.existingOverlapUrl || activeSite?.url || "",
                               )}&keyword=${encodeURIComponent(item.keyword)}`}
                               title="Potential sitemap overlap detected — review existing URL"
-                              className="inline-flex items-center gap-1 rounded-md border border-amber-200/80 bg-amber-50/80 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 hover:underline dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
+                              className="inline-flex items-center gap-1 rounded-md border border-amber-200/80 bg-amber-50/80 px-1.5 py-0.5 text-xs font-medium text-amber-700 hover:underline dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
                             >
                               <AlertCircle size={10.5} /> Review URL
                             </Link>
@@ -1975,7 +1975,7 @@ export default function StudioKeywordsClient() {
                                 type="button"
                                 onClick={() => openSocialModalForKeyword(item)}
                                 title={`${socialLocked} of ${STUDIO_SOCIAL_CHANNELS.length} social platforms generated`}
-                                className="inline-flex items-center gap-1 rounded-md border border-amber-200/70 bg-amber-50/60 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 transition hover:bg-amber-100/70 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300/95 dark:hover:bg-amber-500/20"
+                                className="inline-flex items-center gap-1 rounded-md border border-amber-200/70 bg-amber-50/60 px-1.5 py-0.5 text-xs font-medium text-amber-700 transition hover:bg-amber-100/70 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300/95 dark:hover:bg-amber-500/20"
                               >
                                 <Lock size={9.5} />
                                 <span>{socialLocked}/{STUDIO_SOCIAL_CHANNELS.length} social</span>
@@ -2138,7 +2138,7 @@ export default function StudioKeywordsClient() {
                   <CalendarPlus size={14} />
                   <span>Add to Calendar ({selectedKeywordIds.size})</span>
                   {plannerLocked && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-xs font-bold text-amber-200">
                       <Lock size={9} />
                       Pro+
                     </span>
@@ -2303,11 +2303,11 @@ export default function StudioKeywordsClient() {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
+                              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 dark:bg-white/[0.08] dark:text-slate-300">
                                 {idx + 1}
                               </span>
                               <span
-                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                                className={`shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${
                                   row.role === "pillar"
                                     ? "bg-[#4F6BFF]/12 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#9AABFF]"
                                     : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-slate-300"
@@ -2744,7 +2744,7 @@ export default function StudioKeywordsClient() {
                 <span>Generate Social Post(s)</span>
               </span>
               {lockedCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
                   <Lock size={9} />
                   {lockedCount}/{STUDIO_SOCIAL_CHANNELS.length}
                 </span>
@@ -2768,7 +2768,7 @@ export default function StudioKeywordsClient() {
                   <span>Add to Editorial Planner</span>
                 </span>
                 {plannerLocked && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
                     <Lock size={9} />
                     Pro+
                   </span>
@@ -2999,14 +2999,12 @@ export default function StudioKeywordsClient() {
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 dark:border-white/[0.08] dark:bg-white/[0.04]">
-                            <SocialBrandIcon channel={ch.id} size={15} />
-                          </div>
+                          <SocialBrandIcon channel={ch.id} size={22} />
                           <div className="min-w-0">
                             <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                               {ch.label}
                             </p>
-                            <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                               {ch.aspectLabel}
                             </p>
                           </div>
@@ -3016,7 +3014,7 @@ export default function StudioKeywordsClient() {
                           <div className="flex shrink-0 items-center gap-1.5">
                             {lockedCampaignId ? (
                               <>
-                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300">
                                   <Lock size={10} />
                                   Locked
                                 </span>
@@ -3027,7 +3025,7 @@ export default function StudioKeywordsClient() {
                                     lockedCampaignId,
                                   )}&mode=workbench`}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-[#4F6BFF]/40 hover:text-[#4F6BFF] dark:border-white/10 dark:bg-[#1B1F27] dark:text-slate-200 dark:hover:border-[#6C83FF]/50 dark:hover:text-[#8DA2FF]"
+                                  className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:border-[#4F6BFF]/40 hover:text-[#4F6BFF] dark:border-white/10 dark:bg-[#1B1F27] dark:text-slate-200 dark:hover:border-[#6C83FF]/50 dark:hover:text-[#8DA2FF]"
                                 >
                                   <span>Open</span>
                                   <ExternalLink size={9} />
@@ -3037,7 +3035,7 @@ export default function StudioKeywordsClient() {
                               <Link
                                 href="/studio/usage"
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300"
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300"
                               >
                                 <Lock size={10} />
                                 {socialPostsRemaining === 0

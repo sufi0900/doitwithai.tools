@@ -163,11 +163,11 @@ export function TeammateProfileDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={`${teammate.displayName} profile`}
-      className="fixed inset-0 z-[9990] flex justify-end bg-slate-950/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[9990] flex justify-end bg-slate-950/50 backdrop-blur-[2px] animate-studioBackdropIn motion-reduce:animate-none"
       onClick={onClose}
     >
       <div
-        className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#181C24]"
+        className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-2xl animate-studioDrawerIn motion-reduce:animate-none dark:border-white/10 dark:bg-[#181C26]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -201,16 +201,16 @@ export function TeammateProfileDrawer({
                 </span>
                 {teammate.supportsDirectIntegration && (
                   teammate.integrationConnected ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                      <CheckCircle2 size={10} />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <CheckCircle2 size={11} />
                       <span>OAuth Connected</span>
                     </span>
                   ) : (
                     <Link
                       href="/studio/integrations"
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-500/15 dark:text-amber-300"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/15 dark:text-amber-300"
                     >
-                      <PlugZap size={10} />
+                      <PlugZap size={11} />
                       <span>Not Connected · Connect →</span>
                     </Link>
                   )

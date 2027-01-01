@@ -438,12 +438,12 @@ export function BrandKnowledgeVaultPanel({
             <span className="font-semibold text-slate-900 dark:text-white">
               Brand Knowledge Vault &amp; Voice Rules
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300">
               <Sparkles size={10} />
               {plan?.hybridVectorRagUnlocked === false ? "Keyword RAG" : "Selective Hybrid RAG"}
             </span>
             {plan && (
-              <span className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
+              <span className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
                 {assets.length}
                 {plan.maxAssetsPerSite >= 0 ? ` / ${plan.maxAssetsPerSite}` : ""} assets ({plan.label})
               </span>
@@ -451,13 +451,13 @@ export function BrandKnowledgeVaultPanel({
             {usage && usage.ingestionsLimit >= 0 && (
               <span
                 title="Monthly Vault uploads reset on the 1st of each month. Exact duplicate re-uploads use 0 quota."
-                className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+                className="tabular-nums rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
               >
                 {usage.ingestionsUsed}/{usage.ingestionsLimit} monthly uploads
               </span>
             )}
             {usage && usage.totalIndexedChars > 0 && (
-              <span className="tabular-nums text-[10px] text-slate-400">
+              <span className="tabular-nums text-xs text-slate-400">
                 {Math.max(1, Math.round(usage.totalIndexedChars / 1024))} KB indexed ({usage.totalChunks} chunks)
               </span>
             )}
@@ -651,7 +651,7 @@ export function BrandKnowledgeVaultPanel({
                     <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       Custom Brand Rules, Voice Guardrails &amp; Non-Negotiables
                     </label>
-                    <span className="tabular-nums text-[10px] text-slate-400">
+                    <span className="tabular-nums text-xs text-slate-400">
                       {rawText.length} / {plan?.editorialRulesMaxChars ?? 2500} chars
                     </span>
                   </div>
@@ -1002,14 +1002,14 @@ export function BrandKnowledgeVaultPanel({
                           {asset.title}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${meta.badgeClass}`}
+                          className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                         >
                           {meta.shortLabel}
                         </span>
-                        <span className="rounded-md border border-slate-200/90 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
+                        <span className="rounded-md border border-slate-200/90 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300">
                           {asset.scope === "always_on" ? "Always-On Rule" : "Selective RAG"}
                         </span>
-                        <span className="tabular-nums text-[10px] text-slate-400">
+                        <span className="tabular-nums text-xs text-slate-400">
                           {asset.chunkCount} chunk{asset.chunkCount === 1 ? "" : "s"}
                         </span>
                         {relevance.brandRelevance === "low" && (
@@ -1018,7 +1018,7 @@ export function BrandKnowledgeVaultPanel({
                               relevance.relevanceNote ||
                               "Low topical overlap with your site niche. Selective RAG keeps this out of unrelated articles."
                             }
-                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
                           >
                             <AlertTriangle size={10} />
                             Low Niche Overlap
@@ -1034,7 +1034,7 @@ export function BrandKnowledgeVaultPanel({
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {asset.pillarLabel && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#3B5BDB] dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+                          <span className="inline-flex items-center gap-1 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-xs font-medium text-[#3B5BDB] dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
                             <Layers size={10} />
                             {asset.pillarLabel}
                           </span>
@@ -1042,7 +1042,7 @@ export function BrandKnowledgeVaultPanel({
                         {asset.topicTags.slice(0, 5).map((tag) => (
                           <span
                             key={tag}
-                            className="rounded border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"
+                            className="rounded border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"
                           >
                             {tag}
                           </span>
@@ -1052,7 +1052,7 @@ export function BrandKnowledgeVaultPanel({
                             href={asset.sourceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
                           >
                             <ExternalLink size={10} />
                             <span>Source</span>
@@ -1068,7 +1068,7 @@ export function BrandKnowledgeVaultPanel({
                       <button
                         type="button"
                         onClick={() => setExpandedAssetId(expanded ? null : asset.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                       >
                         <span>{asset.atomicFacts.length} facts</span>
                         {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -1084,7 +1084,7 @@ export function BrandKnowledgeVaultPanel({
                         })
                       }
                       title="Toggle between Always-On Brand Rule and Topic-Scoped Selective RAG"
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:border-[#3B5BDB] hover:text-[#3B5BDB] disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                     >
                       {asset.scope === "always_on" ? "Switch to Selective" : "Pin Always-On"}
                     </button>
@@ -1098,7 +1098,7 @@ export function BrandKnowledgeVaultPanel({
                             allowImagePlacement: !asset.allowImagePlacement,
                           })
                         }
-                        className={`rounded-lg border px-2 py-1 text-[10px] font-semibold disabled:opacity-50 ${
+                        className={`rounded-lg border px-2 py-1 text-xs font-semibold disabled:opacity-50 ${
                           asset.allowImagePlacement
                             ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                             : "border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"
@@ -1112,7 +1112,7 @@ export function BrandKnowledgeVaultPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => void handlePatchAsset(asset, { enabled: !asset.enabled })}
-                      className={`rounded-lg border px-2 py-1 text-[10px] font-semibold disabled:opacity-50 ${
+                      className={`rounded-lg border px-2 py-1 text-xs font-semibold disabled:opacity-50 ${
                         asset.enabled
                           ? "border-[#3B5BDB]/30 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#5271FF]/35 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]"
                           : "border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"
@@ -1132,7 +1132,7 @@ export function BrandKnowledgeVaultPanel({
                               ? "Permanently deletes DB chunks & stored proof image"
                               : "Permanently deletes asset & vector chunks"
                           }
-                          className="rounded-lg border border-rose-500 bg-rose-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                          className="rounded-lg border border-rose-500 bg-rose-600 px-2 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                         >
                           {busy ? "Deleting..." : "Confirm Delete"}
                         </button>
@@ -1140,7 +1140,7 @@ export function BrandKnowledgeVaultPanel({
                           type="button"
                           disabled={busy}
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-medium text-slate-500 hover:text-slate-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                          className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                         >
                           Cancel
                         </button>
@@ -1162,7 +1162,7 @@ export function BrandKnowledgeVaultPanel({
                 {/* Expandable Extracted Atomic Facts */}
                 {expanded && asset.atomicFacts.length > 0 && (
                   <div className="mt-3 rounded-lg border border-slate-200/70 bg-slate-50/70 px-3 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.02]">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Extracted Verifiable Facts ({asset.atomicFacts.length})
                     </p>
                     <ul className="mt-1.5 space-y-1 text-[11px] text-slate-700 dark:text-slate-300">

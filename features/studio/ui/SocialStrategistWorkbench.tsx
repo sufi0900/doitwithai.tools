@@ -200,7 +200,7 @@ function mediaGateBadge(gate: PlatformMediaGate) {
 }
 
 const FIELD_CLS =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#5271FF] focus:outline-none focus:ring-2 focus:ring-[#5271FF]/20 dark:border-white/[0.1] dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500";
+  "w-full rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-[#3B5BDB] focus:outline-none focus:ring-2 focus:ring-[#3B5BDB]/20 dark:border-white/[0.1] dark:bg-[#12161F] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#4F6BFF] dark:focus:ring-[#4F6BFF]/25";
 
 const LABEL_CLS =
   "mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300";
@@ -1034,20 +1034,20 @@ export function SocialStrategistWorkbench({
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <SocialBrandIcon channel={cartridge.brandIconKey} size={22} withBadge />
+            <SocialBrandIcon channel={cartridge.brandIconKey} size={28} withBadge />
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                   {cartridge.displayName} Studio
                 </h1>
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${gateBadge.cls}`}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${gateBadge.cls}`}
                 >
                   {gateBadge.label}
                 </span>
                 {cartridge.directPublishProvider ? (
                   connectedChannelIntegration ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       Connected
                       {connectedChannelIntegration.account_label
@@ -1057,14 +1057,14 @@ export function SocialStrategistWorkbench({
                   ) : (
                     <Link
                       href="/studio/integrations"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.1] dark:bg-slate-900 dark:text-slate-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 shadow-xs transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/[0.1] dark:bg-[#181C26] dark:text-slate-300"
                     >
                       <span>Standalone Copy Mode</span>
-                      <span className="text-[#5271FF] dark:text-[#9aabff]">· Connect {cartridge.shortLabel} →</span>
+                      <span className="text-[#3B5BDB] dark:text-[#9aabff]">· Connect {cartridge.shortLabel} →</span>
                     </Link>
                   )
                 ) : (
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/[0.1] dark:bg-slate-900 dark:text-slate-300">
+                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 shadow-xs dark:border-white/[0.1] dark:bg-[#181C26] dark:text-slate-300">
                     Native Copy &amp; Export
                   </span>
                 )}
@@ -1185,10 +1185,10 @@ export function SocialStrategistWorkbench({
                   <span>{t.label}</span>
                   {"badge" in t && t.badge && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                         active
-                          ? "bg-[#5271FF]/15 text-[#5271FF] dark:text-[#9aabff]"
-                          : "bg-slate-200/80 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                          ? "bg-[#3B5BDB]/15 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#9aabff]"
+                          : "bg-slate-200/80 text-slate-600 dark:bg-white/[0.08] dark:text-slate-400"
                       }`}
                     >
                       {t.badge}
@@ -1745,16 +1745,16 @@ export function SocialStrategistWorkbench({
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#5271FF] dark:text-[#9aabff]">
+                        <span className="rounded-full border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-[#3B5BDB] dark:border-[#4F6BFF]/30 dark:bg-[#4F6BFF]/15 dark:text-[#9aabff]">
                           {idea.sub_format.replace(/_/g, " ")}
                         </span>
                         {idea.grit_provenance_token && (
-                          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             Verified Chat Proof
                           </span>
                         )}
                         {idea.status === "drafted" && (
-                          <span className="rounded-full border border-slate-300 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                          <span className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-white/15 dark:text-slate-300">
                             Draft Saved
                           </span>
                         )}
@@ -1822,12 +1822,12 @@ export function SocialStrategistWorkbench({
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="lg:col-span-6">
                 <label className={LABEL_CLS}>Post Topic / Working Angle</label>
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   value={topicTitle}
                   onChange={(e) => setTopicTitle(e.target.value)}
                   placeholder="Enter your topic or click any Post Idea Card from Step 2..."
-                  className={FIELD_CLS}
+                  className={`${FIELD_CLS} min-h-[68px] resize-y leading-snug`}
                 />
               </div>
               <div className="lg:col-span-3">
@@ -2005,7 +2005,7 @@ export function SocialStrategistWorkbench({
               <div className={`space-y-5 p-6 xl:col-span-7 ${STUDIO_TOKENS.card}`}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 pb-4 dark:border-white/[0.06]">
                   <div className="flex items-center gap-2.5">
-                    <SocialBrandIcon channel={cartridge.brandIconKey} size={18} />
+                    <SocialBrandIcon channel={cartridge.brandIconKey} size={22} />
                     <div>
                       <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                         {cartridge.displayName} Post &amp; Caption
@@ -2033,11 +2033,12 @@ export function SocialStrategistWorkbench({
 
                 <div>
                   <label className={LABEL_CLS}>Headline / Title</label>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={draftTitle}
                     onChange={(e) => setDraftTitle(e.target.value)}
-                    className={`${FIELD_CLS} font-semibold`}
+                    placeholder="Your full headline or post title..."
+                    className={`${FIELD_CLS} min-h-[68px] resize-y text-[15px] font-semibold leading-snug`}
                   />
                 </div>
 

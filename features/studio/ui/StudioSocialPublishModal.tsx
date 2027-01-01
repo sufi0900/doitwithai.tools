@@ -232,12 +232,16 @@ export function StudioSocialPublishModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-studioBackdropIn motion-reduce:animate-none"
       role="dialog"
       aria-modal="true"
       aria-label="Publish to Social Channel"
+      onClick={onClose}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/[0.1] dark:bg-[#0D1526]">
+      <div
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-studioModalIn motion-reduce:animate-none dark:border-white/[0.1] dark:bg-[#181C26]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -297,7 +301,7 @@ export function StudioSocialPublishModal({
                 </Link>
               ) : activeIntegration ? (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  <SocialBrandIcon channel={meta.brandIcon} size={14} />
+                  <SocialBrandIcon channel={meta.brandIcon} size={18} />
                   <span className="truncate">{activeIntegration.account_label || "Connected"}</span>
                 </div>
               ) : (

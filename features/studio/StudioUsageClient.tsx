@@ -130,7 +130,7 @@ function QuotaMeterCard({
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{label}</p>
         {isUnlimited ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
             <InfinityIcon size={11} />
             Unlimited
           </span>
@@ -581,7 +581,7 @@ export function StudioUsageClient() {
         >
           <CreditCard size={14} />
           <span>Plan, Usage &amp; Billing</span>
-          <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
+          <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold">
             {policy.label}
           </span>
         </Link>
@@ -1126,12 +1126,12 @@ export function StudioUsageClient() {
                       {plan.label}
                     </h3>
                     {isCurrent ? (
-                      <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#5271FF]">
+                      <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-xs font-bold text-[#5271FF]">
                         Active
                       </span>
                     ) : (
                       plan.isPopular && (
-                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-slate-950">
                           Most Popular
                         </span>
                       )
@@ -1271,7 +1271,7 @@ export function StudioUsageClient() {
                           {eventLabel}
                         </span>
                         {ev.toPlan && (
-                          <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             {ev.toPlan}
                           </span>
                         )}
@@ -1282,7 +1282,7 @@ export function StudioUsageClient() {
                       </td>
                       <td className="py-2.5 text-right whitespace-nowrap">
                         {ev.refundStatus ? (
-                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold capitalize text-amber-800 dark:text-amber-300">
+                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold capitalize text-amber-800 dark:text-amber-300">
                             Refund {ev.refundStatus}
                           </span>
                         ) : ev.refundEligible && ev.orderId ? (

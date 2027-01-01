@@ -96,7 +96,7 @@ export default function StudioTopBar({
                 <div className="flex items-center justify-between gap-2">
                   <span title={name} className="truncate">{name}</span>
                   <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold ${
                       liveQuota.isUnlimited
                         ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
                         : liveQuota.planTier === "agency" || liveQuota.planTier === "pro"

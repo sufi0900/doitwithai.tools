@@ -45,11 +45,31 @@ module.exports = {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        studioModalIn: {
+          "0%": { opacity: "0", transform: "translateY(10px) scale(0.97)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        studioDrawerIn: {
+          "0%": { opacity: "0", transform: "translateX(28px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        studioPopoverIn: {
+          "0%": { opacity: "0", transform: "translateY(-4px) scale(0.97)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        studioBackdropIn: {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
       },
       animation: {
         skeletonPulse: "skeletonPulse 1.5s ease-in-out infinite",
         "ping-star": "ping-star 1.6s infinite ease-in-out",
-        studioPanelIn: "studioPanelIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        studioPanelIn: "studioPanelIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        studioModalIn: "studioModalIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        studioDrawerIn: "studioDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        studioPopoverIn: "studioPopoverIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both",
+        studioBackdropIn: "studioBackdropIn 150ms ease-out both",
       },
       colors: {
         current: "currentColor",

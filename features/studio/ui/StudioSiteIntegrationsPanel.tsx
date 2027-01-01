@@ -451,7 +451,7 @@ export function StudioSiteIntegrationsPanel({
               </div>
             </div>
             {wpIntegration && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 size={10} />
                 Connected
               </span>
@@ -520,7 +520,7 @@ export function StudioSiteIntegrationsPanel({
               </div>
             </div>
             {gscIntegration && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 size={10} />
                 Connected
               </span>

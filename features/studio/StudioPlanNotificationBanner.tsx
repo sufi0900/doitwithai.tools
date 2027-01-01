@@ -72,7 +72,7 @@ export default function StudioPlanNotificationBanner() {
                 </span>
               )}
               {unreadNotifications.length > 1 && (
-                <span className="rounded-full bg-slate-900/10 px-2 py-0.5 text-[10px] font-semibold dark:bg-white/10">
+                <span className="rounded-full bg-slate-900/10 px-2 py-0.5 text-xs font-semibold dark:bg-white/10">
                   +{unreadNotifications.length - 1} more
                 </span>
               )}

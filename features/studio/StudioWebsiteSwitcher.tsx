@@ -179,12 +179,12 @@ export default function StudioWebsiteSwitcher({ sites, activeSite, compact, onSe
                     <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">{siteSubtitle(site)}</span>
                   </span>
                   {isProfile ? (
-                    <span title="Custom Workspace (no website attached)" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span title="Custom Workspace (no website attached)" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                       <Sparkles size={9} aria-hidden="true" />
                       Custom
                     </span>
                   ) : (
-                    <span title="Synced URLs" className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] tabular-nums text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
+                    <span title="Synced URLs" className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums text-slate-600 dark:bg-white/[0.07] dark:text-slate-300">
                       {site.sitemapUrls.length.toLocaleString()} URLs
                     </span>
                   )}

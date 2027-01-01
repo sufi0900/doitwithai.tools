@@ -193,7 +193,7 @@ function ArticleStatusPill({
         <span>{label}</span>
       </span>
       {sublabel && (
-        <span className="pl-1 text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+        <span className="pl-1 text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400">
           {sublabel}
         </span>
       )}
@@ -1724,7 +1724,7 @@ export default function StudioWriterClient() {
                                   <Clock size={11} className="shrink-0" aria-hidden="true" />
                                   <span>Scheduled</span>
                                 </span>
-                                <span className="pl-1 text-[10px] font-medium tabular-nums text-slate-500 group-hover/sched:text-violet-600 dark:text-slate-400 dark:group-hover/sched:text-violet-300">
+                                <span className="pl-1 text-xs font-medium tabular-nums text-slate-500 group-hover/sched:text-violet-600 dark:text-slate-400 dark:group-hover/sched:text-violet-300">
                                   {scheduleCountdown.label}
                                 </span>
                               </button>
@@ -1767,7 +1767,7 @@ export default function StudioWriterClient() {
                                   <span className="block text-[11px] font-medium text-slate-700 dark:text-slate-200">
                                     {formatCompactDate(article.deletedAtIso, clientTimeZone)}
                                   </span>
-                                  <span className="block text-[10px] font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                                  <span className="block text-xs font-medium tabular-nums text-amber-600 dark:text-amber-400">
                                     {daysLeft} {daysLeft === 1 ? "day" : "days"} left
                                   </span>
                                 </div>
@@ -1779,7 +1779,7 @@ export default function StudioWriterClient() {
                                 {compactDate}
                               </span>
                               {compactTime && (
-                                <span className="block text-[10px] tabular-nums text-slate-400">
+                                <span className="block text-xs tabular-nums text-slate-400">
                                   {compactTime}
                                 </span>
                               )}
@@ -2426,7 +2426,7 @@ export default function StudioWriterClient() {
                       }
                     >
                       <Mail size={14} /> Email Newsletter
-                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
                         <Lock size={9} />
                         Pro+
                       </span>
@@ -2437,7 +2437,7 @@ export default function StudioWriterClient() {
                   <button type="button" onClick={handleLogToPlanner}>
                     <CalendarPlus size={14} /> Save to Planner
                     {liveQuota.isModuleLocked("editorial_planner") && (
-                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
+                      <span className="ml-1 inline-flex items-center gap-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-400/25 dark:text-amber-300">
                         <Lock size={9} />
                         Pro+
                       </span>

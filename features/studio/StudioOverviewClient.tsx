@@ -715,18 +715,18 @@ export default function StudioOverviewClient() {
       {/* Growth & Authority Tracker Quick Bridge */}
       <section
         aria-label="Growth and Authority Tracker quick access"
-        className={`flex flex-wrap items-center justify-between gap-3 p-4 ${STUDIO_TOKENS.card}`}
+        className={`flex flex-wrap items-center justify-between gap-4 p-5 ${STUDIO_TOKENS.card}`}
       >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/30 dark:text-[#7E96FF]">
-            <TrendingUp size={16} />
+        <div className="flex items-center gap-3.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/10 text-[#3B5BDB] dark:border-[#4F6BFF]/30 dark:bg-[#4F6BFF]/15 dark:text-[#7E96FF]">
+            <TrendingUp size={18} />
           </span>
           <div>
-            <p className="text-xs font-semibold text-slate-900 dark:text-white">
-              Growth &amp; Authority Tracker (Google Search Console + 14 Social Platforms)
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              Growth &amp; Authority Tracker
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Monitor live GSC clicks &amp; striking-distance queries alongside verified social growth and your SHA-256 public proof ledger.
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Monitor live Google Search Console clicks alongside verified social growth and your SHA-256 public proof ledger.
             </p>
           </div>
         </div>
@@ -854,20 +854,20 @@ export default function StudioOverviewClient() {
               return (
                 <div
                   key={check.id}
-                  className="flex flex-col justify-between gap-3 px-4 py-3.5 transition hover:bg-slate-50/70 dark:hover:bg-white/[0.02] sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 px-5 py-4 transition hover:bg-slate-50/75 dark:hover:bg-white/[0.02] sm:flex-row sm:items-center"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusBadgeClass}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass}`}
                       >
                         <span className={`h-1.5 w-1.5 rounded-full ${statusDot}`} aria-hidden="true" />
                         {statusLabel}
                       </span>
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
                         {check.label}
                       </span>
-                      <span className="tabular-nums rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
+                      <span className="tabular-nums rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 font-mono text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300">
                         {check.value}
                       </span>
                     </div>
@@ -880,7 +880,7 @@ export default function StudioOverviewClient() {
                     className={`${STUDIO_TOKENS.ghostBtn} shrink-0 self-start text-[#3B5BDB] hover:text-[#364FC7] dark:text-[#8CA3FF] dark:hover:text-white sm:self-center`}
                   >
                     <span>{check.fixToolLabel}</span>
-                    <ArrowRight size={12} />
+                    <ArrowRight size={13} />
                   </Link>
                 </div>
               );
@@ -957,10 +957,10 @@ export default function StudioOverviewClient() {
               <StudioTableShell>
                 <div className="max-h-80 overflow-y-auto">
                   <table className="w-full min-w-[600px] divide-y divide-slate-100 text-left text-xs dark:divide-white/[0.06]">
-                    <thead className="sticky top-0 z-10 bg-slate-50/95 text-[11px] font-medium uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:bg-[#181C24]/95 dark:text-slate-400">
+                    <thead className="sticky top-0 z-10 bg-slate-50/95 text-xs font-semibold uppercase tracking-wider text-slate-500 backdrop-blur-xs dark:bg-[#181C26]/95 dark:text-slate-400">
                       <tr>
-                        <th className="px-4 py-2.5">Page Title &amp; URL</th>
-                        <th className="px-4 py-2.5 text-right">Action</th>
+                        <th className="px-5 py-3">Page Title &amp; URL</th>
+                        <th className="px-5 py-3 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -969,15 +969,15 @@ export default function StudioOverviewClient() {
                           key={entry.url}
                           className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.03]"
                         >
-                          <td className="max-w-xl px-4 py-2.5">
-                            <p className="truncate font-medium capitalize text-slate-800 dark:text-slate-200">
+                          <td className="max-w-xl px-5 py-3.5">
+                            <p className="truncate text-[13px] font-medium capitalize text-slate-900 dark:text-slate-100">
                               {entry.title}
                             </p>
-                            <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="mt-0.5 truncate font-mono text-xs text-slate-500 dark:text-slate-400">
                               {entry.url}
                             </p>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <td className="whitespace-nowrap px-5 py-3.5 text-right">
                             <button
                               type="button"
                               onClick={() =>

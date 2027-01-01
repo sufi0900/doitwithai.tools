@@ -845,12 +845,12 @@ export default function StudioFeedClient() {
                                   {t.displayName}
                                 </p>
                                 {t.postMode === "muted" && (
-                                  <span className="text-[10px] font-normal text-slate-400">
+                                  <span className="text-xs font-normal text-slate-400">
                                     (Muted)
                                   </span>
                                 )}
                                 {t.postMode === "alerts_only" && (
-                                  <span className="text-[10px] font-normal text-amber-600 dark:text-amber-400">
+                                  <span className="text-xs font-normal text-amber-600 dark:text-amber-400">
                                     (Alerts)
                                   </span>
                                 )}
@@ -860,7 +860,7 @@ export default function StudioFeedClient() {
                                 {isNotConnected && (
                                   <span
                                     title="Not connected in Integrations yet — still posts strategies & ideas"
-                                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300"
+                                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
                                   >
                                     <PlugZap size={8} />
                                     Unlinked
@@ -872,7 +872,7 @@ export default function StudioFeedClient() {
 
                           <div className="flex shrink-0 items-center gap-1.5">
                             {t.unreadCount > 0 && (
-                              <span className="rounded-full bg-[#3B5BDB] px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-[#4F6BFF]">
+                              <span className="rounded-full bg-[#3B5BDB] px-1.5 py-0.5 text-xs font-bold text-white dark:bg-[#4F6BFF]">
                                 {t.unreadCount}
                               </span>
                             )}
@@ -883,7 +883,7 @@ export default function StudioFeedClient() {
                                   prev === t.agentId ? null : t.agentId,
                                 )
                               }
-                              className="rounded-md border border-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:text-slate-300"
+                              className="rounded-md border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:text-slate-300"
                             >
                               {isFiltered ? "All" : "Filter"}
                             </button>
@@ -911,7 +911,7 @@ export default function StudioFeedClient() {
                             type="button"
                             disabled={activatingAll}
                             onClick={() => void handleActivateAllEligible()}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
                           >
                             {activatingAll ? (
                               <Loader2 size={10} className="animate-spin" />
@@ -963,7 +963,7 @@ export default function StudioFeedClient() {
                                     {t.displayName} · {t.shortRole}
                                   </p>
                                   {isNotConnected && !t.planLocked && (
-                                    <p className="truncate text-[10px] text-amber-600 dark:text-amber-400">
+                                    <p className="truncate text-xs text-amber-600 dark:text-amber-400">
                                       Not connected · strategy mode ready
                                     </p>
                                   )}
@@ -973,7 +973,7 @@ export default function StudioFeedClient() {
                                 <Link
                                   href="/pricing"
                                   title={t.planLockReason || "Upgrade to Pro"}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-500 hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
                                 >
                                   <Lock size={10} />
                                   <span>Pro</span>
@@ -988,7 +988,7 @@ export default function StudioFeedClient() {
                                       isActive: true,
                                     })
                                   }
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-1 text-[10px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-1 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
                                 >
                                   {isBusy ? (
                                     <Loader2 size={10} className="animate-spin" />

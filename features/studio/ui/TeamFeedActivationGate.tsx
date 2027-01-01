@@ -263,7 +263,7 @@ export function TeamFeedActivationGate({
                       <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold">{slot}</span>
                         <span
-                          className={`block truncate text-[10px] ${
+                          className={`block truncate text-xs ${
                             dto?.supportsDirectIntegration
                               ? dto.integrationConnected
                                 ? "text-emerald-600 dark:text-emerald-400"

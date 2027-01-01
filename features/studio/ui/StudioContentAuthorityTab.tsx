@@ -304,7 +304,7 @@ export function StudioContentAuthorityTab({
               {Math.round(Number(pca?.pca_score ?? 62))}/100
             </span>
             {pca?.is_provisional !== false && (
-              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
                 Provisional ({pca?.verified_works_count ?? 0}/5)
               </span>
             )}
@@ -365,7 +365,7 @@ export function StudioContentAuthorityTab({
               Every verified blog, social post, or external Grit Miner piece lights up your permanent public proof record.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500">
             <span>Less</span>
             <span className="h-3 w-3 rounded-[3px] bg-slate-200 dark:bg-slate-800" />
             <span className="h-3 w-3 rounded-[3px] bg-emerald-300 dark:bg-emerald-900" />

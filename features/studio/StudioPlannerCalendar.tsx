@@ -84,7 +84,7 @@ function EntryChip({
         <span className={`size-1.5 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate font-medium">{entry.title}</span>
         {!compact && entry.timeLabel && (
-          <span className="hidden shrink-0 text-[10px] tabular-nums text-slate-400 xl:inline">
+          <span className="hidden shrink-0 text-xs tabular-nums text-slate-400 xl:inline">
             {entry.timeLabel}
           </span>
         )}
@@ -469,7 +469,7 @@ export function StudioPlannerCalendar({
                               </span>
                               <span
                                 title={`View all ${dayEntries.length} articles on ${dayLabel.format(date)}`}
-                                className={`hidden items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold md:inline-flex ${
+                                className={`hidden items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold md:inline-flex ${
                                   hasOverflow
                                     ? "bg-[#4F6BFF]/15 text-[#3B5BDB] dark:bg-[#4F6BFF]/25 dark:text-[#9AABFF]"
                                     : "bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
@@ -575,7 +575,7 @@ export function StudioPlannerCalendar({
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-[#4F6BFF]" /> In progress</span>
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" /> Written</span>
             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-emerald-500" /> Published</span>
-            <span className="hidden text-[10px] text-slate-400 xl:inline">· Drag grid edges to resize</span>
+            <span className="hidden text-xs text-slate-400 xl:inline">· Drag grid edges to resize</span>
           </div>
         </div>
         {shownItems.length > 0 ? (
@@ -601,14 +601,14 @@ export function StudioPlannerCalendar({
 
       {expandedDateKey && expandedDayDate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px] animate-studioBackdropIn motion-reduce:animate-none"
           onClick={() => setExpandedDateKey(null)}
           role="dialog"
           aria-modal="true"
           aria-label={`All articles for ${dayLabel.format(expandedDayDate)}`}
         >
           <div
-            className={`${STUDIO_TOKENS.card} flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden shadow-2xl`}
+            className={`${STUDIO_TOKENS.card} flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden shadow-2xl animate-studioModalIn motion-reduce:animate-none`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/[0.08]">
@@ -649,27 +649,27 @@ export function StudioPlannerCalendar({
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusPillClasses(item.status)}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusPillClasses(item.status)}`}
                         >
                           <span className={`size-1.5 rounded-full ${status.dot}`} />
                           {status.label}
                         </span>
                         {item.timeLabel && (
-                          <span className="text-[11px] tabular-nums text-slate-400">
+                          <span className="text-xs tabular-nums text-slate-400">
                             {item.timeLabel}
                           </span>
                         )}
                         {item.wordCount !== undefined && item.wordCount > 0 && (
-                          <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                          <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                             · {item.wordCount.toLocaleString()} words
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 truncate text-xs font-semibold text-slate-900 dark:text-white">
+                      <p className="mt-1 truncate text-[13px] font-semibold text-slate-900 dark:text-white">
                         {item.title}
                       </p>
                       {item.targetKeyword && (
-                        <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                           Keyword: {item.targetKeyword}
                         </p>
                       )}

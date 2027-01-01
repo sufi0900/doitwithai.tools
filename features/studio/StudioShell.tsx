@@ -65,7 +65,7 @@ import StudioInlineEmbedPanel, {
   resolveStudioToolPath,
   type StudioInlineItem,
 } from "./StudioInlineEmbedPanel";
-import { getSocialBrandMeta, SocialBrandIcon } from "./SocialBrandIcon";
+import { SocialBrandIcon } from "./SocialBrandIcon";
 
 interface SidebarNavItem {
   href: string;
@@ -340,9 +340,20 @@ function PrivateStudio({ children, returnPath }: { children: ReactNode; returnPa
 }
 
 function StudioLoading() {
-  return <div role="status" aria-label="Loading website workspace" className="mx-auto max-w-6xl space-y-4 px-4 py-6 motion-safe:animate-pulse">
-    <div className="h-12 w-2/3 rounded-xl bg-slate-200 dark:bg-white/[0.07]" />
-    <div className="h-72 rounded-xl bg-slate-100 dark:bg-white/[0.04]" />
+  return <div role="status" aria-label="Loading website workspace" className="mx-auto max-w-[1360px] space-y-5 px-4 py-6">
+    <div className="h-12 w-2/3 rounded-xl studio-shimmer" />
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="h-24 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#181C26]">
+          <div className="h-3 w-20 rounded studio-shimmer" />
+          <div className="mt-4 h-6 w-16 rounded-md studio-shimmer" />
+        </div>
+      ))}
+    </div>
+    <div className="h-72 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#181C26]">
+      <div className="h-5 w-48 rounded studio-shimmer" />
+      <div className="mt-4 h-48 w-full rounded-xl studio-shimmer" />
+    </div>
   </div>;
 }
 
@@ -470,7 +481,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     const syncChannel = () => {
       const ch = new URLSearchParams(window.location.search).get("channel");
-      setActiveSocialChannel(ch || "Instagram");
+      setActiveSocialChannel(ch || "LinkedIn");
     };
     const onChannelEvent = (e: Event) => {
       const ch = (e as CustomEvent<string>).detail;
@@ -680,7 +691,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     }
     setMobileNavOpen(false);
     setInlineWorkspaceItem(null);
-    setActiveSocialChannel("Instagram");
+    setActiveSocialChannel("LinkedIn");
     if (workspaceScroll.current) workspaceScroll.current.scrollTop = 0;
     setStudio(saveStudioStateOptimistic((prev) => ({ ...prev, activeSiteId: siteId })));
   };
@@ -708,8 +719,9 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         {/* Top Hub Back-Link + Active Website Selector */}
         <div className="space-y-2.5">
           {!compact && (
-            <Link href="/studio" prefetch={false}
-              className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500 hover:text-[#5271FF] dark:text-slate-400"
+            <Link href="/studio"
+              onMouseEnter={() => router.prefetch("/studio")}
+              className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500 hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#9CB0FF]"
             >
               <ArrowLeft size={13} aria-hidden="true" />
               Workspace Hub
@@ -735,19 +747,20 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
+                onMouseEnter={() => router.prefetch(item.href)}
+                onFocus={() => router.prefetch(item.href)}
                 onClick={() => setInlineWorkspaceItem(null)}
                 title={compact ? item.label : undefined}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition ${
                   compact ? "justify-center px-2" : ""
                 } ${
                   active
-                    ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                    ? "bg-slate-900 font-semibold text-white shadow-sm dark:bg-white/[0.1] dark:text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                 }`}
               >
                 <Icon
-                  size={15}
+                  size={16}
                   className={`shrink-0 ${
                     active ? "text-[#9aabff]" : "text-slate-400"
                   }`}
@@ -756,7 +769,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="truncate">{item.label}</span>
                     {item.href === "/studio/feed" && siteFeedUnreadCount > 0 && (
-                      <span className="rounded-full bg-[#3B5BDB] px-1.5 py-0.5 text-[10px] font-bold text-white dark:bg-[#4F6BFF]">
+                      <span className="rounded-full bg-[#3B5BDB] px-2 py-0.5 text-[11px] font-bold text-white dark:bg-[#4F6BFF]">
                         {siteFeedUnreadCount > 9 ? "9+" : siteFeedUnreadCount}
                       </span>
                     )}
@@ -774,7 +787,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
+                onMouseEnter={() => router.prefetch(item.href)}
+                onFocus={() => router.prefetch(item.href)}
                 onClick={() => {
                   setInlineWorkspaceItem(null);
                   window.dispatchEvent(
@@ -784,12 +798,12 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   );
                 }}
                 title={compact ? item.label : undefined}
-                className={`flex items-center rounded-xl px-3 py-2.5 text-xs font-bold transition ${
+                className={`flex items-center rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${
                   compact ? "justify-center px-2" : "justify-between"
                 } ${
                   active
-                    ? "bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
-                    : "border border-[#5271FF]/25 bg-[#5271FF]/[0.07] text-[#4361EE] hover:bg-[#5271FF]/[0.14] dark:text-[#b4c2ff]"
+                    ? "bg-[#3B5BDB] text-white shadow-sm shadow-[#3B5BDB]/25 dark:bg-[#4F6BFF]"
+                    : "border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.07] text-[#3B5BDB] hover:bg-[#3B5BDB]/[0.13] dark:border-[#4F6BFF]/30 dark:bg-[#4F6BFF]/10 dark:text-[#b4c2ff]"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -799,10 +813,10 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 {!compact && siteArticlesCount > 0 && (
                   <span
                     title={`${siteArticlesCount} saved article${siteArticlesCount === 1 ? "" : "s"}`}
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                       active
                         ? "bg-white/20 text-white"
-                        : "bg-[#5271FF]/15 text-[#5271FF] dark:text-[#b4c2ff]"
+                        : "bg-[#3B5BDB]/15 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#b4c2ff]"
                     }`}
                   >
                     {siteArticlesCount}
@@ -816,7 +830,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         {/* 2. Content & Social Distribution Studios (Directly Below Content Writer) */}
         <div>
           {!compact && (
-            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Social &amp; Distribution
             </p>
           )}
@@ -834,25 +848,26 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                       <button
                         type="button"
                         aria-expanded={socialNavOpen}
+                        onMouseEnter={() => router.prefetch("/studio/social")}
                         onClick={() => setSocialNavOpen((prev) => !prev)}
                         title={
                           compact
                             ? `${item.label} (${socialNavOpen ? "Collapse" : "Expand"})`
                             : undefined
                         }
-                        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-[13px] font-medium transition ${
                           compact ? "justify-center px-2" : "justify-between"
                         } ${
                           active
-                            ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
-                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                            ? "border-slate-200 bg-slate-100 font-semibold text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <Icon
-                            size={15}
+                            size={16}
                             className={`shrink-0 ${
-                              active ? "text-[#9aabff]" : "text-slate-400"
+                              active ? "text-[#3B5BDB] dark:text-[#9aabff]" : "text-slate-400"
                             }`}
                           />
                           {!compact && (
@@ -864,7 +879,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                             size={14}
                             aria-hidden="true"
                             className={`shrink-0 text-slate-400 transition-transform duration-300 ease-out ${
-                              socialNavOpen ? "rotate-180 text-[#5271FF] dark:text-[#9aabff]" : ""
+                              socialNavOpen ? "rotate-180 text-[#3B5BDB] dark:text-[#9aabff]" : ""
                             }`}
                           />
                         )}
@@ -872,7 +887,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                     ) : (
                       <Link
                         href={item.href}
-                        prefetch={false}
+                        onMouseEnter={() => router.prefetch(item.href)}
+                        onFocus={() => router.prefetch(item.href)}
                         onClick={() => {
                           setInlineWorkspaceItem(null);
                           window.dispatchEvent(
@@ -883,19 +899,19 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                           );
                         }}
                         title={compact ? item.label : undefined}
-                        className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                        className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px] font-medium transition ${
                           compact ? "justify-center px-2" : ""
                         } ${
                           active
-                            ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
-                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                            ? "border-slate-200 bg-slate-100 font-semibold text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                            : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                         }`}
                       >
                         {isEmail ? (
-                          <SocialBrandIcon channel="Email" size={15} />
+                          <SocialBrandIcon channel="Email" size={18} />
                         ) : (
                           <Icon
-                            size={15}
+                            size={16}
                             className={`shrink-0 ${
                               active ? "text-[#9aabff]" : "text-slate-400"
                             }`}
@@ -906,7 +922,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                         )}
                         {!compact && isEmail && liveQuota.isModuleLocked("email_newsletter") && (
                           <Lock
-                            size={11}
+                            size={12}
                             className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
                             aria-label="Pro feature"
                           />
@@ -927,8 +943,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                           <div
                             className={
                               compact
-                                ? "space-y-1 pt-0.5"
-                                : "ml-3 space-y-0.5 border-l border-slate-200/80 pl-2 pt-0.5 pb-1 dark:border-slate-800"
+                                ? "space-y-1.5 pt-1"
+                                : "ml-3 space-y-0.5 border-l border-slate-200/80 pl-2 pt-1 pb-1 dark:border-white/[0.08]"
                             }
                           >
                             {SOCIAL_PLATFORM_SUBLINKS.map((sub) => {
@@ -948,11 +964,13 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                 !picked.some(
                                   (c) => c.trim().toLowerCase() === sub.channel.toLowerCase(),
                                 );
+                              const subHref = `/studio/social?channel=${encodeURIComponent(sub.channel)}`;
                               return (
                                 <Link
                                   key={sub.channel}
-                                  href={`/studio/social?channel=${encodeURIComponent(sub.channel)}`}
+                                  href={subHref}
                                   prefetch={false}
+                                  onMouseEnter={() => router.prefetch("/studio/social")}
                                   tabIndex={socialNavOpen ? 0 : -1}
                                   title={compact ? sub.label : undefined}
                                   onClick={() => {
@@ -965,20 +983,20 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                                       ),
                                     );
                                   }}
-                                  className={`flex items-center rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                                  className={`flex items-center rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                                     compact ? "justify-center px-1.5" : "justify-between"
                                   } ${
                                     subActive
-                                      ? "border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.08] dark:text-white"
+                                      ? "border-slate-200 bg-white font-semibold text-slate-900 shadow-xs dark:border-white/[0.1] dark:bg-white/[0.09] dark:text-white"
                                       : subLocked
-                                        ? "border-transparent text-slate-400 hover:bg-slate-100/70 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
-                                        : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+                                        ? "border-transparent text-slate-400 hover:bg-slate-100/70 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/[0.04] dark:hover:text-slate-300"
+                                        : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white"
                                   }`}
                                 >
-                                  <span className="flex min-w-0 items-center gap-2">
+                                  <span className="flex min-w-0 items-center gap-2.5">
                                     <SocialBrandIcon
                                       channel={sub.channel}
-                                      size={14}
+                                      size={18}
                                     />
                                     {!compact && (
                                       <span className="truncate">
@@ -1014,7 +1032,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         {/* 3. SEO & Website Growth Pillars */}
         <div>
           {!compact && (
-            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               SEO &amp; Growth
             </p>
           )}
@@ -1031,7 +1049,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={false}
+                  onMouseEnter={() => router.prefetch(item.href)}
+                  onFocus={() => router.prefetch(item.href)}
                   onClick={() => setInlineWorkspaceItem(null)}
                   title={
                     lockedForProfile
@@ -1040,18 +1059,18 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                         ? item.label
                         : undefined
                   }
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition ${
                     compact ? "justify-center px-2" : ""
                   } ${
                     active
-                      ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                      ? "bg-slate-900 font-semibold text-white shadow-sm dark:bg-white/[0.1] dark:text-white"
                       : lockedForProfile
-                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/[0.04] dark:hover:text-slate-300"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                   }`}
                 >
                   <Icon
-                    size={15}
+                    size={16}
                     className={`shrink-0 ${
                       active ? "text-[#9aabff]" : "text-slate-400"
                     }`}
@@ -1059,7 +1078,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   {!compact && <span className="truncate">{item.label}</span>}
                   {!compact && lockedForProfile && (
                     <Lock
-                      size={11}
+                      size={12}
                       className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
                       aria-label="Requires a website"
                     />
@@ -1073,7 +1092,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
         {/* Knowledge Vault & DoIt AI */}
         <div>
           {!compact && (
-            <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Knowledge &amp; Copilot
             </p>
           )}
@@ -1089,7 +1108,8 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={false}
+                  onMouseEnter={() => router.prefetch(item.href)}
+                  onFocus={() => router.prefetch(item.href)}
                   onClick={() => setInlineWorkspaceItem(null)}
                   title={
                     lockedForProfile
@@ -1098,21 +1118,21 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                         ? item.label
                         : undefined
                   }
-                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition ${
                     compact ? "justify-center px-2" : ""
                   } ${
                     active
-                      ? "bg-slate-900 text-white dark:bg-slate-800 dark:text-white"
+                      ? "bg-slate-900 font-semibold text-white shadow-sm dark:bg-white/[0.1] dark:text-white"
                       : lockedForProfile
-                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/40 dark:hover:text-slate-300"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+                        ? "text-slate-400 hover:bg-slate-100/80 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-white/[0.04] dark:hover:text-slate-300"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
                   }`}
                 >
                   <Icon
-                    size={15}
+                    size={16}
                     className={`shrink-0 ${
                       item.href === "/studio/do-it-ai"
-                        ? "text-[#5271FF]"
+                        ? "text-[#3B5BDB] dark:text-[#6B8AFF]"
                         : active
                           ? "text-[#9aabff]"
                           : "text-slate-400"
@@ -1121,7 +1141,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                   {!compact && <span className="truncate">{item.label}</span>}
                   {!compact && lockedForProfile && (
                     <Lock
-                      size={11}
+                      size={12}
                       className="ml-auto shrink-0 text-amber-500/85 dark:text-amber-400/85"
                       aria-label="Requires a website"
                     />
@@ -1134,7 +1154,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
       </div>
 
       {/* Bottom Utility Footer: Live Plan & Monthly Quota Widget */}
-      <div className="space-y-2 border-t border-slate-200/80 p-3 dark:border-slate-800/80">
+      <div className="space-y-2 border-t border-slate-200/80 p-3 dark:border-white/[0.08]">
         {!compact && (() => {
           const snap = liveQuota.snapshot;
           const isUnlim = liveQuota.isUnlimited;
@@ -1148,24 +1168,24 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
           return (
             <Link
               href="/studio/usage"
-              prefetch={false}
-              className="block rounded-xl border border-slate-200/90 bg-slate-50/90 p-2.5 text-[11px] transition hover:border-[#5271FF]/45 hover:bg-white dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-[#5271FF]/45"
+              onMouseEnter={() => router.prefetch("/studio/usage")}
+              className="block rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 text-xs transition hover:border-[#3B5BDB]/45 hover:bg-white hover:shadow-xs dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-[#4F6BFF]/45 dark:hover:bg-white/[0.05]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-100">
                   <Crown
-                    size={12}
+                    size={13}
                     className={
                       isUnlim
                         ? "text-emerald-500"
                         : liveQuota.planTier === "pro" || liveQuota.planTier === "agency"
                           ? "text-amber-500"
-                          : "text-[#5271FF]"
+                          : "text-[#3B5BDB]"
                     }
                   />
                   {liveQuota.policy.label}
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   {isUnlim
                     ? "Unrestricted"
                     : snap
@@ -1174,34 +1194,34 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
                 </span>
               </div>
               {!isUnlim && (
-                <div className="mt-2 space-y-1.5">
+                <div className="mt-2.5 space-y-2">
                   <div>
-                    <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
                       <span>Articles</span>
-                      <span className={`font-bold tabular-nums ${artPct >= 100 ? "text-rose-500" : artPct >= 80 ? "text-amber-500" : ""}`}>{artUsed}/{artLimit}</span>
+                      <span className={`font-semibold tabular-nums ${artPct >= 100 ? "text-rose-500" : artPct >= 80 ? "text-amber-500" : ""}`}>{artUsed}/{artLimit}</span>
                     </div>
-                    <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
                       <div
-                        className={`h-full rounded-full ${artPct >= 100 ? "bg-rose-500" : artPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        className={`h-full rounded-full ${artPct >= 100 ? "bg-rose-500" : artPct >= 80 ? "bg-amber-500" : "bg-[#3B5BDB] dark:bg-[#4F6BFF]"}`}
                         style={{ width: `${artPct}%` }}
                       />
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300">
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
                       <span>Visuals</span>
-                      <span className={`font-bold tabular-nums ${visPct >= 100 ? "text-rose-500" : visPct >= 80 ? "text-amber-500" : ""}`}>{visUsed}/{visLimit}</span>
+                      <span className={`font-semibold tabular-nums ${visPct >= 100 ? "text-rose-500" : visPct >= 80 ? "text-amber-500" : ""}`}>{visUsed}/{visLimit}</span>
                     </div>
-                    <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
                       <div
-                        className={`h-full rounded-full ${visPct >= 100 ? "bg-rose-500" : visPct >= 80 ? "bg-amber-500" : "bg-[#5271FF]"}`}
+                        className={`h-full rounded-full ${visPct >= 100 ? "bg-rose-500" : visPct >= 80 ? "bg-amber-500" : "bg-[#3B5BDB] dark:bg-[#4F6BFF]"}`}
                         style={{ width: `${visPct}%` }}
                       />
                     </div>
                   </div>
                 </div>
               )}
-              <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-1.5 text-[10px] font-semibold text-[#4A6CF7] dark:border-slate-800 dark:text-[#9CB0FF]">
+              <div className="mt-2.5 flex items-center justify-between border-t border-slate-200/80 pt-2 text-[11px] font-semibold text-[#3B5BDB] dark:border-white/[0.08] dark:text-[#9CB0FF]">
                 <span>Plan, Usage &amp; Billing</span>
                 <span>→</span>
               </div>

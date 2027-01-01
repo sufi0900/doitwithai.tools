@@ -269,7 +269,7 @@ export function OnPageRubricDashboard({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-[#3B5BDB] hover:text-[#3B5BDB] dark:border-white/10 dark:bg-[#14171D] dark:text-slate-200 dark:hover:border-[#4F6BFF] dark:hover:text-[#4F6BFF]"
                   >
                     <span>{ng.phrase}</span>
-                    <span className="tabular-nums text-[10px] text-slate-400">
+                    <span className="tabular-nums text-xs text-slate-400">
                       {ng.count}x ({ng.densityPct}%)
                     </span>
                   </button>

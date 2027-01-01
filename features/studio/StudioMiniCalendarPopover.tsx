@@ -92,7 +92,7 @@ export function StudioMiniCalendarPopover({
               <p className="text-xs font-semibold text-slate-900 dark:text-white">
                 {MONTH_FORMAT.format(viewMonth)}
               </p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Local time: {tzLabel}
               </p>
             </div>
@@ -138,7 +138,7 @@ export function StudioMiniCalendarPopover({
             {WEEKDAYS.map((wd, idx) => (
               <span
                 key={`${wd}-${idx}`}
-                className="py-1 text-[10px] font-semibold text-slate-400"
+                className="py-1 text-xs font-semibold text-slate-400"
               >
                 {wd}
               </span>
@@ -225,7 +225,7 @@ export function StudioMiniCalendarPopover({
                       <span className={`size-2 shrink-0 rounded-full ${dot}`} />
                       <span className="truncate font-medium">{entry.title}</span>
                     </span>
-                    <span className="shrink-0 text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                       {entry.timeLabel || formatCompactTime(entry.timestampIso, timeZone)}
                     </span>
                   </button>

@@ -1,18 +1,32 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 
-function useRotatingStep(steps: string[], intervalMs = 2400): number {
+/**
+ * Strictly monotonic forward-only step progression (`0 -> 1 -> 2`).
+ * NEVER wraps back to Step 1! Once the final step is reached, it holds calmly
+ * on the final stage with an active spinner until the server response arrives.
+ */
+function useMonotonicStep(steps: string[], intervalMs = 2600): number {
   const [idx, setIdx] = useState(0);
+  const stepCount = steps.length;
+
   useEffect(() => {
     setIdx(0);
-    if (steps.length <= 1) return;
+    if (stepCount <= 1) return;
     const t = setInterval(() => {
-      setIdx((prev) => (prev + 1) % steps.length);
+      setIdx((prev) => {
+        if (prev >= stepCount - 1) {
+          clearInterval(t);
+          return stepCount - 1;
+        }
+        return prev + 1;
+      });
     }, intervalMs);
     return () => clearInterval(t);
-  }, [steps, intervalMs]);
+  }, [stepCount, intervalMs]);
+
   return idx;
 }
 
@@ -23,28 +37,76 @@ function ShimmerStageHeader({
   title: string;
   steps: string[];
 }) {
-  const idx = useRotatingStep(steps, 2200);
+  const idx = useMonotonicStep(steps, 2600);
+  const progressPct =
+    steps.length <= 1
+      ? 68
+      : Math.min(92, Math.round(((idx + 0.65) / steps.length) * 100));
+
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#5271FF]/25 bg-[#5271FF]/[0.06] px-4 py-3 dark:border-[#5271FF]/30 dark:bg-[#5271FF]/10">
-      <div className="flex items-center gap-2.5">
-        <Loader2 size={16} className="shrink-0 animate-spin text-[#5271FF] dark:text-[#9aabff]" />
-        <div>
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
-            {steps[idx] || steps[0]}
-          </p>
+    <div className="mb-5 space-y-3 rounded-2xl border border-[#3B5BDB]/20 bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.05),0_10px_24px_-14px_rgba(59,91,219,0.2)] dark:border-[#4F6BFF]/30 dark:bg-[#181C26] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.6)]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#4F6BFF]/20 dark:text-[#9CB0FF]">
+            <Loader2 size={16} className="animate-spin" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              {steps[idx] || steps[0]}
+            </p>
+          </div>
         </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3B5BDB]/25 bg-[#3B5BDB]/[0.08] px-3 py-1 text-xs font-semibold tabular-nums text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#9CB0FF]">
+          Stage {idx + 1} of {steps.length}
+        </span>
       </div>
-      <span className="inline-flex items-center gap-1 rounded-full border border-[#5271FF]/25 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#5271FF] dark:bg-slate-950/60 dark:text-[#9aabff]">
-        <Sparkles size={11} />
-        Step {idx + 1} / {steps.length}
-      </span>
+
+      {/* Smooth monotonic progress track */}
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/90 dark:bg-white/[0.08]">
+        <div
+          className="h-full rounded-full bg-[#3B5BDB] transition-all duration-700 ease-out dark:bg-[#4F6BFF]"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      {/* Clean forward-only step checklist */}
+      {steps.length > 1 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs">
+          {steps.map((stepText, i) => {
+            const done = i < idx;
+            const active = i === idx;
+            return (
+              <span
+                key={i}
+                className={`inline-flex items-center gap-1.5 ${
+                  done
+                    ? "font-medium text-emerald-700 dark:text-emerald-400"
+                    : active
+                      ? "font-semibold text-slate-900 dark:text-white"
+                      : "text-slate-400 dark:text-slate-500"
+                }`}
+              >
+                {done ? (
+                  <Check size={12} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                ) : active ? (
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B5BDB] dark:bg-[#4F6BFF]" />
+                ) : (
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
+                )}
+                <span className="max-w-[260px] truncate">{stepText.replace(/\.\.\.$/, "")}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-const BAR =
-  "animate-pulse rounded-lg bg-slate-200/80 dark:bg-slate-800/80";
+const BAR = "studio-shimmer rounded-lg";
+const CARD_SHELL =
+  "rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05),0_8px_20px_-14px_rgba(15,23,42,0.14)] dark:border-white/[0.08] dark:bg-[#181C26]";
 
 /** Tab 1: Brand DNA Audit right-column shimmer skeleton */
 export function SocialAuditShimmer({
@@ -59,9 +121,9 @@ export function SocialAuditShimmer({
   const steps =
     mode === "audit"
       ? [
-          `Reading ${brandName}'s website Brand DNA & niche context...`,
-          `Applying 2027 ${platformName} algorithm & formatting rules...`,
-          `Scoring profile readiness, pillars & reach blockers...`,
+          `Reading ${brandName}'s Brand DNA & niche context...`,
+          `Applying 2027 ${platformName} algorithm rules...`,
+          `Finalizing readiness score, pillars & reach blockers...`,
         ]
       : [`Loading saved ${platformName} strategy for ${brandName}...`];
 
@@ -82,12 +144,12 @@ export function SocialAuditShimmer({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
           <div className={`h-3.5 w-32 ${BAR}`} />
           <div className={`mt-3 h-4 w-full ${BAR}`} />
           <div className={`mt-2 h-4 w-4/5 ${BAR}`} />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
           <div className={`h-3.5 w-28 ${BAR}`} />
           <div className={`mt-3 h-3.5 w-full ${BAR}`} />
           <div className={`mt-2 h-3.5 w-11/12 ${BAR}`} />
@@ -95,7 +157,7 @@ export function SocialAuditShimmer({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
+      <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
         <div className={`h-3.5 w-48 ${BAR}`} />
         <div className="mt-3 flex flex-wrap gap-2">
           <div className={`h-7 w-36 rounded-full ${BAR}`} />
@@ -106,13 +168,13 @@ export function SocialAuditShimmer({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
+        <div className="space-y-2.5 rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
           <div className={`h-3.5 w-36 ${BAR}`} />
           <div className={`h-3.5 w-full ${BAR}`} />
           <div className={`h-3.5 w-5/6 ${BAR}`} />
           <div className={`h-3.5 w-4/5 ${BAR}`} />
         </div>
-        <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
+        <div className="space-y-2.5 rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-white/[0.08] dark:bg-slate-950/50">
           <div className={`h-3.5 w-36 ${BAR}`} />
           <div className={`h-3.5 w-full ${BAR}`} />
           <div className={`h-3.5 w-5/6 ${BAR}`} />
@@ -134,9 +196,9 @@ export function SocialIdeasShimmer({
   count?: number;
 }) {
   const steps = [
-    `Analyzing ${brandName}'s niche & verified content pillars...`,
-    `Structuring high-signal ${platformName} angles & sub-formats...`,
-    `Filtering generic clichés and checking factual alignment...`,
+    `Analyzing ${brandName}'s niche & verified pillars...`,
+    `Structuring high-signal ${platformName} angles...`,
+    `Grounding titles & filtering generic clichés...`,
   ];
 
   return (
@@ -147,10 +209,7 @@ export function SocialIdeasShimmer({
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {Array.from({ length: count }).map((_, i) => (
-          <div
-            key={i}
-            className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0D1526]"
-          >
+          <div key={i} className={`flex flex-col justify-between p-5 ${CARD_SHELL}`}>
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className={`h-5 w-28 rounded-full ${BAR}`} />
@@ -183,25 +242,25 @@ export function SocialDraftShimmer({
   brandHex?: string;
 }) {
   const steps = [
-    `Drafting ${platformName}-native copy grounded in ${brandName}'s Brand DNA...`,
-    `Building companion visual / video blueprint${brandHex ? ` locked to ${brandHex}` : ""}...`,
-    `Running platform formatting sanitizer & quality checklist...`,
+    `Drafting ${platformName}-native copy for ${brandName}...`,
+    `Compiling companion blueprint${brandHex ? ` (${brandHex})` : ""}...`,
+    `Running platform formatting & quality checks...`,
   ];
 
   return (
     <div className="space-y-4">
       <ShimmerStageHeader
-        title={`Drafting ${platformName} Post & Visual Blueprint`}
+        title={`Drafting ${platformName} Post & Blueprint`}
         steps={steps}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-6 lg:col-span-7 dark:border-white/[0.08] dark:bg-[#0D1526]">
+        <div className={`space-y-4 p-6 lg:col-span-7 ${CARD_SHELL}`}>
           <div className="flex items-center justify-between">
             <div className={`h-5 w-52 ${BAR}`} />
             <div className={`h-8 w-24 rounded-xl ${BAR}`} />
           </div>
-          <div className={`h-11 w-full rounded-xl ${BAR}`} />
-          <div className="space-y-2.5 rounded-xl border border-slate-200/70 p-4 dark:border-white/[0.06]">
+          <div className={`h-14 w-full rounded-xl ${BAR}`} />
+          <div className="space-y-2.5 rounded-xl border border-slate-200/80 p-4 dark:border-white/[0.06]">
             <div className={`h-4 w-full ${BAR}`} />
             <div className={`h-4 w-11/12 ${BAR}`} />
             <div className={`h-4 w-5/6 ${BAR}`} />
@@ -210,15 +269,10 @@ export function SocialDraftShimmer({
             <div className={`h-4 w-9/12 ${BAR}`} />
             <div className={`h-4 w-2/3 ${BAR}`} />
           </div>
-          <div className="flex gap-2">
-            <div className={`h-6 w-24 rounded-full ${BAR}`} />
-            <div className={`h-6 w-28 rounded-full ${BAR}`} />
-            <div className={`h-6 w-20 rounded-full ${BAR}`} />
-          </div>
         </div>
 
         <div className="space-y-4 lg:col-span-5">
-          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0D1526]">
+          <div className={`space-y-3 p-6 ${CARD_SHELL}`}>
             <div className="flex items-center justify-between">
               <div className={`h-5 w-44 ${BAR}`} />
               <div className={`h-8 w-28 rounded-lg ${BAR}`} />
@@ -226,7 +280,7 @@ export function SocialDraftShimmer({
             <div className={`h-32 w-full rounded-xl ${BAR}`} />
             <div className={`h-24 w-full rounded-2xl ${BAR}`} />
           </div>
-          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0D1526]">
+          <div className={`space-y-2.5 p-5 ${CARD_SHELL}`}>
             <div className={`h-4 w-40 ${BAR}`} />
             <div className={`h-3.5 w-full ${BAR}`} />
             <div className={`h-3.5 w-11/12 ${BAR}`} />
@@ -242,15 +296,15 @@ export function SocialDraftShimmer({
 export function CaVerifyShimmer() {
   const steps = [
     "Checking live outbound citations & content hash...",
-    "Evaluating concrete proof, originality & effort signals...",
+    "Evaluating concrete proof, originality & effort...",
     "Issuing tamper-evident Content Authority receipt...",
   ];
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0D1526]">
+    <div className={`p-5 ${CARD_SHELL}`}>
       <ShimmerStageHeader title="Verifying Content Authority" steps={steps} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-slate-200/70 p-3 dark:border-white/[0.06]">
+          <div key={i} className="rounded-xl border border-slate-200/80 p-3 dark:border-white/[0.06]">
             <div className={`h-3 w-16 ${BAR}`} />
             <div className={`mt-2 h-6 w-12 ${BAR}`} />
           </div>
@@ -267,23 +321,20 @@ export function GrowthWorkspaceShimmer({ siteName }: { siteName?: string }) {
       <ShimmerStageHeader
         title={`Loading Growth & Authority Tracker${siteName ? ` for ${siteName}` : ""}`}
         steps={[
-          `Isolating ${siteName || "website"} growth profile & connected channels...`,
-          "Fetching verified snapshots & Search Console history...",
+          `Isolating ${siteName || "website"} profile & connected channels...`,
+          "Loading verified snapshots & Search Console history...",
         ]}
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0D1526]"
-          >
+          <div key={i} className={`p-5 ${CARD_SHELL}`}>
             <div className={`h-3.5 w-28 ${BAR}`} />
             <div className={`mt-3 h-8 w-20 ${BAR}`} />
             <div className={`mt-2 h-3 w-36 ${BAR}`} />
           </div>
         ))}
       </div>
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-white/[0.08] dark:bg-[#0D1526]">
+      <div className={`p-6 ${CARD_SHELL}`}>
         <div className={`h-5 w-48 ${BAR}`} />
         <div className={`mt-4 h-48 w-full rounded-xl ${BAR}`} />
       </div>

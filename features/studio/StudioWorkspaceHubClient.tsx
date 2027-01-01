@@ -311,7 +311,7 @@ export default function StudioWorkspaceHubClient() {
         >
           <Globe size={14} />
           <span>Workspaces</span>
-          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
+          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-xs font-bold tabular-nums">
             {studio.sites.length}
           </span>
         </Link>
@@ -322,7 +322,7 @@ export default function StudioWorkspaceHubClient() {
           <ShieldCheck size={14} />
           <span>Plan, Usage &amp; Billing</span>
           {!liveQuota.loading && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
               {liveQuota.policy.label}
             </span>
           )}

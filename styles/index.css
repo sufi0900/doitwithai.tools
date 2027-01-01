@@ -920,3 +920,47 @@ code, pre {
   .dark .social-card:hover .social-arrow {
     color: #3b82f6;
   }
+
+/* High-contrast directional shimmer wave visible in BOTH Light & Dark Studio modes */
+@keyframes studioShimmerWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.studio-shimmer {
+  background-color: #dce4f0;
+  background-image: linear-gradient(
+    90deg,
+    #dce4f0 0%,
+    #f1f5fa 45%,
+    #ffffff 50%,
+    #f1f5fa 55%,
+    #dce4f0 100%
+  );
+  background-size: 220% 100%;
+  animation: studioShimmerWave 1.65s ease-in-out infinite;
+}
+
+.dark .studio-shimmer {
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.12) 52%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  background-size: 220% 100%;
+  animation: studioShimmerWave 1.65s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-shimmer {
+    animation: none;
+  }
+}

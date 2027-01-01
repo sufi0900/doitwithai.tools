@@ -109,9 +109,13 @@ export default function SocialChannelPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="social-channel-picker-title"
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-studioBackdropIn motion-reduce:animate-none"
+      onClick={onClose}
     >
-      <div className="relative w-full max-w-xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl sm:p-7">
+      <div
+        className="relative w-full max-w-xl rounded-3xl border border-slate-700 bg-[#0F172A] p-6 text-slate-100 shadow-2xl animate-studioModalIn motion-reduce:animate-none sm:p-7"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           aria-label="Close channel picker"
@@ -156,7 +160,7 @@ export default function SocialChannelPickerModal({
                 }`}
               >
                 <span className="flex items-center gap-2 truncate">
-                  <SocialBrandIcon channel={ch.id} size={15} />
+                  <SocialBrandIcon channel={ch.id} size={18} />
                   <span className="truncate">{ch.label}</span>
                 </span>
                 {locked ? (

@@ -594,7 +594,7 @@ export function StudioGscTab({
                       <td className="px-4 py-2.5 font-medium tabular-nums text-slate-900 dark:text-white">
                         {snap.snapshot_date}{" "}
                         {snap.is_baseline && (
-                          <span className="ml-1 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#3B5BDB] dark:text-[#7E96FF]">
+                          <span className="ml-1 rounded bg-[#3B5BDB]/10 px-1.5 py-0.5 text-xs font-semibold text-[#3B5BDB] dark:text-[#7E96FF]">
                             Day-0
                           </span>
                         )}

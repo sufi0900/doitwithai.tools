@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   ArrowRight,
@@ -23,7 +24,25 @@ import {
   X,
 } from "lucide-react";
 import { SiteLogoAvatar } from "./SiteLogoAvatar";
-import { BrandKnowledgeVaultPanel } from "./BrandKnowledgeVaultPanel";
+
+const BrandKnowledgeVaultPanel = dynamic(
+  () =>
+    import("./BrandKnowledgeVaultPanel").then((m) => ({
+      default: m.BrandKnowledgeVaultPanel,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 dark:border-white/[0.08] dark:bg-[#181C26]">
+        <div className="h-5 w-48 rounded studio-shimmer" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="h-28 rounded-xl studio-shimmer" />
+          <div className="h-28 rounded-xl studio-shimmer" />
+        </div>
+      </div>
+    ),
+  },
+);
 import { sanitizeSiteNiche } from "@/lib/studio/brand-dna-cleaner";
 import {
   buildBrandProfileV2FromLegacySite,
@@ -96,7 +115,7 @@ function cleanDimensionLabel(label: string): string {
 function QuietStatusPill({ status }: { status: FieldEvidenceStatus | "verified" | "missing" }) {
   if (status === "user_confirmed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-medium text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
         <span className="h-1.5 w-1.5 rounded-full bg-[#3B5BDB] dark:bg-[#5271FF]" />
         Confirmed
       </span>
@@ -104,7 +123,7 @@ function QuietStatusPill({ status }: { status: FieldEvidenceStatus | "verified" 
   }
   if (status === "needs_review" || status === "suggested") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
         Review
       </span>
@@ -112,7 +131,7 @@ function QuietStatusPill({ status }: { status: FieldEvidenceStatus | "verified" 
   }
   if (status === "missing") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
         <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
         Not found
       </span>
@@ -532,7 +551,7 @@ export function BrandDnaEditorCard({
                 {readiness.verifiedCount}/{readiness.totalDimensions} Verified
               </span>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300"
                 title="Verified primary brand color"
               >
                 <span
@@ -542,7 +561,7 @@ export function BrandDnaEditorCard({
                 {primaryHex}
               </span>
               {profile.primaryLocale && (
-                <span className="rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                <span className="rounded-full border border-slate-200/80 bg-white px-2 py-0.5 font-mono text-xs font-semibold uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
                   {profile.primaryLocale}
                 </span>
               )}
@@ -642,14 +661,14 @@ export function BrandDnaEditorCard({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition ${
+                  className={`relative inline-flex shrink-0 items-center gap-1.5 px-3.5 py-3 text-[13px] font-medium transition ${
                     active
-                      ? "text-[#3B5BDB] dark:text-white"
-                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                      ? "font-semibold text-[#3B5BDB] dark:text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
                   <Icon
-                    size={13}
+                    size={14}
                     className={
                       active
                         ? "text-[#3B5BDB] dark:text-[#7E96FF]"
@@ -659,10 +678,10 @@ export function BrandDnaEditorCard({
                   <span>{tab.label}</span>
                   {typeof tab.count === "number" && (
                     <span
-                      className={`tabular-nums rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      className={`tabular-nums rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         active
                           ? "bg-[#3B5BDB]/10 text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9DB2FF]"
-                          : "bg-slate-200/70 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
+                          : "bg-slate-200/80 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400"
                       }`}
                     >
                       {tab.count}
@@ -670,7 +689,7 @@ export function BrandDnaEditorCard({
                   )}
                   {active && (
                     <span
-                      className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#3B5BDB] dark:bg-[#5271FF]"
+                      className="absolute right-2.5 bottom-0 left-2.5 h-[2px] rounded-full bg-[#3B5BDB] dark:bg-[#5271FF]"
                       aria-hidden="true"
                     />
                   )}
@@ -816,7 +835,7 @@ export function BrandDnaEditorCard({
                     {readiness.dimensions.map((dim) => (
                       <div
                         key={dim.key}
-                        className="bg-white px-3.5 py-2.5 transition hover:bg-slate-50/90 dark:bg-[#181C24] dark:hover:bg-[#1D222C]"
+                        className="bg-white px-4 py-3 transition hover:bg-slate-50/90 dark:bg-[#181C26] dark:hover:bg-[#1E2432]"
                       >
                         <div className="flex items-center gap-2">
                           <span
@@ -825,11 +844,11 @@ export function BrandDnaEditorCard({
                             }`}
                             aria-hidden="true"
                           />
-                          <span className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                          <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
                             {cleanDimensionLabel(dim.label)}
                           </span>
                         </div>
-                        <p className="mt-1 truncate pl-3.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 truncate pl-3.5 text-xs text-slate-500 dark:text-slate-400">
                           {dim.detail}
                         </p>
                       </div>
@@ -894,7 +913,7 @@ export function BrandDnaEditorCard({
                                 .join(" — ")}
                             </span>
                             {site.authorAuthorityProfile.voiceStance && (
-                              <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+                              <span className="rounded-md border border-[#3B5BDB]/25 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-xs font-semibold text-[#3B5BDB] dark:border-[#5271FF]/30 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
                                 {site.authorAuthorityProfile.voiceStance}
                               </span>
                             )}
@@ -928,19 +947,19 @@ export function BrandDnaEditorCard({
                 </div>
 
                 {/* Brand Knowledge Vault & Voice Rules Callout Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/[0.04] px-4 py-3 dark:border-[#5271FF]/25 dark:bg-[#5271FF]/[0.07]">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Database size={15} className="shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]" />
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3B5BDB]/20 bg-[#3B5BDB]/[0.04] px-4 py-3.5 dark:border-[#5271FF]/25 dark:bg-[#5271FF]/[0.07]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Database size={16} className="shrink-0 text-[#3B5BDB] dark:text-[#7E96FF]" />
                     <div className="min-w-0 text-xs">
-                      <p className="font-semibold text-slate-900 dark:text-white">
+                      <p className="text-[13px] font-semibold text-slate-900 dark:text-white">
                         Brand Knowledge Vault &amp; Custom Editorial Rules
                         {typeof vaultAssetCount === "number" && (
-                          <span className="ml-1.5 rounded-full bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9DB2FF]">
+                          <span className="ml-2 rounded-full bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#9DB2FF]">
                             {vaultAssetCount} indexed
                           </span>
                         )}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                         Upload case studies, PDFs/DOCX, YouTube videos, proof screenshots, or strict voice rules. Selective Hybrid RAG injects only matching proof into Writer, Keyword Research &amp; DoIt AI Chat.
                       </p>
                     </div>
@@ -984,7 +1003,7 @@ export function BrandDnaEditorCard({
                             <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
                               {offer.name}
                             </span>
-                            <span className="rounded-md border border-[#3B5BDB]/20 bg-[#3B5BDB]/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#3B5BDB] dark:border-[#5271FF]/25 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
+                            <span className="rounded-md border border-[#3B5BDB]/20 bg-[#3B5BDB]/10 px-2 py-0.5 text-xs font-semibold capitalize text-[#3B5BDB] dark:border-[#5271FF]/25 dark:bg-[#5271FF]/15 dark:text-[#93A8FF]">
                               {offer.offerType.replace(/_/g, " ")}
                             </span>
                           </div>
@@ -1021,13 +1040,13 @@ export function BrandDnaEditorCard({
                       {profile.conversionMap.ctas.map((cta) => (
                         <div
                           key={cta.id}
-                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 transition hover:bg-slate-50/80 dark:bg-[#181C24] dark:hover:bg-white/[0.02]"
+                          className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 transition hover:bg-slate-50/80 dark:bg-[#181C26] dark:hover:bg-white/[0.02]"
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <span className="font-semibold text-slate-900 dark:text-white">
                               {cta.label}
                             </span>
-                            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
+                            <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium capitalize text-slate-600 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300">
                               {cta.intent}
                             </span>
                           </div>
@@ -1067,7 +1086,7 @@ export function BrandDnaEditorCard({
                             {seg.label}
                           </span>
                           {seg.buyingStage && (
-                            <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
+                            <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-300">
                               {seg.buyingStage}
                             </span>
                           )}
@@ -1112,7 +1131,7 @@ export function BrandDnaEditorCard({
                           <span className="text-[13px] font-semibold text-slate-900 dark:text-white">
                             {pillar.label}
                           </span>
-                          <span className="tabular-nums rounded border border-slate-200/80 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
+                          <span className="tabular-nums rounded border border-slate-200/80 bg-white px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400">
                             {pillar.supportingUrls.length > 0
                               ? `${pillar.supportingUrls.length} URLs`
                               : pillar.locale.toUpperCase()}
@@ -1128,7 +1147,7 @@ export function BrandDnaEditorCard({
                             {pillar.subtopics.map((st, idx) => (
                               <span
                                 key={idx}
-                                className="rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
+                                className="rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300"
                               >
                                 {st}
                               </span>
@@ -1204,7 +1223,7 @@ export function BrandDnaEditorCard({
                             href={s.sourceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-mono text-[10px] text-slate-500 hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#7E96FF]"
+                            className="mt-1.5 inline-flex max-w-full items-center gap-1 font-mono text-xs text-slate-500 hover:text-[#3B5BDB] dark:text-slate-400 dark:hover:text-[#7E96FF]"
                           >
                             <span className="truncate">{s.sourceUrl}</span>
                             <ExternalLink size={10} className="shrink-0" />
@@ -1309,7 +1328,7 @@ export function BrandDnaEditorCard({
                         <p className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                           {token.hex.toUpperCase()}
                         </p>
-                        <p className="mt-0.5 tabular-nums text-[10px] text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 tabular-nums text-xs text-slate-500 dark:text-slate-400">
                           {formatTokenLabel(token.source)} · {Math.round(token.confidence * 100)}%
                         </p>
                       </div>
@@ -1329,14 +1348,14 @@ export function BrandDnaEditorCard({
                           className="bg-white px-3.5 py-2.5 dark:bg-[#181C24]"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[10px] font-semibold text-[#3B5BDB] dark:text-[#7E96FF]">
+                            <span className="font-mono text-xs font-semibold text-[#3B5BDB] dark:text-[#7E96FF]">
                               {ev.id} · {formatTokenLabel(ev.pageRole)}
                             </span>
                             <a
                               href={ev.sourceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="truncate font-mono text-[10px] text-slate-500 hover:text-[#3B5BDB] dark:hover:text-[#7E96FF]"
+                              className="truncate font-mono text-xs text-slate-500 hover:text-[#3B5BDB] dark:hover:text-[#7E96FF]"
                             >
                               {ev.sourceUrl}
                             </a>

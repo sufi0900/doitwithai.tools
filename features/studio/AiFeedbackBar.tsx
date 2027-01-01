@@ -86,7 +86,7 @@ export default function AiFeedbackBar({
         <ThumbsDown className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
       </button>
       {statusText && (
-        <span className="ml-1 text-[10px] font-medium text-slate-400 dark:text-slate-400">
+        <span className="ml-1 text-xs font-medium text-slate-400 dark:text-slate-400">
           {statusText}
         </span>
       )}

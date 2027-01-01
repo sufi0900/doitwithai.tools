@@ -872,7 +872,7 @@ export default function StudioOnboardingClient() {
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                     Starter Brand Knowledge Vault &amp; Voice Rules
                   </span>
-                  <span className="ml-2 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="ml-2 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                     Optional · Skip anytime
                   </span>
                 </div>

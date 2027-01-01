@@ -52,7 +52,7 @@ export function StudioWebsiteRequiredGate({
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                 {featureName} requires a connected website
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
                 <Sparkles size={10} aria-hidden="true" />
                 Custom Workspace Mode
               </span>

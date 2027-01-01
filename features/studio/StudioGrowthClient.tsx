@@ -1974,7 +1974,7 @@ export default function StudioGrowthClient() {
                               {snap.anomaly_flag && (
                                 <span
                                   title={snap.anomaly_reason}
-                                  className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                                  className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
                                 >
                                   <AlertTriangle size={10} />
                                   Anomaly

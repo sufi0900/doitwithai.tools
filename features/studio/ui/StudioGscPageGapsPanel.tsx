@@ -243,7 +243,7 @@ export function StudioGscPageGapsPanel({
                       <span className="font-medium text-slate-800 dark:text-slate-100">
                         {idea.query}
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
                         {idea.impressions} impr · pos {idea.position}
                       </span>
                       <button
@@ -255,7 +255,7 @@ export function StudioGscPageGapsPanel({
                             new Set([...prev, idea.query.toLowerCase()]),
                           );
                         }}
-                        className="inline-flex items-center gap-0.5 rounded bg-[#4F6BFF] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#3B5BDB] disabled:bg-emerald-600"
+                        className="inline-flex items-center gap-0.5 rounded bg-[#4F6BFF] px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#3B5BDB] disabled:bg-emerald-600"
                       >
                         {added ? <CheckCircle2 size={10} /> : <Plus size={10} />}
                         <span>{added ? "Added" : "Add to New Ideas"}</span>
@@ -304,7 +304,7 @@ export function StudioGscPageGapsPanel({
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${priorityClass}`}
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${priorityClass}`}
                         >
                           {priorityLabel}
                         </span>
@@ -312,25 +312,25 @@ export function StudioGscPageGapsPanel({
 
                       <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-slate-200/70 bg-white px-2.5 py-1.5 text-[11px] dark:border-white/[0.06] dark:bg-[#131720]">
                         <div>
-                          <span className="block text-[10px] text-slate-400">Clicks</span>
+                          <span className="block text-xs text-slate-400">Clicks</span>
                           <strong className="font-mono text-slate-900 dark:text-white">
                             {card.totalClicks}
                           </strong>
                         </div>
                         <div>
-                          <span className="block text-[10px] text-slate-400">Impr.</span>
+                          <span className="block text-xs text-slate-400">Impr.</span>
                           <strong className="font-mono text-slate-900 dark:text-white">
                             {card.totalImpressions}
                           </strong>
                         </div>
                         <div>
-                          <span className="block text-[10px] text-slate-400">CTR</span>
+                          <span className="block text-xs text-slate-400">CTR</span>
                           <strong className="font-mono text-slate-900 dark:text-white">
                             {(card.avgCtr * 100).toFixed(1)}%
                           </strong>
                         </div>
                         <div>
-                          <span className="block text-[10px] text-slate-400">Pos.</span>
+                          <span className="block text-xs text-slate-400">Pos.</span>
                           <strong className="font-mono text-slate-900 dark:text-white">
                             {card.avgPosition.toFixed(1)}
                           </strong>
@@ -339,14 +339,14 @@ export function StudioGscPageGapsPanel({
 
                       {card.coveredQueries.length > 0 && (
                         <div>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
                             Covered Queries
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {card.coveredQueries.slice(0, 4).map((q) => (
                               <span
                                 key={q.query}
-                                className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+                                className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300"
                               >
                                 {q.query}
                               </span>
@@ -357,14 +357,14 @@ export function StudioGscPageGapsPanel({
 
                       {card.missingSubtopicQueries.length > 0 && (
                         <div>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                             Missing Subtopics
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {card.missingSubtopicQueries.slice(0, 5).map((q) => (
                               <span
                                 key={q.query}
-                                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-200"
+                                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-200"
                               >
                                 {q.query}
                               </span>
@@ -432,7 +432,7 @@ export function StudioGscPageGapsPanel({
                         <Link
                           key={cu.url}
                           href={`/studio/on-page?url=${encodeURIComponent(cu.url)}&keyword=${encodeURIComponent(alert.query)}`}
-                          className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-700 hover:border-[#4F6BFF] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                          className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700 hover:border-[#4F6BFF] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
                         >
                           {normalizePath(cu.url)} · pos {cu.position.toFixed(1)}
                         </Link>

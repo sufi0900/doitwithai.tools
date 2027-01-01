@@ -115,7 +115,7 @@ export function TeamFeedCard({
           : post.agentRole);
 
   return (
-    <article className="relative overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_14px_34px_-16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:-translate-y-[1px] hover:border-slate-300 hover:shadow-[0_18px_40px_-14px_rgba(15,23,42,0.24)] dark:border-white/[0.1] dark:bg-[#171B24] dark:shadow-[0_18px_42px_-16px_rgba(0,0,0,0.7)] dark:hover:border-white/[0.16]">
+    <article className="relative overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_2px_6px_rgba(15,23,42,0.07),0_18px_38px_-14px_rgba(15,23,42,0.22)] transition-all duration-200 hover:-translate-y-[1px] hover:border-slate-300 hover:shadow-[0_4px_10px_rgba(15,23,42,0.09),0_22px_44px_-12px_rgba(15,23,42,0.26)] dark:border-white/[0.1] dark:bg-[#181C26] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_18px_42px_-16px_rgba(0,0,0,0.72)] dark:hover:border-white/[0.16]">
       {/* 1. CLEAN SOCIAL AUTHOR HEADER */}
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
@@ -148,14 +148,14 @@ export function TeamFeedCard({
               {showNotConnectedBadge && (
                 <Link
                   href="/studio/integrations"
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 transition hover:bg-amber-500/15 dark:text-amber-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/15 dark:text-amber-300"
                 >
                   <PlugZap size={9} />
                   <span>Not Connected</span>
                 </Link>
               )}
               {post.actedAt && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 size={10} />
                   Started
                 </span>
@@ -201,7 +201,7 @@ export function TeamFeedCard({
               <MoreHorizontal size={16} />
             </button>
             {menuOpen && (
-              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-white/10 dark:bg-[#1E232E]">
+              <div className="absolute right-0 top-full z-20 mt-1 w-48 origin-top-right animate-studioPopoverIn rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl motion-reduce:animate-none dark:border-white/10 dark:bg-[#1E2433]">
                 <button
                   type="button"
                   onClick={() => {
@@ -231,7 +231,7 @@ export function TeamFeedCard({
 
       {/* 2. VISUAL-FIRST 3D COLOR-CODED PORTRAIT GRAPHIC CANVAS (CONCEPT B) */}
       <div
-        className={`relative flex min-h-[345px] flex-col justify-between overflow-hidden border-y border-slate-200/80 px-6 py-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(15,23,42,0.06)] dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.45)] ${visualTheme.canvasGradientClass}`}
+        className={`relative flex min-h-[345px] flex-col justify-between overflow-hidden border-y border-slate-200/90 px-6 py-6 shadow-[inset_0_2px_10px_rgba(15,23,42,0.06),inset_0_-1px_0_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.45)] ${visualTheme.canvasGradientClass}`}
       >
         {/* Subtle 3D volumetric ambient glows + micro dot-grid depth */}
         <div
@@ -257,12 +257,12 @@ export function TeamFeedCard({
         {/* Top Poster Bar: Eyebrow + Sensitivity Pill */}
         <div className="relative flex items-center justify-between gap-2">
           <span
-            className={`text-[10px] font-bold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
+            className={`text-xs font-bold uppercase tracking-[0.16em] ${visualTheme.eyebrowAccentClass}`}
           >
             {visualTheme.eyebrow}
           </span>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${visualTheme.posterPillClass}`}
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${visualTheme.posterPillClass}`}
           >
             {visualTheme.pillLabel}
           </span>
@@ -349,7 +349,7 @@ export function TeamFeedCard({
         </div>
 
         {/* Bottom Translucent 3D Action Pill Strip (Locked Strictly to Brand Color!) */}
-        <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-900/[0.08] bg-white/80 px-3.5 py-2.5 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md dark:border-white/[0.12] dark:bg-black/35">
+        <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-900/[0.1] bg-white/90 px-3.5 py-2.5 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.2)] backdrop-blur-md dark:border-white/[0.12] dark:bg-black/35">
           <span className="truncate text-[11px] font-medium text-slate-600 dark:text-white/75">
             {footerContextLabel}
           </span>

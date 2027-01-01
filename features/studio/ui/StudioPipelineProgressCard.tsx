@@ -147,7 +147,7 @@ export function StudioPipelineProgressCard({
             >
               <span className="absolute left-1/2 top-0.5 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-[#38BDF8] shadow-[0_0_6px_#38BDF8]" />
             </span>
-            <span className="absolute font-mono text-[10px] font-bold tabular-nums text-[#3B5BDB] dark:text-[#93A8FF]">
+            <span className="absolute font-mono text-xs font-bold tabular-nums text-[#3B5BDB] dark:text-[#93A8FF]">
               {smoothProgressPct}%
             </span>
           </div>
