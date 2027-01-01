@@ -428,7 +428,7 @@ CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
       };
 
       try {
-        const primary = await runVideoLlm(userPrompt, videoMaxTokens, 18_500);
+        const primary = await runVideoLlm(userPrompt, videoMaxTokens, 16_000);
         vData = primary.data;
         modelUsed = primary.model;
       } catch (primaryErr) {

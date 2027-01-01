@@ -12,9 +12,9 @@ export const STUDIO_BEDROCK_EDITORIAL_CASCADE = [
 ] as const;
 
 export const STUDIO_BEDROCK_FAST_CASCADE = [
-  "us.amazon.ergo-1.0",
   "us.amazon.nova-2-lite-v1:0",
   "us.amazon.nova-pro-v1:0",
+  "us.amazon.ergo-1.0",
 ] as const;
 
 function cleanSecret(raw: string | undefined | null): string {
@@ -152,12 +152,12 @@ export async function runStudioBedrockJsonCascade<T>(
     1,
   );
   const timeoutMs = Math.min(Math.max(params.timeoutMs ?? 38_000, 5_000), 54_000);
-  // Reasoning models like us.amazon.ergo-1.0 reserve >=8192 tokens and routinely take 15-25s+.
-  // For tight-timeout non-editorial interactive routes (e.g. Keyword Discovery, Copilot, Social),
-  // prefer low-latency models (e.g. nova-2-lite / nova-pro) ahead of slow reasoning models so
-  // interactive endpoints never burn their entire deadline on a single TIMEOUT.
+  // Reasoning models like us.amazon.ergo-1.0 reserve >=8192 tokens and routinely take 18-30s+.
+  // For ALL non-editorial interactive routes (profile: "fast" — Keywords, Copilot, Social, Video Blueprints),
+  // ALWAYS prefer low-latency models (nova-2-lite / nova-pro) ahead of slow reasoning models even when
+  // AWS_BEDROCK_MODEL is set to an ergo model, so interactive endpoints finish in 5-11s instead of timing out.
   const models =
-    !isEditorial && timeoutMs <= 18_000
+    !isEditorial && timeoutMs <= 28_000
       ? [
           ...rawModels.filter((m) => !/ergo/i.test(m)),
           ...rawModels.filter((m) => /ergo/i.test(m)),

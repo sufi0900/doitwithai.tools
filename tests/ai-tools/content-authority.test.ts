@@ -25,6 +25,7 @@ import {
   videoDraftLlmSchema,
   visualDraftLlmSchema,
 } from "../../lib/studio/social-agents/blueprint-normalizer";
+import { STUDIO_BEDROCK_FAST_CASCADE } from "../../lib/studio/aws-bedrock.server";
 
 test("All 14 modular platform cartridges are registered with valid 100-pt CA rubric weights", () => {
   assert.equal(ALL_SOCIAL_STRATEGIST_CARTRIDGES.length, 14);
@@ -602,4 +603,8 @@ test("Resilient Video & Visual Blueprint Schemas: Zod v4 JSON Schema safe + coer
   assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[1]?.role, "reframe");
   assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[2]?.role, "proof");
   assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[3]?.role, "cta");
+
+  // 4. Fast Bedrock cascade MUST put low-latency Nova ahead of slow 20s+ Ergo reasoning models
+  assert.equal(STUDIO_BEDROCK_FAST_CASCADE[0], "us.amazon.nova-2-lite-v1:0");
+  assert.ok(!/ergo/i.test(STUDIO_BEDROCK_FAST_CASCADE[0]), "Slow reasoning model must never lead fast cascade");
 });
