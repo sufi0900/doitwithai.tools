@@ -92,8 +92,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Frame every video around a high-stakes curiosity gap or live visual proof demonstration (e.g., watching a real workflow succeed or collapse) rather than a dry lecture.",
     topicAltitudeExamples: [
       {
-        microTopic: "Common industry mistake or policy update",
-        elevatedAngle: "Why Most People Get Stuck at Step 2 (Watch the Old Shortcut Fail vs. the Step-by-Step Method That Works).",
+        microTopic: "<Specific recurring mistake, material hazard, or process failure in the brand's niche>",
+        elevatedAngle: "Why <Specific Niche Problem/Failure> Happens During <Named Niche Task> (Watching <Risky DIY/Shortcut Method> Fail vs. <Proven Specialist Method>).",
       },
     ],
     formattingGuards: {
@@ -214,8 +214,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Turn abstract industry lessons into visceral, punchy 3-second conflict scenes viewers recognize immediately before seeing the solution.",
     topicAltitudeExamples: [
       {
-        microTopic: "Avoiding a costly beginner mistake",
-        elevatedAngle: "Stop guessing on this step — here is the 60-second check that saves weeks of delays.",
+        microTopic: "<Specific costly beginner/DIY mistake in the brand's exact niche>",
+        elevatedAngle: "Before You Try <Specific Niche DIY/Action>, Run This 60-Second <Named Niche Check> to Prevent <Concrete Niche Damage/Loss>.",
       },
     ],
     formattingGuards: {
@@ -332,8 +332,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Design every Instagram asset so someone immediately taps Send to a teammate or hits Save as a pocket visual reference.",
     topicAltitudeExamples: [
       {
-        microTopic: "Step-by-step audience checklist",
-        elevatedAngle: "Save this 5-Slide Cheat Sheet before you make your next big decision on this topic.",
+        microTopic: "<Specific audience checklist or care routine from the brand's niche>",
+        elevatedAngle: "Save This 5-Slide <Named Niche Subject> Cheat Sheet Before You <Concrete Niche Decision/Action>.",
       },
     ],
     formattingGuards: {
@@ -454,8 +454,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Compress lessons into sharp, bookmarkable insights with zero throat-clearing — every sentence should earn the next line.",
     topicAltitudeExamples: [
       {
-        microTopic: "Comparing two competing options or methods",
-        elevatedAngle: "We compared Option A vs. Option B in real client scenarios. Here is why most people pick the wrong one first:",
+        microTopic: "<Comparing two real methods, materials, or options in the brand's niche>",
+        elevatedAngle: "<Named Niche Option A> vs. <Named Niche Option B> in real <niche> scenarios — why most people pick the wrong one first:",
       },
     ],
     formattingGuards: {
@@ -560,8 +560,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Lead with an honest, relatable builder question or crisp contrarian take that invites immediate replies.",
     topicAltitudeExamples: [
       {
-        microTopic: "Common industry debate",
-        elevatedAngle: "Honest question for anyone navigating this right now: what is the one rule or myth you wish someone had explained on day one?",
+        microTopic: "<Specific real debate or trade-off in the brand's niche>",
+        elevatedAngle: "Honest question for anyone dealing with <specific niche challenge> right now: what is one <niche-named> myth you wish someone warned you about earlier?",
       },
     ],
     formattingGuards: {
@@ -661,8 +661,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Frame topics around practical, everyday business outcomes and community-friendly lessons.",
     topicAltitudeExamples: [
       {
-        microTopic: "Practical service improvement checklist",
-        elevatedAngle: "How fixing one overlooked step turned stressful delays into smooth approvals (3 checks anyone can run today).",
+        microTopic: "<Practical client checklist or maintenance fix in the brand's niche>",
+        elevatedAngle: "How fixing one overlooked <specific niche detail> prevents <concrete client headache> (3 <niche-named> checks you can run today).",
       },
     ],
     formattingGuards: {
@@ -763,8 +763,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Strip away all marketing polish; write like an engineer or operator sharing raw field notes with peers in a workshop.",
     topicAltitudeExamples: [
       {
-        microTopic: "Sharing real field experience with peers",
-        elevatedAngle: "Here is an honest breakdown of what actually worked in practice (and 3 popular tips that turned out to be a waste of time).",
+        microTopic: "<Candid practitioner notes on a specific job or problem in the brand's niche>",
+        elevatedAngle: "Honest field breakdown of what actually works for <specific niche task> (and 3 popular <niche> tips that cause real damage).",
       },
     ],
     formattingGuards: {
@@ -864,8 +864,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Answer the exact underlying intent of the question better than anyone else on Page 1 of Google.",
     topicAltitudeExamples: [
       {
-        microTopic: "Frequently asked client question",
-        elevatedAngle: "Direct 2-sentence answer clarifying the exact rule and common exception + 4 verifiable steps to follow.",
+        microTopic: "<Exact high-intent client question in the brand's niche>",
+        elevatedAngle: "Direct 2-sentence answer to <specific niche question> clarifying the exact rule, exception, and 4 <niche-named> steps.",
       },
     ],
     formattingGuards: {
@@ -965,8 +965,8 @@ export const TIER2_V86_CARTRIDGES: Record<
       "Share crisp, transparent build notes, open benchmarks, and genuinely useful tools directly.",
     topicAltitudeExamples: [
       {
-        microTopic: "Sharing a practical resource or update",
-        elevatedAngle: "Put together a clean, straightforward guide answering the #1 question we kept getting this week. Full resource here:",
+        microTopic: "<Specific practical guide or update from the brand's niche>",
+        elevatedAngle: "Put together a plain-English breakdown answering the #1 <specific niche subject> question clients keep asking us:",
       },
     ],
     formattingGuards: {

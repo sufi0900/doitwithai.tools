@@ -360,6 +360,23 @@ function WorkspaceRoute({ destination, onArrive, children }: {
   return arrived ? children : <StudioLoading />;
 }
 
+function SocialChannelUrlSync({
+  pathname,
+  onChannelChange,
+}: {
+  pathname: string;
+  onChannelChange: (channel: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const urlSocialChannel = searchParams?.get("channel") || "";
+  useEffect(() => {
+    if (pathname === "/studio/social" && urlSocialChannel) {
+      onChannelChange(urlSocialChannel);
+    }
+  }, [pathname, urlSocialChannel, onChannelChange]);
+  return null;
+}
+
 function StudioShellFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/studio";
   const router = useRouter();
@@ -382,7 +399,12 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [articleCount, setArticleCount] = useState<{ siteId: string | null; count: number } | null>(null);
   const [switchDestination, setSwitchDestination] = useState<string | null>(null);
-  const [activeSocialChannel, setActiveSocialChannel] = useState("Instagram");
+  const [activeSocialChannel, setActiveSocialChannel] = useState(() => {
+    if (typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("channel") || "LinkedIn";
+    }
+    return "LinkedIn";
+  });
   const [socialNavOpen, setSocialNavOpen] = useState<boolean>(
     () => pathname === "/studio/social" || pathname.startsWith("/studio/social/"),
   );
@@ -437,7 +459,7 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") {
       const ch = new URLSearchParams(window.location.search).get("channel");
       if (ch) setActiveSocialChannel(ch);
-      else if (pathname === "/studio/social") setActiveSocialChannel("Instagram");
+      else if (pathname === "/studio/social") setActiveSocialChannel("LinkedIn");
     }
     if (pathname === "/studio/social" || pathname.startsWith("/studio/social/")) {
       setSocialNavOpen(true);
@@ -1192,6 +1214,12 @@ function StudioShellFrame({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <SocialChannelUrlSync
+          pathname={pathname}
+          onChannelChange={setActiveSocialChannel}
+        />
+      </Suspense>
       {renderTopBar()}
       <div className={styles.body}>
         <aside id="studio-navigation" aria-label="Studio navigation" className={styles.desktopNav} data-collapsed={sidebarCollapsed}>

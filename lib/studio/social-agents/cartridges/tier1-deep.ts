@@ -57,12 +57,12 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Elevate narrow single-step tactics 1–2 levels into strategic stakes, decision trade-offs, and lived operational proof — keep granular steps inside the middle body as concrete evidence, never as a dry textbook Line 1 opener.",
     topicAltitudeExamples: [
       {
-        microTopic: "Basic checklist or how-to step",
-        elevatedAngle: "Why experienced teams still stall on the same hidden bottleneck — and the 3-step shift that fixes it reliably.",
+        microTopic: "<Specific niche checklist or routine maintenance/setup step>",
+        elevatedAngle: "Why experienced <specific niche buyers/operators> still miss <specific hidden niche failure> — and the 3-step <niche-named> fix that prevents it.",
       },
       {
-        microTopic: "Technical setup or rule change",
-        elevatedAngle: "The old playbook stopped working this year — here is what actually broke in practice and what replaced it.",
+        microTopic: "<Specific industry rule change, material, or technical standard>",
+        elevatedAngle: "Why the old <specific niche tactic> stopped working — what actually fails in <specific real-world niche scenario> and what replaces it.",
       },
     ],
     formattingGuards: {
@@ -194,8 +194,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Slide 1 MUST open on a Category Entry Point (CEP) business bottleneck or verified eye-opening stat — never narrow single-tag micro-jargon. Micro-tactics appear cleanly inside Slides 3–6 as numbered Shifts.",
     topicAltitudeExamples: [
       {
-        microTopic: "Single granular tactic or requirement",
-        elevatedAngle: "Why most people miss the real bottleneck in this process — and the 4 practical shifts that consistently produce better outcomes.",
+        microTopic: "<Specific narrow niche tactic or compliance requirement>",
+        elevatedAngle: "Why most <target niche customers> overlook <named niche bottleneck> — and 4 practical <niche-named> shifts that protect results.",
       },
     ],
     formattingGuards: {
@@ -330,8 +330,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Translate topics into save-worthy visual checklists, concrete prompt packs, original benchmark posters, and future-planning templates people want to pin to a board and revisit later.",
     topicAltitudeExamples: [
       {
-        microTopic: "Step-by-step industry checklist",
-        elevatedAngle: "THE COMPLETE 3-STEP CHECKLIST: Avoid Common Delays & Costly Mistakes (High-Contrast Dark-Mode Reference Poster).",
+        microTopic: "<Specific niche inspection, prep, or care checklist>",
+        elevatedAngle: "<NAMED NICHE SUBJECT> 3-STEP CHECKLIST: Avoid <Specific Niche Damage/Delay> (High-Contrast Dark-Mode Reference Poster).",
       },
     ],
     formattingGuards: {
@@ -473,8 +473,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Notes win on crisp contrarian observations, builder lessons, and quoteable mental models; Newsletters win on deep lived case studies that hand readers a practical utility they can run immediately.",
     topicAltitudeExamples: [
       {
-        microTopic: "Common industry misconception",
-        elevatedAngle: "Note: Most beginners assume success here is about shortcuts. In real client work, clarity and preparation win every time. (Newsletter: Deep walkthrough + free checklist inside Utility Bridge).",
+        microTopic: "<Specific myth or shortcut inside the brand's niche>",
+        elevatedAngle: "Note: Most <target niche audience> think <named niche goal> comes down to <common shortcut>. In real <niche service/work>, <concrete niche discipline> wins every time.",
       },
     ],
     formattingGuards: {
@@ -593,8 +593,8 @@ export const TIER1_DEEP_CARTRIDGES: Record<
       "Medium editors instantly reject keyword-stuffed 'How to Do X in 2027' SEO guides. Elevate the topic into a candid narrative essay: what broke, what you discovered, and the human/strategic implication for builders.",
     topicAltitudeExamples: [
       {
-        microTopic: "Standard how-to guide for your niche",
-        elevatedAngle: "What Actually Goes Wrong Behind the Scenes — And the Quiet Process Change That Fixed Everything.",
+        microTopic: "<Standard how-to guide topic in the brand's niche>",
+        elevatedAngle: "What Actually Goes Wrong During <Named Niche Job/Service> — And the Quiet <Niche-Specific> Change That Protects Results.",
       },
     ],
     formattingGuards: {

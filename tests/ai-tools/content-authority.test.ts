@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { z } from "zod";
 import {
   computeBayesianPcaRollup,
   computeContentAuthorityScore,
@@ -11,9 +12,19 @@ import {
 import {
   ALL_SOCIAL_STRATEGIST_CARTRIDGES,
   compileVideoBlueprintMarkdown,
+  getPlatformCartridge,
   resolveEffectiveMediaGate,
   sanitizePlatformDraftText,
 } from "../../lib/studio/social-agents/cartridges";
+import {
+  coerceVideoSceneType,
+  ensureNicheContextInTitle,
+  hasVagueContextlessTitle,
+  normalizeVideoDraftOutput,
+  normalizeVisualDraftOutput,
+  videoDraftLlmSchema,
+  visualDraftLlmSchema,
+} from "../../lib/studio/social-agents/blueprint-normalizer";
 
 test("All 14 modular platform cartridges are registered with valid 100-pt CA rubric weights", () => {
   assert.equal(ALL_SOCIAL_STRATEGIST_CARTRIDGES.length, 14);
@@ -414,4 +425,181 @@ test("Universal Rules Guard: Zero hardcoded DoItWithAI / AI-SEO / 1,129 niche le
       );
     }
   }
+});
+
+test("Sidebar Navigation Guard: All 13 sidebar channels resolve to exact canonical channelSlot without Instagram fallback", () => {
+  const sidebarChannels = [
+    "LinkedIn",
+    "Pinterest",
+    "Substack",
+    "Medium",
+    "YouTube",
+    "TikTok",
+    "Instagram",
+    "X",
+    "Threads",
+    "Facebook",
+    "Reddit",
+    "Quora",
+    "Bluesky",
+  ];
+  for (const ch of sidebarChannels) {
+    const cartridge = getPlatformCartridge(ch);
+    assert.equal(
+      cartridge.channelSlot,
+      ch,
+      `Sidebar channel "${ch}" resolved to "${cartridge.channelSlot}" instead of "${ch}"`,
+    );
+  }
+});
+
+test("Context-Free Title Guard: Zero copy-pastable vague examples in cartridges & deterministic title grounding works", () => {
+  const forbiddenVagueExamples = [
+    /stop guessing on this step/i,
+    /get stuck at step 2/i,
+    /on this topic/i,
+    /in this process/i,
+  ];
+  for (const c of ALL_SOCIAL_STRATEGIST_CARTRIDGES) {
+    const examplesJson = JSON.stringify(c.topicAltitudeExamples);
+    for (const re of forbiddenVagueExamples) {
+      assert.equal(
+        re.test(examplesJson),
+        false,
+        `Vague copy-pastable example ${re} found in cartridge "${c.key}"`,
+      );
+    }
+  }
+
+  // Exact TikTok vague title captured in Bandicam QA
+  const tiktokBad = "Stop guessing on this step — here is the 60-second check that saves weeks of delays";
+  assert.equal(hasVagueContextlessTitle(tiktokBad), true);
+  const tiktokFixed = ensureNicheContextInTitle({
+    title: tiktokBad,
+    microTopic: "Persian silk rug fringe dye-bleed test",
+    fallbackSubject: "Brooklyn Area Rug Cleaning",
+  });
+  assert.equal(hasVagueContextlessTitle(tiktokFixed), false);
+  assert.ok(/persian|silk|rug/i.test(tiktokFixed), `Expected concrete niche subject in "${tiktokFixed}"`);
+
+  // Exact YouTube vague title captured in Bandicam QA
+  const ytBad = "Why Most Delicate Rug Cleaners Get Stuck at Step 2 (Watch the Old Shortcut Fail)";
+  assert.equal(hasVagueContextlessTitle(ytBad), true);
+  const ytFixed = ensureNicheContextInTitle({
+    title: ytBad,
+    microTopic: "pH-neutral cold-water wool rug rinsing",
+    fallbackSubject: "Delicate Area Rug Cleaning",
+  });
+  assert.equal(hasVagueContextlessTitle(ytFixed), false);
+  assert.ok(/wool|rinse|rinsing|ph-neutral/i.test(ytFixed), `Expected concrete subject in "${ytFixed}"`);
+
+  // Already-grounded specific title passes through cleanly untouched
+  const goodTitle = "Why Hot Steam Permanently Shrinks Hand-Knotted Persian Wool Rugs";
+  assert.equal(
+    ensureNicheContextInTitle({
+      title: goodTitle,
+      microTopic: "wool rug hot steam shrinkage",
+      fallbackSubject: "Area Rug Cleaning",
+    }),
+    goodTitle,
+  );
+});
+
+test("Resilient Video & Visual Blueprint Schemas: Zod v4 JSON Schema safe + coercive normalization prevents false fallbacks", () => {
+  // 1. Verify Zod v4 JSON Schema generation succeeds for Gemini & Bedrock structured outputs
+  const videoJsonSchema = z.toJSONSchema(videoDraftLlmSchema, { target: "draft-07" });
+  const visualJsonSchema = z.toJSONSchema(visualDraftLlmSchema, { target: "draft-07" });
+  assert.equal(videoJsonSchema.type, "object");
+  assert.equal(visualJsonSchema.type, "object");
+
+  // 2. Feed realistic messy LLM video blueprint JSON (aliased sceneType, omitted optional cues, long IDs)
+  const messyVideoJson = {
+    postPayload: {
+      title: "Why Hot Water Destroys Antique Wool Rugs in Seconds",
+      mainBody: "Never steam clean a hand-knotted wool rug before running this 10-second colorfastness check.",
+      hashtagsOrTags: ["#RugCare", "#WoolRugs", "#BrooklynHomes"],
+    },
+    videoBlueprint: {
+      fullVoiceoverScript:
+        "Before you rent a carpet steamer for an heirloom wool rug, watch what happens to natural vegetable dyes in 10 seconds.",
+      thumbnailBoldOverlay: "NEVER STEAM CLEAN AN ANTIQUE WOOL RUG BEFORE RUNNING THIS COLORFASTNESS CHECK FIRST",
+      scenes: [
+        {
+          sceneId: "SCENE_01_COLD_OPEN_HOOK_EXTENDED_ID",
+          chapterLabel: "0-3s Hook",
+          sceneType: "talking_head_cold_open",
+          singleFocusConcept: "White cloth dye-bleed test on wet wool rug corner",
+          visualPrompt: "Close-up natural daylight shot of hands pressing clean white cotton towel onto ornate wool rug edge.",
+        },
+        {
+          sceneId: "S02_BRIDGE",
+          sceneType: "freeze_frame_card",
+          singleFocusConcept: "Freeze frame revealing red dye transfer on white towel",
+          visualPrompt: "High-contrast obsidian studio plate with warm directional lighting.",
+        },
+        {
+          sceneId: "S03_DEMO",
+          sceneType: "screen_demo_walkthrough",
+          singleFocusConcept: "3-step cold-water pH-neutral immersion wash sequence",
+          visualPrompt: "Clean overhead workshop shot of gentle cold-water hand wash on antique rug fibers.",
+        },
+        {
+          sceneId: "S04_END",
+          sceneType: "cta_endcard",
+          singleFocusConcept: "Restored rug dry reveal + Brooklyn Rug Cleaning CTA",
+          visualPrompt: "Minimalist luxury dark outro card with warm amber rim light.",
+        },
+      ],
+    },
+  };
+
+  const parsedVideo = videoDraftLlmSchema.parse(messyVideoJson);
+  const normalizedVideo = normalizeVideoDraftOutput(parsedVideo, {
+    topicTitle: "Antique wool rug steam cleaning risk",
+    brandName: "Brooklyn Area Rug Cleaning",
+    domainLabel: "brooklynarearugcleaning.com",
+    brandHex: "#B45309",
+    isLongForm: false,
+    defaultHashtags: ["#RugCleaning", "#WoolCare"],
+  });
+
+  assert.equal(normalizedVideo.videoBlueprint.scenes.length, 4);
+  assert.equal(normalizedVideo.videoBlueprint.scenes[0]!.sceneType, "ai_video_clip");
+  assert.equal(normalizedVideo.videoBlueprint.scenes[1]!.sceneType, "freeze_bridge");
+  assert.equal(normalizedVideo.videoBlueprint.scenes[2]!.sceneType, "3d_ui_walkthrough");
+  assert.equal(normalizedVideo.videoBlueprint.scenes[3]!.sceneType, "3d_logo_outro");
+  assert.ok(normalizedVideo.videoBlueprint.scenes[0]!.sceneId.length <= 24);
+  assert.ok(normalizedVideo.videoBlueprint.thumbnailBoldOverlay.length <= 60);
+  assert.ok(normalizedVideo.postPayload.pinnedComment.length > 10);
+  assert.ok(normalizedVideo.videoBlueprint.scenes[3]!.endSec > normalizedVideo.videoBlueprint.scenes[0]!.endSec);
+
+  assert.equal(coerceVideoSceneType("focused_widget_zoom", 2, 5), "focused_ui_widget");
+
+  // 3. Feed messy visual carousel output with aliased slide roles
+  const messyVisual = visualDraftLlmSchema.parse({
+    postPayload: {
+      title: "4 Rug Stain Mistakes to Avoid",
+      mainBody: "Blot gently with cold water instead of scrubbing alkaline sprays into hand-knotted wool fibers.",
+    },
+    visualBlueprint: {
+      externalAiImagePrompt: "Clean 4:5 editorial studio photo of artisan inspecting hand-woven rug fibers.",
+      vectorCarouselSlides: [
+        { role: "cover", headline: "Stop Scrubbing Wool Rug Spills", bodyLine: "Friction untwists delicate pile permanently." },
+        { role: "myth", headline: "Why Grocery Foam Cleaners Backfire", bodyLine: "High-pH residue attracts dirt twice as fast." },
+        { role: "evidence", headline: "Cold-Water Blot Protocol", bodyLine: "Press clean white cotton from outer edge inward." },
+        { role: "closing", headline: "Book a Safe Rug Assessment", bodyLine: "Protect heirloom wool and silk fibers." },
+      ],
+    },
+  });
+  const normalizedVisual = normalizeVisualDraftOutput(messyVisual, {
+    topicTitle: "Wool rug stain care",
+    defaultArchetype: "Editorial Card",
+    defaultNegativePrompt: "no garbled text",
+    defaultHashtags: ["#RugCare"],
+  });
+  assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.length, 4);
+  assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[0]?.role, "hook");
+  assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[1]?.role, "reframe");
+  assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[2]?.role, "proof");
+  assert.equal(normalizedVisual.visualBlueprint.vectorCarouselSlides?.[3]?.role, "cta");
 });

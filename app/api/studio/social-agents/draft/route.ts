@@ -52,6 +52,13 @@ import {
   countWords,
 } from "@/lib/content-authority/ca-engine";
 import { verifyGritProvenanceToken } from "@/lib/content-authority/persistence.server";
+import {
+  normalizeVideoDraftOutput,
+  normalizeVisualDraftOutput,
+  videoDraftLlmSchema,
+  visualDraftLlmSchema,
+  type NormalizedVideoDraftOutput,
+} from "@/lib/studio/social-agents/blueprint-normalizer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 55;
@@ -85,97 +92,9 @@ const draftRequestSchema = z.object({
   hardVisualConstraints: z.string().max(600).optional(),
 });
 
-const visualDraftOutputSchema = z.object({
-  postPayload: z.object({
-    title: z.string().min(2).max(240),
-    mainBody: z.string().min(20).max(16000),
-    followUpComment: z.string().max(1000).optional().nullable(),
-    hashtagsOrTags: z.array(z.string().max(60)).max(12).default([]),
-    altText: z.string().max(240).optional().nullable(),
-    boardOrPublicationTargets: z.array(z.string().max(120)).max(6).default([]),
-    seoTitle: z.string().max(120).optional().nullable(),
-    seoDescription: z.string().max(240).optional().nullable(),
-    founderRepostPrompt: z.string().max(800).optional().nullable(),
-    extraNotesBatch: z.array(z.string().max(1400)).max(10).optional().nullable(),
-    disclosureOrPolicyNote: z.string().max(320).optional().nullable(),
-  }),
-  visualBlueprint: z.object({
-    archetype: z.string().min(3).max(140),
-    eyebrowText: z.string().max(80).optional().nullable(),
-    hookOverlayText: z.string().min(2).max(120),
-    externalAiImagePrompt: z.string().min(30).max(2200),
-    negativePrompt: z.string().min(10).max(800),
-    vectorCarouselSlides: z
-      .array(
-        z.object({
-          slideNumber: z.number().int().min(1).max(10),
-          role: z.enum(["hook", "reframe", "shift", "proof", "cta"]),
-          eyebrowPill: z.string().max(60).optional().nullable(),
-          headline: z.string().min(3).max(140),
-          statCallout: z.string().max(40).optional().nullable(),
-          bodyLine: z.string().min(5).max(280),
-          actionBar: z.string().max(200).optional().nullable(),
-          sourceCitation: z.string().max(140).optional().nullable(),
-          ctaPillText: z.string().max(80).optional().nullable(),
-        }),
-      )
-      .max(8)
-      .optional()
-      .nullable(),
-  }),
-});
-
-const videoDraftOutputSchema = z.object({
-  postPayload: z.object({
-    title: z.string().min(4).max(140),
-    abTitles: z.array(z.string().max(120)).max(3).default([]),
-    mainBody: z.string().min(20).max(4800),
-    pinnedComment: z.string().min(6).max(600),
-    hashtagsOrTags: z.array(z.string().max(60)).max(14).default([]),
-  }),
-  videoBlueprint: z.object({
-    targetDurationSec: z.number().int().min(10).max(900),
-    voiceProfile: z.string().min(6).max(220),
-    visualStyleAnchor: z.string().min(10).max(400),
-    protagonistOrMascotLock: z.string().min(6).max(320),
-    fullVoiceoverScript: z.string().min(20).max(6500),
-    thumbnailBoldOverlay: z.string().min(2).max(60),
-    thumbnailCoverRule: z.string().min(8).max(260),
-    thumbnailPrompt: z.string().min(20).max(1200),
-    thumbnailOffsetMs: z.number().int().min(0).max(60000).optional().nullable(),
-    scenes: z
-      .array(
-        z.object({
-          sceneId: z.string().min(2).max(24),
-          chapterLabel: z.string().min(2).max(80),
-          sceneType: z.enum([
-            "ai_video_clip",
-            "3d_ui_walkthrough",
-            "focused_ui_widget",
-            "freeze_bridge",
-            "3d_logo_outro",
-          ]),
-          startSec: z.number().min(0).max(900),
-          endSec: z.number().min(0.5).max(900),
-          singleFocusConcept: z.string().min(4).max(200),
-          shotAndCameraPath: z.string().min(4).max(260),
-          chronologicalActionBeats: z.array(z.string().max(240)).min(1).max(4),
-          physicsAndDirectionLocks: z.array(z.string().max(220)).max(3).default([]),
-          visualPrompt: z.string().min(20).max(1000),
-          negativePrompt: z.string().min(6).max(400),
-          topPill: z.string().max(60).optional().nullable(),
-          heroText: z.string().max(80).optional().nullable(),
-          captionLine: z.string().max(200).optional().nullable(),
-          voiceoverLine: z.string().max(600).default(""),
-          brollOrUiCue: z.string().min(3).max(240),
-          sfxCue: z.string().min(3).max(200),
-          transitionOut: z.string().min(3).max(160),
-        }),
-      )
-      .min(4)
-      .max(12),
-  }),
-});
+// Pure JSON-Schema-safe schemas + coercive normalizers live in
+// `@/lib/studio/social-agents/blueprint-normalizer` so Zod v4 `z.toJSONSchema()`
+// stays 100% compatible and minor LLM wording/length drift never triggers false fallbacks.
 
 function getSafeZonesForVideo(platformKey: string, isLongForm: boolean) {
   if (isLongForm) {
@@ -460,7 +379,7 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join("\n\n");
 
-    const userPrompt = `Create a complete ${cartridge.displayName} (${subFormat.label}) Publish Metadata Card + Scene-by-Scene AI Video Production Blueprint.
+    const userPrompt = `Create a crisp, complete ${cartridge.displayName} (${subFormat.label}) Publish Metadata Card + Scene-by-Scene AI Video Production Blueprint.
 - Topic: ${input.topicTitle}
 - Hook Angle: ${input.hookAngle || "N/A"}
 - Destination URL: ${input.funnelUrl || input.siteUrl || "N/A"}
@@ -468,39 +387,89 @@ export async function POST(request: Request) {
 - Hard Visual Exclusions: ${hardConstraints.join("; ") || "None"}
 - ${interviewBlock}
 
-CRITICAL:
-1. Lock every AI-generated clip to 3–5 seconds with explicit chronological beats (0–2s, 2–4s) and physics/direction locks (laptop screens ALWAYS face the subject!).
-2. Keep AI video prompts text-free (put overlays in topPill/heroText/captionLine).
-3. Include 5–8 crisp scenes from 0.0s through the final CTA with zero dead air.
-4. Keep captions/titles/pinnedComment strictly aligned with seconds 0–3.`;
+CRITICAL (KEEP JSON COMPACT & HIGH-SIGNAL):
+1. Return exactly 4–6 tight scenes (S01 through S05/S06) from 0.0s to the final CTA so every scene stays punchy and JSON completes fast without truncation.
+2. For each scene's \`sceneType\`, use one of: "ai_video_clip", "freeze_bridge", "3d_ui_walkthrough", "focused_ui_widget", "3d_logo_outro".
+3. Lock AI clips to 3–5 seconds with 1–2 concise chronological beats and clear physics locks (laptop/monitor screens face the subject). Keep raw video prompts text-free (put overlay words in topPill/heroText/captionLine).
+4. Keep captions, titles, thumbnailBoldOverlay (<=5 words), and pinnedComment tightly aligned with seconds 0–3.`;
 
-    let vData: z.infer<typeof videoDraftOutputSchema>;
+    const defaultTags = deriveNicheHashtags(input.topicTitle, brandName, siteBrain);
+    const videoNormCtx = {
+      topicTitle: input.topicTitle,
+      brandName,
+      domainLabel,
+      brandHex,
+      isLongForm: isLongFormVideo,
+      defaultHashtags: defaultTags,
+    };
+    const videoMaxTokens = Math.max(maxOutputTokens, 3200);
+
+    let vData: NormalizedVideoDraftOutput;
     if (isStudioAiConfigured()) {
-      try {
+      const videoDeadlineAt = Date.now() + 26_000;
+      const runVideoLlm = async (promptText: string, maxTok: number, reqTimeoutMs: number) => {
+        const remainingMs = Math.max(4_000, videoDeadlineAt - Date.now());
         const llm = await generateStudioStructured({
-          schema: videoDraftOutputSchema,
+          schema: videoDraftLlmSchema,
           schemaName: `social_video_blueprint_${cartridge.key}`,
           profile: "fast",
           compact: true,
-          maxOutputTokens,
-          timeoutMs: 16_000,
-          deadline: AbortSignal.timeout(22_000),
+          maxOutputTokens: maxTok,
+          timeoutMs: Math.min(reqTimeoutMs, remainingMs),
+          deadline: AbortSignal.timeout(remainingMs),
           temperature: 0.45,
           systemPrompt,
-          userPrompt,
+          userPrompt: promptText,
         });
-        vData = llm.data;
-        modelUsed = llm.model || "studio-llm";
-      } catch {
-        vData = buildFallbackVideoDraft(
-          cartridge.displayName,
-          input.topicTitle,
-          brandName,
-          domainLabel,
-          brandHex,
-          isLongFormVideo,
-          siteBrain,
+        return {
+          data: normalizeVideoDraftOutput(llm.data, videoNormCtx),
+          model: llm.model || "studio-llm",
+        };
+      };
+
+      try {
+        const primary = await runVideoLlm(userPrompt, videoMaxTokens, 18_500);
+        vData = primary.data;
+        modelUsed = primary.model;
+      } catch (primaryErr) {
+        console.warn(
+          `[social-agents/draft] video blueprint primary attempt failed (${cartridge.key}):`,
+          primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
         );
+        // Fast compact 4-scene recovery if >=7.5s remain before resorting to baseline fallback
+        if (videoDeadlineAt - Date.now() >= 7_500) {
+          try {
+            const compactPrompt = `Return compact valid JSON for a 4-scene ${cartridge.displayName} video blueprint about "${input.topicTitle}" for ${brandName} (${domainLabel}, hex ${brandHex}).
+Include postPayload (title, abTitles, mainBody, pinnedComment, hashtagsOrTags) and videoBlueprint (targetDurationSec, voiceProfile, visualStyleAnchor, protagonistOrMascotLock, fullVoiceoverScript, thumbnailBoldOverlay, thumbnailCoverRule, thumbnailPrompt, and exactly 4 concise scenes: S01 hook, S02 bridge, S03 proof/walkthrough, S04 CTA outro). Keep every field crisp and concrete.`;
+            const retry = await runVideoLlm(compactPrompt, 2600, 11_000);
+            vData = retry.data;
+            modelUsed = retry.model;
+          } catch (retryErr) {
+            console.warn(
+              `[social-agents/draft] video blueprint compact retry failed (${cartridge.key}):`,
+              retryErr instanceof Error ? retryErr.message : String(retryErr),
+            );
+            vData = buildFallbackVideoDraft(
+              cartridge.displayName,
+              input.topicTitle,
+              brandName,
+              domainLabel,
+              brandHex,
+              isLongFormVideo,
+              siteBrain,
+            );
+          }
+        } else {
+          vData = buildFallbackVideoDraft(
+            cartridge.displayName,
+            input.topicTitle,
+            brandName,
+            domainLabel,
+            brandHex,
+            isLongFormVideo,
+            siteBrain,
+          );
+        }
       }
     } else {
       vData = buildFallbackVideoDraft(
@@ -645,24 +614,37 @@ ${cartridge.key === "substack" && subFormat.id === "substack_note_batch_10" ? "\
 ${cartridge.key === "medium" ? "\nMANDATORY FOR MEDIUM: ZERO Markdown tables, 90/10 Soft-CTA (0 links in opening 25%), populate `seoTitle` (<60c), `seoDescription` (<155c), `boardOrPublicationTargets` (6 Tier-1/Tier-2 publications), and `disclosureOrPolicyNote`." : ""}
 ${cartridge.key === "pinterest" ? "\nMANDATORY FOR PINTEREST: Pin Title <100c, Description 250-450c (NEVER >500c), 4-way keyword alignment across OCR hookOverlayText (<=8w), Title, Description, and boardOrPublicationTargets. NEVER invent 'UNLIMITED' or fake pricing badges." : ""}`;
 
-    let sData: z.infer<typeof visualDraftOutputSchema>;
+    const defaultTags = deriveNicheHashtags(input.topicTitle, brandName, siteBrain);
+    const visualNormCtx = {
+      topicTitle: input.topicTitle,
+      defaultArchetype:
+        cartridge.visualAndVideoRules.winningArchetypes[0] || "High-Contrast Editorial Card",
+      defaultNegativePrompt: cartridge.visualAndVideoRules.negativeConstraints.join(" "),
+      defaultHashtags: defaultTags,
+    };
+
+    let sData: ReturnType<typeof normalizeVisualDraftOutput>;
     if (isStudioAiConfigured()) {
       try {
         const llm = await generateStudioStructured({
-          schema: visualDraftOutputSchema,
+          schema: visualDraftLlmSchema,
           schemaName: `social_visual_draft_${cartridge.key}`,
           profile: "fast",
           compact: true,
-          maxOutputTokens,
-          timeoutMs: isEditorial ? 16_000 : 14_000,
-          deadline: AbortSignal.timeout(isEditorial ? 22_000 : 19_500),
+          maxOutputTokens: Math.max(maxOutputTokens, 2400),
+          timeoutMs: isEditorial ? 17_500 : 15_000,
+          deadline: AbortSignal.timeout(isEditorial ? 23_500 : 20_500),
           temperature: 0.45,
           systemPrompt,
           userPrompt,
         });
-        sData = llm.data;
+        sData = normalizeVisualDraftOutput(llm.data, visualNormCtx);
         modelUsed = llm.model || "studio-llm";
-      } catch {
+      } catch (visualErr) {
+        console.warn(
+          `[social-agents/draft] visual draft attempt failed (${cartridge.key}):`,
+          visualErr instanceof Error ? visualErr.message : String(visualErr),
+        );
         sData = buildFallbackVisualDraft(
           cartridge,
           input.topicTitle,
@@ -910,7 +892,7 @@ function buildFallbackVisualDraft(
   brandHex: string,
   wantsCarousel: boolean,
   siteBrain: SiteBrainContext | null,
-): z.infer<typeof visualDraftOutputSchema> {
+): ReturnType<typeof normalizeVisualDraftOutput> {
   const niche = (siteBrain?.niche || topic).trim();
   const hashtags = deriveNicheHashtags(topic, brandName, siteBrain);
   const nicheBoard = siteBrain?.verifiedPillars?.[0] || `${niche} Guides`;
@@ -974,7 +956,7 @@ function buildFallbackVideoDraft(
   brandHex: string,
   isLongForm: boolean,
   siteBrain: SiteBrainContext | null,
-): z.infer<typeof videoDraftOutputSchema> {
+): NormalizedVideoDraftOutput {
   const hashtags = deriveNicheHashtags(topic, brandName, siteBrain);
   return {
     postPayload: {

@@ -39,6 +39,7 @@ import {
 } from "@/lib/studio/social-agents/runtime-guards.server";
 import { preAnalyzeGritTranscript } from "@/lib/content-authority/ca-engine";
 import { signGritProvenanceToken } from "@/lib/content-authority/persistence.server";
+import { ensureNicheContextInTitle } from "@/lib/studio/social-agents/blueprint-normalizer";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
@@ -439,13 +440,15 @@ export async function POST(request: Request) {
 
     const systemPrompt = [
       `You are an elite 2027 ${cartridge.displayName} Editorial Strategist and Topic Altitude Translator.`,
-      `STRICT BRAND ISOLATION & ZERO FABRICATION LAW:
+      `STRICT BRAND ISOLATION, NICHE-SUBJECT GROUNDING & ZERO FABRICATION LAW:
 - Ground 100% of ideas, terminology, pillars, and hooks in the active website's real niche, audience, and offers below. NEVER leak unrelated SaaS/AI/SEO terminology into non-AI businesses.
+- HARD NICHE-SUBJECT GROUNDING: EVERY \`elevatedTitle\` MUST explicitly name a concrete subject, service, material, workflow, or customer problem from the active website's real niche (e.g., the specific product, craft, treatment, or scenario the site serves).
+- NEVER copy bracketed formula placeholders or write context-free vague titles like "Stop guessing on this step...", "Get Stuck at Step 2", "the old shortcut", or "this process" without explicitly naming WHAT the concrete niche subject is!
 - NEVER invent fake sample sizes, fake client counts, fake audit totals, or fake percentages (e.g., NEVER fabricate "when we audited 1,243 applications", "we compared 5,000 cases", or "42% increase") unless those exact numbers appear verbatim in the Site Brain or user input below.
 - When no specific metrics are supplied yet, frame ideas around concrete mechanisms, diagnostic breakdowns, decision frameworks, common pitfalls, and checklists that the author can back with their own real experience.`,
       `PLATFORM REALITY: ${cartridge.algorithm2027Summary}`,
       `TOPIC ALTITUDE PRINCIPLE: ${cartridge.topicAltitudePrinciple}`,
-      `STRUCTURAL ELEVATION PATTERNS:\n${cartridge.topicAltitudeExamples.map((e) => `- Narrow tactic: "${e.microTopic}" -> Elevated angle: "${e.elevatedAngle}"`).join("\n")}`,
+      `ABSTRACT STRUCTURAL PATTERNS (fill every <placeholder> with this brand's real niche subject — NEVER copy verbatim):\n${cartridge.topicAltitudeExamples.map((e) => `- Narrow tactic pattern: ${e.microTopic} -> Elevated pattern: ${e.elevatedAngle}`).join("\n")}`,
       `VALID SUB-FORMATS: ${allowedSubFormats}`,
       siteBrain ? formatSiteBrainSystemBlock(siteBrain) : "",
       savedProfile?.platform_dna_json
@@ -501,27 +504,44 @@ For EVERY idea card, choose a valid subFormat id from [${cartridge.subFormats.ma
     );
   }
 
-  const rowsToInsert = ideasOut.map((idea) => ({
-    user_id: auth.userId,
-    site_id: input.siteId || null,
-    platform_profile_id: savedProfile?.id ?? null,
-    platform_key: cartridge.key,
-    source_kind: input.mode,
-    source_article_id: input.sourceArticleId || null,
-    source_keyword: input.sourceKeyword || null,
-    micro_topic: idea.microTopic,
-    elevated_title: idea.elevatedTitle,
-    hook_preview: idea.hookPreview,
-    sub_format: idea.subFormat,
-    video_style_mode: idea.videoStyleMode || null,
-    pillar: idea.pillar,
-    target_metric: idea.targetMetric,
-    funnel_url: idea.funnelUrl || input.articleUrl || input.siteUrl || null,
-    altitude_rationale: idea.altitudeRationale,
-    grit_provenance_token: gritProvenanceToken,
-    grit_effort_meta: gritEffortMeta,
-    status: "idea" as const,
-  }));
+  const fallbackNicheSubject =
+    input.articleTitle ||
+    input.sourceKeyword ||
+    input.focusAngle ||
+    siteBrain?.niche ||
+    siteBrain?.verifiedPillars?.[0] ||
+    siteBrain?.siteName ||
+    input.brandName ||
+    "";
+
+  const rowsToInsert = ideasOut.map((idea) => {
+    const groundedTitle = ensureNicheContextInTitle({
+      title: idea.elevatedTitle,
+      microTopic: idea.microTopic,
+      fallbackSubject: fallbackNicheSubject,
+    });
+    return {
+      user_id: auth.userId,
+      site_id: input.siteId || null,
+      platform_profile_id: savedProfile?.id ?? null,
+      platform_key: cartridge.key,
+      source_kind: input.mode,
+      source_article_id: input.sourceArticleId || null,
+      source_keyword: input.sourceKeyword || null,
+      micro_topic: idea.microTopic,
+      elevated_title: groundedTitle,
+      hook_preview: idea.hookPreview,
+      sub_format: idea.subFormat,
+      video_style_mode: idea.videoStyleMode || null,
+      pillar: idea.pillar,
+      target_metric: idea.targetMetric,
+      funnel_url: idea.funnelUrl || input.articleUrl || input.siteUrl || null,
+      altitude_rationale: idea.altitudeRationale,
+      grit_provenance_token: gritProvenanceToken,
+      grit_effort_meta: gritEffortMeta,
+      status: "idea" as const,
+    };
+  });
 
   const { data: insertedRows, error: insertErr } = await auth.supabase
     .from("studio_social_post_ideas")

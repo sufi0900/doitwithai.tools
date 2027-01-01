@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -258,6 +258,9 @@ export function SocialStrategistWorkbench({
   const cartridge = useMemo(() => getPlatformCartridge(platformKey), [platformKey]);
   const isLinkedInChannel =
     platformKey === "linkedin_personal" || platformKey === "linkedin_company";
+  const prevChannelSlotRef = useRef<string>(cartridge.channelSlot);
+  const prevSiteKeyRef = useRef<string>(`${siteId}|${siteUrl}`);
+  const loadSeqRef = useRef<number>(0);
 
   // ── TAB 1: PLATFORM DNA & PROFILE AUDIT STATE ──────────────────────────────
   const [profileLoading, setProfileLoading] = useState(false);
@@ -362,62 +365,85 @@ export function SocialStrategistWorkbench({
     window.setTimeout(() => setCopiedKey((prev) => (prev === key ? "" : prev)), 1800);
   };
 
-  // Reset per-platform composer state cleanly when switching channels
+  // Complete state wipe helper so switching social channels or websites NEVER leaks content across tabs
+  const resetTransientChannelState = useCallback(
+    (resetTabToDefault: boolean) => {
+      const first = cartridge.subFormats[0];
+      setSubFormatId(first?.id || "standard_post");
+      if (first?.defaultVideoStyle) {
+        setVideoStyleMode(first.defaultVideoStyle);
+      }
+      if (resetTabToDefault) {
+        setActiveTab("dna");
+      }
+      // Tab 1: Platform DNA & Audit inputs
+      setHandleOrUrl("");
+      setCurrentBio("");
+      setHardVisualConstraints("");
+      setAuditFrames([]);
+      setFromVideoKeyframes(false);
+      setProfileUsedFallback(false);
+      setProfileError("");
+      // Tab 2: Post Idea Cards inputs
+      setFocusAngle("");
+      setSelectedArticleId("");
+      setCustomKeyword("");
+      setGritShareUrl("");
+      setGritTranscript("");
+      setIdeasError("");
+      setIdeasNotice("");
+      // Tab 3: Authority Composer & Blueprint state
+      setActiveIdea(null);
+      setTopicTitle("");
+      setHookAngle("");
+      setFunnelUrl(siteUrl || "");
+      setInterviewAnswers({});
+      setProofGateExpanded(true);
+      setQualityGateOpen(false);
+      setDraftTitle("");
+      setInitialAiBody("");
+      setEditableBody("");
+      setFollowUpComment("");
+      setHashtagsOrTags([]);
+      setExtraMeta({});
+      setAppliedFixes([]);
+      setProductionSpec(null);
+      setMergedEffortSeed({
+        humanWordCount: 0,
+        substantiveTurns: 0,
+        activeResearchMins: 0,
+        hasSignedProvenanceToken: false,
+      });
+      setUploadedVisualUrl("");
+      setUploadedVisualMime("");
+      setUploadedVideoUrl("");
+      setMediaProvenance("none");
+      setAssetError("");
+      setIssuedReceipt(null);
+      setCaError("");
+      setDraftUsedFallback(false);
+      setDraftError("");
+      setPublishModalOpen(false);
+    },
+    [cartridge, siteUrl],
+  );
+
+  // Reset per-platform composer & tab state cleanly when switching channels
   useEffect(() => {
-    const first = cartridge.subFormats[0];
-    setSubFormatId(first?.id || "standard_post");
-    if (first?.defaultVideoStyle) {
-      setVideoStyleMode(first.defaultVideoStyle);
-    }
-    setActiveIdea(null);
-    setProductionSpec(null);
-    setEditableBody("");
-    setInitialAiBody("");
-    setIssuedReceipt(null);
-    setUploadedVisualUrl("");
-    setUploadedVideoUrl("");
-    setMediaProvenance("none");
-    setInterviewAnswers({});
-    setProofGateExpanded(true);
-    setProfileError("");
-    setIdeasError("");
-    setDraftError("");
-  }, [cartridge]);
+    const channelSwitched = prevChannelSlotRef.current !== cartridge.channelSlot;
+    prevChannelSlotRef.current = cartridge.channelSlot;
+    resetTransientChannelState(channelSwitched);
+  }, [cartridge, resetTransientChannelState]);
 
   // STRICT MULTI-SITE ISOLATION RESET: Immediately clear all local state when switching websites!
   useEffect(() => {
+    const nextSiteKey = `${siteId}|${siteUrl}`;
+    if (prevSiteKeyRef.current === nextSiteKey) return;
+    prevSiteKeyRef.current = nextSiteKey;
     setSavedProfile(null);
-    setHandleOrUrl("");
-    setCurrentBio("");
-    setHardVisualConstraints("");
-    setAuditFrames([]);
-    setProfileUsedFallback(false);
-    setProfileError("");
     setIdeas([]);
-    setFocusAngle("");
-    setSelectedArticleId("");
-    setCustomKeyword("");
-    setIdeasNotice("");
-    setIdeasError("");
-    setActiveIdea(null);
-    setTopicTitle("");
-    setHookAngle("");
-    setFunnelUrl(siteUrl || "");
-    setInterviewAnswers({});
-    setDraftTitle("");
-    setInitialAiBody("");
-    setEditableBody("");
-    setFollowUpComment("");
-    setHashtagsOrTags([]);
-    setExtraMeta({});
-    setAppliedFixes([]);
-    setProductionSpec(null);
-    setUploadedVisualUrl("");
-    setUploadedVideoUrl("");
-    setIssuedReceipt(null);
-    setDraftUsedFallback(false);
-    setDraftError("");
-  }, [siteId, siteUrl]);
+    resetTransientChannelState(true);
+  }, [siteId, siteUrl, resetTransientChannelState]);
 
   // Determine strictly site-scoped connection state for the active social channel
   const connectedChannelIntegration = useMemo(() => {
@@ -432,8 +458,9 @@ export function SocialStrategistWorkbench({
     );
   }, [cartridge.directPublishProvider, connectedIntegrations]);
 
-  // Load saved Platform DNA & Post Ideas for selected platform
+  // Load saved Platform DNA & Post Ideas for selected platform (race-guarded via loadSeqRef)
   const loadPlatformData = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setProfileLoading(true);
     setIdeasLoading(true);
     setSavedProfile(null);
@@ -448,10 +475,12 @@ export function SocialStrategistWorkbench({
         authorizedWebsiteFetch(`/api/studio/social-agents/profile?${qs.toString()}`),
         authorizedWebsiteFetch(`/api/studio/social-agents/ideas?${qs.toString()}`),
       ]);
+      if (seq !== loadSeqRef.current) return;
       if (profRes.ok) {
         const d = (await profRes.json().catch(() => ({}))) as {
           profiles?: SavedPlatformProfile[];
         };
+        if (seq !== loadSeqRef.current) return;
         const found = d.profiles?.[0] || null;
         setSavedProfile(found);
         setHandleOrUrl(found?.handle_or_url || "");
@@ -460,11 +489,14 @@ export function SocialStrategistWorkbench({
         const d = (await ideasRes.json().catch(() => ({}))) as {
           ideas?: SavedIdeaCard[];
         };
+        if (seq !== loadSeqRef.current) return;
         setIdeas(d.ideas || []);
       }
     } finally {
-      setProfileLoading(false);
-      setIdeasLoading(false);
+      if (seq === loadSeqRef.current) {
+        setProfileLoading(false);
+        setIdeasLoading(false);
+      }
     }
   }, [platformKey, siteId]);
 
@@ -996,7 +1028,10 @@ export function SocialStrategistWorkbench({
   return (
     <div className="space-y-6">
       {/* ── CLEAN SINGLE CHANNEL HEADER (NO DUPLICATE TOP PLATFORM RAIL!) ── */}
-      <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 dark:border-white/[0.08]">
+      <div
+        key={`header-${cartridge.channelSlot}`}
+        className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 animate-studioPanelIn motion-reduce:animate-none dark:border-white/[0.08]"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <SocialBrandIcon channel={cartridge.brandIconKey} size={22} withBadge />
@@ -1181,7 +1216,10 @@ export function SocialStrategistWorkbench({
           TAB 1: PLATFORM BRAND DNA & PROFILE AUDIT
          ══════════════════════════════════════════════════════════════════ */}
       {activeTab === "dna" && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div
+          key={`tab-dna-${platformKey}`}
+          className="grid gap-6 animate-studioPanelIn motion-reduce:animate-none lg:grid-cols-12"
+        >
           <div className={`space-y-5 p-6 lg:col-span-5 ${STUDIO_TOKENS.card}`}>
             <div>
               <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
@@ -1524,7 +1562,10 @@ export function SocialStrategistWorkbench({
           TAB 2: ELEVATED POST IDEA CARDS & GRIT MINER
          ══════════════════════════════════════════════════════════════════ */}
       {activeTab === "ideas" && (
-        <div className="space-y-6">
+        <div
+          key={`tab-ideas-${platformKey}`}
+          className="space-y-6 animate-studioPanelIn motion-reduce:animate-none"
+        >
           <div className={`space-y-5 p-6 ${STUDIO_TOKENS.card}`}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-2xl">
@@ -1772,7 +1813,10 @@ export function SocialStrategistWorkbench({
           TAB 3: SPACIOUS AUTHORITY COMPOSER + VISUAL/VIDEO BLUEPRINT + PUBLISH
          ══════════════════════════════════════════════════════════════════ */}
       {activeTab === "composer" && (
-        <div className="space-y-6">
+        <div
+          key={`tab-composer-${platformKey}`}
+          className="space-y-6 animate-studioPanelIn motion-reduce:animate-none"
+        >
           {/* Step A: Clean Post Setup & Collapsible 60-Second Authority Proof Gate */}
           <div className={`space-y-5 p-6 ${STUDIO_TOKENS.card}`}>
             <div className="grid gap-4 lg:grid-cols-12">
@@ -1945,7 +1989,7 @@ export function SocialStrategistWorkbench({
               {draftUsedFallback && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
                   <span>
-                    Quick structured baseline drafted for <strong>{brandName}</strong> while AI response timed out. Click Regenerate for a fuller custom draft.
+                    Quick structured baseline drafted for <strong>{brandName}</strong> while AI service was temporarily busy. Click Regenerate for a fuller custom draft.
                   </span>
                   <button
                     type="button"

@@ -41,10 +41,15 @@ module.exports = {
           "0%, 100%": { transform: "scale(1)", opacity: "0.6" },
           "50%": { transform: "scale(1.3)", opacity: "1" },
         },
+        studioPanelIn: {
+          "0%": { opacity: "0", transform: "translateY(6px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
       },
       animation: {
         skeletonPulse: "skeletonPulse 1.5s ease-in-out infinite",
         "ping-star": "ping-star 1.6s infinite ease-in-out",
+        studioPanelIn: "studioPanelIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both",
       },
       colors: {
         current: "currentColor",

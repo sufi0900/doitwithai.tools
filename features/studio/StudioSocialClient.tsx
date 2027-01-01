@@ -80,6 +80,9 @@ import { SocialBrandIcon } from "./SocialBrandIcon";
 import SocialChannelPickerModal from "./SocialChannelPickerModal";
 import QuotaUpgradeModal from "./QuotaUpgradeModal";
 import { StudioSocialPublishModal } from "./ui/StudioSocialPublishModal";
+import {
+  getPlatformCartridge,
+} from "@/lib/studio/social-agents/cartridges";
 import { SocialStrategistWorkbench } from "./ui/SocialStrategistWorkbench";
 import type { StudioSiteIntegration } from "./ui/StudioSiteIntegrationsPanel";
 import {
@@ -139,6 +142,11 @@ export default function StudioSocialClient() {
   const articleIdParam = searchParams.get("articleId");
   const modeParam = searchParams.get("mode");
 
+  const activeCartridge = useMemo(
+    () => getPlatformCartridge(channelParam || "LinkedIn"),
+    [channelParam],
+  );
+  const activeChannelSlot = activeCartridge.channelSlot;
   const channelMeta = useMemo(
     () => getStudioSocialChannelMeta(channelParam),
     [channelParam],
@@ -156,8 +164,8 @@ export default function StudioSocialClient() {
     if (picked.length < maxCh) return false;
     const allowedList = picked.slice(0, maxCh);
     const norm = (v: string) => v.trim().toLowerCase();
-    return !allowedList.some((ch) => norm(ch) === norm(channel));
-  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
+    return !allowedList.some((ch) => norm(ch) === norm(activeChannelSlot));
+  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, activeChannelSlot]);
   const isChannelNeedsPick = useMemo(() => {
     if (liveQuota.loading || !liveQuota.enforcementEnabled || liveQuota.isUnlimited) return false;
     const maxCh = liveQuota.policy.limits.socialChannelsMax;
@@ -165,8 +173,8 @@ export default function StudioSocialClient() {
     const picked = liveQuota.snapshot?.selectedSocialChannels ?? [];
     if (picked.length >= maxCh) return false;
     const norm = (v: string) => v.trim().toLowerCase();
-    return !picked.some((ch) => norm(ch) === norm(channel));
-  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, channel]);
+    return !picked.some((ch) => norm(ch) === norm(activeChannelSlot));
+  }, [liveQuota.loading, liveQuota.enforcementEnabled, liveQuota.isUnlimited, liveQuota.policy.limits.socialChannelsMax, liveQuota.snapshot?.selectedSocialChannels, activeChannelSlot]);
   const socialPostsExhausted =
     !liveQuota.loading && liveQuota.isExhausted("social_post");
   const socialGenerationBlocked = isChannelLockedByPlan || socialPostsExhausted;
@@ -258,13 +266,14 @@ export default function StudioSocialClient() {
     setPaletteId(channelMeta.defaultPaletteId);
     setNotice("");
     if (typeof window !== "undefined") {
+      // CRITICAL: Dispatch canonical 13-channel slot (never legacy 9-channel fallback that snapped Medium/Substack/Bluesky to Instagram!)
       window.dispatchEvent(
         new CustomEvent("doitwithai:studio-social-channel", {
-          detail: channelMeta.id,
+          detail: activeChannelSlot,
         }),
       );
     }
-  }, [channelMeta.id, channelMeta.defaultTemplateId, channelMeta.defaultPaletteId]);
+  }, [activeChannelSlot, channelMeta.defaultTemplateId, channelMeta.defaultPaletteId]);
 
   useEffect(() => {
     if (!switcherOpen) return;
