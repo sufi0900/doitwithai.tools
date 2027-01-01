@@ -17,9 +17,9 @@ import { STUDIO_TOKENS } from "./StudioPrimitives";
 import {
   CORE_FEED_TEAMMATES,
   SOCIAL_FEED_TEAMMATES,
-  getAvatarOption,
 } from "@/lib/studio/team-feed/registry";
 import type { FeedTeammateDto, TeamPace } from "@/lib/studio/team-feed/types";
+import { TeammateAvatar } from "./TeammateAvatar";
 
 export function TeamFeedActivationGate({
   siteName,
@@ -87,6 +87,27 @@ export function TeamFeedActivationGate({
     });
   };
 
+  const allSocialSlots = useMemo(
+    () => SOCIAL_FEED_TEAMMATES.map((s) => s.channelSlot!).filter(Boolean),
+    [],
+  );
+
+  const handleSelectAllSocial = () => {
+    setLocalError("");
+    if (!isCappedPlan) {
+      setPickedChannels(allSocialSlots);
+      return;
+    }
+    const next = [...pickedChannels];
+    for (const slot of allSocialSlots) {
+      if (next.length >= socialChannelsMax) break;
+      if (!next.some((c) => c.toLowerCase() === slot.toLowerCase())) {
+        next.push(slot);
+      }
+    }
+    setPickedChannels(next);
+  };
+
   const teammateById = useMemo(() => {
     const m = new Map<string, FeedTeammateDto>();
     for (const t of teammates) m.set(t.agentId, t);
@@ -135,7 +156,6 @@ export function TeamFeedActivationGate({
               {CORE_FEED_TEAMMATES.map((spec) => {
                 const dto = teammateById.get(spec.agentId);
                 const locked = Boolean(dto?.planLocked);
-                const av = getAvatarOption(spec.defaultAvatarKey);
                 return (
                   <div
                     key={spec.agentId}
@@ -145,14 +165,15 @@ export function TeamFeedActivationGate({
                         : "border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#14171D]"
                     }`}
                   >
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${av.bgClass} ${av.textClass}`}
-                    >
-                      {av.glyph}
-                    </span>
+                    <TeammateAvatar
+                      avatarKey={dto?.avatarKey || spec.defaultAvatarKey}
+                      customAvatarUrl={dto?.customAvatarUrl}
+                      name={dto?.displayName || spec.defaultName}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                        {spec.defaultName}
+                        {dto?.displayName || spec.defaultName}
                       </p>
                       <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                         {spec.shortRole}
@@ -174,36 +195,55 @@ export function TeamFeedActivationGate({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Active Social Media Specialists ({pickedChannels.length}
-                {isCappedPlan ? ` / ${socialChannelsMax} max` : " selected"})
+                {isCappedPlan ? ` / ${socialChannelsMax} max` : ` / ${allSocialSlots.length}`})
               </h3>
-              {isCappedPlan ? (
-                <Link
-                  href="/pricing"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
-                >
-                  <Crown size={11} />
-                  <span>Upgrade to Pro for all 13</span>
-                </Link>
-              ) : (
-                <span className="text-[11px] text-slate-500">
-                  Unselected channels stay 100% dormant (zero noise)
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {!isCappedPlan && pickedChannels.length < allSocialSlots.length && (
+                  <button
+                    type="button"
+                    onClick={handleSelectAllSocial}
+                    className="rounded-lg border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2.5 py-1 text-[11px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/15 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                  >
+                    Select All ({allSocialSlots.length})
+                  </button>
+                )}
+                {isCappedPlan && (
+                  <Link
+                    href="/pricing"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5BDB] hover:underline dark:text-[#7E96FF]"
+                  >
+                    <Crown size={11} />
+                    <span>Upgrade to Pro for all 13</span>
+                  </Link>
+                )}
+              </div>
             </div>
-            {isCappedPlan && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your <strong>{planLabel}</strong> plan keeps Integrations, Social Studio, and Team Feed synchronized strictly to your{" "}
-                <strong>{socialChannelsMax} chosen channels</strong>. All other channels stay completely inactive on both frontend and backend.
-              </p>
-            )}
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isCappedPlan ? (
+                <>
+                  Your <strong>{planLabel}</strong> plan keeps Integrations, Social Studio, and Team Feed synchronized strictly to your{" "}
+                  <strong>{socialChannelsMax} chosen channels</strong>.
+                </>
+              ) : (
+                <>
+                  You can activate any or all social specialists — even channels not yet connected in Integrations will still post strategies, ideas &amp; keyword angles for you.
+                </>
+              )}
+            </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {SOCIAL_FEED_TEAMMATES.map((spec) => {
                 const slot = spec.channelSlot || "";
                 const lower = slot.toLowerCase();
+                const dto = teammateById.get(spec.agentId);
                 const selected = pickedChannels.some((c) => c.toLowerCase() === lower);
                 const lockedExisting = isCappedPlan && lockedExistingSet.has(lower);
                 const atCap =
                   isCappedPlan && !selected && pickedChannels.length >= socialChannelsMax;
+                const statusText = dto?.supportsDirectIntegration
+                  ? dto.integrationConnected
+                    ? "Connected"
+                    : "Not connected"
+                  : "Copy mode";
                 return (
                   <button
                     key={spec.agentId}
@@ -221,9 +261,17 @@ export function TeamFeedActivationGate({
                     <span className="flex min-w-0 items-center gap-2">
                       <SocialBrandIcon channel={slot} size={15} />
                       <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold">{spec.defaultName}</span>
-                        <span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">
-                          {slot}
+                        <span className="block truncate text-xs font-semibold">{slot}</span>
+                        <span
+                          className={`block truncate text-[10px] ${
+                            dto?.supportsDirectIntegration
+                              ? dto.integrationConnected
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-amber-600 dark:text-amber-400"
+                              : "text-slate-400 dark:text-slate-500"
+                          }`}
+                        >
+                          {statusText}
                         </span>
                       </span>
                     </span>

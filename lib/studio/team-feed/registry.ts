@@ -32,31 +32,78 @@ export interface FeedTeammateSpec {
   minProactiveGapHours: number;
 }
 
+/**
+ * Social channels that support direct OAuth 1-click publishing in `/studio/integrations`.
+ * Copy-native platforms (Substack, Medium, X, Reddit, Quora) work natively without OAuth.
+ */
+export const DIRECT_INTEGRATION_SOCIAL_SLOTS = new Set<string>([
+  "linkedin",
+  "pinterest",
+  "youtube",
+  "tiktok",
+  "instagram",
+  "threads",
+  "facebook",
+  "bluesky",
+]);
+
+export function channelSupportsDirectIntegration(channelSlot: string | null | undefined): boolean {
+  if (!channelSlot) return false;
+  return DIRECT_INTEGRATION_SOCIAL_SLOTS.has(channelSlot.trim().toLowerCase());
+}
+
+/**
+ * Strict validator for user-uploaded custom teammate avatar URLs.
+ * Allows only clean http(s) URLs (e.g., Cloudflare R2 / Supabase Storage), <= 600 chars,
+ * with zero whitespace, control chars, or script/data schemes.
+ */
+export function isValidCustomAvatarUrl(raw: string | null | undefined): boolean {
+  if (!raw || typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 10 || trimmed.length > 600) return false;
+  if (/[\s<>'"`]/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 export interface CuratedAvatarOption {
   key: string;
   label: string;
   bgClass: string;
   textClass: string;
   glyph: string;
+  /** Persona palette for crisp illustrated SVG avatars */
+  palette: {
+    backdrop: string;
+    shirt: string;
+    skin: string;
+    hair: string;
+    accent: string;
+    style: "bob" | "short" | "bun" | "wave" | "curly" | "slick" | "glasses" | "cap";
+  };
 }
 
 export const CURATED_TEAMMATE_AVATARS: CuratedAvatarOption[] = [
-  { key: "chief", label: "Executive Indigo", bgClass: "bg-[#3B5BDB]/15 dark:bg-[#4F6BFF]/20", textClass: "text-[#3B5BDB] dark:text-[#9aabff]", glyph: "DC" },
-  { key: "compass", label: "Strategist Blue", bgClass: "bg-sky-500/15", textClass: "text-sky-700 dark:text-sky-300", glyph: "MK" },
-  { key: "quill", label: "Editorial Violet", bgClass: "bg-violet-500/15", textClass: "text-violet-700 dark:text-violet-300", glyph: "AW" },
-  { key: "lens", label: "Audit Emerald", bgClass: "bg-emerald-500/15", textClass: "text-emerald-700 dark:text-emerald-300", glyph: "OP" },
-  { key: "shield", label: "Systems Slate", bgClass: "bg-slate-500/15", textClass: "text-slate-700 dark:text-slate-300", glyph: "TS" },
-  { key: "link", label: "Outreach Amber", bgClass: "bg-amber-500/15", textClass: "text-amber-700 dark:text-amber-300", glyph: "PR" },
-  { key: "chart", label: "Growth Teal", bgClass: "bg-teal-500/15", textClass: "text-teal-700 dark:text-teal-300", glyph: "GS" },
-  { key: "calendar", label: "Planner Cyan", bgClass: "bg-cyan-500/15", textClass: "text-cyan-700 dark:text-cyan-300", glyph: "EC" },
-  { key: "mail", label: "Newsletter Rose", bgClass: "bg-rose-500/15", textClass: "text-rose-700 dark:text-rose-300", glyph: "EM" },
-  { key: "spark", label: "Creative Indigo", bgClass: "bg-indigo-500/15", textClass: "text-indigo-700 dark:text-indigo-300", glyph: "SP" },
-  { key: "beacon", label: "Signal Orange", bgClass: "bg-orange-500/15", textClass: "text-orange-700 dark:text-orange-300", glyph: "BC" },
-  { key: "pulse", label: "Velocity Lime", bgClass: "bg-lime-500/15", textClass: "text-lime-700 dark:text-lime-300", glyph: "PL" },
-  { key: "orbit", label: "Orbit Fuchsia", bgClass: "bg-fuchsia-500/15", textClass: "text-fuchsia-700 dark:text-fuchsia-300", glyph: "OB" },
-  { key: "prism", label: "Prism Blue", bgClass: "bg-blue-500/15", textClass: "text-blue-700 dark:text-blue-300", glyph: "PR" },
-  { key: "crown", label: "Authority Gold", bgClass: "bg-yellow-500/15", textClass: "text-yellow-700 dark:text-yellow-300", glyph: "AU" },
-  { key: "studio", label: "Studio Graphite", bgClass: "bg-zinc-500/15", textClass: "text-zinc-700 dark:text-zinc-300", glyph: "ST" },
+  { key: "chief", label: "Director Indigo", bgClass: "bg-[#3B5BDB]/15 dark:bg-[#4F6BFF]/20", textClass: "text-[#3B5BDB] dark:text-[#9aabff]", glyph: "DC", palette: { backdrop: "#E0E7FF", shirt: "#3B5BDB", skin: "#F1C29B", hair: "#1E293B", accent: "#6366F1", style: "glasses" } },
+  { key: "compass", label: "Strategist Sky", bgClass: "bg-sky-500/15", textClass: "text-sky-700 dark:text-sky-300", glyph: "MK", palette: { backdrop: "#E0F2FE", shirt: "#0284C7", skin: "#D9A077", hair: "#271A14", accent: "#38BDF8", style: "bob" } },
+  { key: "quill", label: "Editorial Violet", bgClass: "bg-violet-500/15", textClass: "text-violet-700 dark:text-violet-300", glyph: "AW", palette: { backdrop: "#EDE9FE", shirt: "#7C3AED", skin: "#F5CBA7", hair: "#4A2C2A", accent: "#A78BFA", style: "bun" } },
+  { key: "lens", label: "Analyst Emerald", bgClass: "bg-emerald-500/15", textClass: "text-emerald-700 dark:text-emerald-300", glyph: "OP", palette: { backdrop: "#D1FAE5", shirt: "#059669", skin: "#E5B18A", hair: "#1F2937", accent: "#34D399", style: "short" } },
+  { key: "shield", label: "Engineer Slate", bgClass: "bg-slate-500/15", textClass: "text-slate-700 dark:text-slate-300", glyph: "TS", palette: { backdrop: "#E2E8F0", shirt: "#334155", skin: "#C6865C", hair: "#0F172A", accent: "#64748B", style: "glasses" } },
+  { key: "link", label: "PR Amber", bgClass: "bg-amber-500/15", textClass: "text-amber-700 dark:text-amber-300", glyph: "PR", palette: { backdrop: "#FEF3C7", shirt: "#D97706", skin: "#F3C6A5", hair: "#5C3A21", accent: "#F59E0B", style: "wave" } },
+  { key: "chart", label: "Growth Teal", bgClass: "bg-teal-500/15", textClass: "text-teal-700 dark:text-teal-300", glyph: "GS", palette: { backdrop: "#CCFBF1", shirt: "#0D9488", skin: "#B87A52", hair: "#18181B", accent: "#2DD4BF", style: "slick" } },
+  { key: "calendar", label: "Planner Cyan", bgClass: "bg-cyan-500/15", textClass: "text-cyan-700 dark:text-cyan-300", glyph: "EC", palette: { backdrop: "#CFFAFE", shirt: "#0891B2", skin: "#F0C3A0", hair: "#2E1E19", accent: "#22D3EE", style: "short" } },
+  { key: "mail", label: "Newsletter Rose", bgClass: "bg-rose-500/15", textClass: "text-rose-700 dark:text-rose-300", glyph: "EM", palette: { backdrop: "#FFE4E6", shirt: "#E11D48", skin: "#DFAA83", hair: "#3B1F1E", accent: "#FB7185", style: "bun" } },
+  { key: "spark", label: "Creator Indigo", bgClass: "bg-indigo-500/15", textClass: "text-indigo-700 dark:text-indigo-300", glyph: "SP", palette: { backdrop: "#E0E7FF", shirt: "#4F46E5", skin: "#E8B894", hair: "#1E1B4B", accent: "#818CF8", style: "wave" } },
+  { key: "beacon", label: "Visual Coral", bgClass: "bg-orange-500/15", textClass: "text-orange-700 dark:text-orange-300", glyph: "BC", palette: { backdrop: "#FFEDD5", shirt: "#EA580C", skin: "#C88C65", hair: "#291A14", accent: "#FB923C", style: "curly" } },
+  { key: "pulse", label: "Video Lime", bgClass: "bg-lime-500/15", textClass: "text-lime-700 dark:text-lime-300", glyph: "PL", palette: { backdrop: "#ECFCCB", shirt: "#4D7C0F", skin: "#F1C49F", hair: "#1F2937", accent: "#84CC16", style: "cap" } },
+  { key: "orbit", label: "Social Fuchsia", bgClass: "bg-fuchsia-500/15", textClass: "text-fuchsia-700 dark:text-fuchsia-300", glyph: "OB", palette: { backdrop: "#FAE8FF", shirt: "#C026D3", skin: "#D99E76", hair: "#2E1065", accent: "#E879F9", style: "bob" } },
+  { key: "prism", label: "Builder Blue", bgClass: "bg-blue-500/15", textClass: "text-blue-700 dark:text-blue-300", glyph: "PR", palette: { backdrop: "#DBEAFE", shirt: "#2563EB", skin: "#A66A46", hair: "#111827", accent: "#60A5FA", style: "curly" } },
+  { key: "crown", label: "Authority Gold", bgClass: "bg-yellow-500/15", textClass: "text-yellow-700 dark:text-yellow-300", glyph: "AU", palette: { backdrop: "#FEF9C3", shirt: "#CA8A04", skin: "#E7B590", hair: "#3F2A1D", accent: "#FACC15", style: "slick" } },
+  { key: "studio", label: "Editorial Graphite", bgClass: "bg-zinc-500/15", textClass: "text-zinc-700 dark:text-zinc-300", glyph: "ST", palette: { backdrop: "#F4F4F5", shirt: "#3F3F46", skin: "#F2C6A2", hair: "#18181B", accent: "#71717A", style: "glasses" } },
 ];
 
 export const CORE_FEED_TEAMMATES: FeedTeammateSpec[] = [

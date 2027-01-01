@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ALL_FEED_TEAMMATES,
+  channelSupportsDirectIntegration,
   CORE_FEED_TEAMMATES,
+  CURATED_TEAMMATE_AVATARS,
+  isValidCustomAvatarUrl,
   SOCIAL_FEED_TEAMMATES,
 } from "../../lib/studio/team-feed/registry";
 import {
@@ -219,4 +222,76 @@ test("Strict Numeric Grounding Guard rejects hallucinated LLM metrics & daily pa
   assert.equal(resolveDailyProactiveCap("starter", "active", true), 3);
   assert.equal(resolveDailyProactiveCap("pro", "balanced", true), 5);
   assert.equal(resolveDailyProactiveCap("agency", "active", true), 8);
+});
+
+test("Avatar Studio & Custom Photo Security Guard: 16 illustrated personas valid + malicious avatar URLs rejected", () => {
+  assert.equal(CURATED_TEAMMATE_AVATARS.length, 16);
+  const seenKeys = new Set<string>();
+  for (const av of CURATED_TEAMMATE_AVATARS) {
+    assert.ok(!seenKeys.has(av.key), `Duplicate avatar key ${av.key}`);
+    seenKeys.add(av.key);
+    assert.match(av.palette.backdrop, /^#[0-9A-F]{6}$/i);
+    assert.match(av.palette.shirt, /^#[0-9A-F]{6}$/i);
+  }
+
+  // Valid R2 / HTTPS avatar URLs pass
+  assert.equal(
+    isValidCustomAvatarUrl("https://assets.doitwithai.tools/users/u1/teammate-avatar/2027-01/pic.webp"),
+    true,
+  );
+  // Malicious schemes, data URIs, XSS chars, and oversized URLs are blocked
+  assert.equal(isValidCustomAvatarUrl("javascript:alert(1)"), false);
+  assert.equal(isValidCustomAvatarUrl("data:image/svg+xml,<svg onload=alert(1)>"), false);
+  assert.equal(isValidCustomAvatarUrl("ftp://example.com/avatar.png"), false);
+  assert.equal(isValidCustomAvatarUrl("https://example.com/a\" onclick=1.png"), false);
+  assert.equal(isValidCustomAvatarUrl(`https://example.com/${"a".repeat(600)}.png`), false);
+  assert.equal(isValidCustomAvatarUrl(""), false);
+  assert.equal(isValidCustomAvatarUrl(null), false);
+});
+
+test("Social Integration Awareness & Activate-All Plan Guard across all 13 social channels", () => {
+  const oauthSupported = [
+    "LinkedIn",
+    "Pinterest",
+    "YouTube",
+    "TikTok",
+    "Instagram",
+    "Threads",
+    "Facebook",
+    "Bluesky",
+  ];
+  const copyOnly = ["Substack", "Medium", "X", "Reddit", "Quora"];
+
+  for (const ch of oauthSupported) {
+    assert.equal(channelSupportsDirectIntegration(ch), true, `Expected OAuth support for ${ch}`);
+  }
+  for (const ch of copyOnly) {
+    assert.equal(channelSupportsDirectIntegration(ch), false, `Expected copy-only mode for ${ch}`);
+  }
+  assert.equal(channelSupportsDirectIntegration(null), false);
+
+  // Activate-All simulation on Agency unlocks all 22 teammates when toggled active
+  const allActiveRows = ALL_FEED_TEAMMATES.map((t) => ({
+    agent_id: t.agentId,
+    is_active: true,
+    post_mode: "active",
+  }));
+  const agencyAll = resolveEligibleFeedAgents({
+    tier: "agency",
+    enforcementEnabled: true,
+    selectedSocialChannels: [],
+    siteTeammateRows: allActiveRows,
+  });
+  assert.equal(agencyAll.eligibleActiveAgentIds.size, 22);
+
+  // Same Activate-All attempt on Free strictly caps at 7 Core + 2 selected Social = 9 max (zero quota bypass!)
+  const freeAll = resolveEligibleFeedAgents({
+    tier: "free",
+    enforcementEnabled: true,
+    selectedSocialChannels: ["LinkedIn", "Pinterest"],
+    siteTeammateRows: allActiveRows,
+  });
+  assert.equal(freeAll.eligibleActiveAgentIds.size, 9);
+  assert.equal(freeAll.eligibleActiveAgentIds.has("social_youtube"), false);
+  assert.equal(freeAll.decisions.social_youtube.planLocked, true);
 });

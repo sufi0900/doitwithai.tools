@@ -85,6 +85,8 @@ export interface FeedCardPayload {
   tags?: string[];
   idleDays?: number;
   sourceLabel?: string;
+  /** Gentle non-blocking note when an active OAuth-capable social channel isn't connected yet */
+  integrationNote?: string;
 }
 
 export interface FeedPeerLike {
@@ -100,6 +102,8 @@ export interface FeedCommentDto {
   authorName: string;
   authorRole: string;
   authorAvatarKey: string;
+  authorCustomAvatarUrl?: string | null;
+  authorChannelSlot?: string | null;
   body: string;
   cta?: FeedActionButton | null;
   userLiked: boolean;
@@ -113,7 +117,10 @@ export interface FeedPostDto {
   agentName: string;
   agentRole: string;
   agentAvatarKey: string;
+  agentCustomAvatarUrl?: string | null;
   agentChannelSlot?: string | null;
+  agentSupportsDirectIntegration?: boolean;
+  agentIntegrationConnected?: boolean;
   category: FeedCategory;
   behaviorState: UserBehaviorState;
   title: string;
@@ -135,12 +142,15 @@ export interface FeedTeammateDto {
   agentId: FeedAgentId;
   kind: "core" | "social";
   channelSlot: string | null;
+  supportsDirectIntegration: boolean;
+  integrationConnected: boolean;
   defaultName: string;
   displayName: string;
   roleTitle: string;
   shortRole: string;
   bio: string;
   avatarKey: string;
+  customAvatarUrl: string | null;
   accentHex: string;
   workbenchHref: string;
   isActive: boolean;

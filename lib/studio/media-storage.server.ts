@@ -31,6 +31,7 @@ export type StudioMediaKind =
   | "growth-proof"
   | "social-asset"
   | "ca-proof"
+  | "teammate-avatar"
   | "export";
 
 const ALLOWED_KINDS = new Set<StudioMediaKind>([
@@ -40,6 +41,7 @@ const ALLOWED_KINDS = new Set<StudioMediaKind>([
   "growth-proof",
   "social-asset",
   "ca-proof",
+  "teammate-avatar",
   "export",
 ]);
 

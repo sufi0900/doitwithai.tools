@@ -7,6 +7,7 @@ import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { FEED_CATEGORY_META } from "@/lib/studio/team-feed/registry";
 import type { TeamFeedWorkspaceResponse } from "@/lib/studio/team-feed/types";
 import { STUDIO_TOKENS } from "./StudioPrimitives";
+import { TeammateAvatar } from "./TeammateAvatar";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +36,13 @@ export function OverviewTeamFeedStrip({
         const json = (await res.json().catch(() => null)) as TeamFeedWorkspaceResponse | null;
         if (!cancelled && res.ok && json?.ok) {
           setData(json);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(
+              new CustomEvent("doitwithai:studio-feed-unread", {
+                detail: { siteId, unreadCount: json.unreadCount },
+              }),
+            );
+          }
         }
       } catch {
         // non-fatal preview
@@ -132,9 +140,18 @@ export function OverviewTeamFeedStrip({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                      {post.agentName}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <TeammateAvatar
+                        avatarKey={post.agentAvatarKey}
+                        customAvatarUrl={post.agentCustomAvatarUrl}
+                        channelSlot={post.agentChannelSlot}
+                        name={post.agentName}
+                        size="xs"
+                      />
+                      <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                        {post.agentName}
+                      </span>
+                    </div>
                     <span
                       className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${catMeta.badgeClass}`}
                     >

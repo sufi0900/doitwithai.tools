@@ -114,7 +114,8 @@ export async function POST(request: Request) {
     }
 
     const allowPdf = kind === "social-asset";
-    const allowSvg = kind !== "ca-proof" && kind !== "growth-proof";
+    const allowSvg =
+      kind !== "ca-proof" && kind !== "growth-proof" && kind !== "teammate-avatar";
     const check = validateStudioMediaUpload({
       mimeType,
       sizeBytes: bytes.byteLength,

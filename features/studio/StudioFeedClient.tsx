@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  CheckCheck,
   Clock,
   Crown,
   Loader2,
   Lock,
   Newspaper,
+  PlugZap,
   Plus,
   RefreshCw,
   Users,
@@ -18,7 +20,6 @@ import { authorizedWebsiteFetch } from "@/lib/supabase/browser";
 import { loadStudioState, subscribeStudioState } from "@/lib/studio/store";
 import { invalidateStudioQuotaCache } from "@/lib/billing/use-studio-quota";
 import type { StudioWorkspaceState } from "@/lib/studio/types";
-import { getAvatarOption } from "@/lib/studio/team-feed/registry";
 import type {
   FeedAgentId,
   FeedFilterTab,
@@ -28,7 +29,6 @@ import type {
   TeamPace,
   TeammatePostMode,
 } from "@/lib/studio/team-feed/types";
-import { SocialBrandIcon } from "./SocialBrandIcon";
 import {
   STUDIO_TOKENS,
   StudioFilterBar,
@@ -40,11 +40,14 @@ import { TeamFeedShimmer } from "./ui/TeamFeedShimmers";
 import { TeamFeedActivationGate } from "./ui/TeamFeedActivationGate";
 import { TeamFeedCard } from "./ui/TeamFeedCard";
 import { TeammateProfileDrawer } from "./ui/TeammateProfileDrawer";
+import { TeammateAvatar } from "./ui/TeammateAvatar";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function groupPostsByDay(posts: FeedPostDto[]): Array<{ label: string; items: FeedPostDto[] }> {
+function groupPostsByDay(
+  posts: FeedPostDto[],
+): Array<{ label: string; items: FeedPostDto[] }> {
   const now = new Date();
   const todayKey = now.toISOString().slice(0, 10);
   const yestKey = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
@@ -75,7 +78,9 @@ export default function StudioFeedClient() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [activatingAll, setActivatingAll] = useState(false);
   const [savingTeammate, setSavingTeammate] = useState(false);
+  const [togglingAgents, setTogglingAgents] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -83,7 +88,10 @@ export default function StudioFeedClient() {
   const [selectedAgentFilter, setSelectedAgentFilter] = useState<FeedAgentId | null>(null);
   const [profileAgentId, setProfileAgentId] = useState<FeedAgentId | null>(null);
   const [mobileRosterOpen, setMobileRosterOpen] = useState(false);
-  const [standbyExpanded, setStandbyExpanded] = useState(false);
+  const [standbyExpanded, setStandbyExpanded] = useState(true);
+
+  const fetchSeqRef = useRef<number>(0);
+  const markedReadKeyRef = useRef<string>("");
 
   useEffect(() => {
     return subscribeStudioState(() => setStudio(loadStudioState()));
@@ -95,15 +103,47 @@ export default function StudioFeedClient() {
     null;
   const siteId = activeSite && UUID_RE.test(activeSite.id) ? activeSite.id : null;
 
+  const broadcastUnread = useCallback((targetSiteId: string, unreadCount: number) => {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(
+      new CustomEvent("doitwithai:studio-feed-unread", {
+        detail: { siteId: targetSiteId, unreadCount },
+      }),
+    );
+  }, []);
+
+  const markVisibleFeedAsRead = useCallback(
+    async (targetSiteId: string) => {
+      broadcastUnread(targetSiteId, 0);
+      setWorkspace((prev) => {
+        if (!prev || prev.siteId !== targetSiteId) return prev;
+        return {
+          ...prev,
+          unreadCount: 0,
+          counts: { ...prev.counts, unread: 0 },
+          teammates: prev.teammates.map((t) => ({ ...t, unreadCount: 0 })),
+          posts: prev.posts.map((p) => ({ ...p, isRead: true })),
+        };
+      });
+      await authorizedWebsiteFetch("/api/studio/feed/read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: targetSiteId }),
+      }).catch(() => {});
+    },
+    [broadcastUnread],
+  );
+
   const fetchFeed = useCallback(
-    async (opts?: { cursor?: string | null; append?: boolean }) => {
+    async (opts?: { cursor?: string | null; append?: boolean; silent?: boolean }) => {
       if (!siteId) {
         setWorkspace(null);
         setLoading(false);
         return;
       }
+      const seq = ++fetchSeqRef.current;
       if (opts?.append) setLoadingMore(true);
-      else setLoading(true);
+      else if (!opts?.silent) setLoading(true);
       setError("");
 
       const qs = new URLSearchParams({
@@ -122,8 +162,11 @@ export default function StudioFeedClient() {
         const data = (await res.json().catch(() => null)) as
           | (TeamFeedWorkspaceResponse & { error?: string })
           | null;
+        if (seq !== fetchSeqRef.current) return;
         if (!res.ok || !data?.ok) {
-          setError(data?.error || `Could not load AI Team Feed (HTTP ${res.status}).`);
+          if (!opts?.silent) {
+            setError(data?.error || `Could not load AI Team Feed (HTTP ${res.status}).`);
+          }
           return;
         }
         setWorkspace((prev) =>
@@ -137,21 +180,38 @@ export default function StudioFeedClient() {
               }
             : data,
         );
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(
-            new CustomEvent("doitwithai:studio-feed-unread", {
-              detail: { siteId, unreadCount: data.unreadCount },
-            }),
-          );
+
+        // Auto-clear unread notification badge immediately when user opens the default All feed!
+        const shouldAutoMarkRead =
+          data.config.isActivated &&
+          filterTab === "all" &&
+          !selectedAgentFilter &&
+          !opts?.append &&
+          data.unreadCount > 0;
+
+        if (shouldAutoMarkRead) {
+          const readSig = `${siteId}:${data.posts[0]?.id || "empty"}:${data.unreadCount}`;
+          if (markedReadKeyRef.current !== readSig) {
+            markedReadKeyRef.current = readSig;
+            void markVisibleFeedAsRead(siteId);
+          } else {
+            broadcastUnread(siteId, 0);
+          }
+        } else {
+          broadcastUnread(siteId, data.unreadCount);
         }
       } catch {
-        setError("Could not reach the Team Feed service. Please retry.");
+        if (seq === fetchSeqRef.current && !opts?.silent) {
+          setError("Could not reach the Team Feed service. Please retry.");
+        }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (seq === fetchSeqRef.current) {
+          if (!opts?.silent) setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [siteId, filterTab, selectedAgentFilter],
+    [siteId, filterTab, selectedAgentFilter, broadcastUnread, markVisibleFeedAsRead],
   );
 
   // STRICT MULTI-SITE ISOLATION: Wipe local feed state immediately when website switches!
@@ -162,6 +222,7 @@ export default function StudioFeedClient() {
     setFilterTab("all");
     setError("");
     setNotice("");
+    markedReadKeyRef.current = "";
   }, [siteId]);
 
   useEffect(() => {
@@ -194,6 +255,9 @@ export default function StudioFeedClient() {
       }
       invalidateStudioQuotaCache();
       setWorkspace(data);
+      if (data.unreadCount > 0) {
+        void markVisibleFeedAsRead(siteId);
+      }
       setNotice(
         `AI Team activated for ${data.siteName}! Your remaining specialists are staggered across the next few hours.`,
       );
@@ -223,6 +287,11 @@ export default function StudioFeedClient() {
         return;
       }
       setWorkspace(data);
+      if (filterTab === "all" && !selectedAgentFilter && data.unreadCount > 0) {
+        void markVisibleFeedAsRead(siteId);
+      } else {
+        broadcastUnread(siteId, data.unreadCount);
+      }
       if (data.refreshCooldownSec) {
         const mins = Math.max(1, Math.ceil(data.refreshCooldownSec / 60));
         setNotice(`Your team just checked in — next manual check available in ~${mins} min.`);
@@ -240,9 +309,10 @@ export default function StudioFeedClient() {
     commentId?: string,
   ) => {
     if (!siteId) return;
-    // Optimistic UI update
+    // Optimistic instant UI feedback (Like color pop, Save bookmark, Dismiss, Comment Like)
     setWorkspace((prev) => {
       if (!prev) return prev;
+      let savedDelta = 0;
       const nextPosts = prev.posts
         .map((p) => {
           if (p.id !== postId) return p;
@@ -254,6 +324,7 @@ export default function StudioFeedClient() {
             };
           }
           if (action === "toggle_bookmark") {
+            savedDelta = p.isBookmarked ? -1 : 1;
             return { ...p, isRead: true, isBookmarked: !p.isBookmarked };
           }
           if (action === "mark_acted") {
@@ -270,7 +341,19 @@ export default function StudioFeedClient() {
           return p;
         })
         .filter((p) => !(action === "dismiss" && p.id === postId));
-      return { ...prev, posts: nextPosts };
+
+      return {
+        ...prev,
+        posts: nextPosts,
+        counts: {
+          ...prev.counts,
+          saved: Math.max(0, prev.counts.saved + savedDelta),
+        },
+        pulse: {
+          ...prev.pulse,
+          savedCount: Math.max(0, prev.pulse.savedCount + savedDelta),
+        },
+      };
     });
 
     await authorizedWebsiteFetch(`/api/studio/feed/posts/${encodeURIComponent(postId)}`, {
@@ -280,31 +363,156 @@ export default function StudioFeedClient() {
     }).catch(() => {});
   };
 
+  /**
+   * Inline, zero-flash teammate updater:
+   * Shows a subtle spinner ONLY on that teammate's button (never wipes/shimmers the feed!),
+   * patches `workspace.teammates` and visible post headers/comments in-place immediately,
+   * and silently syncs in the background without jarring animations.
+   */
   const handleSaveTeammateSettings = async (patch: {
     agentId?: FeedAgentId;
     displayName?: string;
     avatarKey?: string;
+    customAvatarUrl?: string | null;
     postMode?: TeammatePostMode;
     isActive?: boolean;
     teamPace?: TeamPace;
   }) => {
     if (!siteId) return;
+    const targetId = patch.agentId;
+    if (targetId) {
+      setTogglingAgents((prev) => ({ ...prev, [targetId]: true }));
+    }
     setSavingTeammate(true);
     setError("");
+
     try {
       const res = await authorizedWebsiteFetch("/api/studio/feed/teammates", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ siteId, ...patch }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        updated?: {
+          agentId: FeedAgentId;
+          displayName: string;
+          avatarKey: string;
+          customAvatarUrl: string | null;
+          postMode: TeammatePostMode;
+          isActive: boolean;
+        } | null;
+      };
       if (!res.ok || !data.ok) {
         setError(data.error || "Could not update teammate setting.");
         return;
       }
-      await fetchFeed();
+
+      // Surgical in-place state update (ZERO full-feed flash or scroll jump!)
+      setWorkspace((prev) => {
+        if (!prev) return prev;
+        const nextConfig = patch.teamPace
+          ? { ...prev.config, teamPace: patch.teamPace }
+          : prev.config;
+        const upd = data.updated;
+        if (!upd) return { ...prev, config: nextConfig };
+
+        const nextTeammates = prev.teammates.map((t) =>
+          t.agentId === upd.agentId
+            ? {
+                ...t,
+                displayName: upd.displayName,
+                avatarKey: upd.avatarKey,
+                customAvatarUrl: upd.customAvatarUrl,
+                postMode: upd.postMode,
+                isActive: upd.isActive,
+              }
+            : t,
+        );
+
+        const nextPosts = prev.posts.map((p) => ({
+          ...p,
+          ...(p.agentId === upd.agentId
+            ? {
+                agentName: upd.displayName,
+                agentAvatarKey: upd.avatarKey,
+                agentCustomAvatarUrl: upd.customAvatarUrl,
+              }
+            : {}),
+          comments: p.comments.map((c) =>
+            c.authorAgentId === upd.agentId
+              ? {
+                  ...c,
+                  authorName: upd.displayName,
+                  authorAvatarKey: upd.avatarKey,
+                  authorCustomAvatarUrl: upd.customAvatarUrl,
+                }
+              : c,
+          ),
+        }));
+
+        return {
+          ...prev,
+          config: nextConfig,
+          teammates: nextTeammates,
+          posts: nextPosts,
+        };
+      });
+
+      if (data.updated && patch.isActive === true) {
+        setNotice(`${data.updated.displayName} is now active on your ${activeSite?.name || "website"} team.`);
+      }
     } finally {
+      if (targetId) {
+        setTogglingAgents((prev) => {
+          const copy = { ...prev };
+          delete copy[targetId];
+          return copy;
+        });
+      }
       setSavingTeammate(false);
+    }
+  };
+
+  const handleActivateAllEligible = async () => {
+    if (!siteId || activatingAll) return;
+    setActivatingAll(true);
+    setError("");
+    try {
+      const res = await authorizedWebsiteFetch("/api/studio/feed/teammates", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId, activateAllEligible: true }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        activatedAgentIds?: string[];
+      };
+      if (!res.ok || !data.ok) {
+        setError(data.error || "Could not activate remaining specialists.");
+        return;
+      }
+      const activatedSet = new Set(data.activatedAgentIds || []);
+      setWorkspace((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          teammates: prev.teammates.map((t) =>
+            activatedSet.has(t.agentId) ? { ...t, isActive: true } : t,
+          ),
+        };
+      });
+      if (activatedSet.size > 0) {
+        setNotice(
+          `Activated ${activatedSet.size} specialist${activatedSet.size === 1 ? "" : "s"} — briefings will arrive naturally without interrupting your feed.`,
+        );
+      }
+      // Silent background refresh (never blanks or flashes the feed!)
+      void fetchFeed({ silent: true });
+    } finally {
+      setActivatingAll(false);
     }
   };
 
@@ -315,6 +523,10 @@ export default function StudioFeedClient() {
   const standbyTeammates = useMemo(
     () => (workspace?.teammates || []).filter((t) => !t.isActive || t.planLocked),
     [workspace?.teammates],
+  );
+  const eligibleStandbyCount = useMemo(
+    () => standbyTeammates.filter((t) => !t.planLocked).length,
+    [standbyTeammates],
   );
   const teammateMap = useMemo(() => {
     const m = new Map<FeedAgentId, FeedTeammateDto>();
@@ -335,7 +547,7 @@ export default function StudioFeedClient() {
         title="AI Team Feed"
         subtitle={
           activeSite
-            ? `Private specialist briefings, opportunities & performance alerts isolated strictly to ${activeSite.name}.`
+            ? `Your private social-style specialist stream isolated strictly to ${activeSite.name}.`
             : "Activate your private per-website AI specialist team inside Studio."
         }
         icon={<Newspaper size={18} className="text-[#3B5BDB] dark:text-[#7E96FF]" />}
@@ -447,7 +659,9 @@ export default function StudioFeedClient() {
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-3 py-1 text-xs font-semibold text-[#3B5BDB] dark:border-[#4F6BFF]/35 dark:bg-[#4F6BFF]/15 dark:text-[#9aabff]"
                   >
                     <span>
-                      Teammate: {teammateMap.get(selectedAgentFilter)?.displayName || selectedAgentFilter}
+                      Teammate:{" "}
+                      {teammateMap.get(selectedAgentFilter)?.displayName ||
+                        selectedAgentFilter}
                     </span>
                     <X size={12} />
                   </button>
@@ -455,100 +669,102 @@ export default function StudioFeedClient() {
               }
             />
 
-            {/* Main 8/4 Asymmetric Desktop Grid */}
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-              {/* CENTER STREAM (8 COLS) */}
-              <div className="space-y-6 xl:col-span-8">
-                {loading ? (
-                  <TeamFeedShimmer
-                    siteName={workspace.siteName}
-                    message="Filtering team updates..."
-                  />
-                ) : groupedPosts.length === 0 ? (
-                  <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                      {filterTab === "saved"
-                        ? "No saved briefings yet"
-                        : filterTab === "unread"
-                          ? "You're completely caught up!"
-                          : "No briefings match this filter yet"}
-                    </p>
-                    <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                      {workspace.pulse.scheduledPending > 0
-                        ? `${workspace.pulse.scheduledPending} upcoming specialist update${workspace.pulse.scheduledPending === 1 ? " is" : "s are"} staggered to arrive naturally over the next few hours.`
-                        : "Your active specialists check in naturally as your website metrics, articles, and audits evolve."}
-                    </p>
-                    {filterTab !== "all" && (
+            {/* SOCIAL MEDIA VERTICAL STREAM (CENTERED 600px COLUMN) + STICKY RIGHT TEAM SIDEBAR */}
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+              {/* CENTER VERTICAL SOCIAL FEED COLUMN */}
+              <div className="xl:col-span-8">
+                <div className="mx-auto w-full max-w-[600px] space-y-6">
+                  {loading ? (
+                    <TeamFeedShimmer
+                      siteName={workspace.siteName}
+                      message="Loading team stream..."
+                    />
+                  ) : groupedPosts.length === 0 ? (
+                    <div className={`p-10 text-center ${STUDIO_TOKENS.card}`}>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {filterTab === "saved"
+                          ? "No saved briefings yet"
+                          : filterTab === "unread"
+                            ? "You're completely caught up!"
+                            : "No briefings match this filter yet"}
+                      </p>
+                      <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                        {workspace.pulse.scheduledPending > 0
+                          ? `${workspace.pulse.scheduledPending} upcoming specialist update${workspace.pulse.scheduledPending === 1 ? " is" : "s are"} staggered to arrive naturally over the next few hours.`
+                          : "Your active specialists check in naturally as your website metrics, articles, and audits evolve."}
+                      </p>
+                      {filterTab !== "all" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFilterTab("all");
+                            setSelectedAgentFilter(null);
+                          }}
+                          className={`mt-4 ${STUDIO_TOKENS.secondaryBtn}`}
+                        >
+                          Show All Briefings
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    groupedPosts.map((group) => (
+                      <section key={group.label} className="space-y-4">
+                        <div className="flex items-center gap-3 px-1">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            {group.label}
+                          </span>
+                          <div className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
+                        </div>
+                        <div className="space-y-5">
+                          {group.items.map((post) => (
+                            <TeamFeedCard
+                              key={post.id}
+                              post={post}
+                              isAuthorActiveNow={Boolean(
+                                teammateMap.get(post.agentId)?.isActiveNow,
+                              )}
+                              onOpenTeammate={(aid) => setProfileAgentId(aid)}
+                              onToggleLike={(pid) => void patchPost(pid, "toggle_like")}
+                              onToggleBookmark={(pid) => void patchPost(pid, "toggle_bookmark")}
+                              onDismiss={(pid) => void patchPost(pid, "dismiss")}
+                              onMarkActed={(pid) => void patchPost(pid, "mark_acted")}
+                              onToggleCommentLike={(pid, cid) =>
+                                void patchPost(pid, "toggle_comment_like", cid)
+                              }
+                              onMuteAgent={(aid) =>
+                                void handleSaveTeammateSettings({
+                                  agentId: aid,
+                                  postMode: "muted",
+                                })
+                              }
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    ))
+                  )}
+
+                  {workspace.nextCursor && (
+                    <div className="flex justify-center pt-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          setFilterTab("all");
-                          setSelectedAgentFilter(null);
-                        }}
-                        className={`mt-4 ${STUDIO_TOKENS.secondaryBtn}`}
+                        disabled={loadingMore}
+                        onClick={() =>
+                          void fetchFeed({ cursor: workspace.nextCursor, append: true })
+                        }
+                        className={STUDIO_TOKENS.secondaryBtn}
                       >
-                        Show All Briefings
+                        {loadingMore && <Loader2 size={13} className="animate-spin" />}
+                        <span>{loadingMore ? "Loading..." : "Load Earlier Updates"}</span>
                       </button>
-                    )}
-                  </div>
-                ) : (
-                  groupedPosts.map((group) => (
-                    <section key={group.label} className="space-y-3.5">
-                      <div className="flex items-center gap-3">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          {group.label}
-                        </span>
-                        <div className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
-                      </div>
-                      <div className="space-y-4">
-                        {group.items.map((post) => (
-                          <TeamFeedCard
-                            key={post.id}
-                            post={post}
-                            isAuthorActiveNow={Boolean(
-                              teammateMap.get(post.agentId)?.isActiveNow,
-                            )}
-                            onOpenTeammate={(aid) => setProfileAgentId(aid)}
-                            onToggleLike={(pid) => void patchPost(pid, "toggle_like")}
-                            onToggleBookmark={(pid) => void patchPost(pid, "toggle_bookmark")}
-                            onDismiss={(pid) => void patchPost(pid, "dismiss")}
-                            onMarkActed={(pid) => void patchPost(pid, "mark_acted")}
-                            onToggleCommentLike={(pid, cid) =>
-                              void patchPost(pid, "toggle_comment_like", cid)
-                            }
-                            onMuteAgent={(aid) =>
-                              void handleSaveTeammateSettings({
-                                agentId: aid,
-                                postMode: "muted",
-                              })
-                            }
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ))
-                )}
-
-                {workspace.nextCursor && (
-                  <div className="flex justify-center pt-2">
-                    <button
-                      type="button"
-                      disabled={loadingMore}
-                      onClick={() =>
-                        void fetchFeed({ cursor: workspace.nextCursor, append: true })
-                      }
-                      className={STUDIO_TOKENS.secondaryBtn}
-                    >
-                      {loadingMore && <Loader2 size={13} className="animate-spin" />}
-                      <span>{loadingMore ? "Loading..." : "Load Earlier Updates"}</span>
-                    </button>
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* RIGHT STICKY ROSTER RAIL (4 COLS) */}
+              {/* RIGHT STICKY ROSTER & PULSE RAIL (4 COLS) */}
               <aside
-                className={`space-y-4 xl:col-span-4 ${
+                className={`space-y-4 xl:sticky xl:top-6 xl:col-span-4 ${
                   mobileRosterOpen ? "block" : "hidden xl:block"
                 }`}
               >
@@ -593,12 +809,13 @@ export default function StudioFeedClient() {
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Active Team ({activeTeammates.length})
                     </h2>
-                    <span className="text-[11px] text-slate-400">Click to inspect</span>
+                    <span className="text-[11px] text-slate-400">Click to customize</span>
                   </div>
                   <div className="space-y-1">
                     {activeTeammates.map((t) => {
-                      const av = getAvatarOption(t.avatarKey);
                       const isFiltered = selectedAgentFilter === t.agentId;
+                      const isNotConnected =
+                        t.supportsDirectIntegration && !t.integrationConnected;
                       return (
                         <div
                           key={t.agentId}
@@ -613,36 +830,43 @@ export default function StudioFeedClient() {
                             onClick={() => setProfileAgentId(t.agentId)}
                             className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                           >
-                            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 dark:border-white/10">
-                              {t.channelSlot ? (
-                                <SocialBrandIcon channel={t.channelSlot} size={15} />
-                              ) : (
-                                <span
-                                  className={`flex h-full w-full items-center justify-center rounded-lg text-[10px] font-bold ${av.bgClass} ${av.textClass}`}
-                                >
-                                  {av.glyph}
-                                </span>
-                              )}
-                              <span
-                                className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-white dark:ring-[#181C24] ${
-                                  t.isActiveNow
-                                    ? "bg-emerald-500"
-                                    : "bg-slate-300 dark:bg-slate-600"
-                                }`}
-                              />
-                            </span>
+                            <TeammateAvatar
+                              avatarKey={t.avatarKey}
+                              customAvatarUrl={t.customAvatarUrl}
+                              channelSlot={t.channelSlot}
+                              name={t.displayName}
+                              size="sm"
+                              isActiveNow={t.isActiveNow}
+                              showPresenceDot
+                            />
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                                {t.displayName}
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                                  {t.displayName}
+                                </p>
                                 {t.postMode === "muted" && (
-                                  <span className="ml-1.5 text-[10px] font-normal text-slate-400">
+                                  <span className="text-[10px] font-normal text-slate-400">
                                     (Muted)
                                   </span>
                                 )}
-                              </p>
-                              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                                {t.shortRole}
-                              </p>
+                                {t.postMode === "alerts_only" && (
+                                  <span className="text-[10px] font-normal text-amber-600 dark:text-amber-400">
+                                    (Alerts)
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                <span className="truncate">{t.shortRole}</span>
+                                {isNotConnected && (
+                                  <span
+                                    title="Not connected in Integrations yet — still posts strategies & ideas"
+                                    className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300"
+                                  >
+                                    <PlugZap size={8} />
+                                    Unlinked
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </button>
 
@@ -670,67 +894,113 @@ export default function StudioFeedClient() {
                   </div>
                 </div>
 
-                {/* Standby & Locked Channels */}
+                {/* Standby & Inactive Channels + One-Click Activate All (Inline, Zero Feed Flash!) */}
                 {standbyTeammates.length > 0 && (
                   <div className={`p-4 ${STUDIO_TOKENS.card}`}>
-                    <button
-                      type="button"
-                      onClick={() => setStandbyExpanded((v) => !v)}
-                      className="flex w-full items-center justify-between text-left"
-                    >
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setStandbyExpanded((v) => !v)}
+                        className="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+                      >
                         Standby &amp; Inactive ({standbyTeammates.length})
-                      </span>
-                      <span className="text-xs font-medium text-[#3B5BDB] dark:text-[#7E96FF]">
-                        {standbyExpanded ? "Hide" : "Manage"}
-                      </span>
-                    </button>
+                      </button>
+                      <div className="flex items-center gap-2">
+                        {eligibleStandbyCount > 1 && (
+                          <button
+                            type="button"
+                            disabled={activatingAll}
+                            onClick={() => void handleActivateAllEligible()}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                          >
+                            {activatingAll ? (
+                              <Loader2 size={10} className="animate-spin" />
+                            ) : (
+                              <CheckCheck size={10} />
+                            )}
+                            <span>
+                              {activatingAll
+                                ? "Activating..."
+                                : `Activate All (${eligibleStandbyCount})`}
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setStandbyExpanded((v) => !v)}
+                          className="text-xs font-medium text-[#3B5BDB] dark:text-[#7E96FF]"
+                        >
+                          {standbyExpanded ? "Hide" : "Manage"}
+                        </button>
+                      </div>
+                    </div>
+
                     {standbyExpanded && (
                       <div className="mt-3 space-y-1.5">
-                        {standbyTeammates.map((t) => (
-                          <div
-                            key={t.agentId}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 px-2.5 py-2 dark:border-white/[0.06]"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              {t.channelSlot ? (
-                                <SocialBrandIcon channel={t.channelSlot} size={14} />
-                              ) : (
-                                <Users size={13} className="text-slate-400" />
-                              )}
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-300">
-                                  {t.displayName} · {t.shortRole}
-                                </p>
-                              </div>
-                            </div>
-                            {t.planLocked ? (
-                              <Link
-                                href="/pricing"
-                                title={t.planLockReason || "Upgrade to Pro"}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
-                              >
-                                <Lock size={10} />
-                                <span>Pro</span>
-                              </Link>
-                            ) : (
+                        {standbyTeammates.map((t) => {
+                          const isBusy = Boolean(togglingAgents[t.agentId]);
+                          const isNotConnected =
+                            t.supportsDirectIntegration && !t.integrationConnected;
+                          return (
+                            <div
+                              key={t.agentId}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 px-2.5 py-2 dark:border-white/[0.06]"
+                            >
                               <button
                                 type="button"
-                                disabled={savingTeammate}
-                                onClick={() =>
-                                  void handleSaveTeammateSettings({
-                                    agentId: t.agentId,
-                                    isActive: true,
-                                  })
-                                }
-                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3B5BDB] hover:bg-[#3B5BDB]/20 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                                onClick={() => setProfileAgentId(t.agentId)}
+                                className="flex min-w-0 flex-1 items-center gap-2 text-left"
                               >
-                                <Plus size={10} />
-                                <span>Activate</span>
+                                <TeammateAvatar
+                                  avatarKey={t.avatarKey}
+                                  customAvatarUrl={t.customAvatarUrl}
+                                  channelSlot={t.channelSlot}
+                                  name={t.displayName}
+                                  size="xs"
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    {t.displayName} · {t.shortRole}
+                                  </p>
+                                  {isNotConnected && !t.planLocked && (
+                                    <p className="truncate text-[10px] text-amber-600 dark:text-amber-400">
+                                      Not connected · strategy mode ready
+                                    </p>
+                                  )}
+                                </div>
                               </button>
-                            )}
-                          </div>
-                        ))}
+                              {t.planLocked ? (
+                                <Link
+                                  href="/pricing"
+                                  title={t.planLockReason || "Upgrade to Pro"}
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:text-[#3B5BDB] dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+                                >
+                                  <Lock size={10} />
+                                  <span>Pro</span>
+                                </Link>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isBusy || activatingAll}
+                                  onClick={() =>
+                                    void handleSaveTeammateSettings({
+                                      agentId: t.agentId,
+                                      isActive: true,
+                                    })
+                                  }
+                                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B5BDB]/30 bg-[#3B5BDB]/10 px-2 py-1 text-[10px] font-semibold text-[#3B5BDB] transition hover:bg-[#3B5BDB]/20 disabled:opacity-60 dark:border-[#4F6BFF]/35 dark:text-[#9aabff]"
+                                >
+                                  {isBusy ? (
+                                    <Loader2 size={10} className="animate-spin" />
+                                  ) : (
+                                    <Plus size={10} />
+                                  )}
+                                  <span>{isBusy ? "Activating..." : "Activate"}</span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
                         {workspace.entitlements.socialChannelsMax < 13 && (
                           <Link
                             href="/pricing"
@@ -753,8 +1023,8 @@ export default function StudioFeedClient() {
       <TeammateProfileDrawer
         teammate={drawerTeammate}
         posts={workspace?.posts || []}
+        siteId={siteId}
         siteName={workspace?.siteName || activeSite?.name || "Your Website"}
-        canCustomize={Boolean(workspace?.entitlements.customTeammatesUnlocked)}
         saving={savingTeammate}
         onClose={() => setProfileAgentId(null)}
         onSaveSettings={handleSaveTeammateSettings}

@@ -16,6 +16,7 @@ import {
 import { computeSimHash64 } from "@/lib/content-authority/ca-engine";
 import {
   ALL_FEED_TEAMMATES,
+  channelSupportsDirectIntegration,
   FEED_CATEGORY_META,
   FEED_TEAMMATE_MAP,
   getSocialAgentIdForChannel,
@@ -455,8 +456,20 @@ export async function activateTeamFeedForSite(params: {
     }
   }
 
+  // Preserve any existing teammate customizations or previously activated channels on this site!
+  const { data: priorTeammatesRaw } = await supabase
+    .from("studio_feed_teammates")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("site_id", siteId);
+  const priorMap = new Map<string, Record<string, unknown>>();
+  for (const r of (priorTeammatesRaw || []) as Array<Record<string, unknown>>) {
+    priorMap.set(String(r.agent_id), r);
+  }
+
   // Upsert all 22 teammate rows cleanly with strict plan + per-site activation!
   const teammateUpserts = ALL_FEED_TEAMMATES.map((spec) => {
+    const prior = priorMap.get(spec.agentId);
     let isActive = false;
     if (spec.kind === "core") {
       isActive =
@@ -468,7 +481,9 @@ export async function activateTeamFeedForSite(params: {
       if (isCapped) {
         isActive = planPickedSet.has(slotLower);
       } else if (requestedSet.size > 0) {
-        isActive = requestedSet.has(slotLower);
+        isActive = requestedSet.has(slotLower) || Boolean(prior?.is_active);
+      } else if (Boolean(prior?.is_active)) {
+        isActive = true;
       } else if (detectedSiteChannels.size > 0) {
         isActive = detectedSiteChannels.has(slotLower);
       } else {
@@ -480,12 +495,20 @@ export async function activateTeamFeedForSite(params: {
       user_id: userId,
       site_id: siteId,
       agent_id: spec.agentId,
-      display_name: spec.defaultName,
-      avatar_key: spec.defaultAvatarKey,
+      display_name: String(prior?.display_name || spec.defaultName),
+      avatar_key: String(
+        prior?.avatar_key || (spec.channelSlot ? "default" : spec.defaultAvatarKey),
+      ),
+      custom_avatar_url: prior?.custom_avatar_url ? String(prior.custom_avatar_url) : null,
       is_active: isActive,
-      post_mode: "active",
-      preference_weight: 1.0,
-      last_active_at: spec.agentId === "chief" ? nowIso : null,
+      post_mode: String(prior?.post_mode || "active"),
+      preference_weight: Number(prior?.preference_weight ?? 1.0),
+      last_active_at:
+        prior?.last_active_at
+          ? String(prior.last_active_at)
+          : spec.agentId === "chief"
+            ? nowIso
+            : null,
       updated_at: nowIso,
     };
   });
@@ -878,6 +901,10 @@ export async function loadTeamFeedWorkspace(params: {
     nowMs,
   });
 
+  const connectedProviderSet = new Set(
+    (lightHarvest.connectedProviders || []).map((p) => p.toLowerCase()),
+  );
+
   const teammates: FeedTeammateDto[] = ALL_FEED_TEAMMATES.map((spec) => {
     const saved = teammateRowMap.get(spec.agentId);
     const dec = decisions[spec.agentId];
@@ -887,16 +914,24 @@ export async function loadTeamFeedWorkspace(params: {
     const isActiveNow = Boolean(
       lastActive && nowMs - Date.parse(lastActive) <= ACTIVE_NOW_WINDOW_MS && nowMs >= Date.parse(lastActive),
     );
+    const supportsDirectIntegration = channelSupportsDirectIntegration(spec.channelSlot);
+    const integrationConnected = Boolean(
+      spec.channelSlot && connectedProviderSet.has(spec.channelSlot.toLowerCase()),
+    );
+    const savedAvatarKey = saved?.avatar_key ? String(saved.avatar_key) : null;
     return {
       agentId: spec.agentId,
       kind: spec.kind,
       channelSlot: spec.channelSlot,
+      supportsDirectIntegration,
+      integrationConnected,
       defaultName: spec.defaultName,
       displayName: String(saved?.display_name || spec.defaultName),
       roleTitle: spec.roleTitle,
       shortRole: spec.shortRole,
       bio: spec.bio,
-      avatarKey: String(saved?.avatar_key || spec.defaultAvatarKey),
+      avatarKey: savedAvatarKey || (spec.channelSlot ? "default" : spec.defaultAvatarKey),
+      customAvatarUrl: saved?.custom_avatar_url ? String(saved.custom_avatar_url) : null,
       accentHex: spec.accentHex,
       workbenchHref: spec.workbenchHref,
       isActive: dec.planLocked ? false : saved ? Boolean(saved.is_active) : dec.eligibleToRun,
@@ -928,6 +963,8 @@ export async function loadTeamFeedWorkspace(params: {
       authorName: author.displayName,
       authorRole: author.shortRole,
       authorAvatarKey: author.avatarKey,
+      authorCustomAvatarUrl: author.customAvatarUrl,
+      authorChannelSlot: author.channelSlot,
       body: String(c.body || ""),
       cta: (c.cta_json as FeedCommentDto["cta"]) || null,
       userLiked: Boolean(c.user_liked),
@@ -953,7 +990,10 @@ export async function loadTeamFeedWorkspace(params: {
       agentName: author?.displayName || FEED_TEAMMATE_MAP[aid]?.defaultName || "Specialist",
       agentRole: author?.roleTitle || FEED_TEAMMATE_MAP[aid]?.roleTitle || "Studio Teammate",
       agentAvatarKey: author?.avatarKey || "chief",
+      agentCustomAvatarUrl: author?.customAvatarUrl || null,
       agentChannelSlot: author?.channelSlot || null,
+      agentSupportsDirectIntegration: Boolean(author?.supportsDirectIntegration),
+      agentIntegrationConnected: Boolean(author?.integrationConnected),
       category: String(row.category) as FeedCategory,
       behaviorState: (String(row.behavior_state || "active") as UserBehaviorState),
       title: String(row.title || ""),

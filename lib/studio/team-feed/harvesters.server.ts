@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SiteBrainContext } from "@/lib/studio/site-brain.server";
 import {
   ALL_FEED_TEAMMATES,
+  channelSupportsDirectIntegration,
   FEED_TEAMMATE_MAP,
   SOCIAL_FEED_TEAMMATES,
 } from "./registry";
@@ -29,6 +30,7 @@ export interface SiteHarvestContext {
   pageAuditCount: number;
   techAuditCount: number;
   gscConnected: boolean;
+  connectedProviders: string[];
   connectedSocialCount: number;
   trackedSocialCount: number;
   activationMode: "scratch" | "mature";
@@ -1022,6 +1024,17 @@ export async function harvestSiteFeedSignals(params: {
     const lowCaSocial = channelCa.find((r) => Number(r.ca_score || 0) < 66);
     const highCaSocial = channelCa.find((r) => Number(r.ca_score || 0) >= 80);
 
+    const supportsOAuth = channelSupportsDirectIntegration(channelSlot);
+    const isChannelConnected = connectedProviders.has(slotLower);
+    const integrationNote =
+      supportsOAuth && !isChannelConnected
+        ? `${channelSlot} isn't connected in Integrations yet — you can still draft & copy posts, or connect it for 1-click publishing.`
+        : undefined;
+    const connectCta =
+      supportsOAuth && !isChannelConnected
+        ? { label: `Connect ${channelSlot}`, href: "/studio/integrations", variant: "secondary" as const }
+        : null;
+
     // Detect Behavioral State (1..6) for THIS channel on THIS site
     let behaviorState: UserBehaviorState = "silent_inactive";
     if (channelTracker && Number(channelTracker.momentum_score || 0) >= 15) {
@@ -1127,9 +1140,10 @@ export async function harvestSiteFeedSignals(params: {
           subtitle: String(staleIdea.hook_preview || "").slice(0, 140),
           idleDays: idleDays > 0 ? idleDays : undefined,
           tags: [String(staleIdea.pillar || channelSlot)],
+          integrationNote,
         },
         ctaPrimary: { label: `Create ${channelSlot} Post`, href: spec.workbenchHref, variant: "primary" },
-        ctaSecondary: null,
+        ctaSecondary: connectCta,
         targetEntityId: `idea:${String(staleIdea.id)}`,
         dedupKey: dedupHash([agentId, "backlog_idea", siteId, String(staleIdea.id)]),
         cooldownDays: 14,
@@ -1150,9 +1164,10 @@ export async function harvestSiteFeedSignals(params: {
         cardPayload: {
           subtitle: latestArticle.keyword ? `Source topic: ${latestArticle.keyword}` : undefined,
           tags: [channelSlot, "Blog-to-Social"],
+          integrationNote,
         },
         ctaPrimary: { label: `Build ${channelSlot} Angle`, href: spec.workbenchHref, variant: "primary" },
-        ctaSecondary: null,
+        ctaSecondary: connectCta,
         targetEntityId: `art_social:${latestArticle.id}:${slotLower}`,
         dedupKey: dedupHash([agentId, "blog_bridge", siteId, latestArticle.id]),
         cooldownDays: 14,
@@ -1170,11 +1185,14 @@ export async function harvestSiteFeedSignals(params: {
         cardPayload: {
           subtitle: `Recommended opening angle: Common mistakes ${audience} make with ${seedTopic}`,
           tags: [channelSlot, ...pillars.slice(0, 2)],
+          integrationNote,
         },
         ctaPrimary: { label: `Start First ${channelSlot} Post`, href: spec.workbenchHref, variant: "primary" },
-        ctaSecondary: !channelProfile
-          ? { label: `Set Up ${channelSlot} DNA`, href: spec.workbenchHref, variant: "secondary" }
-          : null,
+        ctaSecondary: connectCta
+          ? connectCta
+          : !channelProfile
+            ? { label: `Set Up ${channelSlot} DNA`, href: spec.workbenchHref, variant: "secondary" }
+            : null,
         targetEntityId: `social_starter:${slotLower}:${siteId}`,
         dedupKey: dedupHash([agentId, "starter_idea", siteId]),
         cooldownDays: 7,
@@ -1197,9 +1215,10 @@ export async function harvestSiteFeedSignals(params: {
             ? (channelTip.action_steps_json as unknown[]).map(String).slice(0, 3)
             : [],
           sourceLabel: String(channelTip.source_label || `2027 ${channelSlot} Guide`),
+          integrationNote,
         },
         ctaPrimary: { label: `Apply in ${channelSlot} Studio`, href: spec.workbenchHref, variant: "primary" },
-        ctaSecondary: null,
+        ctaSecondary: connectCta,
         targetEntityId: `tip:${slug}`,
         dedupKey: dedupHash([agentId, "tip", siteId, slug]),
         cooldownDays: 30,
@@ -1222,6 +1241,7 @@ export async function harvestSiteFeedSignals(params: {
     pageAuditCount: pageAudits.length,
     techAuditCount: techAudits.length,
     gscConnected,
+    connectedProviders: Array.from(connectedProviders),
     connectedSocialCount,
     trackedSocialCount: trackerAccounts.length,
     activationMode: isMature ? "mature" : "scratch",
