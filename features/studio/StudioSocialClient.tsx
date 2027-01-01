@@ -1146,8 +1146,6 @@ export default function StudioSocialClient() {
             metaDescription: s.project?.metaPack?.metaDescription || "",
           }))}
           connectedIntegrations={connectedSocials}
-          classicCount={sources.length}
-          onSwitchToClassic={() => setSocialWorkspaceMode("classic")}
           onSelectChannel={(nextCh) => handleSelectChannelListing(nextCh as typeof channel)}
           onQuotaChanged={() => invalidateStudioQuotaCache()}
         />

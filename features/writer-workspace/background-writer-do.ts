@@ -14,6 +14,10 @@ import {
 } from "@/lib/billing/studio-quota-do.server";
 import { canUseLiveWebSerpResearch } from "@/lib/billing/studio-plans";
 import {
+  querySiteInventoryRagLite,
+  siteHasReadyKnowledgeVaultAssetsLite,
+} from "@/lib/studio/do-rag-lite.server";
+import {
   appendWriterJobLog,
   computeWriterStepBackoffMs,
   isWriterJobActive,
@@ -307,11 +311,84 @@ function compactGeneratePayload(
 const jobKey = (id: string) => `job:${id}`;
 const summaryKey = (id: string) => `summary:${id}`;
 
+/**
+ * Strips bulky, redundant fields from a Project before storing or passing it through the
+ * 128 MB Cloudflare Durable Object isolate so V8 heap & DO SQLite storage stay compact.
+ * Preserves all drafted prose, FAQs, Email Newsletter, Featured Banner, and internal link pools.
+ */
+export function slimProjectForDurableObject(project: Project): Project {
+  const ws = project.writerWorkspace;
+  if (!ws) return project;
+
+  let changed = false;
+
+  // 1. Strip transient ProseMirror RichNode tree (rebuilt client-side from Markdown)
+  let nextDocument = ws.document;
+  if (nextDocument !== undefined) {
+    nextDocument = undefined;
+    changed = true;
+  }
+
+  // 2. Cap reference source text bodies so huge pasted excerpts never bloat DO checkpoints
+  let nextReferences = ws.references;
+  if (Array.isArray(nextReferences) && nextReferences.length > 0) {
+    const needsTrim =
+      nextReferences.length > 6 ||
+      nextReferences.some((r) => typeof r?.text === "string" && r.text.length > 1600);
+    if (needsTrim) {
+      nextReferences = nextReferences.slice(0, 6).map((r) => ({
+        ...r,
+        text: typeof r.text === "string" ? r.text.slice(0, 1600) : "",
+      }));
+      changed = true;
+    }
+  }
+
+  // 3. Bound research link pools inside DO storage (per-section GIN RAG still queries all site pages)
+  let nextResearch = ws.research;
+  if (nextResearch) {
+    const tooManyInternal =
+      Array.isArray(nextResearch.internalLinks) && nextResearch.internalLinks.length > 40;
+    const tooManyExternal =
+      Array.isArray(nextResearch.externalLinks) && nextResearch.externalLinks.length > 12;
+    const tooManyWeb =
+      Array.isArray(nextResearch.researchedWebSources) &&
+      nextResearch.researchedWebSources.length > 8;
+    if (tooManyInternal || tooManyExternal || tooManyWeb) {
+      nextResearch = {
+        ...nextResearch,
+        ...(tooManyInternal
+          ? { internalLinks: nextResearch.internalLinks.slice(0, 40) }
+          : {}),
+        ...(tooManyExternal
+          ? { externalLinks: nextResearch.externalLinks.slice(0, 12) }
+          : {}),
+        ...(tooManyWeb && nextResearch.researchedWebSources
+          ? { researchedWebSources: nextResearch.researchedWebSources.slice(0, 8) }
+          : {}),
+      };
+      changed = true;
+    }
+  }
+
+  if (!changed) return project;
+  return {
+    ...project,
+    writerWorkspace: {
+      ...ws,
+      document: nextDocument,
+      references: nextReferences,
+      ...(nextResearch !== ws.research ? { research: nextResearch } : {}),
+    },
+  };
+}
+
 type Job = WriterJobView & {
   owner: string;
   planTier?: import("@/lib/billing/studio-plans").StudioPlanTier;
   forceOutline: boolean;
   attempts: number;
+  oomRecoveries?: number;
   revision: number;
   runAfter: number;
   deferrals?: number;
@@ -576,11 +653,15 @@ export class WriterJobs extends DurableObject implements WriterJobService {
     wakeAt?: number,
     stepMeta?: WriterStepTelemetry,
   ) {
+    const slimProject = slimProjectForDurableObject(project);
     const alarm = wakeAt === undefined ? null : await this.storage.getAlarm();
     const updatedAt = new Date().toISOString();
     const resolvedMeta = stepMeta ?? job.stepMeta;
+    const boundedLogs = Array.isArray(job.logs) && job.logs.length > 30
+      ? job.logs.slice(-30)
+      : job.logs;
     const summary = summarizeWriterJob(
-      project,
+      slimProject,
       job.status,
       job.step,
       updatedAt,
@@ -591,14 +672,14 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       { quotaCharged: job.quotaCharged, quotaChargedAt: job.quotaChargedAt },
     );
     const checkpoint = this.storage.put({
-      [jobKey(job.projectId)]: { ...job, ...summary, project },
+      [jobKey(job.projectId)]: { ...job, logs: boundedLogs, ...summary, project: slimProject },
       [summaryKey(job.projectId)]: { ...summary, runAfter: job.runAfter },
     });
     const wake = wakeAt !== undefined && (alarm === null || alarm > wakeAt)
       ? this.storage.setAlarm(wakeAt)
       : undefined;
     await Promise.all([checkpoint, wake]);
-    return { ...summary, project };
+    return { ...summary, project: slimProject };
   }
 
   private normalizeTopicKey(siteUrl: string | undefined, topic: string | undefined): string {
@@ -891,6 +972,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
       if (atCapacity) throw new Error("You can queue three articles at a time.");
       job.status = "queued";
       job.attempts = 0;
+      job.oomRecoveries = 0;
       job.subStep = job.subStep || defaultSubStepFor(job.step);
       job.runAfter = Date.now();
       job.scheduledFor = undefined;
@@ -1002,12 +1084,43 @@ export class WriterJobs extends DurableObject implements WriterJobService {
   private async advance(job: Job) {
     const id = job.projectId;
     const activeSubStep: WriterSubStep = job.subStep || defaultSubStepFor(job.step);
+    // Detect mid-flight isolate crash / OOM reset: if the job is still marked "running"
+    // when the watchdog alarm fires, the previous isolate died before reaching catch/finally.
+    // Hard-cap OOM recoveries at 2 so a memory spike can NEVER loop and burn Bedrock credits!
+    const wasInterruptedMidFlight = job.status === "running" && job.attempts > 0;
+    const nextOomRecoveries = wasInterruptedMidFlight
+      ? (job.oomRecoveries ?? 0) + 1
+      : (job.oomRecoveries ?? 0);
     const maxAttempts =
       activeSubStep === "draft_section"
-        ? 5
+        ? 3
         : activeSubStep === "editorial_review"
-          ? 4
+          ? 3
           : 3;
+
+    if (wasInterruptedMidFlight && nextOomRecoveries >= 2) {
+      const failMessage = `Step "${activeSubStep.replace(/_/g, " ")}" was interrupted twice by a worker resource reset. Your completed sections are safely saved — click Retry step to continue.`;
+      await this.fail(
+        {
+          ...job,
+          oomRecoveries: nextOomRecoveries,
+          logs: appendWriterJobLog(job.logs, {
+            ts: new Date().toISOString(),
+            step: activeSubStep,
+            level: "error",
+            event: "oom_recovery_cap_reached",
+            errorCode: "DO_ISOLATE_RESET_CAP",
+            detail: failMessage,
+          }),
+        },
+        failMessage,
+        { subStep: activeSubStep, errorCode: "DO_ISOLATE_RESET_CAP" },
+      );
+      return;
+    }
+
+    job.oomRecoveries = nextOomRecoveries;
+
     if (job.attempts >= maxAttempts) {
       if (
         isNonBlockingSubStep(activeSubStep) &&
@@ -1218,19 +1331,30 @@ export class WriterJobs extends DurableObject implements WriterJobService {
                   .join(" ");
                 const excludedVaultAssetIds =
                   job.project.writerWorkspace?.humanEdge?.excludedVaultAssetIds;
-                const [{ querySiteInventoryRagForService }, vaultMod] = await Promise.all([
-                  import("@/lib/studio/site-inventory.server"),
-                  import("@/lib/studio/knowledge-vault.server"),
-                ]);
-                const [hits, vaultChunks] = await Promise.all([
-                  querySiteInventoryRagForService({
+                // Zero-dependency PostgREST calls keep `cheerio` and `@supabase/supabase-js`
+                // completely out of the 128 MB Durable Object heap unless Vault assets exist.
+                const [hits, hasVaultAssets] = await Promise.all([
+                  querySiteInventoryRagLite({
                     userId: job.owner,
                     siteId,
                     queryText: sectionQuery,
                     limit: 16,
                     timeoutMs: 2_000,
+                    env: this.runtimeEnv,
                   }),
-                  vaultMod.retrieveVaultForServiceRole({
+                  siteHasReadyKnowledgeVaultAssetsLite({
+                    userId: job.owner,
+                    siteId,
+                    timeoutMs: 1_500,
+                    env: this.runtimeEnv,
+                  }),
+                ]);
+                if (hits.length > 0) {
+                  ragLinks = hits;
+                }
+                if (hasVaultAssets) {
+                  const vaultMod = await import("@/lib/studio/knowledge-vault.server");
+                  const vaultChunks = await vaultMod.retrieveVaultForServiceRole({
                     userId: job.owner,
                     siteId,
                     queryText: sectionQuery,
@@ -1239,25 +1363,18 @@ export class WriterJobs extends DurableObject implements WriterJobService {
                     useVector: true,
                     excludeAssetIds: excludedVaultAssetIds,
                     timeoutMs: 3_000,
-                  }),
-                ]);
-                if (hits.length > 0) {
-                  ragLinks = hits.map((h) => ({
-                    url: h.url,
-                    title: h.title,
-                    snippet: h.snippet,
-                  }));
-                }
-                if (vaultChunks.length > 0) {
-                  const packed = vaultMod.formatSelectiveVaultPromptBlock({
-                    chunks: vaultChunks,
-                    maxTokens: 650,
-                    mode: "section",
                   });
-                  sectionVault = {
-                    promptBlock: packed.promptBlock || undefined,
-                    placementImages: packed.placementImages,
-                  };
+                  if (vaultChunks.length > 0) {
+                    const packed = vaultMod.formatSelectiveVaultPromptBlock({
+                      chunks: vaultChunks,
+                      maxTokens: 650,
+                      mode: "section",
+                    });
+                    sectionVault = {
+                      promptBlock: packed.promptBlock || undefined,
+                      placementImages: packed.placementImages,
+                    };
+                  }
                 }
               }
             } catch {
@@ -1558,6 +1675,7 @@ export class WriterJobs extends DurableObject implements WriterJobService {
             subStep: nextSubStep,
             status,
             attempts: 0,
+            oomRecoveries: 0,
             runAfter,
             logs: nextLogs,
             ...(quotaCharged ? { quotaCharged: true } : {}),

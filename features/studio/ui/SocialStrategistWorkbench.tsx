@@ -1123,16 +1123,6 @@ export function SocialStrategistWorkbench({
               </div>
             )}
 
-            {onSwitchToClassic && classicCount > 0 && (
-              <button
-                type="button"
-                onClick={onSwitchToClassic}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-slate-900/80 dark:text-slate-300"
-              >
-                <span>Classic Archive ({classicCount})</span>
-              </button>
-            )}
-
             <Link
               href="/studio/growth?tab=authority"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF] hover:text-[#5271FF] dark:border-white/[0.08] dark:bg-slate-900/80 dark:text-slate-300"

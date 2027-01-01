@@ -1420,48 +1420,6 @@ export function createWriterPipeline(
           };
         });
 
-        const nextSocial = { ...w.social };
-        if (data.socialPack?.hook && !nextSocial.X?.caption) {
-          nextSocial.X = {
-            ...(nextSocial.X || {}),
-            headline: now.metaPack.h1Title || now.projectTitle,
-            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}`,
-            sourceRevision: rev,
-          };
-        }
-        if (data.socialPack?.discussionPrompt && !nextSocial.LinkedIn?.caption) {
-          nextSocial.LinkedIn = {
-            ...(nextSocial.LinkedIn || {}),
-            headline: now.metaPack.h1Title || now.projectTitle,
-            caption: `${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
-            sourceRevision: rev,
-          };
-        }
-        if (data.socialPack?.hook && !nextSocial.Instagram?.caption) {
-          nextSocial.Instagram = {
-            ...(nextSocial.Instagram || {}),
-            headline:
-              data.socialPack.thumbnailHeadline ||
-              now.metaPack.h1Title ||
-              now.projectTitle,
-            body: data.socialPack.keyTakeaway,
-            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
-            sourceRevision: rev,
-          };
-        }
-        if (data.socialPack?.hook && !nextSocial.Facebook?.caption) {
-          nextSocial.Facebook = {
-            ...(nextSocial.Facebook || {}),
-            headline:
-              data.socialPack.thumbnailHeadline ||
-              now.metaPack.h1Title ||
-              now.projectTitle,
-            body: data.socialPack.keyTakeaway,
-            caption: `${data.socialPack.hook}\n\n${data.socialPack.keyTakeaway}\n\n${data.socialPack.discussionPrompt}`,
-            sourceRevision: rev,
-          };
-        }
-
         const existingBanner = w.featuredBanner;
         const baseBanner = defaultFeaturedBanner(now);
         const preservedAltText =
@@ -1516,20 +1474,12 @@ export function createWriterPipeline(
               sourceRevision: rev,
             },
             sectionAltTexts,
-            social: nextSocial,
-            videoScripts: data.socialPack
-              ? {
-                  thumbnailHeadline: data.socialPack.thumbnailHeadline,
-                  shortForm: data.socialPack.shortVideoScript,
-                  youtubeLong: data.socialPack.youtubeLongOutline,
-                }
-              : w.videoScripts,
             run: {
               ...w.run,
               status: "done",
               current: undefined,
               error: undefined,
-              stage: "social_video",
+              stage: "readability_eeat",
               stageLabel:
                 auditResult.repairedCount > 0
                   ? `Reviewed & repaired ${auditResult.repairedCount} factual check(s) — article ready for final human review.`
@@ -1537,12 +1487,12 @@ export function createWriterPipeline(
                     ? "Draft ready — inspect flagged verification items in Brief & Log."
                     : "Reviewed draft complete — inspect Research Brief & Log before publishing.",
               stages: buildStageList(w.run.stages, {
-                infographics: { status: "done", detail: "All visuals + WCAG alt text scored" },
+                infographics: { status: "done", detail: "WCAG alt text verified" },
                 readability_eeat: {
                   status: "done",
                   detail: `${(auditResult.report.fullTextCharsAudited).toLocaleString()} chars audited · ${auditResult.repairedCount} auto-repairs · ${mergedFaqs.length} FAQs`,
                 },
-                social_video: { status: "done", detail: "All 9 channels + video ready" },
+                social_video: { status: "done", detail: "Email newsletter ready · Social in Social Studio" },
               }),
             },
           },
@@ -1559,10 +1509,10 @@ export function createWriterPipeline(
       const isTimedOut =
         errCode === "TIMEOUT" || /timed out|abort|timeout/i.test(errMsg);
       const enrichmentError = isRateLimited
-        ? "AI provider rate limit delayed FAQs & social pack enrichment; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles."
+        ? "AI provider rate limit delayed FAQ & editorial enrichment; your article was saved safely. Click Retry enrichment to populate FAQs."
         : isTimedOut
-          ? "FAQs & social pack enrichment timed out; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles."
-          : "FAQs & social pack enrichment could not finish; your article and visuals were saved safely. Click Retry enrichment to populate FAQs & social angles.";
+          ? "FAQ & editorial enrichment timed out; your article was saved safely. Click Retry enrichment to populate FAQs."
+          : "FAQ & editorial enrichment could not finish; your article was saved safely. Click Retry enrichment to populate FAQs.";
       const failedAudit = auditAndRepairArticleFactualIntegrity({
         project: current.current,
         researchStatus,
