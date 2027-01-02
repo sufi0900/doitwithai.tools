@@ -378,9 +378,9 @@ const CHANNEL_FILTERS: Array<{ id: TrackerChannelId; label: string }> = [
 
 const HEATMAP_CELL_COLORS = [
   "bg-slate-200/80 dark:bg-slate-800/80",
-  "bg-[#5271FF]/25 dark:bg-[#5271FF]/25",
-  "bg-[#5271FF]/55 dark:bg-[#5271FF]/55",
-  "bg-[#5271FF] dark:bg-[#6E8BFF]",
+  "bg-emerald-500/25 dark:bg-emerald-500/25",
+  "bg-emerald-500/55 dark:bg-emerald-500/55",
+  "bg-emerald-500 dark:bg-emerald-400",
 ];
 
 const HEATMAP_LEVEL_LABELS = [
@@ -510,7 +510,7 @@ export default function HomeGrowthTrackerShowcase() {
                     Outcome Tracking · {model.headlineLabel}
                   </p>
                   <div className="mt-1.5 flex items-baseline gap-3">
-                    <span className="text-3xl font-black tracking-tight tabular-nums text-slate-900 sm:text-4xl dark:text-white">
+                    <span className="text-3xl font-black tracking-tight tabular-nums text-emerald-600 sm:text-4xl dark:text-emerald-400">
                       {model.headlineStat}
                     </span>
                     <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -521,7 +521,7 @@ export default function HomeGrowthTrackerShowcase() {
 
                 {/* Focused Week Readout */}
                 <div className="text-right font-mono text-xs">
-                  <p className="font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                  <p className="font-bold text-emerald-600 dark:text-emerald-400">
                     {model.weeks[activeWeekIdx]} · {model.reachLabels[activeWeekIdx]}
                   </p>
                   <p className="mt-0.5 text-slate-500 dark:text-slate-400">
@@ -530,50 +530,55 @@ export default function HomeGrowthTrackerShowcase() {
                 </div>
               </div>
 
-              {/* Clean Hand-Crafted Dual-Series SVG Chart */}
+              {/* Clean Hand-Crafted Dual-Series Emerald Growth SVG Chart */}
               <div className="mt-6">
                 <svg
-                  viewBox="0 0 560 202"
+                  viewBox="0 0 560 206"
                   className="h-auto w-full overflow-visible"
                   role="img"
                   aria-label={`${model.label} 8-week growth trajectory and verified effort chart`}
                 >
                   <defs>
                     <linearGradient id="homeGrowthAreaGradV2" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#5271FF" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#5271FF" stopOpacity="0.01" />
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0.01" />
                     </linearGradient>
                   </defs>
 
-                  {[34, 80, 126, 172].map((y) => (
-                    <line
-                      key={y}
-                      x1="22"
-                      y1={y}
-                      x2="538"
-                      y2={y}
-                      stroke="currentColor"
-                      strokeDasharray={y === 172 ? undefined : "4 5"}
-                      className="text-slate-200 dark:text-slate-800"
-                    />
+                  {[
+                    { y: 34, label: "High" },
+                    { y: 80, label: "Mid" },
+                    { y: 126, label: "Base" },
+                    { y: 172, label: "0" },
+                  ].map((grid) => (
+                    <g key={grid.y}>
+                      <line
+                        x1="22"
+                        y1={grid.y}
+                        x2="538"
+                        y2={grid.y}
+                        stroke="currentColor"
+                        strokeDasharray={grid.y === 172 ? undefined : "4 5"}
+                        className="text-slate-200 dark:text-slate-800"
+                      />
+                    </g>
                   ))}
 
                   <path d={chartGeometry.reachArea} fill="url(#homeGrowthAreaGradV2)" />
                   <path
                     d={chartGeometry.reachLine}
                     fill="none"
-                    stroke="#5271FF"
-                    strokeWidth="2.8"
+                    stroke="#10B981"
+                    strokeWidth="3"
                     strokeLinecap="round"
                   />
                   <path
                     d={chartGeometry.effortLine}
                     fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
+                    stroke="#5271FF"
+                    strokeWidth="1.9"
                     strokeDasharray="5 5"
                     strokeLinecap="round"
-                    className="text-slate-400 dark:text-slate-500"
                   />
 
                   <line
@@ -581,8 +586,8 @@ export default function HomeGrowthTrackerShowcase() {
                     y1={16}
                     x2={focusedCoord.x}
                     y2={chartGeometry.bottom}
-                    stroke="#5271FF"
-                    strokeOpacity="0.28"
+                    stroke="#10B981"
+                    strokeOpacity="0.32"
                     strokeDasharray="3 3"
                   />
 
@@ -597,23 +602,23 @@ export default function HomeGrowthTrackerShowcase() {
                       >
                         <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
                         {isFocused && (
-                          <circle cx={pt.x} cy={pt.y} r="9" fill="#5271FF" fillOpacity="0.16" />
+                          <circle cx={pt.x} cy={pt.y} r="9.5" fill="#10B981" fillOpacity="0.2" />
                         )}
                         <circle
                           cx={pt.x}
                           cy={pt.y}
-                          r={isFocused ? "4.8" : "3.2"}
-                          fill={isFocused ? "#5271FF" : "#FFFFFF"}
-                          stroke="#5271FF"
-                          strokeWidth="2.2"
+                          r={isFocused ? "5" : "3.3"}
+                          fill={isFocused ? "#10B981" : "#FFFFFF"}
+                          stroke="#10B981"
+                          strokeWidth="2.4"
                         />
                         <text
                           x={pt.x}
-                          y={194}
+                          y={196}
                           textAnchor="middle"
                           className={`fill-current text-[11px] font-semibold ${
                             isFocused
-                              ? "text-[#4361EE] dark:text-[#93B4FF]"
+                              ? "text-emerald-600 dark:text-emerald-400"
                               : "text-slate-500 dark:text-slate-400"
                           }`}
                         >
@@ -627,12 +632,12 @@ export default function HomeGrowthTrackerShowcase() {
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <div className="flex items-center gap-5">
                     <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#5271FF]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                       Organic Reach &amp; Clicks
                     </span>
-                    <span className="inline-flex items-center gap-2 font-medium">
-                      <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
-                      Effort Baseline
+                    <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                      <span className="h-0.5 w-4 border-t-2 border-dashed border-[#5271FF]" />
+                      Verified Effort Baseline
                     </span>
                   </div>
                   <span>Hover or click any week</span>
@@ -686,12 +691,12 @@ export default function HomeGrowthTrackerShowcase() {
                       <span
                         className={`inline-flex shrink-0 items-center gap-0.5 font-mono text-xs font-bold tabular-nums ${
                           row.positive
-                            ? "text-slate-900 dark:text-white"
+                            ? "text-emerald-600 dark:text-emerald-400"
                             : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
                         {row.positive ? (
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
                         ) : (
                           <ArrowDownRight className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
                         )}
@@ -746,7 +751,7 @@ export default function HomeGrowthTrackerShowcase() {
                     })}
                   </div>
                   <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                    <span className="font-mono font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                       Day {hoveredDayIdx + 1}
                     </span>
                     <span>{HEATMAP_LEVEL_LABELS[focusedDayLevel]}</span>

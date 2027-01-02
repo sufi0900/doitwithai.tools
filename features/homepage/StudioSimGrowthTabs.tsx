@@ -197,72 +197,80 @@ export function StudioSocialHubTab({
 
           {/* LinkedIn Authentic Card */}
           {activeChannel.id === "linkedin" && (
-            <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
-              <div className="flex items-center gap-2.5">
-                <TeammateAvatar avatarKey="chief" name={authorName} size="sm" />
+            <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
+              <div className="flex items-center gap-3">
+                <TeammateAvatar avatarKey="chief" name={authorName} size="md" />
                 <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">{authorName}</p>
-                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{authorName}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {authorRole} · 1m
                   </p>
                 </div>
               </div>
-              <p className="mt-3 text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
+              <p className="mt-3.5 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
                 {activeChannel.hook}
               </p>
-              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              <p className="mt-2.5 whitespace-pre-line text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300">
                 {activeChannel.body}
               </p>
-              <p className="mt-3 text-xs font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <p className="mt-3 text-[13.5px] font-semibold text-[#4A6CF7] dark:text-[#93B4FF]">
                 {activeChannel.cta}
               </p>
-              <div className="mt-auto flex items-center gap-4 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1">
+              <div className="mt-auto flex items-center gap-5 border-t border-slate-100 pt-3.5 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
                   <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /> Like
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> Comment
                 </span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5">
                   <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" /> Repost
                 </span>
               </div>
             </div>
           )}
 
-          {/* Realistic X Thread Timeline (Single Clean Canvas + Vertical Connector Line) */}
+          {/* Realistic X Thread Timeline (Single Clean Canvas + Vertical Connector Line + Readable Copy) */}
           {activeChannel.id === "x" && (
-            <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
-              {[activeChannel.hook, ...activeChannel.body.split("\n\n"), activeChannel.cta].map(
-                (post, idx, arr) => (
-                  <div key={idx} className="flex gap-3">
-                    <div className="flex flex-col items-center">
-                      <TeammateAvatar avatarKey="compass" name={authorName} size="xs" />
-                      {idx < arr.length - 1 && (
-                        <div className="my-1 w-[2px] flex-1 rounded-full bg-slate-200 dark:bg-slate-700" />
-                      )}
-                    </div>
-                    <div className={idx < arr.length - 1 ? "flex-1 pb-3.5" : "flex-1"}>
-                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                        <span>
-                          <strong className="font-bold text-slate-900 dark:text-white">
-                            {authorName}
-                          </strong>{" "}
-                          <span className="text-slate-500 dark:text-slate-400">
-                            @{displayDomain.split(".")[0]}
-                          </span>
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-400">
-                          {post.length}/280
-                        </span>
+            <div className="mt-3 flex flex-1 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
+              <div className="space-y-0">
+                {[activeChannel.hook, ...activeChannel.body.split("\n\n"), activeChannel.cta].map(
+                  (post, idx, arr) => (
+                    <div key={idx} className="flex gap-3">
+                      <div className="flex flex-col items-center">
+                        <TeammateAvatar avatarKey="compass" name={authorName} size="sm" />
+                        {idx < arr.length - 1 && (
+                          <div className="my-1.5 w-[2px] flex-1 rounded-full bg-slate-200 dark:bg-slate-700" />
+                        )}
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                        {post}
-                      </p>
+                      <div className={idx < arr.length - 1 ? "flex-1 pb-4" : "flex-1"}>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span>
+                            <strong className="font-bold text-slate-900 dark:text-white">
+                              {authorName}
+                            </strong>{" "}
+                            <span className="text-slate-500 dark:text-slate-400">
+                              @{displayDomain.split(".")[0]}
+                            </span>
+                          </span>
+                          <span className="font-mono text-xs text-slate-400">
+                            {post.length}/280
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-200">
+                          {post}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ),
-              )}
+                  ),
+                )}
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <span>4 connected posts · Link kept in final reply</span>
+                <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
+                  Copy-Native
+                </span>
+              </div>
             </div>
           )}
 
@@ -350,71 +358,126 @@ export function StudioSocialHubTab({
             </div>
           )}
 
-          {/* Newsletter Authentic Card */}
+          {/* Newsletter Authentic Card (Complete Issue Layout — Zero Empty Void) */}
           {activeChannel.id === "email" && (
-            <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0B1222]">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 text-xs dark:border-slate-800">
-                <Mail className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
-                <span className="font-bold text-slate-900 dark:text-white">
-                  {activeChannel.hook}
-                </span>
+            <div className="mt-3 flex flex-1 flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0B1222]">
+              <div>
+                <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 pb-3 dark:border-slate-800">
+                  <div className="flex items-start gap-2.5">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#5271FF]" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                        {activeChannel.hook}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        From: {authorName} · Weekly Search &amp; Growth Brief
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    44.8% Est. Open
+                  </span>
+                </div>
+
+                <p className="mt-3.5 text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+                  {activeChannel.body}
+                </p>
+
+                <div className="mt-4 space-y-2 border-t border-slate-200/75 pt-3.5 dark:border-slate-800">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Inside this issue
+                  </p>
+                  <ul className="space-y-1.5 text-[13px] text-slate-700 dark:text-slate-300">
+                    <li>01 · How to spot Page-2 queries already earning Search Console impressions</li>
+                    <li>02 · Adding 3 contextual internal links + 40-word answer leads</li>
+                    <li>03 · Exporting clean HTML to Beehiiv, ConvertKit, or Substack</li>
+                  </ul>
+                </div>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                {activeChannel.body}
-              </p>
-              <div className="mt-auto pt-4">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-3.5 py-2 text-xs font-semibold text-white">
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/75 pt-3.5 dark:border-slate-800">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-4 py-2 text-xs font-semibold text-white">
                   <span>Open the Guide &amp; Try Studio Free</span>
-                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Clean HTML · Brand DNA synced
                 </span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Right: Channel Readiness & Scheduling Controls */}
-        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]/60">
+        {/* Right: Channel Readiness, Telemetry & Publishing Controls (Zero Empty Void) */}
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-[#0F172A]/60">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Channel Adaptation Checks
+            <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Channel Readiness
             </p>
-            <ul className="mt-2.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+            <dl className="mt-3 divide-y divide-slate-200/80 border-y border-slate-200/80 text-xs dark:divide-slate-800 dark:border-slate-800">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500 dark:text-slate-400">Publishing Mode</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  {activeChannel.id === "x" || activeChannel.id === "email"
+                    ? "Copy / Clean HTML"
+                    : "Direct OAuth Ready"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500 dark:text-slate-400">Authority Score</dt>
+                <dd className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                  94 / 100
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500 dark:text-slate-400">Brand Voice Match</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  {displayDomain}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-slate-500 dark:text-slate-400">Suggested Window</dt>
+                <dd className="font-mono font-semibold text-slate-900 dark:text-white">
+                  Tue · 09:30 AM
+                </dd>
+              </div>
+            </dl>
+
+            <ul className="mt-3.5 space-y-2 text-[13px] text-slate-600 dark:text-slate-300">
               {[
-                `Matches ${displayDomain}'s Brand DNA voice & zero-fluff rules`,
-                "Auto-formatted to native character & pacing limits",
-                "UTM tracking & canonical article link attached",
-                "Synced with Editorial Planner calendar queue",
-              ].map((line) => (
-                <li key={line} className="flex items-start gap-2">
-                  <Check
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500"
-                    aria-hidden="true"
-                  />
+                "2027 format & pacing limits verified",
+                "Canonical URL & UTM attribution synced",
+                "Logged automatically to Daily Effort Ledger",
+              ].map((line, i) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <span className="font-mono text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+                    0{i + 1}
+                  </span>
                   <span>{line}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-[#0B1222]">
-            <div className="flex items-center justify-between text-[11px]">
+          <div className="rounded-xl border border-slate-200/85 bg-slate-50/85 p-3.5 dark:border-slate-800 dark:bg-[#0B1222]">
+            <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-600 dark:text-slate-400">
                 {activeChannel.label} Status
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
+                className={`font-mono text-xs font-bold ${
                   isScheduled
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-amber-600 dark:text-amber-300"
                 }`}
               >
-                {isScheduled ? "Scheduled ✓" : "Draft Ready"}
+                {isScheduled ? "Queued" : "Draft Ready"}
               </span>
             </div>
             <button
               type="button"
               onClick={() => toggleSchedule(activeChannel.id)}
-              className={`mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition ${
+              className={`mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white transition ${
                 isScheduled
                   ? "bg-emerald-600 hover:bg-emerald-700"
                   : "bg-[#5271FF] hover:bg-[#415FE8]"
@@ -422,7 +485,7 @@ export function StudioSocialHubTab({
             >
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
-                {isScheduled ? `Queued for ${activeChannel.label} ✓` : `Schedule ${activeChannel.label}`}
+                {isScheduled ? `Queued for ${activeChannel.label}` : `Schedule ${activeChannel.label}`}
               </span>
             </button>
           </div>
@@ -505,61 +568,105 @@ export function StudioEditorialPlannerTab({
         </span>
       </div>
 
-      {/* Main Split: 14-Day Calendar Grid + Queued Topics Panel */}
-      <div className="grid flex-1 grid-cols-1 gap-3.5 xl:grid-cols-[1.35fr_0.65fr]">
-        {/* 2-Week Interactive Calendar */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
-          {slots.map((slot) => {
-            const isSelected = slot.id === selectedSlotId;
-            return (
-              <button
-                key={slot.id}
-                type="button"
-                onClick={() => setSelectedSlotId(slot.id)}
-                className={`flex min-h-[112px] cursor-pointer flex-col rounded-xl border p-2 text-left transition ${
-                  isSelected
-                    ? "border-[#5271FF] bg-[#5271FF]/[0.06] ring-1 ring-[#5271FF]/40 dark:bg-[#5271FF]/15"
-                    : "border-slate-200/90 bg-slate-50/65 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]/65"
-                }`}
-              >
-                <div className="flex items-center justify-between text-[11.5px]">
-                  <span className="font-bold uppercase text-slate-400">{slot.dayName}</span>
-                  <span
-                    className={`font-mono font-extrabold ${
-                      isSelected
-                        ? "text-[#4A6CF7] dark:text-[#93B4FF]"
-                        : "text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    {slot.dateNum}
-                  </span>
-                </div>
-
-                <div className="mt-1.5 space-y-1">
-                  {slot.items.length === 0 ? (
-                    <span className="block pt-3 text-center text-[11.5px] text-slate-400">
-                      Open slot
+      {/* Main Split: Compact 14-Day Calendar + Selected Day Detail (Zero Stretched Columns) */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[1.38fr_0.62fr]">
+        <div className="flex flex-col gap-3.5">
+          {/* Compact 2-Week Calendar Grid (Fixed Balanced Cell Height) */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
+            {slots.map((slot) => {
+              const isSelected = slot.id === selectedSlotId;
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => setSelectedSlotId(slot.id)}
+                  className={`flex h-[112px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition ${
+                    isSelected
+                      ? "border-[#5271FF] bg-[#5271FF]/[0.07] ring-1 ring-[#5271FF]/40 dark:bg-[#5271FF]/15"
+                      : "border-slate-200/90 bg-slate-50/70 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]/75"
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold uppercase text-slate-400">{slot.dayName}</span>
+                    <span
+                      className={`font-mono font-extrabold ${
+                        isSelected
+                          ? "text-[#4A6CF7] dark:text-[#93B4FF]"
+                          : "text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {slot.dateNum}
                     </span>
-                  ) : (
-                    slot.items.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`rounded-md px-1.5 py-1 text-[11.5px] font-semibold leading-tight ${
-                          item.channel === "WordPress"
-                            ? "bg-[#5271FF]/15 text-[#3653D9] dark:bg-[#5271FF]/25 dark:text-[#A9C2FF]"
-                            : item.channel === "Newsletter"
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                              : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                        }`}
-                      >
-                        <p className="line-clamp-2">{item.title}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </button>
-            );
-          })}
+                  </div>
+
+                  <div className="mt-1.5 flex-1 space-y-1 overflow-hidden">
+                    {slot.items.length === 0 ? (
+                      <span className="block pt-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
+                        Open
+                      </span>
+                    ) : (
+                      slot.items.slice(0, 2).map((item) => (
+                        <div
+                          key={item.id}
+                          className={`rounded-md px-1.5 py-1 text-[11px] font-semibold leading-tight ${
+                            item.channel === "WordPress"
+                              ? "bg-[#5271FF]/15 text-[#3653D9] dark:bg-[#5271FF]/25 dark:text-[#A9C2FF]"
+                              : item.channel === "Newsletter"
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          }`}
+                        >
+                          <p className="line-clamp-2">{item.title}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selected Day Detail Bar (Fills Canvas Cleanly with Full Unclipped Titles) */}
+          <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#0F172A]/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5 dark:border-slate-800">
+              <span className="text-xs font-bold text-slate-900 dark:text-white">
+                {selectedSlot.dayName}, {selectedSlot.monthLabel} {selectedSlot.dateNum} ·{" "}
+                {selectedSlot.items.length}{" "}
+                {selectedSlot.items.length === 1 ? "scheduled item" : "scheduled items"}
+              </span>
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                Click any date above or drop a keyword from the right →
+              </span>
+            </div>
+
+            {selectedSlot.items.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                This publishing slot is open. Select a queued topic on the right to drop it onto{" "}
+                <strong className="text-slate-800 dark:text-slate-200">
+                  {selectedSlot.monthLabel} {selectedSlot.dateNum}
+                </strong>
+                .
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {selectedSlot.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0B1222]"
+                  >
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {item.title}
+                    </span>
+                    <div className="flex items-center gap-2.5 font-mono text-[11px]">
+                      <span className="text-[#4A6CF7] dark:text-[#93B4FF]">{item.channel}</span>
+                      <span className="text-slate-400">·</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">{item.status}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Queued Keywords Ready to Drop */}

@@ -189,7 +189,24 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
 
   const identity = useRef<string | null | undefined>(undefined),
     signingOut = useRef(false),
-    busy = useRef(new Set<string>());
+    busy = useRef(new Set<string>()),
+    lastAuthedUserIdRef = useRef<string | null>(null);
+  const [accountEpoch, setAccountEpoch] = useState(0);
+
+  // Only remount children when switching between DIFFERENT authenticated accounts or signing out
+  // — NEVER on initial hydration (null -> user) so scrolled pages never flash or snap back to top!
+  useEffect(() => {
+    const nextId = user?.id ?? null;
+    const prevId = lastAuthedUserIdRef.current;
+    if (prevId && nextId !== prevId) {
+      setAccountEpoch((epoch) => epoch + 1);
+    }
+    if (nextId) {
+      lastAuthedUserIdRef.current = nextId;
+    } else if (prevId) {
+      lastAuthedUserIdRef.current = null;
+    }
+  }, [user?.id]);
 
   // Sync view with URL hash on mount, hashchange, and popstate
   useEffect(() => {
@@ -738,7 +755,7 @@ function WorkspaceStateRoot({ children }: { children: ReactNode }) {
     >
       <Fragment key={typeof window !== "undefined" && window.location.pathname === "/auth/callback"
         ? "oauth-callback"
-        : user?.id ?? "guest"}>
+        : `workspace-epoch-${accountEpoch}`}>
         {children}
       </Fragment>
       {message && (

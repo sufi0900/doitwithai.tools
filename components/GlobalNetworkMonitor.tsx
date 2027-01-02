@@ -46,9 +46,9 @@ export default function GlobalNetworkMonitor() {
     window.addEventListener("unhandledrejection", onUnhandledRejection);
 
     const unsubRestored = onNetworkRestored(() => {
-      // On Studio pages, individual Studio views & fetch wrappers resume live without wiping form state.
-      // On public pages (or if a navigation/RSC fetch failed while offline), trigger a clean router.refresh().
-      if (!isStudioRef.current || interruptedNavRef.current) {
+      // Only refresh if an actual navigation/RSC fetch failed while offline —
+      // never interrupt a user reading a healthy already-loaded page.
+      if (interruptedNavRef.current) {
         interruptedNavRef.current = false;
         try {
           router.refresh();

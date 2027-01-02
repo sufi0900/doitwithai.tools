@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Briefcase, Building2, UserCheck } from "lucide-react";
-import { TeammateAvatar } from "@/features/studio/ui/TeammateAvatar";
+import { resolveR2AssetUrl } from "@/lib/asset-url";
 
 const MARQUEE_PLATFORMS = [
   {
@@ -101,7 +101,7 @@ const AUDIENCE_CARDS = [
     ],
     ctaLabel: "Explore Agency scale",
     ctaHref: "/pricing",
-    avatarKey: "chief",
+    image: resolveR2AssetUrl("/images/writer-landing/built-for-agencies.jpg"),
   },
   {
     icon: Briefcase,
@@ -116,7 +116,7 @@ const AUDIENCE_CARDS = [
     ],
     ctaLabel: "Open Studio Free",
     ctaHref: "/studio",
-    avatarKey: "spark",
+    image: resolveR2AssetUrl("/images/writer-landing/built-for-founders.jpg"),
   },
   {
     icon: UserCheck,
@@ -131,7 +131,7 @@ const AUDIENCE_CARDS = [
     ],
     ctaLabel: "Try AI Content Writer",
     ctaHref: "/ai-content-writer",
-    avatarKey: "quill",
+    image: resolveR2AssetUrl("/images/writer-landing/built-for-publishers.jpg"),
   },
 ];
 
@@ -224,53 +224,57 @@ export function AudiencePersonaCardsSection() {
           return (
             <div
               key={card.role}
-              className="group flex flex-col justify-between rounded-[24px] border border-slate-200/95 bg-white p-6 shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#0E1525] dark:shadow-none dark:hover:border-white/[0.16]"
+              className="group flex flex-col overflow-hidden rounded-[24px] border border-slate-200/95 bg-white shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#0E1525] dark:shadow-none dark:hover:border-white/[0.16]"
             >
-              <div>
-                {/* Crisp SaaS Persona Header (Illustrated Persona Avatar + Role) */}
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <TeammateAvatar avatarKey={card.avatarKey} name={card.role} size="lg" />
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#4361EE] dark:text-[#93B4FF]">
-                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        {card.tag}
-                      </span>
-                      <h3 className="mt-0.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        {card.role}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  {card.subtitle}
-                </p>
-
-                {/* Clean Hairline Deliverables List (Zero Green Checkmark Spam) */}
-                <ul className="mt-5 divide-y divide-slate-200/80 border-t border-slate-200/80 dark:divide-white/[0.08] dark:border-white/[0.08]">
-                  {card.highlights.map((item, idx) => (
-                    <li
-                      key={item}
-                      className="flex items-center gap-3 py-3 text-[13px] font-medium text-slate-700 dark:text-slate-200"
-                    >
-                      <span className="font-mono text-xs font-bold text-slate-400 dark:text-slate-500">
-                        0{idx + 1}
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+              {/* Clean Full-Width Human Photography Header (Zero Blog Overlay Text Clutter) */}
+              <div className="relative h-52 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={card.image}
+                  alt={card.role}
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
+                />
+                <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-md">
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {card.tag}
+                </span>
               </div>
 
-              <div className="mt-4 border-t border-slate-200/80 pt-4 dark:border-white/[0.08]">
-                <Link
-                  href={card.ctaHref}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4361EE] transition group-hover:gap-2 dark:text-[#93B4FF]"
-                >
-                  <span>{card.ctaLabel}</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+              {/* Clean Architectural Use-Case Body */}
+              <div className="flex flex-1 flex-col justify-between p-6">
+                <div>
+                  <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                    {card.role}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    {card.subtitle}
+                  </p>
+
+                  <ul className="mt-5 divide-y divide-slate-200/80 border-t border-slate-200/80 dark:divide-white/[0.08] dark:border-white/[0.08]">
+                    {card.highlights.map((item, idx) => (
+                      <li
+                        key={item}
+                        className="flex items-center gap-3 py-2.5 text-[13px] font-medium text-slate-700 dark:text-slate-200"
+                      >
+                        <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                          0{idx + 1}
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-4 border-t border-slate-200/80 pt-4 dark:border-white/[0.08]">
+                  <Link
+                    href={card.ctaHref}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4361EE] transition group-hover:gap-2 dark:text-[#93B4FF]"
+                  >
+                    <span>{card.ctaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             </div>
           );

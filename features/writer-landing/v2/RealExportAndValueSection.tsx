@@ -317,7 +317,7 @@ export function WorkflowConsolidationSection() {
             return (
               <div
                 key={tool.name}
-                className="group relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-200/95 bg-white px-4 py-3.5 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.14)] transition duration-200 hover:-translate-y-[1px] hover:border-[#5271FF]/50 dark:border-slate-800 dark:bg-[#0E1629] dark:shadow-none dark:hover:border-[#5271FF]/45"
+                className="group relative flex flex-1 items-center gap-3.5 rounded-2xl border border-slate-200/95 border-l-2 border-l-rose-500/75 bg-white px-4 py-3.5 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.14)] transition duration-200 hover:-translate-y-[1px] hover:border-rose-400/60 dark:border-slate-800 dark:border-l-rose-500/80 dark:bg-[#0E1629] dark:shadow-none dark:hover:border-rose-500/50"
               >
                 <span
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border ${tool.iconStyle}`}
@@ -335,7 +335,7 @@ export function WorkflowConsolidationSection() {
                         {tool.tag} · {tool.example}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="shrink-0 font-mono text-sm font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
                       {tool.monthlyCost}
                     </span>
                   </div>
@@ -353,10 +353,10 @@ export function WorkflowConsolidationSection() {
             );
           })}
 
-          {/* Stacked Monthly Cost Summary Bar (Calm Editorial Invoice Style) */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/95 bg-slate-50/90 px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0B1222]">
+          {/* Stacked Monthly Cost Summary Bar (Refined Rose Semantic Spend Contrast) */}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3.5 dark:border-rose-500/30 dark:bg-rose-500/[0.09]">
             <div>
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                 Typical 5-Tool Content Stack
               </p>
               <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">
@@ -364,11 +364,11 @@ export function WorkflowConsolidationSection() {
               </p>
             </div>
             <div className="text-right">
-              <p className="font-mono text-xl font-extrabold tabular-nums text-slate-900 line-through decoration-rose-500/80 decoration-2 dark:text-white">
+              <p className="font-mono text-xl font-extrabold tabular-nums text-rose-700 line-through decoration-rose-500/80 decoration-2 dark:text-rose-300">
                 ~$172/mo
               </p>
-              <p className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
-                ~$2,064 / year
+              <p className="font-mono text-xs font-medium text-rose-600/85 dark:text-rose-400">
+                ~$2,064 / year wasted
               </p>
             </div>
           </div>
@@ -464,7 +464,7 @@ export function WorkflowConsolidationSection() {
                     </div>
                   </div>
 
-                  <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                  <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     Save ~$153/mo
                   </span>
                 </div>
@@ -480,7 +480,7 @@ export function WorkflowConsolidationSection() {
                     </span>
                   </div>
                   <div className="text-right text-xs">
-                    <p className="font-semibold text-slate-900 dark:text-white">
+                    <p className="font-bold text-emerald-600 dark:text-emerald-400">
                       89% lower monthly bill
                     </p>
                     <p className="mt-0.5 text-slate-500 dark:text-slate-400">
@@ -489,7 +489,7 @@ export function WorkflowConsolidationSection() {
                   </div>
                 </div>
 
-                {/* Clean 1-to-1 Unified Capabilities List (Bespoke Domain Icons + Clean Hairlines — Zero Green Pill Spam) */}
+                {/* Clean 1-to-1 Unified Capabilities List (Bespoke Emerald-Tinted Icons + Refined Hairlines) */}
                 <ul className="mt-2 divide-y divide-slate-200/80 dark:divide-white/[0.08]">
                   {UNIFIED_CAPABILITIES.map((item) => {
                     const CapIcon = item.icon;
@@ -499,7 +499,7 @@ export function WorkflowConsolidationSection() {
                         className="flex items-start justify-between gap-4 py-3.5"
                       >
                         <div className="flex items-start gap-3">
-                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200/90 bg-slate-50 text-[#4361EE] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#93B4FF]">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-600 dark:border-emerald-400/20 dark:bg-emerald-500/[0.12] dark:text-emerald-400">
                             <CapIcon className="h-4 w-4" aria-hidden="true" />
                           </span>
                           <div>
@@ -511,8 +511,9 @@ export function WorkflowConsolidationSection() {
                             </p>
                           </div>
                         </div>
-                        <span className="mt-1 shrink-0 font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">
-                          Included
+                        <span className="mt-1 inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Included</span>
                         </span>
                       </li>
                     );
