@@ -28,13 +28,13 @@ const SERP_RESULTS: SerpResult[] = [
     brand: "RevOps Weekly",
     initials: "RW",
     url: "https://revopsweekly.com › guides › agency-crm",
-    title: "11 Best CRMs for Small Agencies in 2026 (Reviewed)",
+    title: "11 Best CRMs for Small Agencies in 2027 (Reviewed)",
     snippet:
       "Compare pipeline tracking, client retainers, and automation workflows for boutique service teams...",
     words: "2,180 words",
     headings: 9,
     extractedGap: "No transparent seat-pricing comparison table",
-    extractedSource: "2026 SaaS Agency Benchmark Report",
+    extractedSource: "2027 SaaS Agency Benchmark Report",
     addedOutlineSection: "H2: Seat Pricing & Retainer Margin Matrix",
     outlinePreview:
       "Adds a 5-column breakdown comparing per-seat tiers, guest portal fees, and annual billing caps.",
@@ -68,7 +68,7 @@ const SERP_RESULTS: SerpResult[] = [
     words: "2,410 words",
     headings: 11,
     extractedGap: "No step-by-step CRM data migration checklist",
-    extractedSource: "G2 Q1 2026 Agency Software Dataset",
+    extractedSource: "G2 Q1 2027 Agency Software Dataset",
     addedOutlineSection: "H2: Zero-Downtime CRM Migration Checklist",
     outlinePreview:
       "Maps field exports, deal-stage mapping, and webhook cutover steps for a 48-hour switch.",
@@ -189,7 +189,7 @@ export function SerpCompetitorGapSection() {
   return (
     <section
       aria-labelledby="serp-gap-heading"
-      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       <style>{`
         @keyframes serpLaserGlide {
@@ -207,7 +207,7 @@ export function SerpCompetitorGapSection() {
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Live Google SERP Intelligence
           </p>
           <h2
@@ -270,7 +270,7 @@ export function SerpCompetitorGapSection() {
                 <span className="text-[#EA4335]">e</span>
               </span>
               <div className="flex flex-1 items-center justify-between rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                <span className="truncate">best crm for small agencies 2026</span>
+                <span className="truncate">best crm for small agencies 2027</span>
                 <Search className="h-3.5 w-3.5 shrink-0 text-[#5271FF]" aria-hidden="true" />
               </div>
               <button
@@ -297,7 +297,7 @@ export function SerpCompetitorGapSection() {
               </span>
               <span>Guides</span>
               <span>News</span>
-              <span className="ml-auto font-mono text-[10px] text-slate-400">
+              <span className="ml-auto font-mono text-[11.5px] text-slate-400">
                 US Desktop · Top 10 Parsed
               </span>
             </div>
@@ -334,7 +334,7 @@ export function SerpCompetitorGapSection() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-extrabold ${
+                        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11.5px] font-extrabold ${
                           isScanning
                             ? "bg-[#5271FF] text-white"
                             : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
@@ -352,7 +352,7 @@ export function SerpCompetitorGapSection() {
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold ${
+                      className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11.5px] font-bold ${
                         isScanning
                           ? "bg-[#5271FF]/15 text-[#3B5BDB] dark:bg-[#5271FF]/30 dark:text-[#BFD4FF]"
                           : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
@@ -462,7 +462,7 @@ export function SerpCompetitorGapSection() {
                       >
                         <span>{entity.term}</span>
                         <span
-                          className={`font-mono text-[10px] ${
+                          className={`font-mono text-[11.5px] ${
                             isSelected
                               ? "text-white/80"
                               : entity.included

@@ -11,7 +11,7 @@ import styles from "./writer-landing.module.css";
 const PENDING_TOPIC_KEY = "doitwithai_pending_writer_topic";
 
 const ROTATING_PLACEHOLDERS = [
-  "How to write meta descriptions that lift CTR in 2026",
+  "How to write meta descriptions that lift CTR in 2027",
   "Complete topical map strategy for B2B SaaS SEO",
   "How to get your brand cited in Google AI Overviews",
   "On-page SEO audit checklist for faster organic growth",

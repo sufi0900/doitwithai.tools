@@ -282,7 +282,7 @@ export function VisualsAndBannerStudioSection() {
   return (
     <section
       aria-labelledby="visuals-studio-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       <style>{`
         @keyframes aiPhotoShimmerSweep {
@@ -317,13 +317,12 @@ export function VisualsAndBannerStudioSection() {
       `}</style>
 
       <div className="mx-auto max-w-3xl text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-          <ImageIcon className="h-3.5 w-3.5" />
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
           AI Visual, Photo &amp; Infographic Studio
-        </span>
+        </p>
         <h2
           id="visuals-studio-heading"
-          className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+          className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
         >
           AI generated photography, editable vector infographics &amp; 1200×630 covers
         </h2>
@@ -367,7 +366,7 @@ export function VisualsAndBannerStudioSection() {
               </span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
+              <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
                 {simPhase === "applied"
                   ? "Applied to Article · Alt Score 100/100"
                   : simPhase === "modal_shimmer"
@@ -431,7 +430,7 @@ export function VisualsAndBannerStudioSection() {
             >
               {/* Article Top Header + Section 1 (Visible at start before scrolling down) */}
               <div className="border-b border-slate-100 pb-5 dark:border-slate-800/80">
-                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#5271FF] dark:text-[#93B4FF]">
+                <span className="font-mono text-[11.5px] font-semibold uppercase tracking-wider text-[#5271FF] dark:text-[#93B4FF]">
                   Published Draft · 2,140 words · E-E-A-T 10/10
                 </span>
                 <h3 className="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
@@ -542,7 +541,7 @@ export function VisualsAndBannerStudioSection() {
                         <span className="text-sm font-bold">
                           AI Visual &amp; Photo Studio
                         </span>
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-emerald-300">
                           Workers AI
                         </span>
                       </div>
@@ -558,7 +557,7 @@ export function VisualsAndBannerStudioSection() {
                   {/* Modal Body: Prompt Box + Animated Generation Canvas */}
                   <div className="space-y-3.5 p-5">
                     <div className="rounded-xl border border-[#5271FF]/45 bg-[#080D1A] p-3">
-                      <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-400">
+                      <div className="flex items-center justify-between text-[11.5px] font-semibold text-slate-400">
                         <span>AI Photo Prompt</span>
                         <span className="font-mono text-[#93B4FF]">
                           {simPhase === "modal_type"
@@ -611,7 +610,7 @@ export function VisualsAndBannerStudioSection() {
                                   style={{ width: `${genProgress}%` }}
                                 />
                               </div>
-                              <span className="w-8 text-right font-mono text-[10.5px] font-bold text-[#93B4FF]">
+                              <span className="w-8 text-right font-mono text-[11.5px] font-bold text-[#93B4FF]">
                                 {genProgress}%
                               </span>
                             </div>
@@ -654,7 +653,7 @@ export function VisualsAndBannerStudioSection() {
                 <Palette className="h-3.5 w-3.5 text-[#5271FF]" />
                 Live Brand &amp; Copy Controls
               </span>
-              <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                 SVG + PNG
               </span>
             </div>

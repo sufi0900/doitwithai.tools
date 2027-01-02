@@ -13,11 +13,11 @@ import {
 } from "lucide-react";
 
 const WRITING_SUBSTEPS = [
-  "Analyzes top Google SERP & PAA questions",
-  "Maps verified sitemap internal links",
-  "Writes section drafts in your Brand DNA",
-  "Generates inline SVG visuals & 1200×630 banner",
-  "Scores NLP coverage & readability live",
+  "Pulls live Google SERP gaps, PAA & Brand Vault RAG",
+  "Weaves 60s Expert Interview proof & sitemap links",
+  "Drafts every H2/H3 section in your Brand DNA voice",
+  "Generates section SVG infographics & 1200×630 cover",
+  "Runs exact-number Claim Audit & Email Newsletter",
 ];
 
 export function AnimatedPipelineV2() {
@@ -72,19 +72,18 @@ export function AnimatedPipelineV2() {
     <section
       ref={sectionRef}
       aria-labelledby="pipeline-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#111827] sm:p-8"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Step-by-Step Workflow
-          </span>
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
+            Step-by-Step Authority Pipeline
+          </p>
           <h2
             id="pipeline-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
           >
-            From target keyword to publish-ready article—one clear step at a time
+            From target keyword to verified, publish-ready article
           </h2>
         </div>
 
@@ -137,7 +136,7 @@ export function AnimatedPipelineV2() {
 
           <div className="mt-4 space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-[#0B101D]">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                 Target Keyword
               </span>
               <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white">
@@ -149,7 +148,7 @@ export function AnimatedPipelineV2() {
                 <Globe className="h-3.5 w-3.5 text-[#5271FF]" />
                 yourbrand.com
               </span>
-              <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <span className="rounded-full bg-[#5271FF]/15 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                 {step1Done ? "Connected" : "Syncing"}
               </span>
             </div>
@@ -239,21 +238,21 @@ export function AnimatedPipelineV2() {
                 <FileText className="h-3.5 w-3.5 text-[#4A6CF7] dark:text-[#93B4FF]" />
                 SEO Content Brief Guide
               </span>
-              <span className="rounded bg-[#5271FF] px-2 py-0.5 text-[10.5px] font-bold text-white">
+              <span className="rounded bg-[#5271FF] px-2 py-0.5 text-[11.5px] font-bold text-white">
                 {step3Done ? "94 / 100" : "Scoring..."}
               </span>
             </div>
 
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {["HTML", "Markdown", "DOCX", "PDF", "1200×630 PNG", "Social Kit"].map((fmt) => (
+              {["WordPress", "HTML", "Markdown", "DOCX", "PDF", "Newsletter"].map((fmt) => (
                 <span
                   key={fmt}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11.5px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                 >
-                  {fmt === "Social Kit" ? (
-                    <Wand2 className="h-2.5 w-2.5 text-[#5271FF]" />
+                  {fmt === "Newsletter" ? (
+                    <Wand2 className="h-3 w-3 text-[#5271FF]" />
                   ) : (
-                    <Download className="h-2.5 w-2.5 text-[#5271FF]" />
+                    <Download className="h-3 w-3 text-[#5271FF]" />
                   )}
                   {fmt}
                 </span>

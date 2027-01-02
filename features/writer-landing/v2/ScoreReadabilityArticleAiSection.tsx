@@ -248,7 +248,7 @@ export function ScoreReadabilityArticleAiSection() {
   return (
     <section
       aria-labelledby="article-ai-standalone-heading"
-      className="rounded-[24px] border border-slate-200/95 bg-white p-5 shadow-[0_18px_48px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-[0_24px_70px_-22px_rgba(0,0,0,0.55)] dark:ring-white/[0.03] sm:p-8"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       <style>{`
         @keyframes diwaArticleAiSpin {
@@ -289,13 +289,12 @@ export function ScoreReadabilityArticleAiSection() {
       {/* Section Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            <Wand2 className="h-3.5 w-3.5" />
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Article AI · Surgical In-Place Editor
-          </span>
+          </p>
           <h2
             id="article-ai-standalone-heading"
-            className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+            className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
           >
             Prompt any edit—watch it land cleanly in the exact section
           </h2>
@@ -340,7 +339,7 @@ export function ScoreReadabilityArticleAiSection() {
               {isDone && !isCurrent ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <span className="font-mono text-[10.5px] opacity-80">{sc.stepNumber}</span>
+                <span className="font-mono text-[11.5px] opacity-80">{sc.stepNumber}</span>
               )}
               <span>{sc.pillLabel}</span>
             </button>
@@ -377,7 +376,7 @@ export function ScoreReadabilityArticleAiSection() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Live Article Draft · 2,410 words
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-2.5 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
               <Sparkles className="h-3 w-3" />
               Target:{" "}
               {scenario.id === "intro"
@@ -415,11 +414,11 @@ export function ScoreReadabilityArticleAiSection() {
                 />
               )}
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Introduction
                 </span>
                 {introApplied && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                     <Check className="h-2.5 w-2.5" /> Improved by Article AI
                   </span>
                 )}
@@ -443,11 +442,11 @@ export function ScoreReadabilityArticleAiSection() {
                   />
                 )}
                 <div className="flex items-center justify-between border-b border-slate-200 bg-[#5271FF]/[0.06] px-3.5 py-2 dark:border-slate-700 dark:bg-[#5271FF]/15">
-                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
                     <Table2 className="h-3.5 w-3.5" />
                     SEO vs. AI Search Comparison
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                     <Check className="h-2.5 w-2.5" /> Inserted by Article AI
                   </span>
                 </div>
@@ -519,7 +518,7 @@ export function ScoreReadabilityArticleAiSection() {
                   2. Internal Linking Architecture
                 </h4>
                 {rewriteApplied && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                     <Check className="h-2.5 w-2.5" /> Rewritten
                   </span>
                 )}
@@ -544,12 +543,12 @@ export function ScoreReadabilityArticleAiSection() {
                   <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                     Article AI Copilot
                   </p>
-                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                     Reads your full draft &amp; Brand DNA
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                 Step {scenarioIdx + 1} / 3
               </span>
             </div>
@@ -591,10 +590,10 @@ export function ScoreReadabilityArticleAiSection() {
                 phase === "applied") && (
                 <div className="rounded-2xl border border-slate-200/95 bg-white p-4 shadow-md shadow-slate-900/[0.06] dark:border-slate-700 dark:bg-[#111B33]">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <span className="text-[11.5px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                       {scenario.proposedBadge}
                     </span>
-                    <span className="rounded-md bg-[#5271FF]/10 px-2 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+                    <span className="rounded-md bg-[#5271FF]/10 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                       In-Place Edit
                     </span>
                   </div>
@@ -604,7 +603,7 @@ export function ScoreReadabilityArticleAiSection() {
                   </p>
 
                   {scenario.id === "table" && (
-                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-[10.5px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 font-mono text-[11.5px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                       3 columns × 3 rows · Semantic HTML table
                     </div>
                   )}

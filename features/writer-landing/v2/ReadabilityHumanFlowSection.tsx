@@ -65,12 +65,12 @@ export function ReadabilityHumanFlowSection() {
   return (
     <section
       aria-labelledby="readability-inspector-heading"
-      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Built-In Readability Inspector
           </p>
           <h2

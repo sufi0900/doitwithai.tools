@@ -39,51 +39,16 @@ import {
   type ReadabilitySentence,
   type TabId,
 } from "./simulatorData";
+import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 import { SimulatorScoreTab } from "./SimulatorScoreTab";
 import { SimulatorMetaSerpTab } from "./SimulatorMetaSerpTab";
 
-function SocialPlatformIcon({ id, className = "h-4 w-4" }: { id: string; className?: string }) {
-  if (id === "linkedin") {
-    return (
-      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
-      </svg>
-    );
-  }
-  if (id === "x") {
-    return (
-      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-      </svg>
-    );
-  }
-  if (id === "instagram") {
-    return (
-      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-        <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3Z" />
-      </svg>
-    );
-  }
-  if (id === "youtube") {
-    return (
-      <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
-      </svg>
-    );
-  }
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  );
+function toStudioChannelName(id: string): string {
+  if (id === "linkedin") return "LinkedIn";
+  if (id === "x") return "X";
+  if (id === "instagram") return "Instagram";
+  if (id === "youtube") return "YouTube";
+  return "Email";
 }
 
 const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
@@ -92,7 +57,7 @@ const TABS: Array<{ id: TabId; label: string; icon: LucideIcon }> = [
   { id: "meta", label: "Meta & SERP", icon: Search },
   { id: "readability", label: "Readability", icon: BookOpen },
   { id: "keywords", label: "Keyword Planner", icon: KeyRound },
-  { id: "social", label: "Social Studio", icon: Share2 },
+  { id: "social", label: "Newsletter & Social", icon: Share2 },
 ];
 
 export default function FlagshipStudioSimulatorV2() {
@@ -113,12 +78,12 @@ export default function FlagshipStudioSimulatorV2() {
 
   // Tab 3: Meta & SERP
   const [metaTitle, setMetaTitle] = useState(
-    "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
+    "How to Write Perfect Meta Descriptions with AI (2027 Guide)",
   );
   const [metaDesc, setMetaDesc] = useState(
     "Learn how to write pixel-validated meta descriptions that lift organic CTR and earn Google AI Overview citations—with live desktop & mobile SERP checks.",
   );
-  const [metaSlug, setMetaSlug] = useState("guides/ai-meta-descriptions-2026");
+  const [metaSlug, setMetaSlug] = useState("guides/ai-meta-descriptions-2027");
   const [serpMode, setSerpMode] = useState<"desktop" | "mobile" | "ai">("desktop");
   const [aiEngine, setAiEngine] = useState<"aio" | "perplexity" | "chatgpt">("aio");
 
@@ -318,7 +283,7 @@ export default function FlagshipStudioSimulatorV2() {
             <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
               DoIt With AI · Studio
             </span>
-            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
               Brand DNA · 142 URLs synced
             </span>
           </div>
@@ -335,7 +300,7 @@ export default function FlagshipStudioSimulatorV2() {
         <div className="grid grid-cols-1 lg:grid-cols-[224px_1fr]">
           {/* Left Rail */}
           <aside className="flex flex-row gap-1 overflow-x-auto border-b border-slate-200/95 bg-slate-50/80 p-2.5 dark:border-slate-800/90 dark:bg-[#0D1526]/90 lg:flex-col lg:overflow-x-visible lg:border-b-0 lg:border-r lg:p-3">
-            <p className="hidden px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500 lg:block">
+            <p className="hidden px-2.5 pb-1.5 pt-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500 lg:block">
               Studio Workspace
             </p>
             {TABS.map((tab) => {
@@ -487,11 +452,11 @@ export default function FlagshipStudioSimulatorV2() {
                       </div>
                     )}
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-4 pb-3 pt-10">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white backdrop-blur-sm">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-1 text-[11.5px] font-bold tracking-wide text-white backdrop-blur-sm">
                         <Sparkles size={11} className="text-[#93B4FF]" />
                         AI Editorial Cover · 16:9
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 text-[11.5px] font-bold text-emerald-200 backdrop-blur-sm">
                         <CheckCircle2 size={11} />
                         WCAG Alt 100/100
                       </span>
@@ -617,7 +582,7 @@ export default function FlagshipStudioSimulatorV2() {
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 size={12} />
                       Human-Reviewed ✓
                     </span>
@@ -725,19 +690,19 @@ export default function FlagshipStudioSimulatorV2() {
                 <div className="bg-slate-50/80 p-5 dark:bg-[#0D1526]/80">
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900/70">
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">Grade</p>
+                      <p className="text-[11.5px] font-bold uppercase text-slate-400">Grade</p>
                       <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
                         {clarityApplied ? "Grade 8" : "Grade 14"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">Flesch</p>
+                      <p className="text-[11.5px] font-bold uppercase text-slate-400">Flesch</p>
                       <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
                         {clarityApplied ? "74.2" : "35.1"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-slate-400">Clarity</p>
+                      <p className="text-[11.5px] font-bold uppercase text-slate-400">Clarity</p>
                       <p className="mt-0.5 text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
                         {clarityApplied ? "96%" : "82%"}
                       </p>
@@ -797,7 +762,7 @@ export default function FlagshipStudioSimulatorV2() {
                         }`}
                       >
                         <span>{row.label}</span>
-                        <span className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold ${row.badge}`}>
+                        <span className={`rounded-md px-2 py-0.5 text-[11.5px] font-bold ${row.badge}`}>
                           {row.count}
                         </span>
                       </button>
@@ -939,18 +904,18 @@ export default function FlagshipStudioSimulatorV2() {
               </div>
             )}
 
-            {/* TAB 6: DEDICATED SOCIAL STUDIO */}
+            {/* TAB 6: AUTO-DRAFTED EMAIL NEWSLETTER & GUIDED SOCIAL HANDOFF */}
             {activeTab === "social" && (
               <div className="flex h-full flex-col justify-between overflow-y-auto p-5 sm:p-6">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                        1-Click Social &amp; Newsletter Repurposing
+                        Email Newsletter &amp; Guided Social Handoff
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Turn your finished article into platform-native threads, carousels, scripts,
-                        and email digests.
+                        Ship the auto-drafted newsletter digest or hand this article into Guided
+                        14+ Social Studio with 2027 playbooks and media gates.
                       </p>
                     </div>
                     <button
@@ -963,7 +928,7 @@ export default function FlagshipStudioSimulatorV2() {
                       ) : (
                         <Copy size={13} />
                       )}
-                      {copiedSocial ? "Copied!" : "Copy Caption"}
+                      {copiedSocial ? "Copied!" : "Copy Draft"}
                     </button>
                   </div>
 
@@ -975,13 +940,13 @@ export default function FlagshipStudioSimulatorV2() {
                           key={pack.id}
                           type="button"
                           onClick={() => setActiveSocialId(pack.id)}
-                          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                             active
                               ? "bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25"
                               : "border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#5271FF]/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
                           }`}
                         >
-                          <SocialPlatformIcon id={pack.id} className="h-3.5 w-3.5" />
+                          <SocialBrandIcon channel={toStudioChannelName(pack.id)} size={18} />
                           <span>{pack.name}</span>
                         </button>
                       );
@@ -992,23 +957,26 @@ export default function FlagshipStudioSimulatorV2() {
                 <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
                   <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-900/60">
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-2 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                          <SocialPlatformIcon id={currentSocial.id} className="h-4 w-4" />
+                          <SocialBrandIcon
+                            channel={toStudioChannelName(currentSocial.id)}
+                            size={20}
+                          />
                           {currentSocial.name} · {currentSocial.format}
                         </span>
-                        <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+                        <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                           {currentSocial.badge}
                         </span>
                       </div>
                       <p className="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">
                         {currentSocial.headline}
                       </p>
-                      <pre className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      <div className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                         {currentSocial.body}
-                      </pre>
+                      </div>
                     </div>
-                    <p className="mt-4 border-t border-slate-200 pt-3 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <p className="mt-4 border-t border-slate-200 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
                       {currentSocial.meta}
                     </p>
                   </div>
@@ -1016,29 +984,27 @@ export default function FlagshipStudioSimulatorV2() {
                   <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-[#0F172A]">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                       <div className="flex items-center gap-2.5">
-                        <span
-                          className="grid h-8 w-8 place-items-center rounded-full text-white"
-                          style={{ backgroundColor: currentSocial.brandBg }}
-                        >
-                          <SocialPlatformIcon id={currentSocial.id} className="h-4 w-4" />
-                        </span>
+                        <SocialBrandIcon
+                          channel={toStudioChannelName(currentSocial.id)}
+                          size={30}
+                        />
                         <div className="leading-tight">
                           <p className="text-xs font-bold text-slate-900 dark:text-white">
                             {currentSocial.handle}
                           </p>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                            Just now · {currentSocial.format}
+                          <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                            Guided Handoff · {currentSocial.format}
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                        Ready to Post
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                        Playbook Ready
                       </span>
                     </div>
 
                     <div className="p-4">
                       <div className="rounded-xl border border-[#5271FF]/30 bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] p-4 text-white">
-                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                        <div className="flex items-center justify-between text-[11.5px] font-bold uppercase tracking-wider text-blue-200">
                           <span>Swipe Guide · 01/05</span>
                           <span className="inline-flex items-center gap-1">
                             <Globe size={11} /> yourbrand.com

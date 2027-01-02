@@ -131,10 +131,10 @@ export function SimulatorScoreTab({
               </p>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                 Human-Reviewed ✓
               </span>
-              <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
                 {benchmarked ? "9.7/10" : "9.3/10"}
               </span>
             </div>
@@ -184,7 +184,7 @@ export function SimulatorScoreTab({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
           <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>Content Score</span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] dark:border-slate-700 dark:bg-slate-800">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11.5px] dark:border-slate-700 dark:bg-slate-800">
               Target 75+
             </span>
           </div>
@@ -222,7 +222,7 @@ export function SimulatorScoreTab({
                 {displayScore}
                 <span className="text-sm font-semibold text-slate-400">/100</span>
               </p>
-              <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                 Publish-Ready
               </span>
             </div>
@@ -231,23 +231,23 @@ export function SimulatorScoreTab({
           <div className="mt-4 grid grid-cols-4 gap-2 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
             <div>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">2,658</p>
-              <p className="text-[10px] text-slate-500">Words</p>
+              <p className="text-[11.5px] text-slate-500">Words</p>
             </div>
             <div>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">9</p>
-              <p className="text-[10px] text-slate-500">Headings</p>
+              <p className="text-[11.5px] text-slate-500">Headings</p>
             </div>
             <div>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 {nlpCoveredCount}/{nlpTerms.length}
               </p>
-              <p className="text-[10px] text-slate-500">NLP</p>
+              <p className="text-[11.5px] text-slate-500">NLP</p>
             </div>
             <div>
               <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                 {benchmarked ? "9.7" : "9.3"}
               </p>
-              <p className="text-[10px] text-slate-500">E-E-A-T</p>
+              <p className="text-[11.5px] text-slate-500">E-E-A-T</p>
             </div>
           </div>
         </div>
@@ -255,7 +255,7 @@ export function SimulatorScoreTab({
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
           <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
             <span>SERP Competitor Benchmark</span>
-            <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[10.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
               {benchmarked ? "94% match" : "89% match"}
             </span>
           </div>

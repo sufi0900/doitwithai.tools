@@ -279,7 +279,8 @@ const Footer = () => {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-400">
               Connect your website once to research keywords, write Brand
               DNA-grounded articles, audit On-Page/Technical/Off-Page SEO, and
-              distribute across 10 channels — backed by 100+ free tools.
+              grow across 14+ social platforms with your 22-agent AI team —
+              backed by 100+ free tools.
             </p>
 
             {/* Quick Action Pills */}

@@ -53,7 +53,7 @@ export const INITIAL_BLOCKS: EditorBlock[] = [
   {
     id: "b1",
     kind: "h1",
-    text: "How to Write Perfect Meta Descriptions with AI (2026 Guide)",
+    text: "How to Write Perfect Meta Descriptions with AI (2027 Guide)",
   },
   {
     id: "b2",
@@ -176,7 +176,7 @@ export const KEYWORD_ROWS: KeywordRow[] = [
   { keyword: "ai meta description generator", volume: "14,800", kd: 28, intent: "Commercial", opportunity: "High" },
   { keyword: "meta description pixel width checker", volume: "6,400", kd: 21, intent: "Commercial", opportunity: "High" },
   { keyword: "how to optimize articles for ai overviews", volume: "9,200", kd: 32, intent: "Informational", opportunity: "High" },
-  { keyword: "topical map seo template 2026", volume: "5,100", kd: 25, intent: "Informational", opportunity: "High" },
+  { keyword: "topical map seo template 2027", volume: "5,100", kd: 25, intent: "Informational", opportunity: "High" },
   { keyword: "internal linking audit checklist", volume: "4,300", kd: 36, intent: "Informational", opportunity: "Medium" },
   { keyword: "google serp snippet preview tool", volume: "11,200", kd: 24, intent: "Commercial", opportunity: "High" },
   { keyword: "eeat content optimization checklist", volume: "7,600", kd: 29, intent: "Informational", opportunity: "High" },

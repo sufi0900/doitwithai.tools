@@ -88,7 +88,7 @@ export function SimulatorMetaSerpTab({
         </div>
 
         <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-900/60">
-          <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Live SERP Truncation Guard
           </p>
           <div className="mt-2.5 space-y-2 text-[11px]">
@@ -210,7 +210,7 @@ export function SimulatorMetaSerpTab({
 
               <div className="mt-4 max-w-[560px]">
                 <div className="flex items-center gap-2.5 text-xs">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#5271FF] text-[11.5px] font-extrabold text-white">
                     YB
                   </span>
                   <div className="min-w-0 leading-tight">
@@ -242,7 +242,7 @@ export function SimulatorMetaSerpTab({
         {serpMode === "mobile" && (
           <div className="mt-4 flex flex-1 items-center justify-center">
             <div className="relative w-[304px] overflow-hidden rounded-[36px] border-[6px] border-slate-800 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.45)] ring-1 ring-slate-900/10 dark:border-slate-700 dark:bg-[#0B1222] dark:ring-white/10">
-              <div className="flex items-center justify-between bg-slate-50 px-5 pb-2 pt-2.5 text-[10px] font-bold text-slate-800 dark:bg-[#0F172A] dark:text-slate-200">
+              <div className="flex items-center justify-between bg-slate-50 px-5 pb-2 pt-2.5 text-[11.5px] font-bold text-slate-800 dark:bg-[#0F172A] dark:text-slate-200">
                 <span>9:41</span>
                 <span className="h-4 w-20 rounded-full bg-slate-900 dark:bg-black" />
                 <span className="flex items-center gap-1">
@@ -266,7 +266,7 @@ export function SimulatorMetaSerpTab({
                   <Search size={12} className="shrink-0 text-[#4285F4]" />
                   <span className="truncate">meta descriptions with ai</span>
                 </div>
-                <div className="mt-2 flex items-center gap-3.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <div className="mt-2 flex items-center gap-3.5 text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
                   <span className="border-b-2 border-[#4285F4] pb-1 font-bold text-[#4285F4]">
                     All
                   </span>
@@ -284,7 +284,7 @@ export function SimulatorMetaSerpTab({
                     </span>
                     <div className="min-w-0 leading-tight">
                       <p className="font-bold text-slate-900 dark:text-white">YourBrand</p>
-                      <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      <p className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">
                         https://yourbrand.com/{metaSlug}
                       </p>
                     </div>
@@ -338,7 +338,7 @@ export function SimulatorMetaSerpTab({
                 <Globe size={12} className="text-[#5271FF]" />
                 yourbrand.com/{metaSlug}
               </div>
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                 Primary Cited Source #1
               </span>
             </div>

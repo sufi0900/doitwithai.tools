@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Mail, Share2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import WriterHeroActions from "@/features/writer-landing/WriterHeroActions";
 import FlagshipStudioSimulatorV2 from "@/features/writer-landing/v2/FlagshipStudioSimulatorV2";
 import { BrandAuthorityCtaSection } from "@/features/writer-landing/v2/BrandAuthorityCtaSection";
@@ -13,6 +13,7 @@ import { ScoreReadabilityArticleAiSection } from "@/features/writer-landing/v2/S
 import { VisualsAndBannerStudioSection } from "@/features/writer-landing/v2/VisualsAndBannerStudioSection";
 import { GlobalLanguagesShowcase } from "@/features/writer-landing/v2/GlobalLanguagesShowcase";
 import { PortableExportsSection } from "@/features/writer-landing/v2/RealExportAndValueSection";
+import { WriterConnectedEcosystemSection } from "@/features/writer-landing/v2/WriterConnectedEcosystemSection";
 import { WriterFaqSection } from "@/features/writer-landing/v2/WriterFaqSection";
 import { standaloneWriterUrl } from "@/features/writer-workspace/standalone";
 import s from "@/features/writer-landing/writer-landing.module.css";
@@ -27,13 +28,13 @@ const description =
 const heroHeadline =
   "AI SEO Content Writer Built to Grow Your Business on Google & AI.";
 const writerOgImage = `${origin}/api/og?${new URLSearchParams({
-  v: "2027-01",
-  category: "AI SEO Content Writer",
+  v: "2027-02",
+  category: "AI SEO Content Writer · 2027",
   title: "Authority-First AI Content Writer for Google & AI Search",
   subtitle:
     "Grounded in your Brand Knowledge Vault, 60-Sec Expert Interviews, Vision proof images & deterministic claim verification.",
   features:
-    "Brand Knowledge Vault,60-Sec Expert Interview,Claim Verification,WordPress + 8 Socials",
+    "Brand Knowledge Vault,60-Sec Expert Interview,Claim Verification,WordPress + Email & 14+ Socials",
   ctaText: "Start Writing Free",
 }).toString()}`;
 
@@ -148,9 +149,9 @@ const faqs = [
       "Yes. Generate bespoke 1152×640 editorial photography directly inside any article section, or open the built-in Infographic & Banner Studio to create editable vector SVGs and 1200×630 Google Discover covers complete with auto-scored WCAG alt text.",
   },
   {
-    question: "Can I export my article and publish it across social channels?",
+    question: "Can I export my article and amplify it across email and social channels?",
     answer:
-      "Yes. Publish straight to WordPress with 1-Click WordPress Gutenberg Publishing (Draft or Live) including automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean HTML, Markdown, DOCX, PDF, and Article JSON plus your 1200×630 PNG cover. Then repurpose inside Social & Video Studio and publish live in 1 click to 8 connected social accounts (Facebook, Instagram, Threads, LinkedIn, Pinterest, Bluesky, plus YouTube Shorts & TikTok MP4s on Pro and Agency).",
+      "Yes. Publish straight to WordPress with 1-Click WordPress Gutenberg Publishing (Draft or Live) including automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync, or export clean HTML, Markdown, DOCX, PDF, and Article JSON plus your 1200×630 PNG cover and auto-drafted Email Newsletter. From there, hand any published article into our Guided 14+ Platform Social & Video Studio (with 8-channel Direct OAuth publishing and 6 copy-native playbooks) and track its Search Console climb in Growth Tracker.",
   },
   {
     question: "Can I write in a language other than English?",
@@ -189,7 +190,7 @@ function WriterSchema() {
           "Live Google SERP Competitor Gap Analysis & NLP Entity Coverage (Pro & Agency)",
           "Built-In Readability Highlight Inspector, 0-100 Content Score & Pixel-Checked Meta CTR",
           "1-Click WordPress Gutenberg Publishing with Media Library & Yoast/Rank Math/AIOSEO Meta Sync",
-          "Direct 1-Click Social Publishing to 8 Connected Platforms (Meta FB & IG, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok)",
+          "Auto-Drafted Brand-Matched Email Newsletters, Guided 14+ Social Studio Handoff & Daily GSC Growth Tracking",
           "Inline Article AI Diff Editor, Custom Visual Studio & 50+ Publishing Languages with RTL Support",
         ],
         offers: {
@@ -249,7 +250,7 @@ function WriterSchema() {
         hasPart: [{ "@id": pageUrl + "#faq" }],
         breadcrumb: { "@id": pageUrl + "#breadcrumbs" },
         inLanguage: "en-US",
-        dateModified: "2026-12-30",
+        dateModified: "2027-01-02",
         speakable: {
           "@type": "SpeakableSpecification",
           cssSelector: ["#writer-title", "#writer-description"],
@@ -295,6 +296,9 @@ export default function AiContentWriterPage() {
             <span aria-current="page">AI Content Writer</span>
           </nav>
           <div className={s.heroBody}>
+            <p className="mb-3 inline-flex items-center whitespace-nowrap rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1 font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#3B5BDB] sm:text-xs dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/15 dark:text-[#93B4FF]">
+              Authority-First AI SEO Writer · 2027
+            </p>
             <h1 id="writer-title">
               AI SEO Content Writer Built to{" "}
               <span className={s.heroBrandAccent}>Grow Your Business on Google &amp; AI.</span>
@@ -316,7 +320,7 @@ export default function AiContentWriterPage() {
         </div>
 
         {/* 3–11. Writing-Focused Deep Dive Sections */}
-        <div className="mt-16 space-y-14 sm:mt-20 sm:space-y-20">
+        <div className="mt-14 space-y-12 sm:mt-16 sm:space-y-16">
           {/* 3. Brand DNA, Automatic Sitemap Links & Built-In Business CTAs */}
           <BrandAuthorityCtaSection />
 
@@ -326,7 +330,7 @@ export default function AiContentWriterPage() {
           {/* 4. Live Google SERP Competitor Analysis & NLP Entity Coverage */}
           <SerpCompetitorGapSection />
 
-          {/* 5. 10-Stage Automated Writing Pipeline */}
+          {/* 5. Guided 2027 Authority Writing Pipeline */}
           <AnimatedPipelineV2 />
 
           {/* 6. Built-In Readability Inspector & 1-Click Polish */}
@@ -347,40 +351,8 @@ export default function AiContentWriterPage() {
           {/* 11. Portable Exports & 1-Click WordPress Gutenberg */}
           <PortableExportsSection />
 
-          {/* Lightweight 1-Row After-Publishing Studio Bridge */}
-          <section
-            aria-label="After publishing in Do It With AI Studio"
-            className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:px-6 dark:border-slate-800 dark:bg-[#0F172A]/90"
-          >
-            <div>
-              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-                After Publishing · Connected Studio
-              </p>
-              <p className="mt-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                Turn every published article into 10-channel social packs and email newsletters—and
-                publish live in 1 click across 8 connected social accounts (including LinkedIn,
-                Meta, Pinterest, Bluesky, YouTube Shorts &amp; TikTok).
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/studio/social"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-2 text-xs font-semibold text-[#3B5BDB] transition hover:bg-[#5271FF] hover:text-white dark:border-[#6E8BFF]/30 dark:bg-[#5271FF]/20 dark:text-[#93B4FF] dark:hover:bg-[#5271FF] dark:hover:text-white"
-              >
-                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Social &amp; Video Hub</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/studio/email"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:border-[#5271FF]/60 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200 dark:hover:border-[#6E8BFF]"
-              >
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Email Newsletters</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
+          {/* 12. Crisp 3-Card After-Publishing Connected Studio Add-On */}
+          <WriterConnectedEcosystemSection />
         </div>
 
         {/* 12. FAQs & Closing CTA */}

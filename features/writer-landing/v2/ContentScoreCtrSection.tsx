@@ -69,12 +69,12 @@ export function ContentScoreCtrSection() {
   return (
     <section
       aria-labelledby="content-score-ctr-heading"
-      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       {/* Header — Pure Customer-Facing SaaS Copy */}
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Pre-Publish Quality &amp; CTR Validation
           </p>
           <h2
@@ -156,7 +156,7 @@ export function ContentScoreCtrSection() {
                   <span className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
                     {score}
                   </span>
-                  <span className="font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
                     / 100
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export function ContentScoreCtrSection() {
                   {/* Rich Google SERP Card with Sitelinks */}
                   <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-slate-800 dark:bg-[#0F172A]">
                     <div className="flex items-center gap-2.5">
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#5271FF] text-[11.5px] font-extrabold text-white">
                         NO
                       </span>
                       <div className="text-xs leading-tight">
@@ -416,7 +416,7 @@ export function ContentScoreCtrSection() {
                         </strong>{" "}
                         rather than fixed calendar schedules
                         {appliedFixes.answer && (
-                          <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#5271FF]/20 font-mono text-[10px] font-bold text-[#3B5BDB] dark:text-[#BFD4FF]">
+                          <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#5271FF]/20 font-mono text-[11.5px] font-bold text-[#3B5BDB] dark:text-[#BFD4FF]">
                             1
                           </span>
                         )}
@@ -452,7 +452,7 @@ export function ContentScoreCtrSection() {
                           saasmetrics.org
                         </p>
                         <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
-                          2026 Trial Activation Benchmarks
+                          2027 Trial Activation Benchmarks
                         </p>
                       </div>
 

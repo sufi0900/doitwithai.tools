@@ -182,12 +182,12 @@ export function AuthorityProofEngineSection() {
   return (
     <section
       aria-labelledby="authority-proof-engine-heading"
-      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0F172A] sm:p-8 lg:p-10"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-wide text-[#4361EE] dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Authority-First Architecture · Built for 2027 Search
           </p>
           <h2
@@ -263,7 +263,7 @@ export function AuthorityProofEngineSection() {
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                <p className="font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                   Layer {tab.step}
                 </p>
                 <p
@@ -307,7 +307,7 @@ export function AuthorityProofEngineSection() {
                   <Database className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
                   Connected Site Vault · acmecloud.io
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
                   <Filter className="h-3 w-3" aria-hidden="true" />
                   Selective Hybrid RAG
                 </span>
@@ -347,7 +347,7 @@ export function AuthorityProofEngineSection() {
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                        className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-semibold ${
                           asset.status === "always"
                             ? "border-[#5271FF]/35 bg-[#5271FF]/10 text-[#3B5BDB] dark:text-[#93B4FF]"
                             : asset.status === "matched"
@@ -366,7 +366,7 @@ export function AuthorityProofEngineSection() {
             {/* Right: Relevance-Gated Output */}
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0E1629] lg:col-span-5">
               <div>
-                <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#4361EE] dark:text-[#93B4FF]">
+                <p className="font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#4361EE] dark:text-[#93B4FF]">
                   Active Section Prompt · Zero Bloat
                 </p>
                 <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
@@ -436,10 +436,10 @@ export function AuthorityProofEngineSection() {
               <div className="space-y-3">
                 <div className="rounded-xl border border-[#5271FF]/40 bg-[#5271FF]/[0.05] p-3.5 dark:border-[#6E8BFF]/40 dark:bg-[#5271FF]/10">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#4361EE] dark:text-[#93B4FF]">
+                    <span className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-[#4361EE] dark:text-[#93B4FF]">
                       Question 1 · First-Hand Result
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11.5px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200">
                       <span
                         className={`h-1.5 w-1.5 rounded-full bg-rose-500 ${reducedMotion ? "" : "animate-pulse"}`}
                       />
@@ -456,7 +456,7 @@ export function AuthorityProofEngineSection() {
                 </div>
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-[#0B1222]">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="font-mono text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Per-Article Proof Attached
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -464,7 +464,7 @@ export function AuthorityProofEngineSection() {
                       <FileText className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
                       Q4-GSC-Migration-Export.pdf
                     </span>
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
                       Saved to Brand Vault
                     </span>
                   </div>
@@ -476,10 +476,10 @@ export function AuthorityProofEngineSection() {
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0E1629] lg:col-span-6">
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
                     Information Gain Gap Matrix · Applied
                   </span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300">
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300">
                     Original E-E-A-T Angle
                   </span>
                 </div>
@@ -489,7 +489,7 @@ export function AuthorityProofEngineSection() {
                     Drafted Section Excerpt (Grounded in Your Answer)
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                    Most 2026 SEO posts repeat generic advice to &ldquo;write longer guides.&rdquo;
+                    Most 2027 SEO posts repeat generic advice to &ldquo;write longer guides.&rdquo;
                     In our own migration across 14 client blogs, consolidating overlapping posts
                     into entity-first topic hubs lifted non-brand search clicks by{" "}
                     <strong className="font-semibold text-slate-900 dark:text-white">
@@ -533,7 +533,7 @@ export function AuthorityProofEngineSection() {
                     <ImageIcon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
                     Real Visual Proof · Vision AI
                   </span>
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
                     Placed 1x · H3 #2
                   </span>
                 </div>
@@ -613,7 +613,7 @@ export function AuthorityProofEngineSection() {
                       </p>
                     </div>
                     <span
-                      className={`w-fit shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      className={`w-fit shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold ${
                         row.status === "verified"
                           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                           : "border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300"

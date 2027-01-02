@@ -110,14 +110,13 @@ export function GlobalLanguagesShowcase() {
   return (
     <section
       aria-labelledby="languages-heading"
-      className="rounded-[24px] border border-slate-300/80 bg-white p-5 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.14),0_2px_10px_-2px_rgba(15,23,42,0.06)] ring-1 ring-slate-900/[0.03] dark:border-slate-800 dark:bg-[#111827] dark:shadow-none sm:p-8"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:items-start">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
-            <Languages className="h-3.5 w-3.5" />
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
             Global Reach · 50+ Languages
-          </span>
+          </p>
           <h2
             id="languages-heading"
             className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
@@ -148,7 +147,7 @@ export function GlobalLanguagesShowcase() {
                   <span>{lang.label}</span>
                   {lang.rtl && (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 text-[11.5px] font-bold ${
                         active
                           ? "bg-white/20 text-white"
                           : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
@@ -184,7 +183,7 @@ export function GlobalLanguagesShowcase() {
               <span>{sample.flag}</span>
               {sample.label} ({sample.native})
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3 w-3" />
               Score {sample.score}
             </span>
@@ -194,7 +193,7 @@ export function GlobalLanguagesShowcase() {
             dir={sample.rtl ? "rtl" : "ltr"}
             className="mt-4 rounded-xl border border-slate-200/95 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827] sm:p-5"
           >
-            <span className="inline-block rounded bg-[#5271FF]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="inline-block rounded bg-[#5271FF]/15 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
               H1 · Localized Draft
             </span>
             <h3 className="mt-2.5 text-base font-extrabold leading-snug text-slate-900 dark:text-white sm:text-lg">

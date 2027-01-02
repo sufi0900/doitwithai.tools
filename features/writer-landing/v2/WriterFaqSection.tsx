@@ -25,9 +25,9 @@ export function WriterFaqSection({ faqs }: { faqs: WriterFaqItem[] }) {
   };
 
   return (
-    <section aria-labelledby="writer-faq" className="my-16 sm:my-24">
+    <section aria-labelledby="writer-faq" className="my-14 sm:my-18">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
           FAQ · Everything You Need to Know
         </p>
         <h2
