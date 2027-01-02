@@ -413,7 +413,7 @@ export const DISTRIBUTION_PACKS: DistributionChannelPack[] = [
     format: "5-Post Thread",
     hook: "1/ Why 90% of AI blog posts never crack Google's top 10 (or AI Overviews):",
     body: "2/ Blank chat tabs don't know your existing URLs, your tone, or which keywords sit at position #12 in Search Console.\n\n3/ Connect your domain once → auto-weave real internal links + verified citations → publish straight to WordPress Gutenberg in 1 click.",
-    cta: "5/ Try the full workflow free at doitwithai.tools/studio",
+    cta: "4/ Try the full workflow free at doitwithai.tools/studio",
     meta: "5 posts · Under 260 chars each",
   },
   {

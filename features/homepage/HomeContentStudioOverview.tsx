@@ -682,8 +682,8 @@ export default function HomeContentStudioOverview() {
 
         {/* Two-Column Body: Instant 60fps Stage Transitions, Zero Artificial Delay */}
         <div className="grid grid-cols-1 items-start lg:grid-cols-12">
-          {/* Left 7 Columns: Active Stage Visual */}
-          <div className="border-b border-slate-200 p-5 sm:p-7 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-slate-800">
+          {/* Left 7 Columns: Active Stage Visual (Stable Min-Height Prevents Auto-Play Scroll Shift) */}
+          <div className="min-h-[450px] border-b border-slate-200 p-5 sm:p-7 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-slate-800">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={activeBeat}

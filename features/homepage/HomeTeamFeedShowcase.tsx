@@ -419,7 +419,7 @@ export default function HomeTeamFeedShowcase() {
       ref={sectionRef}
       id="private-ai-team-feed"
       aria-labelledby="private-ai-team-heading"
-      className="relative overflow-hidden border-b border-slate-200/90 bg-[#F4F7FC] py-16 sm:py-22 dark:border-slate-800/80 dark:bg-[#090F1E]"
+      className="relative overflow-hidden border-b border-slate-200/90 bg-[#F4F7FC] py-20 sm:py-28 dark:border-slate-800/80 dark:bg-[#090F1E]"
     >
       <style>{`
         @keyframes homeTeamFeedMarquee {

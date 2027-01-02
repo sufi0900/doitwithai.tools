@@ -19,6 +19,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
+import { TeammateAvatar } from "@/features/studio/ui/TeammateAvatar";
 import {
   COPILOT_PRESETS,
   COPILOT_PRESET_TOOLS,
@@ -198,13 +199,11 @@ export function StudioSocialHubTab({
           {activeChannel.id === "linkedin" && (
             <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#5271FF] text-xs font-extrabold text-white">
-                  {authorName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
-                </span>
+                <TeammateAvatar avatarKey="chief" name={authorName} size="sm" />
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">{authorName}</p>
                   <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                    {authorRole} · 1m · 🌐
+                    {authorRole} · 1m
                   </p>
                 </div>
               </div>
@@ -231,24 +230,36 @@ export function StudioSocialHubTab({
             </div>
           )}
 
-          {/* X Thread Authentic Card */}
+          {/* Realistic X Thread Timeline (Single Clean Canvas + Vertical Connector Line) */}
           {activeChannel.id === "x" && (
-            <div className="mt-3 flex flex-1 flex-col gap-2.5">
+            <div className="mt-3 flex flex-1 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
               {[activeChannel.hook, ...activeChannel.body.split("\n\n"), activeChannel.cta].map(
-                (post, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0B1222]"
-                  >
-                    <div className="flex items-center justify-between text-[11.5px] text-slate-400">
-                      <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {authorName} <span className="font-normal text-slate-400">@{displayDomain.split(".")[0]}</span>
-                      </span>
-                      <span className="font-mono">{post.length}/280</span>
+                (post, idx, arr) => (
+                  <div key={idx} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <TeammateAvatar avatarKey="compass" name={authorName} size="xs" />
+                      {idx < arr.length - 1 && (
+                        <div className="my-1 w-[2px] flex-1 rounded-full bg-slate-200 dark:bg-slate-700" />
+                      )}
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                      {post}
-                    </p>
+                    <div className={idx < arr.length - 1 ? "flex-1 pb-3.5" : "flex-1"}>
+                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <span>
+                          <strong className="font-bold text-slate-900 dark:text-white">
+                            {authorName}
+                          </strong>{" "}
+                          <span className="text-slate-500 dark:text-slate-400">
+                            @{displayDomain.split(".")[0]}
+                          </span>
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          {post.length}/280
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                        {post}
+                      </p>
+                    </div>
                   </div>
                 ),
               )}

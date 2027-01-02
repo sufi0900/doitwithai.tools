@@ -3,134 +3,391 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Award,
   Code2,
-  RefreshCw,
   Search,
-  ShieldCheck,
-  TrendingUp,
 } from "lucide-react";
 import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 
-type TrackerTabId = "unified" | "gsc" | "social";
+type TrackerChannelId =
+  | "All"
+  | "GSC"
+  | "LinkedIn"
+  | "Pinterest"
+  | "YouTube"
+  | "Instagram"
+  | "Substack";
 
-interface TrackerDataset {
-  tabLabel: string;
-  subtitle: string;
-  growthIndex: string;
-  growthDelta: string;
-  effortScore: string;
-  streakText: string;
+interface ChannelTrackerModel {
+  id: TrackerChannelId;
+  label: string;
+  headlineLabel: string;
+  headlineStat: string;
+  headlineDelta: string;
+  effortAvg: string;
+  streakDays: number;
   rankTier: string;
-  rankMeta: string;
-  syncStatus: string;
   weeks: string[];
-  reachPoints: number[]; // normalized 0-100
-  effortPoints: number[]; // normalized 0-100
+  reachPoints: number[]; // 0-100 normalized
+  effortPoints: number[]; // 0-100 normalized
   reachLabels: string[];
+  /** 28-day daily effort intensity (0=rest, 1=light, 2=published, 3=verified high-CA) */
+  heatmap28: number[];
+  ledger: Array<{
+    id: string;
+    channel: string | "GSC";
+    title: string;
+    delta: string;
+    positive: boolean;
+    note: string;
+    when: string;
+  }>;
 }
 
-const TRACKER_DATASETS: Record<TrackerTabId, TrackerDataset> = {
-  unified: {
-    tabLabel: "Unified Growth Index",
-    subtitle: "Google Search Console + 14+ social platforms synced daily into one verifiable ledger",
-    growthIndex: "+42.8%",
-    growthDelta: "+14,920 net reach (30d)",
-    effortScore: "91 / 100",
-    streakText: "28-day verified streak",
+const TRACKER_MODELS: Record<TrackerChannelId, ChannelTrackerModel> = {
+  All: {
+    id: "All",
+    label: "All Channels",
+    headlineLabel: "Combined 30-Day Growth",
+    headlineStat: "+42.8%",
+    headlineDelta: "+14,920 net organic reach",
+    effortAvg: "91 / 100",
+    streakDays: 28,
     rankTier: "Tier 4 · Rising Authority",
-    rankMeta: "Top 12% consistency",
-    syncStatus: "Daily Auto-Sync",
     weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
-    reachPoints: [22, 30, 36, 43, 55, 67, 79, 92],
-    effortPoints: [40, 48, 57, 65, 73, 81, 86, 91],
+    reachPoints: [24, 31, 38, 44, 56, 68, 80, 93],
+    effortPoints: [42, 50, 58, 66, 74, 82, 87, 91],
     reachLabels: ["4.1k", "5.3k", "6.2k", "7.4k", "9.6k", "11.8k", "13.9k", "16.4k"],
+    heatmap28: [1, 2, 3, 2, 1, 0, 2, 2, 3, 3, 2, 2, 1, 0, 2, 3, 2, 3, 3, 1, 1, 3, 3, 2, 3, 2, 3, 3],
+    ledger: [
+      {
+        id: "all-1",
+        channel: "LinkedIn",
+        title: "6-Slide Authority Teardown Carousel",
+        delta: "+1,280",
+        positive: true,
+        note: "CA 94 · Direct OAuth",
+        when: "Today",
+      },
+      {
+        id: "all-2",
+        channel: "GSC",
+        title: "Technical SEO Checklist · Pos #11 → #5",
+        delta: "+640 clicks",
+        positive: true,
+        note: "12/12 claims verified",
+        when: "Today",
+      },
+      {
+        id: "all-3",
+        channel: "Instagram",
+        title: "Carousel reach dipped after 5-day gap",
+        delta: "-180",
+        positive: false,
+        note: "Drop flagged · Recovery brief queued",
+        when: "Yesterday",
+      },
+      {
+        id: "all-4",
+        channel: "Pinterest",
+        title: "2027 AI SEO Checklist 2:3 Search Pin",
+        delta: "+490 saves",
+        positive: true,
+        note: "CA 93 · 4-way OCR aligned",
+        when: "Yesterday",
+      },
+    ],
   },
-  gsc: {
-    tabLabel: "Google Search (GSC)",
-    subtitle: "Live Search Console clicks, impressions, and striking-distance keyword movement",
-    growthIndex: "+36.4%",
-    growthDelta: "+4,180 organic clicks",
-    effortScore: "12 Verified Guides",
-    streakText: "100% claim-checked",
-    rankTier: "Avg Pos #6.4",
-    rankMeta: "+3.2 positions in 30d",
-    syncStatus: "GSC OAuth Live",
+  GSC: {
+    id: "GSC",
+    label: "Google Search",
+    headlineLabel: "Search Console Organic Clicks",
+    headlineStat: "+36.4%",
+    headlineDelta: "+4,180 verified clicks (30d)",
+    effortAvg: "12 Guides",
+    streakDays: 28,
+    rankTier: "Avg Position #6.4",
     weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
-    reachPoints: [20, 26, 33, 41, 49, 60, 74, 87],
-    effortPoints: [36, 44, 52, 60, 68, 76, 82, 88],
+    reachPoints: [20, 27, 34, 42, 50, 62, 75, 88],
+    effortPoints: [38, 45, 52, 60, 68, 76, 82, 88],
     reachLabels: ["1.2k", "1.5k", "1.9k", "2.4k", "2.9k", "3.6k", "4.4k", "5.3k"],
+    heatmap28: [2, 1, 3, 2, 0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 2, 3, 1, 2, 3, 2, 3, 2, 2, 3, 3],
+    ledger: [
+      {
+        id: "gsc-1",
+        channel: "GSC",
+        title: "/guides/technical-seo-audit · Pos #11 → #5",
+        delta: "+640 clicks",
+        positive: true,
+        note: "4 internal links added",
+        when: "Today",
+      },
+      {
+        id: "gsc-2",
+        channel: "GSC",
+        title: "/ai-seo/ai-overviews-guide · Cited in AIO",
+        delta: "+390 clicks",
+        positive: true,
+        note: "45-word answer block live",
+        when: "Yesterday",
+      },
+      {
+        id: "gsc-3",
+        channel: "GSC",
+        title: "/tools/meta-length · CTR dip on mobile",
+        delta: "-64 clicks",
+        positive: false,
+        note: "Drop flagged · Title rewrite queued",
+        when: "2d ago",
+      },
+      {
+        id: "gsc-4",
+        channel: "GSC",
+        title: "/digital-marketing-ai-glossary · 142 terms",
+        delta: "+310 clicks",
+        positive: true,
+        note: "Schema @graph validated",
+        when: "3d ago",
+      },
+    ],
   },
-  social: {
-    tabLabel: "14+ Social & Effort",
-    subtitle: "Effort-weighted reach across LinkedIn, Pinterest, YouTube, Substack, TikTok & more",
-    growthIndex: "+51.2%",
-    growthDelta: "+10,740 social engagements",
-    effortScore: "93 / 100 Avg CA",
-    streakText: "18 proof-gated posts",
-    rankTier: "8 OAuth + 6 Copy",
-    rankMeta: "Zero spam blasts",
-    syncStatus: "Daily Snapshot",
+  LinkedIn: {
+    id: "LinkedIn",
+    label: "LinkedIn",
+    headlineLabel: "LinkedIn Impressions & Saves",
+    headlineStat: "+61.5%",
+    headlineDelta: "+6,420 impressions (30d)",
+    effortAvg: "94 / 100",
+    streakDays: 21,
+    rankTier: "3.1× Save Lift",
     weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
-    reachPoints: [26, 34, 41, 49, 62, 72, 84, 95],
-    effortPoints: [46, 54, 62, 70, 78, 84, 90, 93],
-    reachLabels: ["2.9k", "3.8k", "4.3k", "5.0k", "6.7k", "8.2k", "9.5k", "11.1k"],
+    reachPoints: [18, 28, 35, 48, 60, 74, 84, 96],
+    effortPoints: [50, 58, 64, 72, 78, 86, 90, 94],
+    reachLabels: ["1.1k", "1.7k", "2.1k", "3.0k", "3.8k", "4.7k", "5.5k", "6.4k"],
+    heatmap28: [2, 0, 3, 1, 2, 0, 0, 3, 2, 3, 1, 2, 0, 0, 3, 2, 3, 2, 3, 0, 1, 3, 3, 2, 3, 2, 1, 3],
+    ledger: [
+      {
+        id: "li-1",
+        channel: "LinkedIn",
+        title: "6-Slide Authority Teardown Carousel",
+        delta: "+1,280",
+        positive: true,
+        note: "CA 94 · 92 saves",
+        when: "Today",
+      },
+      {
+        id: "li-2",
+        channel: "LinkedIn",
+        title: "1,129-Site AI Readiness Benchmark Post",
+        delta: "+940",
+        positive: true,
+        note: "CA 92 · 41 comments",
+        when: "2d ago",
+      },
+      {
+        id: "li-3",
+        channel: "LinkedIn",
+        title: "External-link test post (lower dwell)",
+        delta: "-115",
+        positive: false,
+        note: "Drop flagged · Move link to comment",
+        when: "4d ago",
+      },
+      {
+        id: "li-4",
+        channel: "LinkedIn",
+        title: "Brand Knowledge Vault Workflow Breakdown",
+        delta: "+720",
+        positive: true,
+        note: "CA 95 · Direct OAuth",
+        when: "6d ago",
+      },
+    ],
+  },
+  Pinterest: {
+    id: "Pinterest",
+    label: "Pinterest",
+    headlineLabel: "Evergreen Pin Saves & Outbound",
+    headlineStat: "+48.2%",
+    headlineDelta: "+3,140 outbound saves",
+    effortAvg: "93 / 100",
+    streakDays: 24,
+    rankTier: "0 Cooldown Conflicts",
+    weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+    reachPoints: [22, 26, 33, 40, 52, 64, 78, 91],
+    effortPoints: [46, 52, 60, 68, 76, 84, 89, 93],
+    reachLabels: ["680", "820", "1.1k", "1.4k", "1.8k", "2.3k", "2.7k", "3.1k"],
+    heatmap28: [1, 2, 2, 1, 2, 1, 0, 2, 3, 2, 2, 3, 1, 1, 2, 3, 2, 2, 3, 2, 1, 2, 3, 3, 2, 2, 3, 3],
+    ledger: [
+      {
+        id: "pin-1",
+        channel: "Pinterest",
+        title: "2027 AI SEO Checklist 2:3 Search Pin",
+        delta: "+490 saves",
+        positive: true,
+        note: "4-way OCR keyword aligned",
+        when: "Yesterday",
+      },
+      {
+        id: "pin-2",
+        channel: "Pinterest",
+        title: "Keyword Cluster Hub Visual Map",
+        delta: "+340 saves",
+        positive: true,
+        note: "High-contrast archetype",
+        when: "3d ago",
+      },
+      {
+        id: "pin-3",
+        channel: "Pinterest",
+        title: "On-Page E-E-A-T Scorecard Pin",
+        delta: "+285 saves",
+        positive: true,
+        note: "Direct Pinterest OAuth",
+        when: "5d ago",
+      },
+    ],
+  },
+  YouTube: {
+    id: "YouTube",
+    label: "YouTube",
+    headlineLabel: "Shorts Views & Retention",
+    headlineStat: "+54.0%",
+    headlineDelta: "+4,890 Shorts views",
+    effortAvg: "95 / 100",
+    streakDays: 19,
+    rankTier: "78% 3s Hook Hold",
+    weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+    reachPoints: [16, 24, 34, 41, 58, 69, 82, 95],
+    effortPoints: [40, 50, 58, 68, 76, 84, 90, 95],
+    reachLabels: ["810", "1.2k", "1.7k", "2.1k", "3.0k", "3.6k", "4.2k", "4.9k"],
+    heatmap28: [0, 2, 1, 0, 3, 1, 0, 2, 3, 1, 0, 3, 2, 0, 1, 3, 2, 0, 3, 2, 1, 0, 3, 2, 3, 1, 2, 3],
+    ledger: [
+      {
+        id: "yt-1",
+        channel: "YouTube",
+        title: "3-Minute Striking-Distance Audit Short",
+        delta: "+1,420 views",
+        positive: true,
+        note: "CA 95 · Direct MP4 OAuth",
+        when: "Today",
+      },
+      {
+        id: "yt-2",
+        channel: "YouTube",
+        title: "Why Generic AI Prompts Miss AI Overviews",
+        delta: "+980 views",
+        positive: true,
+        note: "4-scene blueprint",
+        when: "3d ago",
+      },
+      {
+        id: "yt-3",
+        channel: "YouTube",
+        title: "Slow-intro test clip (dropped at 0:04)",
+        delta: "-210 views",
+        positive: false,
+        note: "Drop flagged · Tighten 0–3s hook",
+        when: "6d ago",
+      },
+    ],
+  },
+  Instagram: {
+    id: "Instagram",
+    label: "Instagram",
+    headlineLabel: "Carousel Sends & Saves",
+    headlineStat: "+29.6%",
+    headlineDelta: "+2,180 saves & shares",
+    effortAvg: "88 / 100",
+    streakDays: 14,
+    rankTier: "1 Drop Flagged",
+    weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+    reachPoints: [28, 36, 44, 52, 60, 68, 62, 74],
+    effortPoints: [54, 62, 68, 72, 76, 80, 66, 88],
+    reachLabels: ["790", "1.0k", "1.3k", "1.5k", "1.8k", "2.1k", "1.9k", "2.2k"],
+    heatmap28: [2, 2, 1, 2, 3, 1, 0, 2, 3, 2, 1, 2, 0, 0, 0, 0, 0, 1, 2, 2, 1, 2, 3, 2, 3, 2, 3, 3],
+    ledger: [
+      {
+        id: "ig-1",
+        channel: "Instagram",
+        title: "Carousel reach dipped after 5-day gap",
+        delta: "-180",
+        positive: false,
+        note: "Drop flagged · Recovery brief ready",
+        when: "Yesterday",
+      },
+      {
+        id: "ig-2",
+        channel: "Instagram",
+        title: "5 Signals Google AI Overviews Cite (4:5)",
+        delta: "+540 saves",
+        positive: true,
+        note: "CA 93 · Direct Business OAuth",
+        when: "3d ago",
+      },
+    ],
+  },
+  Substack: {
+    id: "Substack",
+    label: "Substack",
+    headlineLabel: "Notes Restacks & Subscribers",
+    headlineStat: "+44.1%",
+    headlineDelta: "+312 new subscribers",
+    effortAvg: "94 / 100",
+    streakDays: 26,
+    rankTier: "Copy-Native Verified",
+    weeks: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+    reachPoints: [20, 28, 36, 45, 56, 66, 78, 90],
+    effortPoints: [48, 56, 64, 72, 78, 84, 90, 94],
+    reachLabels: ["64", "92", "118", "152", "190", "228", "268", "312"],
+    heatmap28: [2, 3, 2, 1, 3, 2, 1, 2, 3, 2, 2, 3, 1, 1, 3, 2, 3, 2, 3, 1, 2, 3, 3, 2, 3, 2, 3, 3],
+    ledger: [
+      {
+        id: "sub-1",
+        channel: "Substack",
+        title: "Pattern from auditing 200+ search-first sites",
+        delta: "+84 restacks",
+        positive: true,
+        note: "CA 94 · Copy-native logged",
+        when: "Today",
+      },
+      {
+        id: "sub-2",
+        channel: "Substack",
+        title: "Why we deleted 1-click social blasts",
+        delta: "+62 subs",
+        positive: true,
+        note: "CA 93 · Verified human draft",
+        when: "2d ago",
+      },
+    ],
   },
 };
 
-interface DailyLedgerRow {
-  id: string;
-  channel: string | "GSC";
-  title: string;
-  delta: string;
-  positive: boolean;
-  flaggedAlert?: string;
-  effort: string;
-  when: string;
-}
+const CHANNEL_FILTERS: Array<{ id: TrackerChannelId; label: string }> = [
+  { id: "All", label: "All Channels" },
+  { id: "GSC", label: "Google Search" },
+  { id: "LinkedIn", label: "LinkedIn" },
+  { id: "Pinterest", label: "Pinterest" },
+  { id: "YouTube", label: "YouTube" },
+  { id: "Instagram", label: "Instagram" },
+  { id: "Substack", label: "Substack" },
+];
 
-const DAILY_LEDGER_ROWS: DailyLedgerRow[] = [
-  {
-    id: "li-1",
-    channel: "LinkedIn",
-    title: "6-Slide Authority Teardown Carousel",
-    delta: "+1,280",
-    positive: true,
-    effort: "CA 94",
-    when: "Today",
-  },
-  {
-    id: "gsc-1",
-    channel: "GSC",
-    title: "Technical SEO Checklist · Pos #11 → #5",
-    delta: "+640 clicks",
-    positive: true,
-    effort: "12/12 claims",
-    when: "Today",
-  },
-  {
-    id: "ig-drop",
-    channel: "Instagram",
-    title: "Carousel reach dipped after 5-day gap",
-    delta: "-180",
-    positive: false,
-    flaggedAlert: "Drop Alert",
-    effort: "Fix Queued",
-    when: "Yesterday",
-  },
-  {
-    id: "pin-1",
-    channel: "Pinterest",
-    title: "2027 AI SEO Checklist 2:3 Search Pin",
-    delta: "+490 saves",
-    positive: true,
-    effort: "CA 93",
-    when: "Yesterday",
-  },
+const HEATMAP_CELL_COLORS = [
+  "bg-slate-200/80 dark:bg-slate-800/80",
+  "bg-[#5271FF]/25 dark:bg-[#5271FF]/25",
+  "bg-[#5271FF]/55 dark:bg-[#5271FF]/55",
+  "bg-[#5271FF] dark:bg-[#6E8BFF]",
+];
+
+const HEATMAP_LEVEL_LABELS = [
+  "Rest day · 0 posts",
+  "1 site audit / update",
+  "1 guided post logged",
+  "High-CA verified publish",
 ];
 
 function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
@@ -146,215 +403,149 @@ function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
 }
 
 export default function HomeGrowthTrackerShowcase() {
-  const [activeTab, setActiveTab] = useState<TrackerTabId>("unified");
+  const [selectedChannel, setSelectedChannel] = useState<TrackerChannelId>("All");
   const [activeWeekIdx, setActiveWeekIdx] = useState<number>(7);
+  const [hoveredDayIdx, setHoveredDayIdx] = useState<number>(27);
 
-  const data = TRACKER_DATASETS[activeTab];
+  const model = TRACKER_MODELS[selectedChannel];
 
-  // SVG coordinate projection (560 x 210 viewBox)
   const chartGeometry = useMemo(() => {
     const left = 22;
     const right = 538;
-    const top = 18;
-    const bottom = 178;
-    const stepX = (right - left) / (data.reachPoints.length - 1);
+    const top = 16;
+    const bottom = 172;
+    const stepX = (right - left) / (model.reachPoints.length - 1);
 
     const toCoord = (val: number, idx: number) => ({
       x: Number((left + idx * stepX).toFixed(1)),
       y: Number((bottom - (val / 100) * (bottom - top)).toFixed(1)),
     });
 
-    const reachCoords = data.reachPoints.map(toCoord);
-    const effortCoords = data.effortPoints.map(toCoord);
+    const reachCoords = model.reachPoints.map(toCoord);
+    const effortCoords = model.effortPoints.map(toCoord);
     const reachLine = buildSmoothPath(reachCoords);
     const effortLine = buildSmoothPath(effortCoords);
     const reachArea = `${reachLine} L ${reachCoords[reachCoords.length - 1]!.x} ${bottom} L ${reachCoords[0]!.x} ${bottom} Z`;
 
     return { reachCoords, effortCoords, reachLine, effortLine, reachArea, bottom };
-  }, [data]);
+  }, [model]);
 
   const focusedCoord = chartGeometry.reachCoords[activeWeekIdx] ?? chartGeometry.reachCoords[7]!;
+  const focusedDayLevel = model.heatmap28[hoveredDayIdx] ?? 3;
 
   return (
     <section
       id="growth-authority-tracker"
       aria-labelledby="growth-tracker-heading"
-      className="relative overflow-hidden border-b border-slate-200/90 bg-white py-16 sm:py-22 dark:border-slate-800/80 dark:bg-[#0B1221]"
+      className="relative overflow-hidden border-b border-slate-200/90 bg-white py-20 sm:py-28 dark:border-slate-800/80 dark:bg-[#0B1221]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Clean Editorial Header */}
         <div className="mx-auto max-w-3xl text-center">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
-            Unified Growth &amp; Authority Tracker
+            Unified Growth &amp; Daily Effort Tracker
           </p>
           <h2
             id="growth-tracker-heading"
-            className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+            className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
-            Track Search Console, 14+ channels &amp; daily effort —{" "}
-            <span className="text-[#5271FF] dark:text-[#7C9AFF]">and prove it publicly</span>
+            Measure daily effort alongside real search &amp; social growth —{" "}
+            <span className="text-[#5271FF] dark:text-[#8CA3FF]">channel by channel</span>
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-            See exactly how consistent authority work moves Google clicks and social reach, spot
-            flagged drops early, earn Authority Rank Tiers, and embed a tamper-evident proof widget
-            on your own website.
+          <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            Click any platform below to inspect its live trajectory, daily consistency heatmap,
+            flagged reach drops, and SHA-256 verifiable website proof embed.
           </p>
         </div>
 
-        {/* Main Elevated Studio Analytics Frame */}
-        <div className="mt-10 overflow-hidden rounded-[26px] border border-slate-300/90 bg-white shadow-[0_24px_64px_-24px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.05)] dark:border-white/[0.1] dark:bg-[#0E1629] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.05)]">
-          {/* Top Bar: View Switcher + Live Sync Pill */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 bg-[#F7F9FC] px-5 py-4 sm:px-7 dark:border-white/[0.08] dark:bg-[#121B31]">
+        {/* Main Architectural Analytics Shell */}
+        <div className="mt-12 overflow-hidden rounded-[26px] border border-slate-300/85 bg-white shadow-[0_24px_64px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] dark:border-white/[0.09] dark:bg-[#0E1525] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.05)]">
+          {/* Interactive Per-Platform Filter Bar (Crisp Official Icons — Zero Pill Spam) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/90 bg-[#F8FAFD] px-5 py-4 sm:px-8 dark:border-white/[0.08] dark:bg-[#11192B]">
             <div
               role="tablist"
-              aria-label="Growth Tracker perspectives"
+              aria-label="Filter Growth Tracker by channel"
               className="flex flex-wrap items-center gap-2"
             >
-              {(["unified", "gsc", "social"] as TrackerTabId[]).map((tabId) => {
-                const active = activeTab === tabId;
+              {CHANNEL_FILTERS.map((ch) => {
+                const active = selectedChannel === ch.id;
                 return (
                   <button
-                    key={tabId}
+                    key={ch.id}
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setActiveTab(tabId)}
-                    className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-bold transition-all ${
+                    onClick={() => setSelectedChannel(ch.id)}
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                       active
-                        ? "border-[#5271FF] bg-[#5271FF] text-white shadow-md shadow-[#5271FF]/25"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-[#17213B] dark:text-slate-300 dark:hover:border-white/20"
+                        ? "bg-white text-slate-900 shadow-sm ring-1 ring-[#5271FF]/60 dark:bg-[#1B2640] dark:text-white dark:ring-[#6E8BFF]/70"
+                        : "text-slate-600 hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white"
                     }`}
                   >
-                    {TRACKER_DATASETS[tabId].tabLabel}
+                    {ch.id === "All" ? (
+                      <span className="h-2 w-2 rounded-full bg-[#5271FF]" />
+                    ) : ch.id === "GSC" ? (
+                      <Search className="h-4 w-4 text-[#4361EE] dark:text-[#93B4FF]" aria-hidden="true" />
+                    ) : (
+                      <SocialBrandIcon channel={ch.id} size={20} />
+                    )}
+                    <span>{ch.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-semibold text-emerald-700 dark:text-emerald-300">
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{data.syncStatus}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3 py-1 font-mono font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>SHA-256 Verified</span>
-              </span>
-            </div>
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+              Daily Auto-Sync · SHA-256 Ledger
+            </span>
           </div>
 
-          {/* 4 High-Contrast KPI Readout Tiles */}
-          <div className="grid grid-cols-1 gap-3.5 border-b border-slate-200/85 bg-[#FAFBFD] p-5 sm:grid-cols-2 lg:grid-cols-4 sm:px-7 dark:border-white/[0.08] dark:bg-[#0B1222]">
-            <div className="rounded-2xl border border-slate-200/95 bg-white p-4 dark:border-white/[0.08] dark:bg-[#11192E]">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                30-Day Growth Index
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="text-2xl font-black tracking-tight tabular-nums text-slate-900 dark:text-white">
-                  {data.growthIndex}
-                </span>
-                <span className="inline-flex items-center text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  <TrendingUp className="mr-0.5 h-3.5 w-3.5" aria-hidden="true" />
-                  Rising
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                {data.growthDelta}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/95 bg-white p-4 dark:border-white/[0.08] dark:bg-[#11192E]">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Effort Consistency
-              </p>
-              <p className="mt-1.5 text-2xl font-black tracking-tight tabular-nums text-slate-900 dark:text-white">
-                {data.effortScore}
-              </p>
-              <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                {data.streakText}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/95 bg-white p-4 dark:border-white/[0.08] dark:bg-[#11192E]">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Authority Rank Tier
-              </p>
-              <div className="mt-1.5 flex items-center gap-1.5">
-                <Award className="h-5 w-5 shrink-0 text-[#5271FF] dark:text-[#8CA3FF]" aria-hidden="true" />
-                <span className="truncate text-base font-extrabold text-slate-900 dark:text-white">
-                  {data.rankTier}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                {data.rankMeta}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/95 bg-white p-4 dark:border-white/[0.08] dark:bg-[#11192E]">
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Active Drop Monitor
-              </p>
-              <div className="mt-1.5 flex items-center gap-2">
-                <span className="text-2xl font-black tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
-                  1 Flag
-                </span>
-                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
-                  Actionable
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                Real daily +Gain / -Drop alerts
-              </p>
-            </div>
-          </div>
-
-          {/* Main 2-Column Analytics Canvas: Chart + Honest Daily Gain/Drop Ledger */}
-          <div className="grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-12">
-            {/* Left 7 cols: Dual-Series Interactive SVG Growth vs. Effort Chart */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-[#FAFBFD] p-5 lg:col-span-7 dark:border-white/[0.08] dark:bg-[#0B1222]">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* Two Clearly Separated Panels: Outcome Tracking (Left 7) | Daily Effort Tracking (Right 5) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* LEFT 7 COLUMNS: Outcome Tracking (Growth Curve + Honest +Gain / -Drop Ledger) */}
+            <div className="border-b border-slate-200/85 p-6 sm:p-8 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-white/[0.08]">
+              <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    Growth Trajectory vs. Verified Effort
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                    {data.subtitle}
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    Outcome Tracking · {model.headlineLabel}
+                  </p>
+                  <div className="mt-1.5 flex items-baseline gap-3">
+                    <span className="text-3xl font-black tracking-tight tabular-nums text-slate-900 sm:text-4xl dark:text-white">
+                      {model.headlineStat}
+                    </span>
+                    <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                      {model.headlineDelta}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Focused Week Readout */}
+                <div className="text-right font-mono text-xs">
+                  <p className="font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                    {model.weeks[activeWeekIdx]} · {model.reachLabels[activeWeekIdx]}
+                  </p>
+                  <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                    Effort Index {model.effortPoints[activeWeekIdx]}/100
                   </p>
                 </div>
-
-                {/* Focused Week Readout Pill */}
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs shadow-xs dark:border-white/10 dark:bg-[#131C32]">
-                  <span className="font-mono font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                    {data.weeks[activeWeekIdx]}
-                  </span>
-                  <span className="mx-1.5 text-slate-300 dark:text-slate-600">|</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {data.reachLabels[activeWeekIdx]} reach
-                  </span>
-                  <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                    Effort {data.effortPoints[activeWeekIdx]}
-                  </span>
-                </div>
               </div>
 
-              {/* Clean Hand-Crafted Accessible SVG Chart */}
-              <div className="mt-4">
+              {/* Clean Hand-Crafted Dual-Series SVG Chart */}
+              <div className="mt-6">
                 <svg
-                  viewBox="0 0 560 212"
+                  viewBox="0 0 560 202"
                   className="h-auto w-full overflow-visible"
                   role="img"
-                  aria-label="8-week organic reach and verified effort consistency chart"
+                  aria-label={`${model.label} 8-week growth trajectory and verified effort chart`}
                 >
                   <defs>
-                    <linearGradient id="homeGrowthAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#5271FF" stopOpacity="0.28" />
+                    <linearGradient id="homeGrowthAreaGradV2" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#5271FF" stopOpacity="0.22" />
                       <stop offset="100%" stopColor="#5271FF" stopOpacity="0.01" />
                     </linearGradient>
                   </defs>
 
-                  {/* Crisp Horizontal Gridlines */}
-                  {[38, 84, 130, 178].map((y) => (
+                  {[34, 80, 126, 172].map((y) => (
                     <line
                       key={y}
                       x1="22"
@@ -362,73 +553,63 @@ export default function HomeGrowthTrackerShowcase() {
                       x2="538"
                       y2={y}
                       stroke="currentColor"
-                      strokeDasharray={y === 178 ? undefined : "4 5"}
+                      strokeDasharray={y === 172 ? undefined : "4 5"}
                       className="text-slate-200 dark:text-slate-800"
                     />
                   ))}
 
-                  {/* Organic Reach Area + Curve */}
-                  <path d={chartGeometry.reachArea} fill="url(#homeGrowthAreaGrad)" />
+                  <path d={chartGeometry.reachArea} fill="url(#homeGrowthAreaGradV2)" />
                   <path
                     d={chartGeometry.reachLine}
                     fill="none"
                     stroke="#5271FF"
-                    strokeWidth="3"
+                    strokeWidth="2.8"
                     strokeLinecap="round"
                   />
-
-                  {/* Verified Effort Dashed Curve */}
                   <path
                     d={chartGeometry.effortLine}
                     fill="none"
-                    stroke="#10B981"
-                    strokeWidth="2.2"
-                    strokeDasharray="6 5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeDasharray="5 5"
                     strokeLinecap="round"
+                    className="text-slate-400 dark:text-slate-500"
                   />
 
-                  {/* Vertical Focus Guide Line */}
                   <line
                     x1={focusedCoord.x}
-                    y1={18}
+                    y1={16}
                     x2={focusedCoord.x}
                     y2={chartGeometry.bottom}
                     stroke="#5271FF"
-                    strokeOpacity="0.3"
+                    strokeOpacity="0.28"
                     strokeDasharray="3 3"
                   />
 
-                  {/* Interactive Week Points */}
                   {chartGeometry.reachCoords.map((pt, idx) => {
                     const isFocused = idx === activeWeekIdx;
                     return (
                       <g
-                        key={data.weeks[idx]}
+                        key={model.weeks[idx]}
                         onMouseEnter={() => setActiveWeekIdx(idx)}
                         onClick={() => setActiveWeekIdx(idx)}
                         className="cursor-pointer"
                       >
                         <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
                         {isFocused && (
-                          <circle
-                            cx={pt.x}
-                            cy={pt.y}
-                            r="9"
-                            fill="#5271FF"
-                            fillOpacity="0.18"
-                          />
+                          <circle cx={pt.x} cy={pt.y} r="9" fill="#5271FF" fillOpacity="0.16" />
                         )}
                         <circle
                           cx={pt.x}
                           cy={pt.y}
-                          r={isFocused ? "5" : "3.5"}
+                          r={isFocused ? "4.8" : "3.2"}
                           fill={isFocused ? "#5271FF" : "#FFFFFF"}
                           stroke="#5271FF"
-                          strokeWidth="2.5"
+                          strokeWidth="2.2"
                         />
                         <text
                           x={pt.x}
-                          y={202}
+                          y={194}
                           textAnchor="middle"
                           className={`fill-current text-[11px] font-semibold ${
                             isFocused
@@ -436,100 +617,83 @@ export default function HomeGrowthTrackerShowcase() {
                               : "text-slate-500 dark:text-slate-400"
                           }`}
                         >
-                          {data.weeks[idx]}
+                          {model.weeks[idx]}
                         </text>
                       </g>
                     );
                   })}
                 </svg>
-              </div>
 
-              {/* Chart Legend */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-3 text-xs dark:border-white/[0.08]">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#5271FF]" />
-                    Organic Reach &amp; Clicks
-                  </span>
-                  <span className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
-                    <span className="h-0.5 w-4 border-t-2 border-dashed border-emerald-500" />
-                    Verified Effort Score
-                  </span>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-5">
+                    <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#5271FF]" />
+                      Organic Reach &amp; Clicks
+                    </span>
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
+                      Effort Baseline
+                    </span>
+                  </div>
+                  <span>Hover or click any week</span>
                 </div>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Hover or tap any week to inspect
-                </span>
               </div>
-            </div>
 
-            {/* Right 5 cols: Honest Daily +Gain / -Drop Ledger */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-[#FAFBFD] p-5 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#0B1222]">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                    Daily +Gain / -Drop Ledger
+              {/* Clean Hairline +Gain / -Drop Ledger (Zero Nested Boxes or Neon Pills) */}
+              <div className="mt-7 border-t border-slate-200/85 pt-5 dark:border-white/[0.08]">
+                <div className="flex items-center justify-between pb-2">
+                  <h3 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                    Recent +Gain / -Drop Entries ({model.label})
                   </h3>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Last 48h
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Honest drop detection
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                  Logs both organic wins and flagged reach drops so you fix decay immediately.
-                </p>
 
-                <div className="mt-4 space-y-2.5">
-                  {DAILY_LEDGER_ROWS.map((row) => (
+                <div className="divide-y divide-slate-200/80 dark:divide-white/[0.08]">
+                  {model.ledger.map((row) => (
                     <div
                       key={row.id}
-                      className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 transition ${
-                        row.positive
-                          ? "border-slate-200/90 bg-white dark:border-white/[0.08] dark:bg-[#11192E]"
-                          : "border-amber-500/40 bg-amber-50/75 dark:border-amber-500/35 dark:bg-amber-500/[0.08]"
-                      }`}
+                      className="flex items-center justify-between gap-4 py-3.5"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         {row.channel === "GSC" ? (
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#5271FF]/15 text-[#4361EE] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
-                            <Search className="h-4 w-4" aria-hidden="true" />
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-[#4361EE] dark:bg-white/[0.07] dark:text-[#93B4FF]">
+                            <Search className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                         ) : (
-                          <span className="shrink-0">
-                            <SocialBrandIcon channel={row.channel} size={30} />
-                          </span>
+                          <SocialBrandIcon channel={row.channel} size={26} />
                         )}
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
-                              {row.title}
-                            </p>
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                            <span>{row.when}</span>
-                            <span>·</span>
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">
-                              {row.effort}
+                          <p className="truncate text-[13.5px] font-bold text-slate-900 dark:text-white">
+                            {row.title}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            {row.when} ·{" "}
+                            <span
+                              className={
+                                row.positive
+                                  ? "text-slate-600 dark:text-slate-300"
+                                  : "font-semibold text-amber-700 dark:text-amber-300"
+                              }
+                            >
+                              {row.note}
                             </span>
-                            {row.flaggedAlert && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200">
-                                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                                {row.flaggedAlert}
-                              </span>
-                            )}
-                          </div>
+                          </p>
                         </div>
                       </div>
 
                       <span
-                        className={`inline-flex shrink-0 items-center gap-0.5 font-mono text-xs font-extrabold tabular-nums ${
+                        className={`inline-flex shrink-0 items-center gap-0.5 font-mono text-xs font-bold tabular-nums ${
                           row.positive
-                            ? "text-emerald-700 dark:text-emerald-400"
+                            ? "text-slate-900 dark:text-white"
                             : "text-rose-600 dark:text-rose-400"
                         }`}
                       >
                         {row.positive ? (
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
                         ) : (
-                          <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowDownRight className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
                         )}
                         {row.delta}
                       </span>
@@ -538,47 +702,119 @@ export default function HomeGrowthTrackerShowcase() {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Public Proof Website Embed & Verification Bar */}
-          <div className="flex flex-col items-start justify-between gap-4 border-t border-slate-200/90 bg-gradient-to-r from-[#5271FF]/[0.06] via-[#F7F9FC] to-emerald-500/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:px-7 dark:border-white/[0.08] dark:from-[#5271FF]/15 dark:via-[#11192E] dark:to-emerald-500/12">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#5271FF] text-white shadow-sm">
-                <Code2 className="h-4 w-4" aria-hidden="true" />
-              </span>
+            {/* RIGHT 5 COLUMNS: Dedicated Daily Effort & Consistency Ledger (Human-Designed Heatmap) */}
+            <div className="flex flex-col justify-between bg-[#FAFBFD] p-6 sm:p-8 lg:col-span-5 dark:bg-[#0B1120]">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    Publish Live Proof Embeds on Your Own Website
-                  </p>
-                  <span className="rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    Receipt #CA-9F2A
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                  Embed a tamper-evident growth badge &amp; daily chart on your domain via clean{" "}
-                  <code className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[11px] text-slate-800 dark:bg-white/10 dark:text-slate-200">
-                    &lt;iframe&gt;
-                  </code>{" "}
-                  — backed by SHA-256 verified receipts.
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
+                  Daily Effort Ledger · Separate From Reach
                 </p>
-              </div>
-            </div>
+                <h3 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  28-Day Consistency Heatmap
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+                  Tracks real publishing discipline day by day so you see whether traffic moved
+                  because of consistent effort or a cadence gap.
+                </p>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-              <Link
-                href="/studio/growth"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#415FE8]"
-              >
-                <span>Open Growth Tracker</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/social-media-marketing"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-[#5271FF] hover:text-[#4361EE] dark:border-white/15 dark:bg-[#161F35] dark:text-slate-200 dark:hover:border-[#6E8BFF]"
-              >
-                <span>See Live Public Proof</span>
-              </Link>
+                {/* Tactile 4×7 Effort Heatmap Grid */}
+                <div className="mt-6">
+                  <div className="mb-2 grid grid-cols-7 gap-2 text-center font-mono text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                      <span key={`${d}-${i}`}>{d}</span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-2">
+                    {model.heatmap28.map((lvl, idx) => {
+                      const active = hoveredDayIdx === idx;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onMouseEnter={() => setHoveredDayIdx(idx)}
+                          onClick={() => setHoveredDayIdx(idx)}
+                          aria-label={`Day ${idx + 1}: ${HEATMAP_LEVEL_LABELS[lvl]}`}
+                          className={`aspect-square w-full cursor-pointer rounded-lg transition-transform duration-150 ${
+                            HEATMAP_CELL_COLORS[lvl]
+                          } ${
+                            active
+                              ? "scale-105 ring-2 ring-slate-900 ring-offset-2 ring-offset-[#FAFBFD] dark:ring-white dark:ring-offset-[#0B1120]"
+                              : "hover:scale-105"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                    <span className="font-mono font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                      Day {hoveredDayIdx + 1}
+                    </span>
+                    <span>{HEATMAP_LEVEL_LABELS[focusedDayLevel]}</span>
+                  </div>
+                </div>
+
+                {/* Clean Key-Value Effort Summary (Zero Pill Clutter) */}
+                <dl className="mt-6 divide-y divide-slate-200/85 border-t border-slate-200/85 dark:divide-white/[0.08] dark:border-white/[0.08]">
+                  <div className="flex items-center justify-between py-3.5 text-sm">
+                    <dt className="text-slate-500 dark:text-slate-400">Effort Consistency</dt>
+                    <dd className="font-mono font-extrabold tabular-nums text-slate-900 dark:text-white">
+                      {model.effortAvg}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-3.5 text-sm">
+                    <dt className="text-slate-500 dark:text-slate-400">Active Streak</dt>
+                    <dd className="font-mono font-extrabold tabular-nums text-slate-900 dark:text-white">
+                      {model.streakDays} days
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-3.5 text-sm">
+                    <dt className="text-slate-500 dark:text-slate-400">Authority Rank</dt>
+                    <dd className="font-bold text-slate-900 dark:text-white">{model.rankTier}</dd>
+                  </div>
+                  <div className="flex items-center justify-between py-3.5 text-sm">
+                    <dt className="text-slate-500 dark:text-slate-400">Public Proof Receipt</dt>
+                    <dd className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                      SHA-256 · #CA-9F2A
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Clean Public Proof Website Embed Footer */}
+              <div className="mt-6 border-t border-slate-200/85 pt-5 dark:border-white/[0.08]">
+                <div className="flex items-start gap-3">
+                  <Code2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#4361EE] dark:text-[#93B4FF]"
+                    aria-hidden="true"
+                  />
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    <strong className="font-bold text-slate-900 dark:text-white">
+                      Public Website Proof Embed:
+                    </strong>{" "}
+                    Publish a live read-only{" "}
+                    <code className="font-mono text-slate-800 dark:text-slate-200">
+                      &lt;iframe&gt;
+                    </code>{" "}
+                    of your growth ledger directly on your domain.
+                  </p>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/studio/growth"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#415FE8]"
+                  >
+                    <span>Open Growth Tracker</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/social-media-marketing"
+                    className="text-xs font-bold text-slate-700 transition hover:text-[#4361EE] dark:text-slate-300 dark:hover:text-[#93B4FF]"
+                  >
+                    View live public proof →
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>

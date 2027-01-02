@@ -11,11 +11,8 @@ const WhyNotAiChatSection = dynamic(
     ),
   { ssr: true },
 );
-const WorkflowConsolidationSection = dynamic(
-  () =>
-    import("@/features/writer-landing/v2/RealExportAndValueSection").then(
-      (mod) => mod.WorkflowConsolidationSection,
-    ),
+const HomeStudioInteractiveSimulator = dynamic(
+  () => import("@/features/homepage/HomeStudioInteractiveSimulator"),
   { ssr: true },
 );
 const HomeVisualShowcaseBand = dynamic(
@@ -36,12 +33,12 @@ const KeywordCalendarSection = dynamic(
     ),
   { ssr: true },
 );
-const HomeDoItAiSection = dynamic(
-  () => import("@/features/homepage/HomeDoItAiSection"),
-  { ssr: true },
-);
 const HomeTeamFeedShowcase = dynamic(
   () => import("@/features/homepage/HomeTeamFeedShowcase"),
+  { ssr: true },
+);
+const HomeDoItAiSection = dynamic(
+  () => import("@/features/homepage/HomeDoItAiSection"),
   { ssr: true },
 );
 const HomeGrowthTrackerShowcase = dynamic(
@@ -55,21 +52,24 @@ const PromptVaultShowcaseSection = dynamic(
     ),
   { ssr: true },
 );
-const AudiencePersonaCardsSection = dynamic(
+const WorkflowConsolidationSection = dynamic(
   () =>
-    import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
-      (mod) => mod.AudiencePersonaCardsSection,
+    import("@/features/writer-landing/v2/RealExportAndValueSection").then(
+      (mod) => mod.WorkflowConsolidationSection,
     ),
-  { ssr: true },
-);
-const HomeStudioInteractiveSimulator = dynamic(
-  () => import("@/features/homepage/HomeStudioInteractiveSimulator"),
   { ssr: true },
 );
 const HomePricingPreview = dynamic(
   () =>
     import("@/features/homepage/HomeStudioConversionSections").then(
       (mod) => mod.HomePricingPreview,
+    ),
+  { ssr: true },
+);
+const AudiencePersonaCardsSection = dynamic(
+  () =>
+    import("@/features/writer-landing/v2/EditorialFloatingShowcase").then(
+      (mod) => mod.AudiencePersonaCardsSection,
     ),
   { ssr: true },
 );
@@ -91,11 +91,6 @@ const HomeClosing = dynamic(
   { ssr: true },
 );
 
-const belowFoldStyle = (heightPx) => ({
-  contentVisibility: "auto",
-  containIntrinsicSize: `auto ${heightPx}px`,
-});
-
 const STUDIO_COMPARISON_SUMMARY =
   "Connect your website once so Studio learns your real business—unifying SEO audits, brand-personalized authority articles, guided 14+ social workflows, your 22-agent AI team, and daily growth tracking instead of disconnected chat tabs.";
 
@@ -104,13 +99,11 @@ export default function HomePage() {
 
   return (
     <div className="w-full max-w-full overflow-x-clip">
+      {/* 1. Hero */}
       <Hero />
 
-      {/* Studio Photo-Canvas Comparison (Why Studio Beats Generic AI Chat) */}
-      <div
-        style={belowFoldStyle(960)}
-        className="border-b border-slate-200/90 bg-white py-6 dark:border-slate-800/80 dark:bg-[#0B1221]"
-      >
+      {/* 2. Contrast: Why Connected Studio Beats Blank AI Chat */}
+      <div className="border-b border-slate-200/90 bg-white py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#0B1221]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <WhyNotAiChatSection
             variant="studio"
@@ -119,91 +112,61 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Zone 2: Core Creation Engine (4-Stage Studio Loop, 4-Workbench SEO, Guided 14+ Social Studio) */}
-      <div style={belowFoldStyle(1120)}>
-        <HomeVisualShowcaseBand />
-      </div>
+      {/* 3. Interactive Full Studio Sandbox (Elevated High for Immediate Hands-On Proof) */}
+      <HomeStudioInteractiveSimulator />
 
-      {/* Zone 3: Search Visibility & Editorial Planning */}
-      <div
-        style={belowFoldStyle(680)}
-        className="border-b border-slate-200/90 bg-[#F6F8FD] py-6 dark:border-slate-800/80 dark:bg-[#090F1E]"
-      >
+      {/* 4. Core Creation Engine (4-Stage Studio Loop, 4-Workbench SEO, Guided 14+ Social Studio) */}
+      <HomeVisualShowcaseBand />
+
+      {/* 5. Dual-Channel Google SERP & AI Overviews */}
+      <div className="border-b border-slate-200/90 bg-[#F6F8FD] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#090F1E]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SerpAndAiOverviewShowcase />
         </div>
       </div>
 
-      <div
-        style={belowFoldStyle(620)}
-        className="border-b border-slate-200/90 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0B1221]"
-      >
+      {/* 6. Interactive Keyword Research & Editorial Calendar */}
+      <div className="border-b border-slate-200/90 bg-white py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#0B1221]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <KeywordCalendarSection />
         </div>
       </div>
 
-      {/* Zone 4: Your Private 22-Agent AI Marketing Team + On-Demand Studio Copilot */}
-      <div style={belowFoldStyle(780)}>
-        <HomeTeamFeedShowcase />
-      </div>
+      {/* 7. Your Private 22-Agent AI Marketing Team + On-Demand Studio Copilot */}
+      <HomeTeamFeedShowcase />
+      <HomeDoItAiSection />
 
-      <div style={belowFoldStyle(600)}>
-        <HomeDoItAiSection />
-      </div>
+      {/* 8. Unified Growth & Daily Effort Tracker (Per-Platform + 28-Day Effort Heatmap + Public Proof) */}
+      <HomeGrowthTrackerShowcase />
 
-      {/* Zone 5: Proof & Accountability Payoff (Unified Growth & Authority Tracker) */}
-      <div style={belowFoldStyle(820)}>
-        <HomeGrowthTrackerShowcase />
-      </div>
-
-      {/* 950+ Engineered Prompt Vault */}
-      <div
-        style={belowFoldStyle(680)}
-        className="border-b border-slate-200/90 bg-[#F6F8FD] py-6 dark:border-slate-800/80 dark:bg-[#090F1E]"
-      >
+      {/* 9. 950+ Engineered Prompt Vault */}
+      <div className="border-b border-slate-200/90 bg-[#F6F8FD] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#090F1E]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PromptVaultShowcaseSection summary={promptSummary} />
         </div>
       </div>
 
-      {/* Built for Teams, Founders & Agencies */}
-      <div
-        style={belowFoldStyle(560)}
-        className="border-b border-slate-200/90 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0B1221]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <AudiencePersonaCardsSection />
-        </div>
-      </div>
-
-      {/* Interactive Studio-Wide Sandbox Capstone */}
-      <div style={belowFoldStyle(760)}>
-        <HomeStudioInteractiveSimulator />
-      </div>
-
-      {/* Animated 5-to-1 Workflow & Cost Consolidation (Price Anchor Directly Above Pricing) */}
-      <div
-        style={belowFoldStyle(680)}
-        className="border-b border-slate-200/90 bg-[#F6F8FD] py-4 dark:border-slate-800/80 dark:bg-[#090F1E]"
-      >
+      {/* 10. Animated 5-to-1 Workflow & Cost Consolidation (Price Anchor Directly Above Pricing) */}
+      <div className="border-b border-slate-200/90 bg-white py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#0B1221]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <WorkflowConsolidationSection />
         </div>
       </div>
 
-      <div style={belowFoldStyle(640)}>
-        <HomePricingPreview />
+      {/* 11. Transparent Pricing */}
+      <HomePricingPreview />
+
+      {/* 12. Built for Businesses, Teams & Creators (Positioned Near Bottom Before Founder & FAQ) */}
+      <div className="border-b border-slate-200/90 bg-[#F6F8FD] py-16 sm:py-24 dark:border-slate-800/80 dark:bg-[#090F1E]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <AudiencePersonaCardsSection />
+        </div>
       </div>
-      <div style={belowFoldStyle(520)}>
-        <HomeFounder />
-      </div>
-      <div style={belowFoldStyle(560)}>
-        <HomeStudioFaq />
-      </div>
-      <div style={belowFoldStyle(460)}>
-        <HomeClosing />
-      </div>
+
+      {/* 13. Founder, FAQ & Closing */}
+      <HomeFounder />
+      <HomeStudioFaq />
+      <HomeClosing />
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function HomePricingPreview() {
     <section
       id="pricing-preview"
       aria-labelledby="pricing-preview-title"
-      className="border-b border-slate-200/90 bg-white py-16 sm:py-22 dark:border-slate-800/80 dark:bg-[#0D1426]"
+      className="border-b border-slate-200/90 bg-white py-20 sm:py-24 dark:border-slate-800/80 dark:bg-[#0D1426]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
@@ -201,7 +201,7 @@ export function HomeStudioFaq() {
     <section
       id="studio-faq"
       aria-labelledby="studio-faq-title"
-      className="border-b border-slate-200/90 bg-[#F6F8FD] py-16 sm:py-22 dark:border-slate-800/80 dark:bg-[#090F1E]"
+      className="border-b border-slate-200/90 bg-[#F6F8FD] py-20 sm:py-24 dark:border-slate-800/80 dark:bg-[#090F1E]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">

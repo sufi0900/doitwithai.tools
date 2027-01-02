@@ -151,22 +151,27 @@ const DISCONNECTED_TOOLS = [
 
 const UNIFIED_CAPABILITIES = [
   {
+    icon: FileText,
     title: "Brand-Personalized AI Writer",
     detail: "25 E-E-A-T articles/mo synced to your Brand DNA & sitemap",
   },
   {
+    icon: Search,
     title: "Live Google SERP & Keyword Briefs",
     detail: "Real-time competitor headings, entities & content scoring",
   },
   {
+    icon: ImageIcon,
     title: "Custom AI Visuals & Cover Banners",
     detail: "75 inline visuals + 1200×630 Discover covers generated in-flow",
   },
   {
+    icon: Share2,
     title: "Guided 14+ Social Studio + Direct OAuth",
     detail: "Platform DNA rules, media-gated briefs, 8-channel OAuth publish & copy-native playbooks",
   },
   {
+    icon: BarChart3,
     title: "22-Agent AI Team, Audits & Daily Growth Tracker",
     detail: "Proactive site briefs, GSC + social gain/drop tracking, SEO audits & 1-click WordPress",
   },
@@ -330,7 +335,7 @@ export function WorkflowConsolidationSection() {
                         {tool.tag} · {tool.example}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 font-mono text-sm font-bold tabular-nums text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300">
+                    <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-slate-500 dark:text-slate-400">
                       {tool.monthlyCost}
                     </span>
                   </div>
@@ -348,10 +353,10 @@ export function WorkflowConsolidationSection() {
             );
           })}
 
-          {/* Stacked Monthly Cost Summary Bar */}
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-50/90 px-4 py-3.5 dark:border-rose-500/25 dark:bg-rose-950/30">
+          {/* Stacked Monthly Cost Summary Bar (Calm Editorial Invoice Style) */}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/95 bg-slate-50/90 px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#0B1222]">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Typical 5-Tool Content Stack
               </p>
               <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">
@@ -359,10 +364,10 @@ export function WorkflowConsolidationSection() {
               </p>
             </div>
             <div className="text-right">
-              <p className="font-mono text-xl font-extrabold tabular-nums text-rose-700 line-through decoration-rose-500/75 decoration-2 dark:text-rose-300">
+              <p className="font-mono text-xl font-extrabold tabular-nums text-slate-900 line-through decoration-rose-500/80 decoration-2 dark:text-white">
                 ~$172/mo
               </p>
-              <p className="font-mono text-xs font-semibold text-rose-600/90 dark:text-rose-400">
+              <p className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
                 ~$2,064 / year
               </p>
             </div>
@@ -442,74 +447,76 @@ export function WorkflowConsolidationSection() {
                 className="pointer-events-none absolute -bottom-16 -left-12 h-52 w-52 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-400/15"
               />
 
-              {/* Top Section: Brand Title + Clean Integrated Price Hero */}
+              {/* Top Section: Brand Title + Clean Editorial Price Hero (Zero Neon Pill Clutter) */}
               <div className="relative z-10">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#5271FF] to-[#3B5BDB] text-white shadow-md shadow-[#5271FF]/30">
-                      <Sparkles className="h-5 w-5" aria-hidden="true" />
+                      <Layers className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div>
                       <h3 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                         Do It With AI Studio
                       </h3>
-                      <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                      <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
                         All 5 workflows unified in one login
                       </p>
                     </div>
                   </div>
 
-                  <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
                     Save ~$153/mo
                   </span>
                 </div>
 
                 {/* Integrated Price Row */}
-                <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/90 pb-5 dark:border-slate-800">
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/90 pb-5 dark:border-white/[0.08]">
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                    <span className="text-4xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white sm:text-5xl">
                       $19
                     </span>
                     <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                       /month on Pro
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-slate-300/90 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                      Start free at $0/mo
-                    </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                      89% lower cost
-                    </span>
+                  <div className="text-right text-xs">
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      89% lower monthly bill
+                    </p>
+                    <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                      Start free forever at $0/mo
+                    </p>
                   </div>
                 </div>
 
-                {/* Clean 1-to-1 Unified Capabilities Checklist */}
-                <ul className="mt-5 space-y-3">
-                  {UNIFIED_CAPABILITIES.map((item) => (
-                    <li
-                      key={item.title}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 dark:border-slate-800/90 dark:bg-slate-900/60"
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        <div>
-                          <p className="text-[14px] font-bold leading-snug text-slate-900 dark:text-white">
-                            {item.title}
-                          </p>
-                          <p className="mt-0.5 text-[13px] leading-snug text-slate-600 dark:text-slate-300">
-                            {item.detail}
-                          </p>
+                {/* Clean 1-to-1 Unified Capabilities List (Bespoke Domain Icons + Clean Hairlines — Zero Green Pill Spam) */}
+                <ul className="mt-2 divide-y divide-slate-200/80 dark:divide-white/[0.08]">
+                  {UNIFIED_CAPABILITIES.map((item) => {
+                    const CapIcon = item.icon;
+                    return (
+                      <li
+                        key={item.title}
+                        className="flex items-start justify-between gap-4 py-3.5"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200/90 bg-slate-50 text-[#4361EE] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#93B4FF]">
+                            <CapIcon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <div>
+                            <p className="text-[14px] font-bold leading-snug text-slate-900 dark:text-white">
+                              {item.title}
+                            </p>
+                            <p className="mt-0.5 text-[13px] leading-snug text-slate-600 dark:text-slate-400">
+                              {item.detail}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <span className="mt-0.5 shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                        Included
-                      </span>
-                    </li>
-                  ))}
+                        <span className="mt-1 shrink-0 font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">
+                          Included
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 

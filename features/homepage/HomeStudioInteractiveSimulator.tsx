@@ -140,7 +140,7 @@ export default function HomeStudioInteractiveSimulator() {
     <section
       id="studio-simulator"
       aria-labelledby="studio-simulator-heading"
-      className="border-b border-slate-200/90 bg-[#F6F8FD] py-16 sm:py-22 dark:border-slate-800/80 dark:bg-[#090F1E]"
+      className="border-b border-slate-200/90 bg-[#F6F8FD] py-20 sm:py-24 dark:border-slate-800/80 dark:bg-[#090F1E]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Section Header */}

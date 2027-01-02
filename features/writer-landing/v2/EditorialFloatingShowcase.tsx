@@ -1,5 +1,7 @@
 import React from "react";
-import { Briefcase, Building2, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Briefcase, Building2, UserCheck } from "lucide-react";
+import { TeammateAvatar } from "@/features/studio/ui/TeammateAvatar";
 
 const MARQUEE_PLATFORMS = [
   {
@@ -90,22 +92,46 @@ const AUDIENCE_CARDS = [
     icon: Building2,
     tag: "Agencies",
     role: "SEO Teams & Agencies",
-    subtitle: "Isolated Brand DNA, synced sitemaps & client-ready E-E-A-T drafts across every domain.",
-    image: "/images/writer-landing/built-for-agencies.jpg",
+    subtitle:
+      "Run up to 15 isolated client workspaces with separate Brand DNA, Knowledge Vaults, and 22-agent AI teams.",
+    highlights: [
+      "15 isolated client domains & sitemaps",
+      "Per-client Brand Knowledge Vault & RAG",
+      "Embeddable SHA-256 growth proof widgets",
+    ],
+    ctaLabel: "Explore Agency scale",
+    ctaHref: "/pricing",
+    avatarKey: "chief",
   },
   {
     icon: Briefcase,
     tag: "Founders",
     role: "SaaS & Startup Founders",
-    subtitle: "Product-led guides shaped by your real insights, built to rank and convert buyers.",
-    image: "/images/writer-landing/built-for-founders.jpg",
+    subtitle:
+      "Turn lived founder expertise into search-winning articles and platform-native social posts without hiring a 5-person team.",
+    highlights: [
+      "60-second voice Expert Interviews",
+      "Guided 14+ social studio & OAuth publish",
+      "Daily Search Console & social gain/drop alerts",
+    ],
+    ctaLabel: "Open Studio Free",
+    ctaHref: "/studio",
+    avatarKey: "spark",
   },
   {
     icon: UserCheck,
     tag: "Publishers",
     role: "Creators & Niche Publishers",
-    subtitle: "Publish deep-dive guides with custom visuals, citations & Human-Reviewed authority.",
-    image: "/images/writer-landing/built-for-publishers.jpg",
+    subtitle:
+      "Ship deep, claim-verified pillar guides with bespoke visuals, clean WordPress Gutenberg blocks, and consistent daily reach.",
+    highlights: [
+      "1-click WordPress Gutenberg & media sync",
+      "Editable vector infographics & 1200×630 covers",
+      "Auto-drafted Brand DNA Email Newsletters",
+    ],
+    ctaLabel: "Try AI Content Writer",
+    ctaHref: "/ai-content-writer",
+    avatarKey: "quill",
   },
 ];
 
@@ -175,53 +201,76 @@ export function SearchSurfacesMarqueeSection() {
 
 export function AudiencePersonaCardsSection() {
   return (
-    <section aria-labelledby="audience-heading" className="py-4 sm:py-6">
+    <section aria-labelledby="audience-heading" className="py-2">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4361EE] dark:text-[#93B4FF]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
           Who Publishes With Studio
         </p>
         <h2
           id="audience-heading"
-          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+          className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
         >
           Built for businesses, teams, and creators who publish to grow
         </h2>
-        <p className="mt-2 text-sm text-slate-700 dark:text-slate-400">
-          Whether you manage one flagship site or twenty client domains, Studio adapts to your Brand
-          DNA and editorial standards.
+        <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+          Whether you run one flagship brand or fifteen client domains, Studio adapts to your exact
+          voice, publishing stack, and growth goals.
         </p>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {AUDIENCE_CARDS.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.role}
-              className="group relative h-[320px] overflow-hidden rounded-2xl border border-slate-300/90 bg-slate-900 shadow-lg dark:border-slate-800"
+              className="group flex flex-col justify-between rounded-[24px] border border-slate-200/95 bg-white p-6 shadow-[0_14px_38px_-22px_rgba(15,23,42,0.16)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#0E1525] dark:shadow-none dark:hover:border-white/[0.16]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={card.image}
-                alt={card.role}
-                loading="lazy"
-                className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/10"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
-                  <Icon className="h-3 w-3" />
-                  {card.tag}
-                </span>
-                <h3 className="mt-2.5 text-lg font-extrabold leading-snug tracking-tight text-white">
-                  {card.role}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-200/90">
+              <div>
+                {/* Crisp SaaS Persona Header (Illustrated Persona Avatar + Role) */}
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <TeammateAvatar avatarKey={card.avatarKey} name={card.role} size="lg" />
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#4361EE] dark:text-[#93B4FF]">
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {card.tag}
+                      </span>
+                      <h3 className="mt-0.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        {card.role}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   {card.subtitle}
                 </p>
+
+                {/* Clean Hairline Deliverables List (Zero Green Checkmark Spam) */}
+                <ul className="mt-5 divide-y divide-slate-200/80 border-t border-slate-200/80 dark:divide-white/[0.08] dark:border-white/[0.08]">
+                  {card.highlights.map((item, idx) => (
+                    <li
+                      key={item}
+                      className="flex items-center gap-3 py-3 text-[13px] font-medium text-slate-700 dark:text-slate-200"
+                    >
+                      <span className="font-mono text-xs font-bold text-slate-400 dark:text-slate-500">
+                        0{idx + 1}
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-4 border-t border-slate-200/80 pt-4 dark:border-white/[0.08]">
+                <Link
+                  href={card.ctaHref}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4361EE] transition group-hover:gap-2 dark:text-[#93B4FF]"
+                >
+                  <span>{card.ctaLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           );
