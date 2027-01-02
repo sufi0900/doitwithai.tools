@@ -6,10 +6,9 @@ import {
   ArrowRight,
   FilePenLine,
   Globe,
-  KeyRound,
-  Layers,
   Share2,
-  ShieldCheck,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -26,11 +25,11 @@ interface PipelineNode {
 }
 
 const PIPELINE_NODES: PipelineNode[] = [
-  { label: "Website DNA", sub: "Sitemap + GSC", href: "#suite-explorer", icon: Globe },
-  { label: "Keywords", sub: "Net-New Diff", href: "#keyword-research", icon: KeyRound },
-  { label: "AI Writer", sub: "Draft + SVG", href: "#content-writer", icon: FilePenLine },
-  { label: "10 Channels", sub: "Social + Email", href: "#social-studio", icon: Share2 },
-  { label: "WP & Audits", sub: "1-Click Live", href: "#integrations", icon: ShieldCheck },
+  { label: "Brand DNA & Vault", sub: "RAG + Sitemap", href: "#suite-explorer", icon: Globe },
+  { label: "Keywords & Writer", sub: "60s Proof + SVG", href: "#content-writer", icon: FilePenLine },
+  { label: "Guided 14+ Social", sub: "8 OAuth + 6 Copy", href: "#social-studio", icon: Share2 },
+  { label: "22-Agent AI Team", sub: "Private Feed OS", href: "#team-growth", icon: Users },
+  { label: "Growth & Audits", sub: "GSC + SHA-256", href: "#seo-workbenches", icon: TrendingUp },
 ];
 
 export function StudioFeaturesHero() {
@@ -43,25 +42,21 @@ export function StudioFeaturesHero() {
           <span aria-current="page">Studio Features</span>
         </nav>
 
-        <div className="mx-auto mt-5 max-w-4xl text-center sm:mt-6">
-          <span className={s.eyebrowPill}>
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5271FF] opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5271FF]" />
-            </span>
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Do It With AI Studio · Complete Platform Architecture</span>
-          </span>
+        <div className="mx-auto mt-6 max-w-4xl text-center sm:mt-8">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
+            Do It With AI Studio · 2027 Authority OS Architecture
+          </p>
 
-          <h1 id="studio-features-title" className={`${s.heroTitle} mt-4`}>
-            One Connected AI SEO Studio From{" "}
-            <span className={s.heroAccent}>Research to Multi-Channel Growth</span>
+          <h1 id="studio-features-title" className={`${s.heroTitle} mt-3`}>
+            One Connected AI SEO &amp; Social Studio From{" "}
+            <span className={s.heroAccent}>Research to Verified Growth</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-[17px] dark:text-slate-300">
-            Connect your website once so every module—keyword research, content writing,
-            infographics, 10 social channels, WordPress publishing, and live SEO audits—works from
-            your real brand voice and live site data.
+            Connect your website and Brand Knowledge Vault once so every module—keyword research,
+            claim-verified writing, Guided 14+ Social Studio, your 22-specialist AI Team Feed,
+            daily GSC + social Growth Tracking, and live SEO audits—works from one real source of
+            truth.
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
@@ -90,10 +85,10 @@ export function StudioFeaturesHero() {
           </div>
         </div>
 
-        {/* Animated Connected Ecosystem Pipeline */}
+        {/* Connected Ecosystem Pipeline */}
         <div className="mx-auto mt-10 max-w-5xl">
           <div className={`${s.surfaceCard} relative rounded-2xl p-4 backdrop-blur-md sm:p-5`}>
-            {/* Desktop 60fps Animated SVG Backbone */}
+            {/* Desktop SVG Backbone */}
             <div
               className="pointer-events-none absolute inset-x-14 top-1/2 hidden -translate-y-1/2 lg:block"
               aria-hidden="true"
@@ -129,7 +124,7 @@ export function StudioFeaturesHero() {
                   <a
                     key={node.label}
                     href={node.href}
-                    className="group flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/60 hover:shadow-[0_10px_24px_-12px_rgba(82,113,255,0.35)] dark:border-slate-800 dark:bg-[#0F172A] dark:hover:border-[#7c9aff]/60"
+                    className="group flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/60 hover:shadow-[0_10px_24px_-12px_rgba(82,113,255,0.35)] dark:border-slate-800 dark:bg-[#0B1222] dark:hover:border-[#7c9aff]/60"
                   >
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#5271FF]/10 text-[#4361EE] transition-colors duration-200 group-hover:bg-[#5271FF] group-hover:text-white dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
                       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -138,7 +133,7 @@ export function StudioFeaturesHero() {
                       <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
                         {idx + 1}. {node.label}
                       </p>
-                      <p className="mt-0.5 truncate font-mono text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 truncate font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         {node.sub}
                       </p>
                     </div>
@@ -160,7 +155,7 @@ export function StudioFeaturesHero() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#5271FF]/70 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
               />
-              <p className="font-mono text-2xl font-extrabold tracking-tight text-[#5271FF] tabular-nums dark:text-[#7c9aff]">
+              <p className="font-mono text-2xl font-extrabold tracking-tight text-[#4361EE] tabular-nums dark:text-[#93B4FF]">
                 {stat.value}
               </p>
               <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -251,7 +246,7 @@ export function StudioFeaturesSectionNav() {
       <div className="h-[2px] w-full bg-transparent" aria-hidden="true">
         <div
           style={{ width: `${scrollProgress}%` }}
-          className="h-full bg-gradient-to-r from-[#5271FF] via-[#4361EE] to-[#0EA5E9] transition-[width] duration-150 ease-out"
+          className="h-full bg-[#5271FF] transition-[width] duration-150 ease-out"
         />
       </div>
     </div>

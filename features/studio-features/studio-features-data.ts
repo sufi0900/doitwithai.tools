@@ -1,4 +1,17 @@
-import type { StudioSocialChannelId } from "@/lib/studio/social-infographic-bridge";
+export type FeaturesSocialChannelId =
+  | "LinkedIn"
+  | "Pinterest"
+  | "Instagram"
+  | "YouTube"
+  | "TikTok"
+  | "Substack"
+  | "X"
+  | "Threads"
+  | "Facebook"
+  | "Bluesky"
+  | "Medium"
+  | "Reddit"
+  | "Quora";
 
 export interface FeatureJumpItem {
   id: string;
@@ -21,13 +34,13 @@ export interface StudioExplorerTab {
 }
 
 export interface SocialPlatformFeature {
-  id: StudioSocialChannelId;
+  id: FeaturesSocialChannelId;
   name: string;
   studioTitle: string;
-  category: "visual" | "video" | "community";
+  category: "visual" | "video" | "editorial";
   aspectLabel: string;
   formatTag: string;
-  directPublish?: "text-image" | "video";
+  publishMode: "oauth-text-image" | "oauth-video" | "copy-native";
   summary: string;
   deliverables: string[];
   href: string;
@@ -65,43 +78,44 @@ export interface FeatureFaqItem {
 }
 
 export const STUDIO_JUMP_ITEMS: FeatureJumpItem[] = [
-  { id: "suite-explorer", label: "Studio Architecture", shortLabel: "Architecture", count: "11 Modules" },
+  { id: "suite-explorer", label: "Studio Architecture", shortLabel: "Architecture", count: "14 Modules" },
   { id: "keyword-research", label: "Keyword Research", shortLabel: "Keywords", count: "Sitemap Diff" },
   { id: "content-writer", label: "Content Writer", shortLabel: "Writer & Visuals", count: "Editor + SVG" },
   { id: "integrations", label: "WordPress & GSC", shortLabel: "WP & GSC", count: "1-Click Sync" },
-  { id: "social-studio", label: "Social & Video Studio", shortLabel: "10 Channels", count: "10 Platforms" },
+  { id: "social-studio", label: "Guided 14+ Social", shortLabel: "14+ Socials", count: "8 OAuth + 6 Copy" },
+  { id: "team-growth", label: "22-Agent Team & Growth", shortLabel: "Team & Growth", count: "22 Agents + GSC" },
   { id: "seo-workbenches", label: "SEO Workbenches", shortLabel: "SEO Audits", count: "On / Tech / Off" },
   { id: "workspace-ops", label: "Planner, Vault & Copilot", shortLabel: "Ops & Tools", count: "950+ Prompts" },
 ];
 
 export const STUDIO_PROOF_STATS = [
-  { value: "11", label: "Connected Studio Modules" },
-  { value: "10", label: "Native Social & Video Channels" },
-  { value: "SVG", label: "Editable Infographic Studio" },
+  { value: "14", label: "Connected Studio Modules" },
+  { value: "14+", label: "Guided Social & Video Channels" },
+  { value: "22", label: "Private AI Marketing Specialists" },
   { value: "36+", label: "Live On-Page SEO & GEO Signals" },
-  { value: "50+", label: "Publishing & Directive Languages" },
+  { value: "50+", label: "Publishing Languages (Full RTL)" },
 ];
 
 export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "brand-dna",
     badge: "Foundation",
-    title: "Overview, Brand DNA, Knowledge Vault & Search Console Sync",
+    title: "Brand DNA, Knowledge Vault (RAG) & Search Console",
     tagline: "Connect your website and upload your brand proof once so every Studio module stays grounded.",
     description:
-      "Studio scans your domain to capture Brand DNA, indexes your XML sitemap, connects Google Search Console OAuth, and hosts your per-site Brand Knowledge Vault (PDFs, DOCX, URLs, YouTube transcripts, always-on editorial rules, and Vision proof images) powered by Selective Hybrid RAG.",
+      "Studio scans your domain to capture Brand DNA, indexes your XML sitemap, connects Google Search Console OAuth, and hosts your per-site Brand Knowledge Vault (browser-parsed PDFs, DOCX, URLs, YouTube transcripts, always-on editorial rules, and Vision proof images) powered by Selective Hybrid RAG.",
     href: "/studio/overview",
     ctaLabel: "Open Overview & Brand Vault",
     highlights: [
       "Per-site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images)",
-      "Selective Hybrid RAG (pgvector + Postgres FTS) pulls only matching section facts with zero bloat",
-      "Automatic Brand DNA, logo, Author Profile & XML Sitemap sync per connected domain",
-      "Google Search Console OAuth sync for real queries, clicks, CTR & cannibalization checks",
+      "Selective Hybrid RAG (pgvector + Postgres FTS) retrieves only exact matching chunks with zero bloat",
+      "Automatic Brand DNA, Author Profile & XML Sitemap sync per connected domain",
+      "Google Search Console OAuth sync for real queries, clicks, CTR & cannibalization guards",
     ],
     workflowSteps: [
       { label: "1. Connect Domain", detail: "Enter your URL or connect Google Search Console OAuth." },
       { label: "2. Load Brand Vault", detail: "Upload PDFs, case studies, YouTube links, rules, and proof charts." },
-      { label: "3. Selective RAG", detail: "Writer, Social, Newsletters & Copilot retrieve only exact topic matches." },
+      { label: "3. Selective RAG", detail: "Writer, Social, Team Feed & Copilot pull only exact topic matches." },
     ],
     metrics: [
       { label: "Retrieval", value: "Hybrid RAG" },
@@ -112,22 +126,22 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   {
     id: "keywords",
     badge: "Discovery",
-    title: "Keyword Research & Topic Clusters",
+    title: "Keyword Research & Cannibalization-Free Clusters",
     tagline: "Uncover net-new search opportunities checked against every URL already on your site.",
     description:
-      "Stop publishing duplicate articles that compete against yourself. Studio compares every generated or pasted keyword against your synced sitemap, groups opportunities into semantic clusters with search intent and funnel stage, and sends winners directly to Content Writer or Social Studio in one click.",
+      "Stop publishing duplicate articles that compete against yourself. Studio compares every generated or pasted keyword against your synced sitemap, groups opportunities into semantic clusters with search intent and funnel stage, and sends winners directly to Content Writer or Guided Social Studio.",
     href: "/studio/keywords",
     ctaLabel: "Open Keyword Research",
     highlights: [
       "Sitemap-aware cannibalization detection (Net-New vs. Existing Overlap)",
       "Semantic topic clustering with Search Intent, KD estimate, and TOFU/MOFU/BOFU tags",
       "Seed-angle ideation plus bulk Manual Paste keyword import",
-      "1-click handoff to Content Writer or direct multi-channel Social Post generation",
+      "Direct handoff to Content Writer or Guided 14+ Social Studio",
     ],
     workflowSteps: [
       { label: "1. Generate or Paste", detail: "Use Seed Angles or paste your own keyword list." },
       { label: "2. Deduplicate", detail: "Filter by Cluster, Intent, and Net-New sitemap status." },
-      { label: "3. Ship to Studio", detail: "Draft a full article or generate social posts directly." },
+      { label: "3. Route to Studio", detail: "Draft a full authority guide or start a grounded social campaign." },
     ],
     metrics: [
       { label: "Overlap Guard", value: "Sitemap Diff" },
@@ -141,18 +155,18 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "Authority-First AI Content Writer & Visual Studio",
     tagline: "Human-backed, claim-verified long-form articles built for Google Search, AI Overviews, and leads.",
     description:
-      "Draft publication-ready articles grounded in your Brand DNA, Selective Hybrid RAG Brand Knowledge Vault, 60-Second Voice-to-Text Expert Interview, Information Gain Gap Matrix, single-placement Vision proof images, deterministic Claim Verification Audit, and 1-Click WordPress Gutenberg publishing.",
+      "Draft publication-ready articles grounded in your Brand DNA, Brand Knowledge Vault, 60-Second Voice-to-Text Expert Interview, Information Gain Gap Matrix, single-placement Vision proof images, deterministic Claim Verification Audit, auto-drafted Email Newsletters, and 1-Click WordPress Gutenberg publishing.",
     href: "/studio/writer",
     ctaLabel: "Open Content Writer",
     highlights: [
       "60-Second Voice-to-Text Expert Interview & Per-Article Proof Attachments (1-click save to Vault)",
       "Information Gain Gap Matrix + Live Google SERP competitor analysis on Pro & Agency",
       "Deterministic Exact-Number Claim Verification Audit + Single-Placement Vision Proof Images",
-      "1-Click WordPress Gutenberg Publishing (Draft or Live) + Editable SVG Infographics & AI Photos",
+      "1-Click WordPress Gutenberg Publishing (Draft or Live) + Automatic Section SVG Infographics & AI Photos",
     ],
     workflowSteps: [
       { label: "1. Interview & Proof", detail: "Answer 60-sec expert prompts or attach PDFs, URLs, videos & charts." },
-      { label: "2. Selective RAG Draft", detail: "Generate grounded copy with real sitemap links, proof images & CTAs." },
+      { label: "2. Grounded Draft", detail: "Write with real sitemap links, section SVGs, proof images & CTAs." },
       { label: "3. Verify & Publish", detail: "Pass Claim Verification Audit, then publish 1-Click to WordPress." },
     ],
     metrics: [
@@ -163,35 +177,87 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
   },
   {
     id: "social-email",
-    badge: "Distribution",
-    title: "10-Channel Social Studio + 1-Click Direct Publishing",
-    tagline: "Turn one article or keyword into platform-native campaigns—and publish live to 8 connected social accounts in 1 click.",
+    badge: "Guided Distribution",
+    title: "Guided 14+ Social & Video Strategist Studio",
+    tagline: "Replace generic 1-click AI spam with 3-stage platform playbooks, media gates, and 8-channel Direct OAuth publishing.",
     description:
-      "Repurpose any finished article—or start from a single keyword—into tailored copy, scripts, carousels, tall pins, and infographics for 10 social & video workspaces plus Email Newsletters. Connect Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok once to publish posts, infographics, and MP4 vertical videos directly from Studio.",
+      "Every social channel enforces its own 2027 algorithm playbook through a 3-stage workflow—Platform DNA & Audit, Grounded Post Idea Cards, and Authority Composer—with media-gated visual/video blueprints, Neutral CA/PCA effort scoring, 8 Direct OAuth integrations, 6 Copy-Native playbooks, and auto-drafted Email Newsletters.",
     href: "/studio/social",
-    ctaLabel: "Open Social & Video Studio",
+    ctaLabel: "Open Guided Social Studio",
     highlights: [
-      "Direct 1-Click Publishing to 8 connected platforms (Meta FB & IG, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok)",
-      "10 dedicated social & video workspaces with native aspect ratios (4:5, 16:9, 2:3, 9:16)",
-      "Direct vertical MP4 video uploads for YouTube Shorts & TikTok unlocked on Pro and Agency",
-      "Dedicated Email Newsletter Studio with HTML export plus crisp PNG/SVG/ZIP visual packs",
+      "3-Stage Guided Flow: 01 Platform DNA & Audit -> 02 Grounded Idea Cards -> 03 Authority Composer",
+      "8 Direct OAuth Channels (LinkedIn, Instagram, Facebook, Threads, Pinterest, Bluesky, YouTube Shorts & TikTok)",
+      "6 Copy-Native Playbooks (Substack, Medium, X, Reddit, Quora) + Auto-Drafted Email Newsletters",
+      "Media-Gated Visual & Video Blueprints plus Grit Miner Neutral CA/PCA effort scoring",
     ],
     workflowSteps: [
-      { label: "1. Connect Channels", detail: "Link WordPress and up to 8 social accounts once under Integrations." },
-      { label: "2. Tailor Per Channel", detail: "Generate platform-native copy, scripts, and custom infographics." },
-      { label: "3. Publish in 1 Click", detail: "Push live directly to your connected accounts or export PNG/SVG/HTML." },
+      { label: "1. Platform DNA", detail: "Lock channel positioning, visual rules, and connected OAuth status." },
+      { label: "2. Idea Cards", detail: "Pick grounded angles tied to your published pages and Brand Vault." },
+      { label: "3. Gate & Ship", detail: "Pass Visual/Proof gates and publish via Direct OAuth or Copy-Native." },
     ],
     metrics: [
-      { label: "Direct Publish", value: "8 Live APIs" },
-      { label: "Workspaces", value: "10 + Email" },
-      { label: "Video Upload", value: "Shorts/TikTok" },
+      { label: "Direct OAuth", value: "8 Live APIs" },
+      { label: "Playbooks", value: "14+ Channels" },
+      { label: "Email Digest", value: "Auto-Drafted" },
+    ],
+  },
+  {
+    id: "team-feed",
+    badge: "AI Team OS",
+    title: "Private 22-Specialist AI Marketing Team News Feed",
+    tagline: "A dedicated per-website news feed where 22 specialized AI teammates monitor SEO, social, and brand authority.",
+    description:
+      "Each connected domain gets its own private AI marketing team feed. Twenty-two specialists wake up on staggered schedules to surface concrete striking-distance briefs, platform-native content plays, and peer synergy threads inside Concept B 3D visual-first social cards—strictly gated to your plan's active channels.",
+    href: "/studio/feed",
+    ctaLabel: "Open AI Team News Feed",
+    highlights: [
+      "22 specialized marketing, SEO, social & editorial teammates with illustrated TeammateAvatar personas",
+      "Concept B 3D visual-first vertical social cards with sensitivity gradients and peer synergy comments",
+      "Unified Free (2) / Starter (3) / Pro & Agency (All) active-channel backend & frontend gating",
+      "Zero cross-domain bleed—each connected website maintains its own isolated private feed",
+    ],
+    workflowSteps: [
+      { label: "1. Activate Channels", detail: "Select active platforms for your site; inactive ones stay 100% idle." },
+      { label: "2. Daily Briefs", detail: "Specialists drop actionable alerts, hooks & peer-reviewed angles." },
+      { label: "3. Act in 1 Click", detail: "Send any specialist card straight to Writer or Guided Social Studio." },
+    ],
+    metrics: [
+      { label: "Specialists", value: "22 Agents" },
+      { label: "Isolation", value: "Per-Website" },
+      { label: "Channel Gate", value: "Backend Synced" },
+    ],
+  },
+  {
+    id: "growth-tracker",
+    badge: "Verifiable Proof",
+    title: "Unified Growth Tracker & SHA-256 Public Embeds",
+    tagline: "Track Google Search Console and 14 social platforms in one daily +Gain/-Drop ledger with verifiable public proof.",
+    description:
+      "Measure whether your daily publishing effort actually compounds. Growth Tracker logs daily GSC clicks, impressions, and social consistency across 14 channels with Rank Tiers, 28-day consistency heatmaps, automated daily Cron sync, and 4-channel SHA-256 cryptographically verifiable website embeds.",
+    href: "/studio/growth",
+    ctaLabel: "Open Growth Tracker",
+    highlights: [
+      "Unified GSC + 14-platform daily +Gain / -Drop delta ledger inside Studio",
+      "28-Day Consistency Heatmap & Effort-vs-Growth correlation chart",
+      "4-channel SHA-256 verifiable website embed pipeline (zero API credential exposure)",
+      "Automated daily Cron sync & public authority Rank Tiers",
+    ],
+    workflowSteps: [
+      { label: "1. Connect GSC & Socials", detail: "Link Search Console and active channels once per workspace." },
+      { label: "2. Track Daily Deltas", detail: "Review daily +Gain / -Drop logs and 28-day consistency streaks." },
+      { label: "3. Embed Live Proof", detail: "Publish SHA-256 verified growth badges on your own website." },
+    ],
+    metrics: [
+      { label: "Sources", value: "GSC + 14 Socials" },
+      { label: "Integrity", value: "SHA-256 Proof" },
+      { label: "Cadence", value: "Daily Cron" },
     ],
   },
   {
     id: "seo-workbenches",
     badge: "Live Audits",
     title: "On-Page, Technical & Off-Page SEO Workbenches",
-    tagline: "Three dedicated audit workbenches locked to your domain with auto-saved history.",
+    tagline: "Three dedicated audit workbenches locked to your domain with auto-saved snapshot history.",
     description:
       "Diagnose real live URLs across 36+ On-Page SEO/AEO/GEO signals, Mobile & Desktop Core Web Vitals, AI bot crawlability, JSON-LD schema validity, domain authority gaps, linkability opportunities, and PR/outreach campaigns—all inside one connected Studio.",
     href: "/studio/on-page",
@@ -219,13 +285,13 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     title: "Editorial Planner, Prompt Vault & DoIt AI Copilot",
     tagline: "Coordinate your publishing calendar, reusable prompts, and brand-aware AI strategist.",
     description:
-      "Keep every article and social campaign organized on a visual Editorial Planner, launch customizable variable-driven prompts from the 950+ Prompt Vault, and consult DoIt AI—your Brand Strategist copilot grounded in your active site's Brand DNA and sitemap.",
+      "Keep every article and social campaign organized on a visual Editorial Planner, launch customizable variable-driven prompts from the 950+ Prompt Vault, and consult DoIt AI—your Brand Strategist copilot grounded in your active site's Brand DNA, Knowledge Vault, and sitemap.",
     href: "/studio/planner",
     ctaLabel: "Open Editorial Planner",
     highlights: [
-      "Visual Editorial Calendar synced with articles, statuses, and social campaigns",
+      "Visual Editorial Calendar synced with articles, statuses, and guided social rollouts",
       "950+ curated SEO, AEO, GEO, writing, and video prompts with editable {{variables}}",
-      "DoIt AI Brand Strategist grounded in your connected website and sitemap URLs",
+      "DoIt AI Brand Strategist grounded in your connected website, Brand Vault & sitemap URLs",
       "Instant access to 100+ free browser utilities and downloadable offline .ZIP packs",
     ],
     workflowSteps: [
@@ -236,186 +302,240 @@ export const STUDIO_EXPLORER_TABS: StudioExplorerTab[] = [
     metrics: [
       { label: "Prompt Vault", value: "950+ Systems" },
       { label: "Free Tools", value: "100+ Utilities" },
-      { label: "Copilot", value: "Brand-Aware" },
+      { label: "Copilot", value: "Vault-Aware" },
     ],
   },
 ];
 
 export const SOCIAL_PLATFORM_FEATURES: SocialPlatformFeature[] = [
   {
-    id: "Instagram",
-    name: "Instagram",
-    studioTitle: "Visual & Carousel Studio",
-    category: "visual",
-    aspectLabel: "1080 × 1350 (4:5)",
-    formatTag: "Carousel + Feed",
-    directPublish: "text-image",
-    summary:
-      "4:5 multi-slide infographic carousels, step-by-step visual cards, and save-optimized feed captions built for Instagram reach.",
-    deliverables: [
-      "Multi-slide 4:5 carousel decks rendered from your article or keyword",
-      "Slide hooks, structured captions, and niche hashtag groups",
-      "1-click PNG slide export and full carousel .ZIP download",
-    ],
-    href: "/studio/social?channel=Instagram",
-  },
-  {
-    id: "Facebook",
-    name: "Facebook",
-    studioTitle: "Visual & Post Studio",
-    category: "visual",
-    aspectLabel: "1600 × 900 (16:9)",
-    formatTag: "Landscape Card + Post",
-    directPublish: "text-image",
-    summary:
-      "Shareable widescreen infographics paired with community-first discussion hooks designed for Facebook Pages and Groups.",
-    deliverables: [
-      "16:9 widescreen infographic cards tailored for feed clarity",
-      "Conversation-starter post copy and clear link/CTA framing",
-      "Instant SVG/PNG visual export with editable headline overlays",
-    ],
-    href: "/studio/social?channel=Facebook",
-  },
-  {
     id: "LinkedIn",
     name: "LinkedIn",
-    studioTitle: "Authority & Carousel Studio",
+    studioTitle: "Authority Post & Carousel Strategist",
     category: "visual",
     aspectLabel: "1080 × 1350 (4:5)",
     formatTag: "B2B Carousel + Post",
-    directPublish: "text-image",
+    publishMode: "oauth-text-image",
     summary:
-      "Executive frameworks, comparison boards, and B2B takeaway graphics crafted for founders, marketers, and domain experts.",
+      "Enforces 210-character mobile hook folds, zero-link decay discipline, 4:5 carousel blueprints, and practitioner proof—with direct OAuth publishing for Personal & Company pages.",
     deliverables: [
-      "4:5 LinkedIn document-style carousel slides and framework visuals",
-      "Structured hook → insight → takeaway B2B post formatting",
-      "Clean copy and slide deck export ready for PDF/image upload",
+      "Grounded Post Idea Cards pulled from your Brand Vault and live site pages",
+      "Structured hook → lived proof → takeaway B2B copy + 4:5 carousel blueprint",
+      "Direct OAuth publishing + Neutral CA/PCA effort score verification",
     ],
     href: "/studio/social?channel=LinkedIn",
   },
   {
-    id: "X",
-    name: "X (Twitter)",
-    studioTitle: "Thread & Visual Card Studio",
-    category: "community",
-    aspectLabel: "1600 × 900 (16:9)",
-    formatTag: "Thread + Data Card",
-    summary:
-      "Tight, high-signal threads paired with widescreen data and comparison graphics engineered for bookmarks and reposts.",
-    deliverables: [
-      "Numbered multi-post thread breakdowns with tight character pacing",
-      "16:9 data, comparison, and framework visual cards",
-      "Editable thread blocks with 1-click copy per post or full thread",
-    ],
-    href: "/studio/social?channel=X",
-  },
-  {
-    id: "Threads",
-    name: "Threads",
-    studioTitle: "Story & Takeaway Studio",
-    category: "community",
-    aspectLabel: "1080 × 1350 (4:5)",
-    formatTag: "Conversation + Reply",
-    directPublish: "text-image",
-    summary:
-      "Conversational takeaway hooks, focused Topic Tags, and follow-up self-replies built for natural Threads engagement.",
-    deliverables: [
-      "Opening take paired with a 4:5 visual takeaway card",
-      "Focused Topic Tag suggestion for discovery feeds",
-      "Follow-up self-reply prompt to sustain thread momentum",
-    ],
-    href: "/studio/social?channel=Threads",
-  },
-  {
     id: "Pinterest",
     name: "Pinterest",
-    studioTitle: "Tall Infographic Pin Studio",
+    studioTitle: "Visual Search & 2:3 Tall Pin Strategist",
     category: "visual",
     aspectLabel: "1000 × 1500 (2:3)",
-    formatTag: "Vertical SEO Pin",
-    directPublish: "text-image",
+    formatTag: "2:3 Vertical SEO Pin",
+    publishMode: "oauth-text-image",
     summary:
-      "Vertical 2:3 step-by-step roadmaps, keyword-rich pin titles, board ideas, and evergreen resource graphics built for Pinterest search.",
+      "Built for Pinterest's visual search engine: enforces 4-way keyword alignment across OCR headline, Pin title (<100 chars), natural description, and keyword-named boards with 2:3 tall visual gates.",
     deliverables: [
-      "Tall 2:3 vertical roadmap and checklist infographic pins",
-      "Pinterest-SEO optimized Pin title, description, and board taxonomy",
-      "High-resolution PNG/SVG downloads ready for scheduling",
+      "2:3 vertical Pin blueprint with high-contrast OCR headline rules (3–8 words)",
+      "4-way Pinterest SEO metadata (Title, 250–450 char description, board match)",
+      "Direct Pinterest OAuth publish + 7–14 day destination URL cooldown tracking",
     ],
     href: "/studio/social?channel=Pinterest",
   },
   {
-    id: "YouTube",
-    name: "YouTube & Video",
-    studioTitle: "Full Video Package & Script Studio",
-    category: "video",
-    aspectLabel: "1600 × 900 (16:9)",
-    formatTag: "Long-Form + Shorts",
-    directPublish: "video",
+    id: "Instagram",
+    name: "Instagram",
+    studioTitle: "4:5 Carousel & Reels Blueprint Studio",
+    category: "visual",
+    aspectLabel: "1080 × 1350 (4:5)",
+    formatTag: "Carousel + Reels Gate",
+    publishMode: "oauth-text-image",
     summary:
-      "End-to-end YouTube production kits including long-form and Shorts scripts, A/B titles, descriptions, thumbnail concepts, and tags.",
+      "Media-gated 4:5 carousel decks and Reels blueprints engineered for saves and shares, backed by JPEG/container validation and Direct Instagram Business OAuth publishing.",
     deliverables: [
-      "Full long-form video script plus companion YouTube Shorts cut",
-      "3 A/B-testable title options, SEO description, chapters, and tags",
-      "16:9 thumbnail concept visual and on-screen callout cues",
+      "Save-optimized 4:5 slide copy, cover hook, and structured visual brief",
+      "Visual-required publish gate preventing bare text posts",
+      "Direct Instagram Business publishing with automated container readiness polling",
+    ],
+    href: "/studio/social?channel=Instagram",
+  },
+  {
+    id: "YouTube",
+    name: "YouTube & Shorts",
+    studioTitle: "Long-Form + 60s Shorts Video Studio",
+    category: "video",
+    aspectLabel: "16:9 / 9:16 Video",
+    formatTag: "Shorts + Long-Form",
+    publishMode: "oauth-video",
+    summary:
+      "Timestamped Shorts scripts and long-form outlines with 0–3s retention hooks, A/B titles, chapters, thumbnail briefs, and direct MP4 YouTube Shorts publishing on Pro & Agency.",
+    deliverables: [
+      "Beat-by-beat 60s Shorts script + full long-form chapter outline",
+      "3 A/B-testable title angles, SEO description, tags, and thumbnail visual brief",
+      "Direct YouTube Shorts vertical MP4 upload unlocked on Pro & Agency",
     ],
     href: "/studio/social?channel=YouTube",
   },
   {
     id: "TikTok",
     name: "TikTok",
-    studioTitle: "Short-Form Script & SEO Studio",
+    studioTitle: "Short-Form Hook & 9:16 Video Studio",
     category: "video",
     aspectLabel: "1080 × 1920 (9:16)",
     formatTag: "9:16 Shootable Script",
-    directPublish: "video",
+    publishMode: "oauth-video",
     summary:
-      "3-second hook variants, 30–60 second beat-by-beat shootable scripts, on-screen text overlays, and TikTok search-optimized captions.",
+      "3-second pattern-interrupt hooks, 30–60s shootable beat sheets, on-screen text cues, TikTok search captions, and direct vertical MP4 uploads on Pro & Agency.",
     deliverables: [
-      "Multiple 3-second retention hooks tailored to your topic",
-      "Beat-by-beat 30–60s spoken script with visual/B-roll directions",
-      "On-screen text cues, 9:16 companion visual, and TikTok SEO caption",
+      "Multiple 0–3s retention hooks calibrated to your topic and audience",
+      "Shot-by-shot spoken script with B-roll cues and on-screen callouts",
+      "TikTok SEO caption + direct MP4 publishing on Pro & Agency",
     ],
     href: "/studio/social?channel=TikTok",
   },
   {
+    id: "Substack",
+    name: "Substack",
+    studioTitle: "Notes & Long-Form Newsletter Playbook",
+    category: "editorial",
+    aspectLabel: "Editorial + Notes",
+    formatTag: "Newsletter + Notes",
+    publishMode: "copy-native",
+    summary:
+      "Dedicated Substack strategist covering both punchy Substack Notes for subscriber discovery and deep essay/newsletter sections grounded in your Brand Knowledge Vault.",
+    deliverables: [
+      "High-signal Substack Notes designed for restacks and subscriber discovery",
+      "Long-form issue sections with sharp subheads and practitioner proof",
+      "Clean copy-native workflow with Markdown & rich-text formatting preserved",
+    ],
+    href: "/studio/social?channel=Substack",
+  },
+  {
+    id: "X",
+    name: "X (Twitter)",
+    studioTitle: "Connected Thread & Data Card Studio",
+    category: "editorial",
+    aspectLabel: "1600 × 900 (16:9)",
+    formatTag: "Connected Thread",
+    publishMode: "copy-native",
+    summary:
+      "Tight, bookmark-worthy connected threads with per-post character discipline, concrete proof hooks, and 16:9 companion data card briefs built for zero-fluff organic reach.",
+    deliverables: [
+      "Numbered multi-post threads with live 280-character pacing guards",
+      "Zero external-link penalty structure (reply link strategy built in)",
+      "1-click per-post or full-thread copy with 16:9 chart visual brief",
+    ],
+    href: "/studio/social?channel=X",
+  },
+  {
+    id: "Threads",
+    name: "Threads",
+    studioTitle: "Conversational Takeaway & Self-Reply Studio",
+    category: "editorial",
+    aspectLabel: "1080 × 1350 (4:5)",
+    formatTag: "Conversation + Reply",
+    publishMode: "oauth-text-image",
+    summary:
+      "Sharp opening takes paired with focused Topic Tags and follow-up self-replies to drive reply depth—with direct OAuth publishing via official Threads integration.",
+    deliverables: [
+      "Conversational hook + optional 4:5 visual proof card brief",
+      "Focused Topic Tag aligned to your niche conversation graph",
+      "Direct OAuth publishing to your connected Threads profile",
+    ],
+    href: "/studio/social?channel=Threads",
+  },
+  {
+    id: "Facebook",
+    name: "Facebook",
+    studioTitle: "Page Visual & Discussion Strategist",
+    category: "visual",
+    aspectLabel: "1600 × 900 (16:9)",
+    formatTag: "Page Post + Visual",
+    publishMode: "oauth-text-image",
+    summary:
+      "Community-first discussion hooks and clean widescreen visual briefs tailored for Facebook Pages, backed by direct Meta Page OAuth publishing.",
+    deliverables: [
+      "Widescreen 16:9 visual brief + discussion-first Page copy",
+      "Link-placement strategy tuned for Meta feed retention",
+      "Direct Facebook Page publishing straight from Authority Composer",
+    ],
+    href: "/studio/social?channel=Facebook",
+  },
+  {
+    id: "Bluesky",
+    name: "Bluesky",
+    studioTitle: "Open-Protocol Thread & Proof Studio",
+    category: "editorial",
+    aspectLabel: "300-Char Thread",
+    formatTag: "AT Protocol Thread",
+    publishMode: "oauth-text-image",
+    summary:
+      "Authentic, practitioner-first Bluesky posts and connected 300-character threads with clean image alt-text compliance and instant Direct OAuth publishing.",
+    deliverables: [
+      "300-character paced posts & connected multi-post skeet threads",
+      "Mandatory accessible image alt-text check built into the composer",
+      "Direct AT Protocol publishing straight from Studio",
+    ],
+    href: "/studio/social?channel=Bluesky",
+  },
+  {
+    id: "Medium",
+    name: "Medium",
+    studioTitle: "Canonical Syndication & Essay Studio",
+    category: "editorial",
+    aspectLabel: "Long-Form Essay",
+    formatTag: "Canonical Repurpose",
+    publishMode: "copy-native",
+    summary:
+      "Reframes pillar articles into narrative-led Medium essays with publication-pitch intros, clean Markdown formatting, and canonical-URL checklists to protect your main domain's SEO.",
+    deliverables: [
+      "Narrative story lead tailored for Medium Boost & publication editors",
+      "Canonical link & 5-tag taxonomy checklist to protect search rankings",
+      "Clean copy-native Markdown & rich-text export",
+    ],
+    href: "/studio/social?channel=Medium",
+  },
+  {
     id: "Reddit",
     name: "Reddit",
-    studioTitle: "TL;DR Breakdown Studio",
-    category: "community",
+    studioTitle: "Zero-Promo TL;DR Breakdown Studio",
+    category: "editorial",
     aspectLabel: "1600 × 900 (16:9)",
-    formatTag: "Community Post",
+    formatTag: "Community Case Study",
+    publishMode: "copy-native",
     summary:
-      "Non-promotional community posts with subreddit targeting, upfront TL;DR summaries, and shadowban-safe discussion prompts.",
+      "Anti-spam, zero-ban community breakdowns with subreddit alignment, upfront TL;DR data points, and genuine peer-discussion prompts.",
     deliverables: [
-      "Subreddit targeting recommendations aligned with topic intent",
-      "Zero-fluff value breakdown with upfront TL;DR and real takeaways",
-      "Shadowban-safe discussion prompt + optional 16:9 visual chart",
+      "Subreddit-safe framing with zero promotional pitch triggers",
+      "Upfront TL;DR summary backed by real numbers from your Brand Vault",
+      "Natural closing discussion prompt designed for authentic comments",
     ],
     href: "/studio/social?channel=Reddit",
   },
   {
     id: "Quora",
     name: "Quora",
-    studioTitle: "Expert Answer Studio",
-    category: "community",
-    aspectLabel: "1600 × 900 (16:9)",
-    formatTag: "Direct Authority Answer",
+    studioTitle: "Evergreen Authority Answer Studio",
+    category: "editorial",
+    aspectLabel: "Direct Answer",
+    formatTag: "Authority Answer",
+    publishMode: "copy-native",
     summary:
-      "Structured answers with target question framing, 2-sentence direct answer leads, and clear proof explanations.",
+      "Structured evergreen answers targeting high-intent Quora questions—opening with a 2-sentence direct answer followed by verifiable proof points.",
     deliverables: [
-      "Target question framing aligned with evergreen Quora search traffic",
-      "2-sentence direct answer lead followed by structured proof points",
-      "Optional 16:9 explanatory diagram to strengthen answer clarity",
+      "High-intent Quora question framing mapped to your niche keywords",
+      "2-sentence direct answer lead + structured proof breakdown",
+      "Clean copy-native formatting ready to paste without spam flags",
     ],
     href: "/studio/social?channel=Quora",
   },
 ];
 
 export const EMAIL_NEWSLETTER_FEATURES = [
-  "Converts any finished article or topic keyword into a structured newsletter issue",
-  "Generates high-open subject lines, preview preheaders, executive summaries, and clean CTAs",
-  "Pairs every issue with customizable header infographics (Executive Brief, Process Flow, Key Metrics)",
-  "Exports clean HTML email markup, plain-text copy, and high-res PNG/SVG header assets",
+  "Auto-drafted alongside every finished article—or created standalone from any topic",
+  "Includes A/B subject lines, preview preheaders, executive takeaway bullets, and a direct CTA",
+  "Clean HTML email export ready for Beehiiv, Substack, ConvertKit, or Mailchimp",
+  "Grounded in your Brand DNA and Brand Knowledge Vault with zero generic filler",
 ];
 
 export const SEO_WORKBENCHES: SeoWorkbenchCard[] = [
@@ -512,7 +632,7 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
     title: "Editorial Planner & Publishing Calendar",
     badgeText: "Idea → Published",
     description:
-      "Visualize your entire content pipeline across drafts, ready articles, and multi-channel social campaigns on a clean interactive calendar.",
+      "Visualize your entire content pipeline across drafts, ready articles, and guided social campaigns on a clean interactive calendar.",
     href: "/studio/planner",
     ctaLabel: "Open Planner",
     points: [
@@ -540,9 +660,9 @@ export const WORKSPACE_OPS_CARDS: WorkspaceOpsCard[] = [
     id: "copilot",
     eyebrow: "AI Strategist",
     title: "DoIt AI Brand Strategist Copilot",
-    badgeText: "Site-Aware Chat",
+    badgeText: "Vault-Aware Chat",
     description:
-      "Work with a workspace-aware AI strategist that already knows your connected domain, Brand DNA, synced sitemap URLs, and active content goals.",
+      "Work with a workspace-aware AI strategist that already knows your connected domain, Brand DNA, Brand Knowledge Vault, and synced sitemap URLs.",
     href: "/studio/do-it-ai",
     ctaLabel: "Launch DoIt AI",
     points: [
@@ -572,61 +692,61 @@ export const STUDIO_FEATURES_FAQS: FeatureFaqItem[] = [
   {
     question: "What is included inside Do It With AI Studio?",
     answer:
-      "Studio unites 11 connected modules in one workspace: Brand DNA & Sitemap Sync, Google Search Console OAuth, Keyword Research, AI SEO Content Writer with Infographic Studio, 1-Click WordPress Publishing, 10-Channel Social & Video Studio, Email Newsletters, On-Page, Technical & Off-Page SEO, Editorial Planner, Prompt Vault, and DoIt AI.",
+      "Studio unites 14 connected modules in one workspace: Brand DNA & Brand Knowledge Vault (Selective Hybrid RAG), Google Search Console OAuth, Keyword Research, Authority AI Content Writer with Infographic & Photo Studio, 1-Click WordPress Publishing, Guided 14+ Social & Video Studio, Auto-Drafted Email Newsletters, Private 22-Agent AI Team News Feed, Unified Growth & Effort Tracker with SHA-256 Embeds, On-Page/Technical/Off-Page SEO Workbenches, Editorial Planner, 950+ Prompt Vault, and DoIt AI.",
   },
   {
     question: "How is Studio different from generic AI chat or single-purpose SEO tools?",
     answer:
-      "Generic AI chats forget your domain, sitemap, and brand voice every session. Studio syncs your Brand DNA, live XML sitemap, and Google Search Console data once, then shares that exact context across cannibalization-free keyword research, internal linking, 10-channel social campaigns, and live SEO workbenches.",
+      "Generic AI chats forget your domain, sitemap, and proof every session. Studio connects your website and Brand Knowledge Vault once, retrieves only exact matching facts via Selective Hybrid RAG, adds 60-second human practitioner insights, verifies numbers deterministically, and shares that context across writing, guided social distribution, your 22-agent AI Team, and live SEO workbenches.",
   },
   {
-    question: "Which social media and video platforms does Social Studio support—and which support 1-click direct publishing?",
+    question: "How does the Guided 14+ Social & Video Studio work—and which channels publish via Direct OAuth?",
     answer:
-      "Social & Video Studio generates platform-native campaigns across 10 workspaces (Instagram, Facebook, LinkedIn, X, Threads, Pinterest, YouTube, TikTok, Reddit, and Quora) plus Email Newsletters. In addition, you can connect and publish directly in 1 click to 8 live platforms: Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok (with direct vertical MP4 uploads unlocked on Pro and Agency).",
+      "Instead of blasting generic identical captions across accounts, Guided Social Studio walks every post through 3 stages: Platform DNA & Audit, Grounded Post Idea Cards, and Authority Composer with media-gated visual/video blueprints. 8 channels support Direct OAuth publishing (LinkedIn, Instagram Business, Facebook Page, Threads, Pinterest, Bluesky, plus YouTube Shorts & TikTok MP4 uploads on Pro & Agency), while 6 channels (Substack, Medium, X, Reddit, Quora, and Email Newsletters) use tailored copy-native & HTML playbooks.",
   },
   {
-    question: "Can I generate social media posts without writing an article first?",
+    question: "What is the Private 22-Specialist AI Marketing Team News Feed?",
     answer:
-      "Yes. You can repurpose any finished article from Content Writer across all 10 channels in one click, or generate platform-native social posts directly from any keyword inside Keyword Research or any individual Social Studio channel with full Brand DNA context automatically.",
+      "Every connected website gets an isolated private feed staffed by 22 specialized SEO, social, and editorial AI teammates. They surface striking-distance opportunities, platform-native content plays, and peer-reviewed synergy threads—while strictly respecting your plan's active channel cap (Free: 2, Starter: 3, Pro & Agency: all channels) on both frontend and backend.",
   },
   {
-    question: "How does Studio help content rank in Google Search and AI Overviews?",
+    question: "How does the Unified Growth & Daily Effort Tracker prove real results?",
     answer:
-      "Studio combines sitemap-aware cannibalization checks, direct-answer section framing, automatic internal links, verified external citations, built-in readability control, and 36+ On-Page & AI Citation Readiness checks—alongside robots.txt AI crawler audits in Technical SEO.",
+      "Growth Tracker combines your Google Search Console data and 14 social channels into one daily +Gain / -Drop ledger alongside a 28-day consistency heatmap, Rank Tiers, and automated daily Cron sync. When you want to showcase real momentum publicly without exposing API credentials, publish a cryptographically verified SHA-256 embed directly on your website.",
   },
   {
-    question: "Do I have to connect a website to start using Do It With AI Studio?",
+    question: "How does the Brand Knowledge Vault & Selective Hybrid RAG work without bloating drafts?",
     answer:
-      "No. You can start immediately using Quick Article mode, direct social campaigns, or our 100+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, live sitemap internal linking, cannibalization guards, and all three live SEO Workbenches.",
-  },
-  {
-    question: "Can I manage multiple websites or client domains in one account?",
-    answer:
-      "Yes. The Workspace Hub and top website switcher let you maintain dedicated Brand DNA profiles, synced XML sitemaps, keyword clusters, article libraries, 10-channel social packs, and saved SEO audit histories per website with strict site-level isolation across every Studio module.",
-  },
-  {
-    question: "Which plans include Live Google SERP & Real-Time Web Research?",
-    answer:
-      "Free and Starter plans use Standard Studio Research—combining your Brand DNA, synced XML sitemap internal linking, brief directives, and verified references for structured drafts. Pro and Agency plans unlock Live Google SERP & Real-Time Web Research, adding real-time authoritative citations, live competitor H2 & word-count benchmarks, and People Also Ask insights.",
-  },
-  {
-    question: "Can I publish directly to WordPress and connect Google Search Console?",
-    answer:
-      "Yes—both 1-Click WordPress Gutenberg Publishing and Google Search Console OAuth sync are included starting on the Free plan. Connect WordPress to push Draft or Live posts with automatic Media Library image uploads and Yoast/Rank Math/AIOSEO meta sync, and connect Google Search Console to pull real queries, clicks, CTR, and page-level cannibalization checks.",
-  },
-  {
-    question: "How does the Brand Knowledge Vault & Selective Hybrid RAG work across Studio?",
-    answer:
-      "Each connected website has its own isolated Brand Knowledge Vault where you can upload PDFs, DOCX files, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots. Selective Hybrid RAG (pgvector + Postgres full-text search) retrieves only the exact chunks relevant to each article section so unrelated files never bloat or derail drafts—and Pro/Agency plans sync your Vault across Social Studio, Newsletters, and DoIt AI Copilot.",
+      "Upload PDFs, DOCX files, reference URLs, YouTube transcripts, always-on editorial rules, and real proof screenshots once per website. Selective Hybrid RAG (pgvector + Postgres full-text search) retrieves only the exact chunks relevant to each section while keeping unrelated files excluded and strictly isolated per domain.",
   },
   {
     question: "What are the 60-Second Expert Interview and Deterministic Claim Verification Audit?",
     answer:
-      "Before drafting, Studio generates keyword-specific practitioner prompts you can answer in 60 seconds via typing or Voice-to-Text to inject real first-hand E-E-A-T insights. After drafting, the deterministic Claim Verification Audit cross-checks exact numbers and units against your Brand Vault, Expert Interview, and Research Ledger—flagging any unverified statistic as Needs Verification before you publish.",
+      "Before drafting, Studio generates keyword-specific practitioner prompts you can answer in 60 seconds via typing or Voice-to-Text to inject real first-hand E-E-A-T insights. After drafting, the deterministic Claim Verification Audit cross-checks exact numbers against your Brand Vault, Expert Interview, and Research Ledger—flagging any unverified stat as Needs Verification before publishing.",
+  },
+  {
+    question: "How does Studio help content rank in Google Search and AI Overviews?",
+    answer:
+      "Studio pairs sitemap-aware cannibalization checks, 40-word direct-answer H2 leads, automatic internal links, verified external citations, built-in readability pacing, and 36+ On-Page & AI Citation Readiness checks—alongside robots.txt AI crawler audits (GPTBot, ClaudeBot, PerplexityBot) in Technical SEO.",
+  },
+  {
+    question: "Can I publish directly to WordPress and connect Google Search Console on the Free plan?",
+    answer:
+      "Yes—both 1-Click WordPress Gutenberg Publishing and Google Search Console OAuth sync are included starting on the Free plan. Push Draft or Live posts with automatic Media Library image uploads and Yoast/Rank Math/AIOSEO meta sync, and sync GSC for real queries, clicks, CTR, and page-level cannibalization checks.",
+  },
+  {
+    question: "Do I have to connect a website to start using Do It With AI Studio?",
+    answer:
+      "No. You can start immediately using Quick Article mode or our 100+ free browser tools without connecting a domain. Connecting your site unlocks Brand DNA extraction, Brand Knowledge Vault isolation, live sitemap internal linking, cannibalization guards, your private AI Team Feed, and all three live SEO Workbenches.",
+  },
+  {
+    question: "Can I manage multiple websites or client domains in one account?",
+    answer:
+      "Yes. The Workspace Hub and top site switcher maintain isolated Brand DNA profiles, Brand Knowledge Vaults, XML sitemaps, keyword clusters, article libraries, social playbooks, private AI Team feeds, and saved SEO audit snapshots per domain.",
   },
   {
     question: "What export formats are available across Writer and Visual Studios?",
     answer:
-      "Publish directly via 1-Click WordPress Gutenberg (Draft or Live with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync), or export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer, editable vector SVGs and high-res PNGs from Infographic Studio, multi-slide .ZIP carousel packs from Social Studio, and ready-to-send HTML issues from Email Newsletters.",
+      "Publish directly via 1-Click WordPress Gutenberg (Draft or Live with Media Library & Yoast/Rank Math/AIOSEO meta sync), or export clean HTML, Markdown, DOCX, PDF, and Article JSON from Content Writer, editable vector SVGs and 1200×630 Google Discover PNGs from Infographic Studio, and ready-to-send HTML issues from Email Newsletters.",
   },
 ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { HelpCircle, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { FeatureFaqItem } from "./studio-features-data";
 import s from "./studio-features.module.css";
 
@@ -28,16 +28,14 @@ export function StudioFeaturesFaq({ faqs }: { faqs: FeatureFaqItem[] }) {
       aria-labelledby="studio-faq-heading"
     >
       <div className="mx-auto max-w-3xl text-center">
-        <div className={s.eyebrowPill}>
-          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Frequently Asked Questions</span>
-        </div>
-        <h2 id="studio-faq-heading" className={`${s.sectionHeading} mt-3`}>
+        <p className={s.eyebrowPill}>Frequently Asked Questions</p>
+        <h2 id="studio-faq-heading" className={`${s.sectionHeading} mt-2.5`}>
           Common Questions About Do It With AI Studio
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-          Direct answers on how Studio connects Brand DNA, sitemap keyword discovery, AI content
-          writing, WordPress publishing, 10-channel distribution, and live SEO audits.
+          Direct answers on how Studio connects Brand DNA &amp; Knowledge Vault RAG, sitemap keyword
+          discovery, authority writing, WordPress publishing, Guided 14+ Social Studio, your
+          22-agent AI Team Feed, daily growth tracking, and live SEO audits.
         </p>
       </div>
 

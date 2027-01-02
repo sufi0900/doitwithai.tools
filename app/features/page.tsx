@@ -13,6 +13,7 @@ import {
   WriterDeepDiveFeatureSection,
 } from "@/features/studio-features/StudioFeatureSections";
 import { SocialChannelsShowcase } from "@/features/studio-features/SocialChannelsShowcase";
+import { TeamFeedAndGrowthFeatureSection } from "@/features/studio-features/TeamFeedAndGrowthFeatureSection";
 import { StudioFeaturesFaq } from "@/features/studio-features/StudioFeaturesFaq";
 import {
   SOCIAL_PLATFORM_FEATURES,
@@ -24,17 +25,17 @@ import s from "@/features/studio-features/studio-features.module.css";
 export const revalidate = 3600;
 
 const pageUrl = "https://doitwithai.tools/features";
-const title = "Do It With AI Studio Features — Complete AI SEO Platform";
+const title = "Do It With AI Studio Features — 2027 Authority SEO & Social OS";
 const description =
-  "Explore every tool inside Do It With AI Studio: Brand DNA & Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification Audit, keyword research, AI writing, 1-click WordPress & 8-channel direct social publishing, and SEO audits.";
+  "Explore all 14 connected modules inside Do It With AI Studio: Brand Knowledge Vault (Selective RAG), 60-Second Expert Interview, Claim Verification, AI Content Writer, WordPress 1-Click, Guided 14+ Social Studio, 22-Agent AI Team Feed, Unified GSC + Social Growth Tracker, and 3 Live SEO Workbenches.";
 const featuresOgImage = `https://doitwithai.tools/api/og?${new URLSearchParams({
-  v: "2027-01",
-  category: "Studio Features",
-  title: "11 Connected AI SEO, Content & Social Publishing Modules",
+  v: "2027-02",
+  category: "Studio Features · 2027",
+  title: "14 Connected Authority SEO, Social & Growth Modules",
   subtitle:
-    "Connect your website once for Brand DNA, Knowledge Vault RAG, WordPress 1-Click, 8-Channel Direct Social Publishing & SEO workbenches.",
+    "Brand Knowledge Vault RAG, Authority Writer, Guided 14+ Social Studio, 22-Agent AI Team Feed & Daily GSC Growth Tracker.",
   features:
-    "Brand DNA & Vault,Live SERP & GSC,WordPress + 8 Socials,3 SEO Workbenches",
+    "Brand Vault RAG,Guided 14+ Socials,22-Agent Team Feed,GSC + SHA-256 Growth",
   ctaText: "Explore Studio Free",
 }).toString()}`;
 
@@ -43,18 +44,18 @@ export const metadata: Metadata = {
   description,
   keywords: [
     "Do It With AI Studio Features",
-    "AI SEO Platform",
+    "Authority-First AI SEO Platform",
     "Brand Knowledge Vault Selective RAG",
     "60-Second Expert Interview AI Writer",
     "Claim Verification AI Content Writer",
     "Vision AI Proof Images",
     "AI SEO Content Writer",
     "WordPress 1-Click Gutenberg Publishing",
-    "Direct 1-Click Social Publishing",
-    "Google Search Console AI SEO Sync",
-    "Brand DNA Sitemap Sync",
+    "Guided 14-Platform Social & Video Studio",
+    "Private 22-Agent AI Marketing Team News Feed",
+    "Unified GSC & Social Growth Tracker",
+    "SHA-256 Verifiable Growth Embeds",
     "Cannibalization-Free Keyword Research",
-    "10-Channel Social Distribution Studio",
     "On-Page Technical Off-Page SEO Workbenches",
   ],
   robots: {
@@ -117,21 +118,21 @@ function StudioFeaturesSchema() {
           ],
         },
         featureList: [
-          "Overview, Brand DNA, Per-Site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images) & Live XML Sitemap Sync",
+          "Brand DNA, Per-Site Brand Knowledge Vault (PDF, DOCX, URLs, YouTube, Brand Rules & Vision Proof Images) & Live XML Sitemap Sync",
           "Selective Hybrid RAG (pgvector + Postgres FTS) for Zero-Bloat Section Grounding & Cross-Studio Vault Sync",
           "60-Second Voice-to-Text Expert Interview, Per-Article Proof Attachments & Information Gain Gap Matrix",
           "Deterministic Exact-Number Claim Verification Audit & Single-Placement Vision AI Proof Image Auto-Embed",
-          "Google Search Console OAuth Sync & 1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
-          "Direct 1-Click Social Publishing to 8 Connected Platforms (Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok with Pro/Agency MP4 Uploads)",
+          "Google Search Console OAuth Sync & 1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads & Yoast/Rank Math/AIOSEO Sync",
+          "Guided 14+ Social & Video Strategist Studio (3-Stage Platform DNA, Idea Cards, Authority Composer, 8 Direct OAuth + 6 Copy-Native Playbooks)",
+          "Private Per-Website 22-Specialist AI Marketing Team News Feed OS with Concept B 3D Cards & Unified Plan Channel Gating",
+          "Unified Growth & Daily Effort Tracker (GSC + 14 Socials Daily +Gain/-Drop Ledger, 28-Day Heatmap & 4-Channel SHA-256 Verifiable Embeds)",
           "Cannibalization-Free Keyword Research & Semantic Topic Clusters",
-          "AI SEO Content Writer with 0-100 Content Score & Built-In Readability Controls",
-          "Automatic Sitemap Internal Linking & Live Google SERP Competitor Research",
-          "Inline Article AI Diff Editor & 50+ Language Directives",
-          "Editable Vector Infographic Studio & AI Editorial Photos",
+          "AI SEO Content Writer with 0-100 Content Score, Built-In Readability Controls & Automatic Section Vector Infographics",
+          "Inline Article AI Diff Editor, AI Editorial Photography & 50+ Languages (Full RTL)",
           ...SOCIAL_PLATFORM_FEATURES.map(
-            (p) => `${p.name} Studio (${p.aspectLabel} — ${p.formatTag})`
+            (p) => `${p.name} Strategist (${p.aspectLabel} — ${p.formatTag})`
           ),
-          "Email Newsletter Studio with HTML Export & Header Infographics",
+          "Auto-Drafted Brand-Matched Email Newsletter Studio with Clean HTML Export",
           "On-Page SEO & AI Citation (AEO/GEO) Workbench (36+ Signals)",
           "Technical SEO & Core Web Vitals Workbench (LCP, INP, CLS, AI Bots, Schema)",
           "Off-Page SEO, Backlink Radar & PR Outreach CRM Workbench",
@@ -207,6 +208,7 @@ export default function StudioFeaturesPage() {
         <WriterDeepDiveFeatureSection />
         <IntegrationsSyncFeatureSection />
         <SocialChannelsShowcase />
+        <TeamFeedAndGrowthFeatureSection />
         <SeoWorkbenchesFeatureSection />
         <WorkspaceOpsFeatureSection />
         <StudioFeaturesFaq faqs={STUDIO_FEATURES_FAQS} />

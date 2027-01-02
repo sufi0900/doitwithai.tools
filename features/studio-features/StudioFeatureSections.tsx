@@ -247,7 +247,7 @@ export function KeywordResearchFeatureSection() {
                   1-Click Handoff
                 </p>
                 <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-                  Writer Draft or 10-Ch Social
+                  Writer Draft or Guided 14+ Social
                 </p>
               </div>
             </div>
@@ -612,14 +612,14 @@ export function WriterDeepDiveFeatureSection() {
               saas-trial-activation-playbook.md
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono font-bold text-emerald-700 tabular-nums dark:text-emerald-300">
-              SEO Score 96/100
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-semibold">
+            <span className="font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+              ✓ SEO Score 96/100
             </span>
-            <span className="hidden rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 sm:inline-flex">
-              1,840 words
+            <span className="hidden text-slate-500 tabular-nums dark:text-slate-400 sm:inline">
+              · 1,840 words
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 font-mono font-bold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#BFD4FF]">
+            <span className="inline-flex items-center gap-1.5 text-[#4361EE] dark:text-[#93B4FF]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" aria-hidden="true" />
               Brand DNA Active
             </span>
@@ -1247,7 +1247,7 @@ export function WriterDeepDiveFeatureSection() {
                         <circle cx="640" cy="40" r="110" fill="#5271FF" fillOpacity="0.14" />
                         <rect x="32" y="28" width="210" height="24" rx="12" fill="#5271FF" fillOpacity="0.2" />
                         <text x="46" y="44" fill="#93b4ff" fontSize="10.5" fontWeight="800" letterSpacing="1.2">
-                          NORTHSTAR OPS · PLAYBOOK 2026
+                          NORTHSTAR OPS · PLAYBOOK 2027
                         </text>
                         <text x="32" y="84" fill="#ffffff" fontSize="24" fontWeight="800">
                           4-Stage B2B Trial-to-Paid Activation Flow
@@ -1691,8 +1691,8 @@ export function IntegrationsSyncFeatureSection() {
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              Live Sync
+            <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              ✓ Live Sync
             </span>
           </div>
 
@@ -1731,7 +1731,7 @@ export function IntegrationsSyncFeatureSection() {
           <div className="border-b border-slate-200 bg-slate-50/50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
-                {activeDay.date}, 2026
+                {activeDay.date}, 2027
               </span>
               <div className="flex flex-wrap items-center gap-2.5 font-mono tabular-nums">
                 {activeMetrics.map((key) => (
@@ -1941,7 +1941,7 @@ export function IntegrationsSyncFeatureSection() {
                 Gutenberg Block Payload
               </p>
               {[
-                { block: "core/heading (H1)", detail: "B2B SaaS Trial Activation Playbook (2026)" },
+                { block: "core/heading (H1)", detail: "B2B SaaS Trial Activation Playbook (2027)" },
                 { block: "core/image · Media Library", detail: "Auto-uploaded Hero Cover + Alt Text" },
                 { block: "core/html · Vector Embed", detail: "4-Stage Activation Roadmap SVG" },
                 { block: "core/details · FAQ Schema", detail: "5 Direct-Answer FAQ Blocks" },
@@ -1957,8 +1957,8 @@ export function IntegrationsSyncFeatureSection() {
                       {item.detail}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                    Ready
+                  <span className="shrink-0 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                    ✓ Ready
                   </span>
                 </div>
               ))}
@@ -2006,22 +2006,21 @@ export function IntegrationsSyncFeatureSection() {
         </div>
       </div>
 
-      {/* Compact Companion Strip: Direct 1-Click Social Publishing (8 Connected Platforms) */}
-      <div className={`${s.surfaceCard} mt-6 rounded-3xl p-6 sm:p-7`}>
+      {/* Companion Strip: Direct OAuth Publishing (8 Connected Social APIs) */}
+      <div className={`${s.surfaceCard} mt-6 rounded-[26px] p-6 sm:p-7`}>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              <span>Direct 1-Click Social Publishing · 8 Connected Channels</span>
-            </div>
-            <h3 className="mt-2.5 text-lg font-extrabold text-slate-900 dark:text-slate-100">
-              Publish Posts, Infographics &amp; Vertical Videos Straight From Studio
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-400">
+              Direct OAuth Publishing · 8 Connected Social APIs
+            </p>
+            <h3 className="mt-2 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              Publish Grounded Posts, Carousels &amp; Vertical Videos Straight From Studio
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Link your social accounts once under Studio Integrations to publish live without a
-              separate scheduler. Free includes 1 channel (4/mo), Starter includes 3 (30/mo), and
-              Pro &amp; Agency unlock all 8 platforms plus direct YouTube Shorts &amp; TikTok MP4
-              uploads.
+              Connect your accounts once under Studio Integrations to publish straight from Guided
+              Social Studio without a separate scheduler. Free includes 2 active social channels
+              (1 Direct OAuth), Starter includes 3 active channels, and Pro &amp; Agency unlock all
+              8 OAuth platforms plus direct YouTube Shorts &amp; TikTok MP4 uploads.
             </p>
           </div>
 
@@ -2052,13 +2051,13 @@ export function IntegrationsSyncFeatureSection() {
           ).map((item) => (
             <div
               key={item.channel}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200/90 bg-slate-50/75 px-3 py-3 text-center dark:border-slate-800 dark:bg-slate-950/60"
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/75 px-3 py-3.5 text-center dark:border-slate-800 dark:bg-[#0B1222]"
             >
-              <SocialBrandIcon channel={item.channel} size={18} />
+              <SocialBrandIcon channel={item.channel} size={28} />
               <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                 {item.label}
               </span>
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="font-mono text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
                 {item.tag}
               </span>
             </div>
@@ -2181,8 +2180,8 @@ export function SeoWorkbenchesFeatureSection() {
             <span className="truncate font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
               {active.sampleUrl}
             </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              Snapshot Saved
+            <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              ✓ Snapshot Saved
             </span>
           </div>
 
@@ -2203,7 +2202,7 @@ export function SeoWorkbenchesFeatureSection() {
                   cy="56"
                   r={radius}
                   fill="none"
-                  stroke="#5271FF"
+                  stroke={active.overallScore >= 90 ? "#10B981" : "#5271FF"}
                   strokeWidth="9"
                   strokeLinecap="round"
                   strokeDasharray={circumference}
@@ -2215,7 +2214,11 @@ export function SeoWorkbenchesFeatureSection() {
                   x="56"
                   y="54"
                   textAnchor="middle"
-                  className="fill-slate-900 font-mono text-2xl font-extrabold dark:fill-slate-100"
+                  className={
+                    active.overallScore >= 90
+                      ? "fill-emerald-600 font-mono text-2xl font-extrabold dark:fill-emerald-400"
+                      : "fill-slate-900 font-mono text-2xl font-extrabold dark:fill-slate-100"
+                  }
                 >
                   {active.overallScore}
                 </text>
@@ -2237,13 +2240,21 @@ export function SeoWorkbenchesFeatureSection() {
                     <span className="font-semibold text-slate-700 dark:text-slate-300">
                       {metric.label}
                     </span>
-                    <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-slate-100">
+                    <span
+                      className={`font-mono font-bold tabular-nums ${
+                        metric.score >= 90
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-slate-900 dark:text-slate-100"
+                      }`}
+                    >
                       {metric.value}
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                     <div
-                      className="h-full rounded-full bg-[#5271FF] transition-all duration-700 ease-out"
+                      className={`h-full rounded-full transition-all duration-700 ease-out ${
+                        metric.score >= 90 ? "bg-emerald-500" : "bg-[#5271FF]"
+                      }`}
                       style={{ width: `${metric.score}%` }}
                     />
                   </div>
@@ -2273,13 +2284,13 @@ export function SeoWorkbenchesFeatureSection() {
                   </span>
                 </div>
                 <span
-                  className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                  className={`shrink-0 font-mono text-[11px] font-semibold ${
                     check.status === "pass"
-                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                      : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-amber-700 dark:text-amber-300"
                   }`}
                 >
-                  {check.note}
+                  {check.status === "pass" ? `✓ ${check.note}` : check.note}
                 </span>
               </div>
             ))}
@@ -2343,7 +2354,7 @@ export function WorkspaceOpsFeatureSection() {
                       {card.eyebrow}
                     </span>
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {card.badgeText}
                   </span>
                 </div>
@@ -2389,61 +2400,50 @@ export function WorkspaceOpsFeatureSection() {
 export function StudioFeaturesClosingCta() {
   return (
     <section className="pt-8 pb-4" aria-labelledby="closing-cta-heading">
-      <div className={s.focalFrame}>
-        <div className="relative overflow-hidden rounded-[23.5px] bg-white px-6 py-12 text-center dark:bg-[#111827] sm:px-10 sm:py-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#5271FF]/10 via-[#5271FF]/5 to-transparent dark:from-[#5271FF]/20"
-          />
-          <div className="relative z-10">
-            <div className={s.eyebrowPill}>
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Ready to Ship Faster</span>
-            </div>
-            <h2
-              id="closing-cta-heading"
-              className={`${s.sectionHeading} mx-auto mt-4 max-w-2xl`}
-            >
-              Run Your Entire Organic Search &amp; Social Pipeline in One Connected Studio
-            </h2>
-            <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-              Connect your domain, Google Search Console, and WordPress in minutes—or start drafting
-              right away on the Free plan.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
-              <Link
-                href="/studio/overview"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_28px_-10px_rgba(82,113,255,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
-              >
-                <span>Start Free in Studio</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300/90 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-              >
-                <span>Compare Plans</span>
-              </Link>
-            </div>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span>GSC OAuth included on Free</span>
-              <span aria-hidden="true">·</span>
-              <span>No credit card required</span>
-              <span aria-hidden="true">·</span>
-              <span>1-click WordPress Gutenberg sync</span>
-              <span aria-hidden="true">·</span>
-              <Link
-                href="/digital-marketing-ai-glossary"
-                prefetch={false}
-                className="font-semibold text-[#4361EE] underline underline-offset-2 hover:text-[#3B5BDB] dark:text-[#9aabff]"
-              >
-                Explore the 2027 SEO &amp; AI Glossary
-              </Link>
-            </div>
-          </div>
+      <div className={`${s.focalFrame} px-6 py-12 text-center sm:px-10 sm:py-14`}>
+        <p className={s.eyebrowPill}>Ready to Ship Authority Content</p>
+        <h2
+          id="closing-cta-heading"
+          className={`${s.sectionHeading} mx-auto mt-3 max-w-2xl`}
+        >
+          Run Your Entire Search, Guided Social &amp; Growth Pipeline in One Studio
+        </h2>
+        <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
+          Connect your website, Brand Knowledge Vault, Google Search Console, and WordPress in
+          minutes—or start drafting immediately on the Free plan.
+        </p>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+          <Link
+            href="/studio/overview"
+            className="group inline-flex items-center gap-2 rounded-xl bg-[#5271FF] px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_28px_-10px_rgba(82,113,255,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#3B5BDB]"
+          >
+            <span>Start Free in Studio</span>
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300/90 bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/55 hover:text-[#5271FF] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          >
+            <span>Compare Plans</span>
+          </Link>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <span>GSC OAuth included on Free</span>
+          <span aria-hidden="true">·</span>
+          <span>No credit card required</span>
+          <span aria-hidden="true">·</span>
+          <span>1-click WordPress Gutenberg sync</span>
+          <span aria-hidden="true">·</span>
+          <Link
+            href="/digital-marketing-ai-glossary"
+            prefetch={false}
+            className="font-semibold text-[#4361EE] underline underline-offset-2 hover:text-[#3B5BDB] dark:text-[#9aabff]"
+          >
+            Explore the 2027 SEO &amp; AI Glossary
+          </Link>
         </div>
       </div>
     </section>

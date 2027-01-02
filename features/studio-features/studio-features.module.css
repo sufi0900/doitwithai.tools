@@ -50,18 +50,18 @@
 
 .surfaceCard {
   background: var(--surface);
-  border: 1px solid rgba(203, 213, 225, 0.88);
+  border: 1px solid rgba(203, 213, 225, 0.85);
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 18px 44px -26px rgba(15, 23, 42, 0.16);
+    0 20px 54px -24px rgba(15, 23, 42, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 :global(.dark) .surfaceCard {
-  background: #111827;
-  border-color: rgba(148, 163, 184, 0.14);
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 24px 56px -28px rgba(0, 0, 0, 0.65);
+    0 26px 68px -24px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .dotGridSubtle {
@@ -173,20 +173,16 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(82, 113, 255, 0.26);
-  background: rgba(82, 113, 255, 0.08);
-  color: #3b5be8;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #4361ee;
 }
 
 :global(.dark) .eyebrowPill {
-  border-color: rgba(124, 154, 255, 0.28);
-  background: rgba(82, 113, 255, 0.14);
-  color: #b4c6ff;
+  color: #93b4ff;
 }
 
 .sectionAnchor {
@@ -329,36 +325,23 @@
 
 .focalFrame {
   position: relative;
-  padding: 1.5px;
-  border-radius: 25px;
-  background: linear-gradient(
-    120deg,
-    rgba(82, 113, 255, 0.32) 0%,
-    rgba(82, 113, 255, 0.68) 32%,
-    rgba(147, 180, 255, 0.88) 50%,
-    rgba(82, 113, 255, 0.36) 74%,
-    rgba(82, 113, 255, 0.22) 100%
-  );
-  background-size: 240% 240%;
-  box-shadow: 0 22px 54px -28px rgba(82, 113, 255, 0.28);
-  animation: studioBorderSweep 8s linear infinite;
+  border-radius: 26px;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  background: var(--surface);
+  box-shadow:
+    0 20px 54px -24px rgba(15, 23, 42, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 :global(.dark) .focalFrame {
-  box-shadow: 0 26px 64px -30px rgba(0, 0, 0, 0.72);
-}
-
-@keyframes studioBorderSweep {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 200% 50%;
-  }
+  border-color: rgba(255, 255, 255, 0.09);
+  background: #0f172a;
+  box-shadow:
+    0 26px 68px -24px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .focalFrame,
   .conduitFlow,
   .conduitFlowReverse,
   .panelReveal,
