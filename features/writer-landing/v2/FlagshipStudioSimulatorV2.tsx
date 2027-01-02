@@ -10,15 +10,11 @@ import {
   Copy,
   FileText,
   Gauge,
-  Globe,
-  Heart,
   Italic,
   KeyRound,
   List,
   type LucideIcon,
-  MessageCircle,
   Plus,
-  Repeat2,
   RotateCcw,
   Search,
   Share2,
@@ -97,8 +93,8 @@ export default function FlagshipStudioSimulatorV2() {
   const [kwFilter, setKwFilter] = useState<"all" | "high" | "Commercial" | "Informational">("all");
   const [queuedKeywords, setQueuedKeywords] = useState<string[]>([]);
 
-  // Tab 6: Social Studio
-  const [activeSocialId, setActiveSocialId] = useState("linkedin");
+  // Tab 6: Newsletter & Guided Social Studio
+  const [activeSocialId, setActiveSocialId] = useState("email");
   const [copiedSocial, setCopiedSocial] = useState(false);
 
   useEffect(() => {
@@ -283,16 +279,15 @@ export default function FlagshipStudioSimulatorV2() {
             <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
               DoIt With AI · Studio
             </span>
-            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300 sm:inline-flex">
-              Brand DNA · 142 URLs synced
+            <span className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>Brand DNA · 142 URLs synced</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/25 bg-[#5271FF]/10 px-2.5 py-1 text-[#4A6CF7] dark:text-[#93B4FF]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" />
-              Live Interactive Workspace
-            </span>
+          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" />
+            <span>Interactive Sandbox</span>
           </div>
         </div>
 
@@ -451,16 +446,15 @@ export default function FlagshipStudioSimulatorV2() {
                         </p>
                       </div>
                     )}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent px-4 pb-3 pt-10">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-1 text-[11.5px] font-bold tracking-wide text-white backdrop-blur-sm">
-                        <Sparkles size={11} className="text-[#93B4FF]" />
-                        AI Editorial Cover · 16:9
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-slate-50 px-4 py-2 text-[11.5px] dark:border-slate-800 dark:bg-[#0D1526]">
+                      <span className="font-medium text-slate-600 dark:text-slate-300">
+                        Featured Cover · 16:9 Google Discover &amp; Open Graph
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 text-[11.5px] font-bold text-emerald-200 backdrop-blur-sm">
-                        <CheckCircle2 size={11} />
+                      <span className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 size={12} />
                         WCAG Alt 100/100
                       </span>
-                    </div>
+                    </figcaption>
                   </figure>
 
                   {/* Seamless Document Blocks */}
@@ -582,9 +576,9 @@ export default function FlagshipStudioSimulatorV2() {
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                      <CheckCircle2 size={12} />
-                      Human-Reviewed ✓
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 size={13} />
+                      Human-Reviewed
                     </span>
                   </div>
                 </div>
@@ -769,11 +763,26 @@ export default function FlagshipStudioSimulatorV2() {
                     ))}
                   </div>
 
+                  <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900/70">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 dark:text-slate-400">Avg. sentence length</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-white">
+                        {clarityApplied ? "14 words" : "26 words"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 dark:text-slate-400">Active voice ratio</span>
+                      <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        {clarityApplied ? "94%" : "72%"}
+                      </span>
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={applyClarityFixes}
                     disabled={clarityApplied}
-                    className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE] disabled:bg-emerald-600"
+                    className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5271FF] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5271FF]/25 transition hover:bg-[#4361EE] disabled:bg-emerald-600"
                   >
                     {clarityApplied ? (
                       <>
@@ -914,8 +923,8 @@ export default function FlagshipStudioSimulatorV2() {
                         Email Newsletter &amp; Guided Social Handoff
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Ship the auto-drafted newsletter digest or hand this article into Guided
-                        14+ Social Studio with 2027 playbooks and media gates.
+                        Ship the auto-drafted newsletter digest alongside your article, or hand off
+                        into Guided 14+ Social Studio with 2027 playbooks and media gates.
                       </p>
                     </div>
                     <button
@@ -954,94 +963,157 @@ export default function FlagshipStudioSimulatorV2() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="mt-5 grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+                  {/* Left: Grounded Editorial Copy Draft */}
                   <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-5 dark:border-slate-800 dark:bg-slate-900/60">
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+                        <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
                           <SocialBrandIcon
                             channel={toStudioChannelName(currentSocial.id)}
                             size={20}
                           />
                           {currentSocial.name} · {currentSocial.format}
                         </span>
-                        <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+                        <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                           {currentSocial.badge}
                         </span>
                       </div>
-                      <p className="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">
+                      <p className="mt-3 text-sm font-extrabold leading-snug text-slate-900 dark:text-white">
                         {currentSocial.headline}
                       </p>
-                      <div className="mt-3 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      <div className="mt-3 whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
                         {currentSocial.body}
                       </div>
                     </div>
-                    <p className="mt-4 border-t border-slate-200 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      {currentSocial.meta}
-                    </p>
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      <span>{currentSocial.meta}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 size={13} />
+                        Brand DNA Matched
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-[#0F172A]">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                  {/* Right: Authentic Channel-Native Preview (No Generic Swipe Box) */}
+                  <div className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0F172A]">
+                    {/* Channel Preview Header */}
+                    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-[#0B1222]">
                       <div className="flex items-center gap-2.5">
                         <SocialBrandIcon
                           channel={toStudioChannelName(currentSocial.id)}
-                          size={30}
+                          size={28}
                         />
                         <div className="leading-tight">
                           <p className="text-xs font-bold text-slate-900 dark:text-white">
                             {currentSocial.handle}
                           </p>
-                          <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                            Guided Handoff · {currentSocial.format}
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {currentSocial.id === "email"
+                              ? "Auto-Drafted Subscriber Digest"
+                              : `Guided Handoff · ${currentSocial.format}`}
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                        Playbook Ready
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 size={13} />
+                        {currentSocial.id === "email" ? "Ready to Send" : "Playbook Active"}
                       </span>
                     </div>
 
-                    <div className="p-4">
-                      <div className="rounded-xl border border-[#5271FF]/30 bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] p-4 text-white">
-                        <div className="flex items-center justify-between text-[11.5px] font-bold uppercase tracking-wider text-blue-200">
-                          <span>Swipe Guide · 01/05</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Globe size={11} /> yourbrand.com
-                          </span>
+                    {/* Channel-Specific Body */}
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      {currentSocial.id === "email" ? (
+                        <div className="space-y-3">
+                          <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-2.5 text-xs dark:border-slate-800 dark:bg-[#0B1222]">
+                            <p className="text-slate-500 dark:text-slate-400">
+                              From: <span className="font-semibold text-slate-900 dark:text-white">editorial@yourbrand.com</span>
+                            </p>
+                            <p className="mt-1 font-bold text-slate-900 dark:text-white">
+                              {currentSocial.headline}
+                            </p>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Inside this issue
+                            </p>
+                            {currentSocial.slideBullets.map((pt) => (
+                              <div
+                                key={pt}
+                                className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300"
+                              >
+                                <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-500" />
+                                <span>{pt}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="pt-1">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#5271FF] px-3.5 py-2 text-xs font-bold text-white">
+                              Read the Full 2027 Guide <ArrowRight size={12} />
+                            </span>
+                          </div>
                         </div>
-                        <p className="mt-2.5 text-sm font-extrabold leading-snug">
-                          {currentSocial.headline}
-                        </p>
-                        <div className="mt-3 space-y-1.5">
-                          {currentSocial.slideBullets.map((pt) => (
-                            <div
-                              key={pt}
-                              className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-blue-50 backdrop-blur-xs"
-                            >
-                              <CheckCircle2 size={12} className="shrink-0 text-emerald-400" />
-                              <span>{pt}</span>
+                      ) : currentSocial.id === "x" ? (
+                        <div className="space-y-2.5">
+                          {currentSocial.slideBullets.map((pt, idx) => (
+                            <div key={pt} className="flex gap-2.5">
+                              <div className="flex flex-col items-center">
+                                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-slate-900 text-[11px] font-bold text-white dark:bg-slate-800">
+                                  {idx + 1}
+                                </span>
+                                {idx < currentSocial.slideBullets.length - 1 && (
+                                  <span className="my-1 w-0.5 flex-1 bg-slate-200 dark:bg-slate-700" />
+                                )}
+                              </div>
+                              <div className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-[#0B1222] dark:text-slate-200">
+                                {pt}
+                              </div>
                             </div>
                           ))}
                         </div>
-                      </div>
-                    </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-[#0B1222]">
+                            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#4361EE] dark:text-[#93B4FF]">
+                              {currentSocial.id === "youtube"
+                                ? "Timestamped Shorts Blueprint"
+                                : currentSocial.id === "instagram"
+                                  ? "Visual Carousel Brief · Media Gate"
+                                  : "2027 LinkedIn Authority Structure"}
+                            </p>
+                            <p className="mt-1.5 text-[13px] font-bold leading-snug text-slate-900 dark:text-white">
+                              {currentSocial.headline}
+                            </p>
+                          </div>
+                          <div className="space-y-2">
+                            {currentSocial.slideBullets.map((pt, idx) => (
+                              <div
+                                key={pt}
+                                className="flex items-start gap-2.5 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-[#0B1222] dark:text-slate-200"
+                              >
+                                <span className="font-mono text-[11px] font-bold text-[#5271FF] dark:text-[#93B4FF]">
+                                  0{idx + 1}
+                                </span>
+                                <span className="leading-snug">{pt}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                    <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                      <div className="flex items-center gap-4">
-                        <span className="inline-flex items-center gap-1">
-                          <Heart size={13} className="text-rose-500" /> {currentSocial.stats.likes}
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                        <span className="font-medium text-slate-500 dark:text-slate-400">
+                          {currentSocial.id === "email"
+                            ? "Beehiiv · Substack · Clean HTML"
+                            : currentSocial.id === "linkedin" || currentSocial.id === "instagram" || currentSocial.id === "youtube"
+                              ? "Direct OAuth Publish Ready"
+                              : "Copy-Native Playbook Ready"}
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MessageCircle size={13} /> {currentSocial.stats.comments}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Repeat2 size={13} /> {currentSocial.stats.shares}
+                        <span className="inline-flex items-center gap-1 font-bold text-[#4361EE] dark:text-[#93B4FF]">
+                          {currentSocial.id === "email" ? "Export HTML" : "Open Social Studio"}{" "}
+                          <ArrowRight size={12} />
                         </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
-                        Export PNG <ArrowRight size={11} />
-                      </span>
                     </div>
                   </div>
                 </div>

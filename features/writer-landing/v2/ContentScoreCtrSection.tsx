@@ -58,6 +58,14 @@ export function ContentScoreCtrSection() {
   const circumference = 251.2;
   const dashOffset = circumference - (score / 100) * circumference;
 
+  const scoreStroke = score >= 90 ? "#10B981" : score >= 82 ? "#5271FF" : "#F59E0B";
+  const scoreTextClass =
+    score >= 90
+      ? "text-emerald-600 dark:text-emerald-400"
+      : score >= 82
+        ? "text-[#4361EE] dark:text-[#93B4FF]"
+        : "text-amber-600 dark:text-amber-400";
+
   const pillars = [
     { label: "Search Intent & Headings", val: appliedFixes.answer ? 96 : 82 },
     { label: "NLP Topic Coverage", val: appliedFixes.nlp ? 94 : 78 },
@@ -144,7 +152,7 @@ export function ContentScoreCtrSection() {
                     cy="48"
                     r="40"
                     fill="none"
-                    stroke="#5271FF"
+                    stroke={scoreStroke}
                     strokeWidth="8"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
@@ -153,7 +161,7 @@ export function ContentScoreCtrSection() {
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                  <span className={`font-mono text-2xl font-extrabold tabular-nums ${scoreTextClass}`}>
                     {score}
                   </span>
                   <span className="font-mono text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
@@ -238,7 +246,9 @@ export function ContentScoreCtrSection() {
                 <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                   <div
                     style={{ width: `${pillar.val}%` }}
-                    className="h-full rounded-full bg-[#5271FF] transition-all duration-500 ease-out"
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${
+                      pillar.val >= 90 ? "bg-emerald-500" : "bg-[#5271FF]"
+                    }`}
                   />
                 </div>
               </div>
@@ -290,7 +300,7 @@ export function ContentScoreCtrSection() {
                     <span
                       className={`inline-flex items-center gap-1 font-mono font-bold ${
                         appliedFixes.meta
-                          ? "text-[#3B5BDB] dark:text-[#93B4FF]"
+                          ? "text-emerald-700 dark:text-emerald-400"
                           : "text-amber-700 dark:text-amber-400"
                       }`}
                     >
@@ -366,7 +376,7 @@ export function ContentScoreCtrSection() {
                       <div
                         style={{ width: appliedFixes.meta ? "90%" : "100%" }}
                         className={`h-full rounded-full transition-all duration-500 ${
-                          appliedFixes.meta ? "bg-[#5271FF]" : "bg-amber-500"
+                          appliedFixes.meta ? "bg-emerald-500" : "bg-amber-500"
                         }`}
                       />
                     </div>
@@ -378,17 +388,17 @@ export function ContentScoreCtrSection() {
                       <span className="font-mono text-slate-900 dark:text-white">884 / 920px</span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                      <div className="h-full w-[95%] rounded-full bg-[#5271FF]" />
+                      <div className="h-full w-[95%] rounded-full bg-emerald-500" />
                     </div>
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between text-[11px] font-semibold">
                       <span className="text-slate-600 dark:text-slate-400">URL Slug</span>
-                      <span className="font-mono text-[#4361EE] dark:text-[#93B4FF]">Optimal</span>
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">Optimal</span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                      <div className="h-full w-[100%] rounded-full bg-[#5271FF]" />
+                      <div className="h-full w-[100%] rounded-full bg-emerald-500" />
                     </div>
                   </div>
                 </div>
@@ -401,8 +411,14 @@ export function ContentScoreCtrSection() {
                     <span className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
                       AI Overview
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
-                      {appliedFixes.answer ? "Primary Citation Slot" : "Direct Answer Off"}
+                    <span
+                      className={`font-mono text-xs font-semibold ${
+                        appliedFixes.answer
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-amber-700 dark:text-amber-400"
+                      }`}
+                    >
+                      {appliedFixes.answer ? "✓ Primary Citation Slot" : "Direct Answer Off"}
                     </span>
                   </div>
 

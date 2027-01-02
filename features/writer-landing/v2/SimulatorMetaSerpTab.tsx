@@ -279,12 +279,12 @@ export function SimulatorMetaSerpTab({
               <div className="space-y-3 p-3.5">
                 <div className="rounded-xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-[#111B33]">
                   <div className="flex items-center gap-2 text-[11px]">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#5271FF] text-[8.5px] font-extrabold text-white">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#5271FF] text-[10px] font-extrabold text-white">
                       YB
                     </span>
                     <div className="min-w-0 leading-tight">
                       <p className="font-bold text-slate-900 dark:text-white">YourBrand</p>
-                      <p className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">
+                      <p className="truncate text-[10.5px] text-slate-500 dark:text-slate-400">
                         https://yourbrand.com/{metaSlug}
                       </p>
                     </div>
@@ -333,13 +333,13 @@ export function SimulatorMetaSerpTab({
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                <Globe size={12} className="text-[#5271FF]" />
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                <Globe size={13} className="text-[#5271FF]" />
                 yourbrand.com/{metaSlug}
               </div>
-              <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                Primary Cited Source #1
+              <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                ✓ Primary Cited Source #1
               </span>
             </div>
           </div>

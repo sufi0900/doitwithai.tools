@@ -121,8 +121,14 @@ export function ReadabilityHumanFlowSection() {
                 <SlidersHorizontal className="h-4 w-4 text-[#5271FF]" aria-hidden="true" />
                 <span>Highlight Layers</span>
               </div>
-              <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
-                {polished ? "Grade 8 · Clear" : "Grade 13 · Dense"}
+              <span
+                className={`font-mono text-xs font-bold ${
+                  polished
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-amber-600 dark:text-amber-400"
+                }`}
+              >
+                {polished ? "✓ Grade 8 · Clear" : "Grade 13 · Dense"}
               </span>
             </div>
 
@@ -165,7 +171,13 @@ export function ReadabilityHumanFlowSection() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0F172A]">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">Clarity Score</p>
-                <p className="mt-0.5 font-mono text-base font-extrabold text-[#4361EE] tabular-nums dark:text-[#93B4FF]">
+                <p
+                  className={`mt-0.5 font-mono text-base font-extrabold tabular-nums ${
+                    polished
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-600 dark:text-amber-400"
+                  }`}
+                >
                   {polished ? "94 / 100" : "68 / 100"}
                 </p>
               </div>
@@ -191,7 +203,7 @@ export function ReadabilityHumanFlowSection() {
                   <div
                     style={{ width: `${width}%` }}
                     className={`h-full rounded-full transition-all duration-500 ease-out ${
-                      polished ? "bg-[#5271FF]" : "bg-amber-500/80"
+                      polished ? "bg-emerald-500" : "bg-amber-500/80"
                     }`}
                   />
                 </div>

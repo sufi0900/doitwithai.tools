@@ -103,12 +103,10 @@ export function WriterConnectedEcosystemSection() {
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-[#F8FAFD] p-5 transition hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0B1222] dark:hover:border-[#6E8BFF]/45">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <SocialBrandIcon channel="Email" size={28} />
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  Generated With Article
-                </span>
-              </div>
+              <SocialBrandIcon channel="Email" size={28} />
+              <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                ✓ Generated With Article
+              </span>
             </div>
 
             <h3 className="mt-4 text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -150,9 +148,9 @@ export function WriterConnectedEcosystemSection() {
                   />
                 ))}
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#4361EE] dark:text-[#93B4FF]">
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                SHA-256 Proof
+                SHA-256 Verified
               </span>
             </div>
 

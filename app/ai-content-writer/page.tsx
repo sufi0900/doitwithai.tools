@@ -119,14 +119,9 @@ const faqs = [
       "Every generated draft runs through a deterministic exact-number Claim Verification Audit that cross-checks numeric claims against your Brand Knowledge Vault, Expert Interview answers, and live Research Ledger—flagging any unsourced stat as Needs Verification before you publish. On Pro and Agency plans, Vision AI reads your uploaded screenshots and charts and embeds each proof image at most once in the highest-relevance section.",
   },
   {
-    question: "Can I try the AI Content Writer for free?",
+    question: "Can I try the AI Content Writer for free—even without connecting a website?",
     answer:
-      "Yes. Sign in free with Google to generate 2 full SEO articles per month (up to 2,400 words total) with Brand DNA, automatic sitemap internal linking, 1-click WordPress Gutenberg publishing, and Google Search Console sync. Upgrade to Pro or Agency anytime to unlock Live Google SERP & real-time competitor research.",
-  },
-  {
-    question: "Can I write an article without connecting a website?",
-    answer:
-      "Yes. Quick Article starts with a clean, neutral editorial voice and works without connecting a domain or sitemap. It is ideal for new blogs, client drafts, or one-off guides, and you can connect a site later to unlock automatic internal linking.",
+      "Yes. Sign in free with Google to generate 2 full SEO articles per month (up to 2,400 words total) with Brand DNA, automatic sitemap internal linking, 1-click WordPress Gutenberg publishing, and Google Search Console sync. If you don't want to connect a site yet, Quick Article starts with a clean editorial voice for new blogs or client drafts, and you can connect a domain later. Upgrade to Pro or Agency anytime to unlock Live Google SERP competitor research.",
   },
   {
     question: "How do the Content Score, Readability, and Meta CTR checks work?",
@@ -296,7 +291,7 @@ export default function AiContentWriterPage() {
             <span aria-current="page">AI Content Writer</span>
           </nav>
           <div className={s.heroBody}>
-            <p className="mb-3 inline-flex items-center whitespace-nowrap rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-3.5 py-1 font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#3B5BDB] sm:text-xs dark:border-[#6E8BFF]/35 dark:bg-[#5271FF]/15 dark:text-[#93B4FF]">
+            <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4361EE] dark:text-[#93B4FF]">
               Authority-First AI SEO Writer · 2027
             </p>
             <h1 id="writer-title">
@@ -319,8 +314,8 @@ export default function AiContentWriterPage() {
           <FlagshipStudioSimulatorV2 />
         </div>
 
-        {/* 3–11. Writing-Focused Deep Dive Sections */}
-        <div className="mt-14 space-y-12 sm:mt-16 sm:space-y-16">
+        {/* 3–12. Writing-Focused Deep Dive Sections */}
+        <div className="mt-16 space-y-20 sm:mt-20 sm:space-y-24">
           {/* 3. Brand DNA, Automatic Sitemap Links & Built-In Business CTAs */}
           <BrandAuthorityCtaSection />
 
@@ -359,11 +354,17 @@ export default function AiContentWriterPage() {
         <WriterFaqSection faqs={faqs} />
 
         <section className={s.closing} aria-labelledby="writer-start">
-          <div>
-            <h2 id="writer-start">Ready to publish authority articles built for your business?</h2>
+          <div className="max-w-xl">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
+              Start Publishing With Proof
+            </p>
+            <h2 id="writer-start" className="mt-2">
+              Ready to publish authority articles built for your business?
+            </h2>
             <p>
-              Connect your website once to weave in live sitemap internal links, built-in business
-              CTAs, and organic CTR-ready meta tags on every draft.
+              Connect your website and Brand Knowledge Vault once to weave in 60-second expert
+              insights, verified sitemap internal links, exact-number claim audits, and 1-click
+              WordPress Gutenberg publishing.
             </p>
           </div>
           <div className={s.closingActions}>

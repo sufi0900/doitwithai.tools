@@ -191,19 +191,6 @@ export function SerpCompetitorGapSection() {
       aria-labelledby="serp-gap-heading"
       className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
-      <style>{`
-        @keyframes serpLaserGlide {
-          0% { transform: translate3d(0, -100%, 0); opacity: 0; }
-          15% { opacity: 1; }
-          85% { opacity: 1; }
-          100% { transform: translate3d(0, 520%, 0); opacity: 0; }
-        }
-        .serp-laser-bar {
-          animation: serpLaserGlide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-          will-change: transform, opacity;
-        }
-      `}</style>
-
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
@@ -317,20 +304,10 @@ export function SerpCompetitorGapSection() {
                   }}
                   className={`relative block w-full overflow-hidden rounded-2xl border p-4 text-left transition duration-200 will-change-transform ${
                     isScanning
-                      ? "border-[#5271FF] bg-[#5271FF]/5 shadow-sm dark:bg-[#5271FF]/15"
+                      ? "border-[#5271FF] border-l-[3px] border-l-[#5271FF] bg-[#5271FF]/5 shadow-sm dark:bg-[#5271FF]/15"
                       : "border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]/60 dark:hover:border-slate-700"
                   }`}
                 >
-                  {/* Smooth 60fps GPU Scan Laser */}
-                  {isScanning && autoScan && (
-                    <div
-                      aria-hidden="true"
-                      className="serp-laser-bar pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-transparent via-[#5271FF]/20 to-transparent"
-                    >
-                      <div className="h-0.5 w-full bg-[#5271FF]/70" />
-                    </div>
-                  )}
-
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span
@@ -389,8 +366,8 @@ export function SerpCompetitorGapSection() {
                 </div>
 
                 <div className="mt-4 space-y-3.5">
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0F172A]">
-                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                  <div className="rounded-xl border border-slate-200 border-l-2 border-l-amber-500 bg-white p-4 dark:border-slate-800 dark:border-l-amber-400 dark:bg-[#0F172A]">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                       Missing Competitor Angle
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
@@ -398,8 +375,8 @@ export function SerpCompetitorGapSection() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#5271FF]/30 bg-[#5271FF]/5 p-4 dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15">
-                    <p className="text-[11px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
+                  <div className="rounded-xl border border-[#5271FF]/30 border-l-2 border-l-[#5271FF] bg-[#5271FF]/5 p-4 dark:border-[#5271FF]/40 dark:bg-[#5271FF]/15">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB] dark:text-[#93B4FF]">
                       Added to Your Draft Outline
                     </p>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
@@ -509,14 +486,22 @@ export function SerpCompetitorGapSection() {
                 <div>
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span className="text-slate-900 dark:text-white">Your Studio Draft</span>
-                    <span className="font-mono text-[#4361EE] tabular-nums dark:text-[#93B4FF]">
+                    <span
+                      className={`font-mono tabular-nums ${
+                        coveragePct >= 75
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-[#4361EE] dark:text-[#93B4FF]"
+                      }`}
+                    >
                       {coveragePct}%
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                     <div
                       style={{ width: `${coveragePct}%` }}
-                      className="h-full rounded-full bg-[#5271FF] transition-all duration-500 ease-out"
+                      className={`h-full rounded-full transition-all duration-500 ease-out ${
+                        coveragePct >= 75 ? "bg-emerald-500" : "bg-[#5271FF]"
+                      }`}
                     />
                   </div>
                 </div>

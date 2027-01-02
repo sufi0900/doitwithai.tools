@@ -35,9 +35,9 @@ export function SimulatorScoreTab({
 }: SimulatorScoreTabProps) {
   const eeatPillars = [
     { label: "Experience", pct: benchmarked ? 96 : 92, bar: "bg-emerald-500" },
-    { label: "Expertise", pct: benchmarked ? 98 : 95, bar: "bg-[#5271FF]" },
-    { label: "Authoritativeness", pct: benchmarked ? 95 : 90, bar: "bg-indigo-500" },
-    { label: "Trustworthiness", pct: benchmarked ? 99 : 96, bar: "bg-cyan-500" },
+    { label: "Expertise", pct: benchmarked ? 98 : 95, bar: "bg-emerald-500" },
+    { label: "Authoritativeness", pct: benchmarked ? 95 : 90, bar: "bg-[#5271FF]" },
+    { label: "Trustworthiness", pct: benchmarked ? 99 : 96, bar: "bg-emerald-500" },
   ];
 
   const nlpPct = Math.round((nlpCoveredCount / nlpTerms.length) * 100);
@@ -56,7 +56,7 @@ export function SimulatorScoreTab({
                 Score climb.
               </p>
             </div>
-            <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-1 text-xs font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="font-mono text-xs font-bold text-[#4361EE] dark:text-[#93B4FF]">
               {nlpCoveredCount}/{nlpTerms.length} Covered
             </span>
           </div>
@@ -130,11 +130,12 @@ export function SimulatorScoreTab({
                 Google E-E-A-T &amp; Authority Signals
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                Human-Reviewed ✓
+            <div className="flex items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 size={13} />
+                Human-Reviewed
               </span>
-              <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:text-[#93B4FF]">
+              <span className="font-mono font-bold text-slate-900 dark:text-white">
                 {benchmarked ? "9.7/10" : "9.3/10"}
               </span>
             </div>
@@ -184,7 +185,7 @@ export function SimulatorScoreTab({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
           <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>Content Score</span>
-            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11.5px] dark:border-slate-700 dark:bg-slate-800">
+            <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Target 75+
             </span>
           </div>
@@ -193,9 +194,8 @@ export function SimulatorScoreTab({
             <svg viewBox="0 0 160 95" className="h-full w-full overflow-visible">
               <defs>
                 <linearGradient id="scoreArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#ef4444" />
-                  <stop offset="48%" stopColor="#f59e0b" />
-                  <stop offset="100%" stopColor="#10b981" />
+                  <stop offset="0%" stopColor="#5271FF" />
+                  <stop offset="100%" stopColor="#10B981" />
                 </linearGradient>
               </defs>
               <path
@@ -222,7 +222,8 @@ export function SimulatorScoreTab({
                 {displayScore}
                 <span className="text-sm font-semibold text-slate-400">/100</span>
               </p>
-              <span className="mt-1 inline-block rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 size={12} />
                 Publish-Ready
               </span>
             </div>
@@ -255,7 +256,7 @@ export function SimulatorScoreTab({
         <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-[#0B1222]">
           <div className="flex items-center justify-between text-xs font-bold text-slate-900 dark:text-white">
             <span>SERP Competitor Benchmark</span>
-            <span className="rounded-md bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] text-[#4A6CF7] dark:text-[#93B4FF]">
+            <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
               {benchmarked ? "94% match" : "89% match"}
             </span>
           </div>

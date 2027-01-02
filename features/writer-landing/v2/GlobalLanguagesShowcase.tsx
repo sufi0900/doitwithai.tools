@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, ChevronDown, Globe2, Languages } from "lucide-react";
+import { CheckCircle2, ChevronDown, Globe2 } from "lucide-react";
 
 interface LanguageSample {
   id: string;
@@ -137,7 +137,7 @@ export function GlobalLanguagesShowcase() {
                   key={lang.id}
                   type="button"
                   onClick={() => setSelectedId(lang.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm shadow-[#5271FF]/25"
                       : "border-slate-300/80 bg-slate-50 text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
@@ -147,13 +147,13 @@ export function GlobalLanguagesShowcase() {
                   <span>{lang.label}</span>
                   {lang.rtl && (
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[11.5px] font-bold ${
+                      className={`font-mono text-[11px] font-bold ${
                         active
-                          ? "bg-white/20 text-white"
-                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          ? "text-white/90"
+                          : "text-emerald-700 dark:text-emerald-400"
                       }`}
                     >
-                      RTL
+                      · RTL
                     </span>
                   )}
                 </button>
@@ -164,7 +164,7 @@ export function GlobalLanguagesShowcase() {
               type="button"
               onClick={() => setShowAll((prev) => !prev)}
               aria-expanded={showAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-[#5271FF]/50 bg-[#5271FF]/[0.07] px-3 py-1.5 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/15 dark:text-[#93B4FF]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#5271FF]/50 bg-[#5271FF]/[0.07] px-3 py-1.5 text-xs font-bold text-[#4A6CF7] transition hover:bg-[#5271FF]/15 dark:text-[#93B4FF]"
             >
               <span>{showAll ? "Hide extra languages" : "+43 more languages"}</span>
               <ChevronDown
@@ -183,8 +183,8 @@ export function GlobalLanguagesShowcase() {
               <span>{sample.flag}</span>
               {sample.label} ({sample.native})
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5" />
               Score {sample.score}
             </span>
           </div>
@@ -193,9 +193,9 @@ export function GlobalLanguagesShowcase() {
             dir={sample.rtl ? "rtl" : "ltr"}
             className="mt-4 rounded-xl border border-slate-200/95 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827] sm:p-5"
           >
-            <span className="inline-block rounded bg-[#5271FF]/15 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#4361EE] dark:text-[#93B4FF]">
               H1 · Localized Draft
-            </span>
+            </p>
             <h3 className="mt-2.5 text-base font-extrabold leading-snug text-slate-900 dark:text-white sm:text-lg">
               {sample.title}
             </h3>

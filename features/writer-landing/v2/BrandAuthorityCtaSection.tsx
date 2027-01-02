@@ -125,17 +125,17 @@ export function BrandAuthorityCtaSection() {
         <button
           type="button"
           onClick={() => setAutoPlay((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#5271FF]/50 hover:text-[#4361EE] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300"
         >
           {autoPlay ? (
             <>
               <Pause className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
-              <span>Live Flow Active</span>
+              <span>Pause flow</span>
             </>
           ) : (
             <>
               <Play className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
-              <span>Resume Flow</span>
+              <span>Resume flow</span>
             </>
           )}
         </button>
@@ -289,7 +289,8 @@ export function BrandAuthorityCtaSection() {
                 northstarops.io/blog/cut-first-month-saas-churn
               </span>
             </div>
-            <span className="rounded-full bg-[#5271FF]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#3B5BDB] dark:bg-[#5271FF]/20 dark:text-[#BFD4FF]">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#5271FF]" aria-hidden="true" />
               {activeSignal === "voice"
                 ? "Injecting Brand Voice"
                 : activeSignal === "sitemap"

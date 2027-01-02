@@ -292,8 +292,8 @@ export function AuthorityProofEngineSection() {
           <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {currentTab.summary}
           </p>
-          <span className="inline-flex shrink-0 items-center rounded-full border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:border-slate-700/80 dark:bg-[#0F172A] dark:text-slate-400">
-            Sample workflow preview
+          <span className="shrink-0 font-mono text-[11px] font-medium text-slate-400 dark:text-slate-500">
+            Interactive workflow preview
           </span>
         </div>
 
@@ -305,9 +305,9 @@ export function AuthorityProofEngineSection() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
                   <Database className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
-                  Connected Site Vault · acmecloud.io
+                  Connected Site Vault · northstarops.io
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#5271FF]/30 bg-[#5271FF]/10 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
                   <Filter className="h-3 w-3" aria-hidden="true" />
                   Selective Hybrid RAG
                 </span>
@@ -347,15 +347,15 @@ export function AuthorityProofEngineSection() {
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11.5px] font-semibold ${
+                        className={`shrink-0 font-mono text-xs font-semibold ${
                           asset.status === "always"
-                            ? "border-[#5271FF]/35 bg-[#5271FF]/10 text-[#3B5BDB] dark:text-[#93B4FF]"
+                            ? "text-[#4361EE] dark:text-[#93B4FF]"
                             : asset.status === "matched"
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                              : "border-slate-300 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400"
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : "text-slate-400 dark:text-slate-500"
                         }`}
                       >
-                        {asset.score}
+                        {asset.status === "matched" ? `✓ ${asset.score}` : asset.score}
                       </span>
                     </div>
                   );
@@ -427,8 +427,8 @@ export function AuthorityProofEngineSection() {
                   <Sparkles className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
                   60-Second Expert Interview
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5271FF]/35 bg-[#5271FF]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#3B5BDB] dark:text-[#93B4FF]">
-                  <Mic className="h-3 w-3" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#4361EE] dark:text-[#93B4FF]">
+                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                   Voice-to-Text Ready
                 </span>
               </div>
@@ -464,8 +464,8 @@ export function AuthorityProofEngineSection() {
                       <FileText className="h-3.5 w-3.5 text-[#5271FF]" aria-hidden="true" />
                       Q4-GSC-Migration-Export.pdf
                     </span>
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
-                      Saved to Brand Vault
+                    <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      ✓ Saved to Brand Vault
                     </span>
                   </div>
                 </div>
@@ -476,10 +476,10 @@ export function AuthorityProofEngineSection() {
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0E1629] lg:col-span-6">
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono text-[11.5px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">
                     Information Gain Gap Matrix · Applied
                   </span>
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300">
+                  <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     Original E-E-A-T Angle
                   </span>
                 </div>
@@ -533,8 +533,8 @@ export function AuthorityProofEngineSection() {
                     <ImageIcon className="h-3.5 w-3.5 text-[#5271FF] dark:text-[#93B4FF]" aria-hidden="true" />
                     Real Visual Proof · Vision AI
                   </span>
-                  <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    Placed 1x · H3 #2
+                  <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    ✓ Placed 1× · H3 #2
                   </span>
                 </div>
 
@@ -544,14 +544,16 @@ export function AuthorityProofEngineSection() {
                     <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                       gsc-nonbrand-ctr-lift.png
                     </span>
-                    <span>60-day window</span>
+                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                      +34% Non-Brand Lift
+                    </span>
                   </div>
                   <div className="mt-3 flex h-24 items-end gap-2 px-1" aria-hidden="true">
                     {[32, 38, 41, 49, 58, 67, 79, 92].map((height, i) => (
                       <div key={i} className="flex flex-1 flex-col items-center gap-1">
                         <div
                           className={`w-full rounded-t-md ${
-                            i >= 5 ? "bg-[#5271FF]" : "bg-slate-300 dark:bg-slate-700"
+                            i >= 5 ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"
                           }`}
                           style={{ height: `${height}%` }}
                         />
@@ -613,10 +615,10 @@ export function AuthorityProofEngineSection() {
                       </p>
                     </div>
                     <span
-                      className={`w-fit shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold ${
+                      className={`w-fit shrink-0 font-mono text-xs font-semibold ${
                         row.status === "verified"
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                          : "border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                          ? "text-emerald-700 dark:text-emerald-400"
+                          : "text-amber-700 dark:text-amber-300"
                       }`}
                     >
                       {row.source}

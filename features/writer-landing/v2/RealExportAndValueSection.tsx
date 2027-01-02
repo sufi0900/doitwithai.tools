@@ -10,6 +10,7 @@ import {
   FileCode2,
   FileJson,
   FileText,
+  Globe,
   Image as ImageIcon,
   Layers,
   MessageSquare,
@@ -21,68 +22,60 @@ import {
 
 const REAL_EXPORTS = [
   {
+    icon: Globe,
+    ext: "1-CLICK",
+    name: "WordPress Gutenberg",
+    desc: "Direct Draft/Live publish with Media Library & Yoast / Rank Math / AIOSEO meta sync",
+    featured: true,
+  },
+  {
     icon: Code2,
     ext: ".html",
-    name: "Clean HTML",
-    desc: "Paste-ready semantic markup for any CMS",
-    accent:
-      "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/10 dark:text-sky-300",
+    name: "Clean Semantic HTML",
+    desc: "Paste-ready heading, table, and schema markup for any CMS",
+    featured: false,
   },
   {
     icon: FileCode2,
     ext: ".md",
-    name: "Markdown",
-    desc: "Frontmatter-ready for Docs, Git & headless blogs",
-    accent:
-      "border-violet-500/30 bg-violet-500/12 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/10 dark:text-violet-300",
+    name: "Markdown + Frontmatter",
+    desc: "Git, Docs, Astro, Next.js & headless CMS ready out of the box",
+    featured: false,
   },
   {
     icon: FileText,
     ext: ".docx",
     name: "Microsoft Word",
-    desc: "Client review & agency handoff ready",
-    accent:
-      "border-blue-500/30 bg-blue-500/12 text-blue-700 dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-300",
+    desc: "Formatted editorial document for client review & agency sign-off",
+    featured: false,
   },
   {
     icon: Download,
     ext: ".pdf",
     name: "Print-Ready PDF",
-    desc: "Clean editorial layout for sharing & archiving",
-    accent:
-      "border-rose-500/30 bg-rose-500/12 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300",
+    desc: "Clean archival & stakeholder layout with embedded visuals",
+    featured: false,
   },
   {
     icon: FileJson,
     ext: ".json",
-    name: "Article JSON",
-    desc: "Structured sections, metadata & schema payload",
-    accent:
-      "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
+    name: "Article JSON + Schema",
+    desc: "Structured sections, FAQPage JSON-LD & verified citation ledger",
+    featured: false,
   },
   {
     icon: ImageIcon,
-    ext: ".png",
-    name: "1200×630 Banner",
-    desc: "Google Discover & Open Graph cover export",
-    accent:
-      "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300",
-  },
-  {
-    icon: Layers,
-    ext: ".svg",
-    name: "Inline Vector SVGs",
-    desc: "Crisp section infographics at any resolution",
-    accent:
-      "border-indigo-500/30 bg-indigo-500/12 text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-300",
+    ext: ".png/.svg",
+    name: "1200×630 Cover & SVGs",
+    desc: "Google Discover PNG covers plus editable vector section infographics",
+    featured: false,
   },
   {
     icon: Webhook,
     ext: "POST",
     name: "Custom Webhook",
-    desc: "Push finished payloads to your own pipeline",
-    accent:
-      "border-teal-500/30 bg-teal-500/12 text-teal-700 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
+    desc: "Push finished article payloads directly into your custom publishing pipeline",
+    featured: false,
   },
 ];
 
@@ -181,56 +174,61 @@ export function PortableExportsSection() {
   return (
     <section
       aria-labelledby="exports-heading"
-      className="relative overflow-hidden rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
+      className="rounded-[26px] border border-slate-300/85 bg-white p-6 shadow-[0_20px_54px_-24px_rgba(15,23,42,0.16),0_2px_8px_rgba(15,23,42,0.04)] sm:p-8 lg:p-10 dark:border-white/[0.09] dark:bg-[#0F172A] dark:shadow-[0_26px_68px_-24px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.05)]"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#5271FF]/14 blur-3xl dark:bg-[#5271FF]/18"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-emerald-400/12 blur-3xl dark:bg-emerald-400/12"
-      />
-
-      <div className="relative z-10 mx-auto max-w-2xl text-center">
+      <div className="mx-auto max-w-2xl text-center">
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#4361EE] dark:text-[#93B4FF]">
-          Portable Exports · Zero Vendor Lock-In
+          Direct Publishing &amp; Portable Exports
         </p>
         <h2
           id="exports-heading"
-          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+          className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl lg:text-4xl"
         >
-          Export clean, production-ready assets to any CMS
+          Publish in 1 click to WordPress or export clean assets to any CMS
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-400">
-          Download your finished article, schema, inline visuals, and 1200×630 Discover banner in
-          the exact format your publishing stack needs.
+        <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+          Zero vendor lock-in. Ship straight to WordPress Gutenberg with media and SEO plugin sync,
+          or download clean HTML, Markdown, DOCX, PDF, JSON, and 1200×630 Discover assets.
         </p>
       </div>
 
-      <div className="relative z-10 mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {REAL_EXPORTS.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.name}
-              className="group relative flex flex-col justify-between rounded-2xl border border-slate-300/90 bg-gradient-to-b from-slate-50 to-white p-4 shadow-[0_8px_20px_-14px_rgba(15,23,42,0.2)] transition duration-200 hover:-translate-y-0.5 hover:border-[#5271FF]/60 hover:shadow-[0_14px_28px_-14px_rgba(82,113,255,0.34)] dark:border-slate-800/90 dark:from-[#121C33] dark:to-[#0A1120] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] dark:hover:border-[#5271FF]/50"
+              className={`group flex flex-col justify-between rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 ${
+                item.featured
+                  ? "border-[#5271FF]/45 bg-[#5271FF]/[0.04] hover:border-[#5271FF]/70 dark:border-[#6E8BFF]/40 dark:bg-[#5271FF]/10"
+                  : "border-slate-200/95 bg-[#F8FAFD] hover:border-[#5271FF]/50 dark:border-white/[0.08] dark:bg-[#0B1222] dark:hover:border-[#6E8BFF]/45"
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border shadow-xs transition duration-200 group-hover:scale-[1.04] ${item.accent}`}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition duration-200 ${
+                      item.featured
+                        ? "border-[#5271FF]/35 bg-[#5271FF] text-white"
+                        : "border-slate-200 bg-white text-slate-700 group-hover:border-[#5271FF]/40 group-hover:text-[#4361EE] dark:border-slate-700/80 dark:bg-[#111B33] dark:text-slate-300 dark:group-hover:text-[#93B4FF]"
+                    }`}
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="rounded-md border border-slate-300/80 bg-white px-2 py-0.5 font-mono text-[11.5px] font-bold text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-300">
+                  <span
+                    className={`font-mono text-[11px] font-bold ${
+                      item.featured
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
                     {item.ext}
                   </span>
                 </div>
                 <h3 className="mt-3.5 text-[14px] font-bold tracking-tight text-slate-900 dark:text-white">
                   {item.name}
                 </h3>
-                <p className="mt-1 text-[12px] leading-relaxed text-slate-700 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {item.desc}
                 </p>
               </div>
@@ -239,9 +237,9 @@ export function PortableExportsSection() {
         })}
       </div>
 
-      <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-300/85 bg-slate-100/80 px-4 py-3 text-[11.5px] font-medium text-slate-700 dark:border-slate-800/90 dark:bg-[#090F1E]/90 dark:text-slate-300">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-slate-50/90 px-4 py-3 text-xs font-medium text-slate-700 dark:border-slate-800/90 dark:bg-[#090F1E]/90 dark:text-slate-300">
         <span className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-500" />
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           Clean semantic markup with zero bloat
         </span>
         <span className="font-mono text-[11.5px] font-semibold text-slate-600 dark:text-slate-400">
