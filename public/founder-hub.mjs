@@ -26,7 +26,7 @@ const state = {
   sprintCategory: "all",
   memoryQuery: "",
   memoryCategory: "all",
-  blueprintTab: "authorityKnowledgeVault",
+  blueprintTab: "studioOsAndAgentHandover",
   wbSheetKey: "",
   wbQuery: "",
   wbPage: 1,
@@ -679,6 +679,7 @@ function renderBlueprintsTab(core) {
 
   const switcher = el("div", "fh-filter-pills");
   const bpTabs = [
+    ["studioOsAndAgentHandover", "2027 Studio OS, UI Craft & AI Handover"],
     ["authorityKnowledgeVault", "Authority Vault, RAG & Security"],
     ["grandBlogWriter", "Grand Blog Writer Blueprint"],
     ["websiteBuilderV6", "Website Builder V6 Archive"],
@@ -697,7 +698,83 @@ function renderBlueprintsTab(core) {
   }
   bpPanel.append(switcher);
 
-  if (state.blueprintTab === "authorityKnowledgeVault" && bp.authorityKnowledgeVault) {
+  if (state.blueprintTab === "studioOsAndAgentHandover" && bp.studioOsAndAgentHandover) {
+    const ho = bp.studioOsAndAgentHandover;
+    const head = el("div", "fh-panel-head");
+    const hw = el("div");
+    hw.append(
+      el("h3", undefined, ho.meta?.title || "2027 Studio OS & AI Agent Handover"),
+      el("p", "fh-card-text", ho.meta?.subtitle || ""),
+    );
+    const badges = el("div", "fh-badges");
+    badges.append(
+      pill(`Updated ${ho.meta?.updatedAt || "2027-01-02"}`, "brand"),
+      pill(ho.meta?.verifiedStatus || "Synced", "emerald"),
+    );
+    head.append(hw, badges);
+    bpPanel.append(head);
+
+    if (ho.repoTopology?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "Repository, Local Paths & Branch Safety Topology"),
+        makeTable(
+          ["Workspace", "Local Path", "GitHub & Branch", "Deployment Policy"],
+          ho.repoTopology.map((r) => [r.workspace, r.localPath, r.githubAndBranch, r.deployPolicy]),
+        ),
+      );
+    }
+
+    if (ho.studioModules?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "2027 Studio OS Modules Shipped (Sprints 57–66)"),
+        makeTable(
+          ["Module", "Primary Routes / Worker", "Core Architecture", "Critical Guardrail"],
+          ho.studioModules.map((m) => [m.module, m.routes, m.architecture, m.keyGuardrail]),
+        ),
+      );
+    }
+
+    if (ho.designCraftRules?.length) {
+      bpPanel.append(
+        el("h4", "fh-card-title", "Zero-AI-Fluff Visual Taste & UI/UX Craft Standards"),
+        makeTable(
+          ["Standard", "Do This", "Never Do This"],
+          ho.designCraftRules.map((r) => [r.rule, r.doThis, r.neverDoThis]),
+        ),
+      );
+    }
+
+    if (ho.engineeringGotchas?.length) {
+      bpPanel.append(el("h4", "fh-card-title", "Critical Engineering Gotchas & Hard Lessons"));
+      const ul = el("ul", "fh-list");
+      for (const item of ho.engineeringGotchas) ul.append(el("li", undefined, item));
+      bpPanel.append(ul);
+    }
+
+    if (ho.starterPrompt) {
+      bpPanel.append(el("h4", "fh-card-title", "One-Click New Chat AI Handover Prompt"));
+      const pre = el("pre", "fh-code-block", ho.starterPrompt);
+      pre.style.whiteSpace = "pre-wrap";
+      pre.style.padding = "14px";
+      pre.style.borderRadius = "12px";
+      pre.style.background = "rgba(15, 23, 42, 0.65)";
+      pre.style.border = "1px solid rgba(148, 163, 184, 0.22)";
+      pre.style.fontSize = "12px";
+      pre.style.lineHeight = "1.55";
+      bpPanel.append(pre);
+
+      const copyPromptBtn = el("button", "fh-btn fh-btn-primary", "Copy New-Chat AI Handover Prompt");
+      copyPromptBtn.type = "button";
+      copyPromptBtn.addEventListener("click", () => {
+        void navigator.clipboard?.writeText(ho.starterPrompt);
+        copyPromptBtn.textContent = "Copied Handover Prompt ✓";
+        setTimeout(() => {
+          copyPromptBtn.textContent = "Copy New-Chat AI Handover Prompt";
+        }, 1800);
+      });
+      bpPanel.append(copyPromptBtn);
+    }
+  } else if (state.blueprintTab === "authorityKnowledgeVault" && bp.authorityKnowledgeVault) {
     const av = bp.authorityKnowledgeVault;
     const head = el("div", "fh-panel-head");
     const hw = el("div");

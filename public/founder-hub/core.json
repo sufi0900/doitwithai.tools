@@ -1,36 +1,290 @@
 {
-  "exportedAt": "2026-12-28",
+  "exportedAt": "2027-01-02T17:10:00+05:00",
   "meta": {
-    "title": "Platform Updates, Authority Knowledge Vault (RAG), Security Hardening, SEO V4 & Writer Log (Dec 4–28, 2026)",
-    "subtitle": "Sprints 20–56 shipped across production-cloudflare & Zero-Trust Admin Studio: Authority-First Brand Knowledge Vault (browser-parsed PDF/DOCX/MD/TXT, URLs, YouTube transcripts, Vision AI proof images & Selective Hybrid RAG via pgvector + FTS), 60-Second Voice-to-Text Expert Interview, Deterministic Claim Verification Audit, full security/anti-churn/dedup/orphan-storage hardening, Global Network Auto-Resume, Stale-Chunk Recovery, Canonical Site Brain, SEO Workbenches V4 (On-Page, Technical, Off-Page, Keywords V2), Case Studies Hub, 100+ Local PC Mega Pack, Frontier Bedrock Gateway, and Authority-First Landing Pages + /llms.txt.",
-    "lastUpdated": "2026-12-28",
-    "branch": "production-cloudflare + codex/studio-admin-standalone",
+    "title": "Platform Updates, 2027 Authority Studio OS, Social/Team/Growth OS, Dedicated Writer DO & Landing Redesign Log (Dec 4, 2026 – Jan 2, 2027)",
+    "subtitle": "Sprints 20–66 shipped across production-cloudflare, codex/infographic-studio-redesign (preview), and Zero-Trust Admin Studio: 8-Channel Direct OAuth Social Integrations, Self-Hosted Anti-Spam Contact Inbox, 2027 Digital Marketing & AI Glossary, Unified Growth & Daily Effort Tracker (GSC + 14 socials + SHA-256 embed proof), Guided 14-Mode Social Strategist Studio, Private 22-Specialist AI Marketing Team News Feed OS, Unified Studio Authority Design System, Dedicated 75KB WriterJobsV2 DO Worker (zero 128MB OOMs), and Zero-AI-Fluff Redesigns of Homepage (/) & /ai-content-writer.",
+    "lastUpdated": "2027-01-02",
+    "branch": "production-cloudflare + codex/infographic-studio-redesign (preview) + codex/studio-admin-standalone",
     "productionBranchPolicy": "Founder Hub migrated from production-cloudflare to Zero-Trust Admin Studio",
     "docPath": "docs/PLATFORM_UPDATES_LOG_DEC_2026.md",
     "kpis": [
       {
         "label": "Sprints Shipped",
-        "value": "Sprints 20–56",
-        "note": "Dec 4 – Dec 28, 2026 · 37 consecutive sprints"
+        "value": "Sprints 20–66",
+        "note": "Dec 4, 2026 – Jan 2, 2027 · 47 consecutive sprints"
       },
       {
-        "label": "Authority RAG & Security",
-        "value": "Vault + 22/22 Tests",
-        "note": "Hybrid pgvector+FTS · SHA-256 dedup · Zero orphan storage"
+        "label": "2027 Studio OS",
+        "value": "14+ Socials · 22 Agents",
+        "note": "8 OAuth + 6 Copy-Native · Team Feed OS · GSC + Social Growth Tracker"
       },
       {
-        "label": "SEO V4 & Tools Ecosystem",
-        "value": "121+ / 100+ Pack",
-        "note": "SEO V4 Workbenches · Local PC Mega Pack · /llms.txt"
+        "label": "Writer Reliability",
+        "value": "75KB Dedicated DO",
+        "note": "Zero 128MB OOM resets · Restored section SVGs · Auth scroll fix"
       },
       {
-        "label": "Scale & Reliability",
-        "value": "Bedrock + Auto-Resume",
-        "note": "Frontier LLM · Network Auto-Resume · Stale-Chunk Recovery"
+        "label": "Landing & SEO",
+        "value": "/ + /ai-content-writer",
+        "note": "Zero-AI-Fluff preview redesign · 2027 Glossary · Self-hosted Inbox"
       }
     ]
   },
   "dec2026Sprints": [
+    {
+      "sprintNumber": 66,
+      "date": "2027-01-02",
+      "title": "/ai-content-writer Zero-Fluff Pixel-Perfect Redesign (Preview)",
+      "category": "Landing Pages",
+      "status": "Preview Ready (codex/infographic-studio-redesign)",
+      "summary": "Audited and upgraded all 13 sections of /ai-content-writer on codex/infographic-studio-redesign to match the Homepage's human-crafted visual standard: unified 26px Authority surfaces, rebuilt Simulator Tab 6, eliminated fake cursors/flying cards/sci-fi laser scans/vendor leaks, balanced 12-FAQ grid, and added 1-Click WordPress Gutenberg to Portable Exports.",
+      "highlights": [
+        "Rebuilt FlagshipStudioSimulatorV2 Tab 6 (Newsletter & Social) to default to an authentic Email Newsletter preview + realistic LinkedIn, X Thread, Instagram Media Gate, and YouTube Shorts previews (removed legacy 'Swipe Guide' blue box and fake vanity likes).",
+        "Replaced gimmicky fake-cursor/flying-card animations in ScoreReadabilityArticleAiSection and VisualsAndBannerStudioSection with a human-controlled Surgical Inline Diff Workbench and clean 2-column AI Editorial Photo Studio (stripped raw vendor copy like Cloudflare Workers AI / Leonardo Lucid Origin).",
+        "Stripped 11+ repetitive rounded-full pills across AuthorityProofEngineSection, removed sci-fi laser scanline from SerpCompetitorGapSection, applied semantic Emerald (#10B981) signals across Pipeline/Readability/Content Score, unified Portable Exports with flagship 1-Click WordPress Gutenberg, and balanced FAQs to 12 (6×2)."
+      ],
+      "commits": [
+        "a6d2cd72",
+        "4af84f1b"
+      ],
+      "filesTouched": [
+        "app/ai-content-writer/page.tsx",
+        "features/writer-landing/writer-landing.module.css",
+        "features/writer-landing/v2/FlagshipStudioSimulatorV2.tsx",
+        "features/writer-landing/v2/ScoreReadabilityArticleAiSection.tsx",
+        "features/writer-landing/v2/VisualsAndBannerStudioSection.tsx",
+        "features/writer-landing/v2/AuthorityProofEngineSection.tsx",
+        "features/writer-landing/v2/WriterConnectedEcosystemSection.tsx"
+      ]
+    },
+    {
+      "sprintNumber": 65,
+      "date": "2027-01-02",
+      "title": "2027 Authority Studio Homepage Redesign & App-Wide Auth-Hydration Scroll-to-Top Fix (Preview)",
+      "category": "Landing Pages",
+      "status": "Preview Ready (codex/infographic-studio-redesign)",
+      "summary": "Redesigned the Do It With AI Homepage (/) on preview branch codex/infographic-studio-redesign to showcase Guided 14+ Social Studio, 22-Agent Concept-B Team Feed, and Emerald Growth Tracker; fixed the root-cause random jump-to-top remount bug in WorkspaceProvider & GlobalNetworkMonitor; and calibrated zero-AI-fluff visual craft.",
+      "highlights": [
+        "Root-cause fixed random scroll-to-top page resets: changed WorkspaceProvider <Fragment key={user?.id ?? 'guest'}> to accountEpoch (only increments on real user switch/sign-out, never initial null->user hydration) and gated GlobalNetworkMonitor router.refresh() to interrupted navigations only.",
+        "Fixed non-existent Tailwind v3 spacing classes (space-y-22, py-22) and content-visibility: auto scroll jumps; fixed stretched Editorial Planner columns (112px cells + Selected Day bar) and Newsletter/Readiness empty voids.",
+        "Shipped hybrid Guided Social Studio (14+ 30px official icons + 3-stage stepper + true 2:3 vertical Pinterest Pin), Emerald Growth Chart + 28-Day Heatmap, refined Rose vs. Emerald 5-to-1 Consolidation (zero neon pill boxes), and restored R2 human photos via resolveR2AssetUrl() in clean 2-part SaaS Use-Case cards."
+      ],
+      "commits": [
+        "fb5aaae5",
+        "bfcc575b",
+        "706e21a8"
+      ],
+      "filesTouched": [
+        "features/tools-workspace/WorkspaceProvider.tsx",
+        "components/GlobalNetworkMonitor.tsx",
+        "features/homepage/StudioSimGrowthTabs.tsx",
+        "features/homepage/HomeGuidedSocialStudio.tsx",
+        "features/homepage/HomeGrowthTrackerShowcase.tsx",
+        "features/homepage/HomeAiTeamFeedShowcase.tsx",
+        "features/writer-landing/v2/RealExportAndValueSection.tsx",
+        "features/writer-landing/v2/EditorialFloatingShowcase.tsx"
+      ]
+    },
+    {
+      "sprintNumber": 64,
+      "date": "2027-01-02",
+      "title": "Dedicated 75KB WriterJobsV2 Durable Object Worker (Zero 128MB OOMs) & Pipeline Diet",
+      "category": "Infrastructure",
+      "status": "Completed & Live",
+      "summary": "Permanently eliminated 128MB Cloudflare Worker OOM resets during article generation by splitting WriterJobsV2 into a dedicated 75KB standalone Durable Object Worker via Service Binding, dropping legacy auto-social/Classic Archive bloat (keeping Email Newsletter), and restoring automatic section infographics.",
+      "highlights": [
+        "Extracted WriterJobsV2 out of the multi-MB Next.js Worker bundle into a dedicated 75KB Cloudflare Worker connected over Service Binding.",
+        "Removed cheerio bloat from RAG paths, enforced RAM diet + 2-strike OOM safety cap, and stripped legacy generic auto-social/infographic pack bloat while preserving auto-drafted Email Newsletters.",
+        "Restored full automatic section SVG infographics inside articles once memory headroom was permanently solved."
+      ],
+      "commits": [
+        "c2bf58d3",
+        "5caac7ec",
+        "6a578813"
+      ],
+      "filesTouched": [
+        "workers/writer-jobs-do/*",
+        "wrangler.jsonc",
+        "features/writer-workspace/generation.server.ts"
+      ]
+    },
+    {
+      "sprintNumber": 63,
+      "date": "2027-01-02",
+      "title": "Unified Studio Authority Design System, Official Buffer-Style Social Icons & Perf Polish",
+      "category": "Design System",
+      "status": "Completed & Live",
+      "summary": "Unified the entire Studio UI under one Authority Design System with Light/Dark 3D parity, crisp Buffer-style official social brand tiles (including exact Pinterest P glyph), Tailwind lib purge fix, monotonic shimmer loaders, instant route prefetching, and Buffer-style calendar styling.",
+      "highlights": [
+        "Replaced distorted/tiny social glyphs with official Buffer-style brand tiles across sidebar, integrations, social studio, and news feed (fixed Pinterest SVG arc).",
+        "Fixed Tailwind CSS purge dropping dynamic gradient/poster classes inside lib/ so Light & Dark feed posters render with rich 3D depth.",
+        "Added monotonic shimmer placeholders, larger readable left-panel icons, and instant tab/route prefetching across Studio."
+      ],
+      "commits": [
+        "50e36295",
+        "40472904",
+        "89912afa"
+      ],
+      "filesTouched": [
+        "features/studio/SocialBrandIcon.tsx",
+        "tailwind.config.ts",
+        "features/studio/*"
+      ]
+    },
+    {
+      "sprintNumber": 62,
+      "date": "2027-01-01",
+      "title": "Private Per-Website 22-Specialist AI Marketing Team News Feed OS (Concept B 3D Cards)",
+      "category": "AI Team OS",
+      "status": "Completed & Live",
+      "summary": "Launched the Private Per-Website AI Marketing Team News Feed OS (/studio/feed) powered by 22 specialist agents with staggered wake-ups, Concept B 3D visual-first vertical social cards, sensitivity gradients, peer synergy comments, Avatar Studio, and unified Free/Starter/Pro/Agency active-channel backend & frontend gating.",
+      "highlights": [
+        "Built 22 specialist AI agents with illustrated TeammateAvatar personas, staggered wake-ups, peer synergy threads, auto-read badge clearing, like pop interactions, and zero-flash toggles.",
+        "Upgraded post cards to Concept B 3D visual-first vertical social cards with sensitivity-mapped gradients and bottom social reactions.",
+        "Enforced unified active-channel gating on both frontend AND backend so Free (2 channels) and Starter (3 channels) never waste LLM or HTTP calls on inactive platforms."
+      ],
+      "commits": [
+        "9cb5b959",
+        "c6727fb8",
+        "4333e2a7"
+      ],
+      "filesTouched": [
+        "app/studio/feed/page.tsx",
+        "features/studio/feed/*",
+        "features/studio/ui/TeammateAvatar.tsx",
+        "lib/studio/team-feed.server.ts"
+      ]
+    },
+    {
+      "sprintNumber": 61,
+      "date": "2027-01-01",
+      "title": "Guided 14-Mode Social & Video Strategist Studio, Visual/Video Blueprints & Bedrock Hardening",
+      "category": "Social OS",
+      "status": "Completed & Live",
+      "summary": "Replaced generic 1-click social spam with a 3-stage Guided 14-Mode Social & Video Strategist Studio (Platform DNA & Audit -> Post Idea Cards -> Authority Composer) featuring media-gated visual/video blueprints, Grit Miner Neutral CA/PCA scoring, strict multi-site isolation, and Bedrock Nova/Ergo timeout & JSON hardening.",
+      "highlights": [
+        "Shipped 14 platform-native cartridges (8 Direct OAuth + 6 Copy-Native playbooks) with universal niche-free rules and strict per-website isolation.",
+        "Built media-gated Visual & Video Blueprint workflows plus Grit Miner / Neutral CA & PCA effort scoring.",
+        "Eliminated 503 LLM timeouts and Bedrock Nova JSON_VALIDATION_FAILED errors by prioritizing nova-2-lite on interactive routes, tightening schemas, adding concurrency locks, and fixing sidebar channel state snap."
+      ],
+      "commits": [
+        "ed2c178d",
+        "37b6f393",
+        "81a451bd",
+        "f124dadc",
+        "acafef66",
+        "ed61c746"
+      ],
+      "filesTouched": [
+        "app/studio/social/page.tsx",
+        "features/studio/social/*",
+        "lib/studio/social-strategist.server.ts",
+        "lib/ai/bedrock-gateway.server.ts"
+      ]
+    },
+    {
+      "sprintNumber": 60,
+      "date": "2026-12-31",
+      "title": "Unified Growth & Authority Tracker (GSC + 14 Socials) & 4-Channel Verifiable Public Embeds",
+      "category": "Growth OS",
+      "status": "Completed & Live",
+      "summary": "Built the unified Growth & Authority Tracker directly inside Studio (/studio/growth) combining Google Search Console and 14 social platforms with a GSC-style daily +Gain/-Drop ledger, Rank Tiers, daily Cron sync, and a 4-channel SHA-256 verifiable public embed pipeline.",
+      "highlights": [
+        "Integrated /studio/growth tab inside existing Studio + launched /social-media-marketing 2027 hub.",
+        "Added GSC-style daily +Gain / -Drop delta ledger, 28-day consistency tracking, Rank Tiers, and automated daily Cron sync.",
+        "Built 4-channel verifiable website embed pipeline (iframe/badge/JSON-LD/public proof card) backed by cryptographic SHA-256 integrity hashes with zero API credential leakage."
+      ],
+      "commits": [
+        "e7f7ffa9",
+        "0877f144"
+      ],
+      "filesTouched": [
+        "app/studio/growth/page.tsx",
+        "app/social-media-marketing/page.tsx",
+        "app/embed/*",
+        "lib/studio/growth-tracker.server.ts"
+      ]
+    },
+    {
+      "sprintNumber": 59,
+      "date": "2026-12-31",
+      "title": "2027 Digital Marketing & AI Glossary, Site-Wide Internal Linking, Case Study Nav & Dark-SaaS OG",
+      "category": "SEO & Growth",
+      "status": "Completed & Live",
+      "summary": "Launched the flagship /digital-marketing-ai-glossary hub (+ 39-page canonical PDF) with site-wide topic-matched internal links across 124 tools and 13 prompt hubs, published Blog 2, unified article JSON-LD @graph, upgraded Header mega-menus for /case-studies, and redesigned dark-SaaS dynamic /api/og cards.",
+      "highlights": [
+        "Published /digital-marketing-ai-glossary with interactive A–Z filtering, comparison tables, and canonical 39-page PDF export.",
+        "Wired natural topic-matched internal links to the Glossary across homepage, tools catalog (124 tools), 13 prompt guides, nav dropdowns, footer, and editorial articles.",
+        "Redesigned /api/og cards with dark-SaaS visual polish and updated OG/Twitter metadata across all core landing pages; featured AI Search Readiness Benchmark case study in Header mega-menus."
+      ],
+      "commits": [
+        "2c28c30c",
+        "215abdf4",
+        "f737a60a",
+        "4b8fa856",
+        "25bc70cc",
+        "7c8bbc02",
+        "ae9e5d78",
+        "9aba0455"
+      ],
+      "filesTouched": [
+        "app/digital-marketing-ai-glossary/page.tsx",
+        "app/api/og/route.tsx",
+        "components/Header.tsx"
+      ]
+    },
+    {
+      "sprintNumber": 58,
+      "date": "2026-12-30",
+      "title": "Self-Hosted Anti-Spam Contact Inbox Platform (Replacing EmailJS)",
+      "category": "Platform Security",
+      "status": "Completed & Live",
+      "summary": "Eliminated third-party EmailJS dependency by building a 100% self-hosted /api/contact Supabase-backed Inbox with 5-layer fair rate limiting, Chrome Autofill-safe honeypot handling, progressive auto-blocks, and full Studio Admin Inbox triage.",
+      "highlights": [
+        "Replaced EmailJS on /contact with /api/contact storing messages directly in Studio Admin Inbox (no Gmail clutter).",
+        "Added 5-layer anti-spam guardrails: per-IP/per-email minute, hour, and daily windows, duplicate payload throttling, signed-in user isolation (never blocks unrelated users), and progressive 24h auto-blocklist.",
+        "Fixed Chrome Autofill false-positive honeypot drops so fast legitimate human submits never get silently dropped."
+      ],
+      "commits": [
+        "9365cd67",
+        "bfb0b8ed",
+        "36e4ef2b",
+        "e77bdeb4",
+        "aaead307"
+      ],
+      "filesTouched": [
+        "app/api/contact/route.ts",
+        "app/contact/page.tsx",
+        "studio-admin-standalone/src/live-inbox.mjs"
+      ]
+    },
+    {
+      "sprintNumber": 57,
+      "date": "2026-12-30",
+      "title": "8-Channel Direct OAuth Social Integrations, Tier Quotas & Integrations UX Redesign",
+      "category": "Social Integrations",
+      "status": "Completed & Live",
+      "summary": "Shipped 1-click OAuth direct connect & publish across 8 social channels (Meta Instagram/Facebook, Threads, YouTube Shorts, TikTok, Bluesky, LinkedIn, Pinterest Sandbox), enforced subscription tier connection quotas, hardened video/photo upload security, and redesigned the Integrations dashboard.",
+      "highlights": [
+        "Connected Meta IG/FB (JPEG container polling + direct MP4 R2 upload), Threads (www.threads.com + THREADS_APP_ID), YouTube Shorts, TikTok, Bluesky, LinkedIn, and Pinterest (PINTEREST_API_BASE Sandbox default).",
+        "Redesigned /studio/integrations layout with professional brand alignment, plan-tier active channel limits, and hardened direct publish security.",
+        "Updated landing pages, /pricing, /llms.txt, and Blog 2 positioning to highlight direct social publishing cleanly."
+      ],
+      "commits": [
+        "c35af812",
+        "35dbf926",
+        "c08cab51",
+        "4e049e1a",
+        "5b244c80",
+        "ebebdb4e",
+        "55eec4c1"
+      ],
+      "filesTouched": [
+        "app/studio/integrations/page.tsx",
+        "app/api/studio/integrations/*",
+        "lib/studio/social-integrations.server.ts"
+      ]
+    },
     {
       "sprintNumber": 56,
       "date": "2026-12-28",
@@ -1089,6 +1343,48 @@
   ],
   "dec2026Decisions": [
     {
+      "date": "2027-01-02",
+      "area": "WriterJobsV2 75KB Dedicated DO Worker",
+      "decision": "Split WriterJobsV2 Durable Object out of the heavy Next.js Worker bundle into a dedicated 75KB Cloudflare Worker accessed via Service Binding.",
+      "rationale": "Permanently eliminated 128MB Worker OOM resets mid-article and restored automatic section SVG infographics."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "Auth Hydration Scroll Stability (WorkspaceProvider)",
+      "decision": "Key WorkspaceProvider's Fragment by an accountEpoch counter that increments ONLY on real user switch/sign-out—never on initial null->user hydration—and gate GlobalNetworkMonitor router.refresh() to interrupted navigations.",
+      "rationale": "Fixed the root-cause random jump-to-top/page-remount bug that hit logged-in users 1–4 seconds after scrolling down public landing pages."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "Zero-AI-Fluff Visual Craft & Semantic Color System",
+      "decision": "Eliminate rounded-full neon pill spam, rainbow 8-color icon palettes, ambient corner blur blobs, fake floating cursors, flying card gimmicks, and sci-fi laser scanners; use semantic Emerald Green (#10B981) for growth/savings/passing scores, Brand Indigo (#5271FF) for active focus/effort, and refined Rose for wasted spend and negative drops.",
+      "rationale": "Matches authentic high-craft SaaS taste (Linear / Stripe / Ahrefs / Buffer level) across both Dark and Light modes without sacrificing clear visual cues."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "Tailwind CSS v3 Spacing & R2 Asset Discipline",
+      "decision": "Use only valid Tailwind v3 scale steps (16, 20, 24, 28, 32—NEVER 18/22/26 which compile to 0px), avoid content-visibility: auto on interactive landing sections, and wrap all R2 marketing paths with resolveR2AssetUrl().",
+      "rationale": "Prevented 0px collapsed section headings, scroll position jumps, and broken R2 photos on preview/localhost deployments."
+    },
+    {
+      "date": "2027-01-02",
+      "area": "Preview-First Branching Policy",
+      "decision": "Ship and review all major landing-page/UI redesigns on isolated preview branches (e.g., codex/infographic-studio-redesign) and never merge/push to production-cloudflare until explicit founder visual sign-off.",
+      "rationale": "Protects live organic rankings and paying Studio users while enabling rapid visual iteration on live *.workers.dev previews."
+    },
+    {
+      "date": "2027-01-01",
+      "area": "22-Agent Team Feed & Social OS Tier Gating",
+      "decision": "Enforce active-channel caps (Free=2, Starter=3, Pro/Agency=All) identically across Social Studio, Integrations, AND Private AI Team News Feed on both frontend and backend.",
+      "rationale": "Guarantees zero wasted LLM/HTTP requests for inactive channels and keeps Free/Starter upgrade value crystal clear."
+    },
+    {
+      "date": "2026-12-30",
+      "area": "Self-Hosted Anti-Spam Contact Inbox",
+      "decision": "Replace EmailJS with a 100% self-hosted /api/contact backend + Admin Studio Inbox using 5-layer rate limits, signed-in user isolation, and Chrome Autofill-safe honeypots.",
+      "rationale": "Full first-party data ownership, zero third-party quota lock-in, zero Gmail spam, and fair abuse protection without blocking innocent users."
+    },
+    {
       "date": "2026-12-28",
       "area": "Knowledge Vault Anti-Churn Quotas & SHA-256 Deduplication",
       "decision": "Enforce rolling monthly KV-backed ingestion, Vision AI, and extractOnly quotas per tier (Free 6, Starter 25, Pro 75, Agency 250) and check SHA-256 content/image hashes + normalized URLs BEFORE running LLM enrichment, Vision AI, or embeddings.",
@@ -1300,6 +1596,120 @@
     }
   ],
   "dec2026CommitLedger": [
+    {
+      "sha": "4af84f1b",
+      "date": "2027-01-02",
+      "scope": "Writer Landing",
+      "summary": "Remove robotic animations, pill clutter & vendor leaks; rebuild Simulator Tab 6, Article AI Diff & Visuals Studio (preview)"
+    },
+    {
+      "sha": "706e21a8",
+      "date": "2027-01-02",
+      "scope": "Homepage + Core",
+      "summary": "Fix auth-hydration scroll-to-top remount, Planner grid, 3-stage Social Studio, emerald Growth chart, red/green Consolidation & R2 photo Use-Case cards"
+    },
+    {
+      "sha": "bfcc575b",
+      "date": "2027-01-02",
+      "scope": "Homepage",
+      "summary": "Fix Tailwind v3 spacing & scroll-jump bugs, remove AI-slop pills, rebuild realistic Social Studio & Heatmap"
+    },
+    {
+      "sha": "a6d2cd72",
+      "date": "2027-01-02",
+      "scope": "Writer Landing",
+      "summary": "2027 zero-fluff redesign, unified 26px Authority surfaces, 3-card Connected Studio add-on & Light Mode fixes"
+    },
+    {
+      "sha": "fb5aaae5",
+      "date": "2027-01-02",
+      "scope": "Homepage",
+      "summary": "2027 Authority Studio redesign (Guided 14+ Social Studio, 22-Agent Team Feed, Growth Tracker & 11-file legacy purge)"
+    },
+    {
+      "sha": "6a578813",
+      "date": "2027-01-02",
+      "scope": "Writer DO",
+      "summary": "Restore automatic article section infographics after WriterJobsV2 split into dedicated 75KB DO worker"
+    },
+    {
+      "sha": "5caac7ec",
+      "date": "2027-01-02",
+      "scope": "Infrastructure",
+      "summary": "Split WriterJobsV2 into dedicated 75KB Cloudflare Worker with Service Binding to permanently eliminate 128MB OOM resets"
+    },
+    {
+      "sha": "c2bf58d3",
+      "date": "2027-01-02",
+      "scope": "Writer DO",
+      "summary": "Zero-cheerio RAG RAM diet, 2-strike OOM cap, drop legacy auto-social/Classic Archive bloat (keep Email Newsletter)"
+    },
+    {
+      "sha": "40472904",
+      "date": "2027-01-02",
+      "scope": "Studio UI",
+      "summary": "Buffer-style official social tiles (exact Pinterest P glyph in 89912afa), rich Light/Dark feed posters & Buffer calendar"
+    },
+    {
+      "sha": "50e36295",
+      "date": "2027-01-01",
+      "scope": "Design System",
+      "summary": "Unified Studio Authority design system, Light/Dark 3D parity, monotonic shimmers & instant prefetch"
+    },
+    {
+      "sha": "4333e2a7",
+      "date": "2027-01-01",
+      "scope": "Team Feed OS",
+      "summary": "Upgrade feed cards to Concept B 3D visual-first vertical social cards with sensitivity gradients & bottom reactions"
+    },
+    {
+      "sha": "9cb5b959",
+      "date": "2027-01-01",
+      "scope": "Team Feed OS",
+      "summary": "Ship Private Per-Website AI Team News Feed OS with 22 specialists, staggered wake-ups & unified active-channel gate"
+    },
+    {
+      "sha": "ed2c178d",
+      "date": "2027-01-01",
+      "scope": "Social Studio",
+      "summary": "Ship 14-mode Social Strategist, Visual/Video Blueprints, Media-Gated Publish, Grit Miner & Neutral CA/PCA Engine"
+    },
+    {
+      "sha": "0877f144",
+      "date": "2026-12-31",
+      "scope": "Growth Tracker",
+      "summary": "Add 4-channel verifiable SHA-256 embed pipeline, GSC-style daily +Gain/-Drop ledger, Rank Tiers & daily Cron sync"
+    },
+    {
+      "sha": "e7f7ffa9",
+      "date": "2026-12-31",
+      "scope": "Growth Tracker",
+      "summary": "Integrate unified Growth & Authority Tracker (GSC + 14 social platforms) and /social-media-marketing 2027 hub"
+    },
+    {
+      "sha": "ae9e5d78",
+      "date": "2026-12-31",
+      "scope": "SEO Glossary",
+      "summary": "Launch 2027 Digital Marketing, SEO & AI Glossary + 39-page PDF & site-wide internal links (9aba0455)"
+    },
+    {
+      "sha": "7c8bbc02",
+      "date": "2026-12-31",
+      "scope": "Open Graph",
+      "summary": "Redesign dark-SaaS /api/og cards & refresh OG metadata across all landing pages"
+    },
+    {
+      "sha": "36e4ef2b",
+      "date": "2026-12-30",
+      "scope": "Contact Inbox",
+      "summary": "Replace EmailJS with self-hosted /api/contact Inbox + 5-layer anti-spam rate limits & progressive auto-blocks"
+    },
+    {
+      "sha": "ebebdb4e",
+      "date": "2026-12-30",
+      "scope": "Integrations",
+      "summary": "Ship 8-channel 1-click OAuth social integrations, redesign Integrations UI & enforce tier quotas"
+    },
     {
       "sha": "e0e38194",
       "date": "2026-12-28",
@@ -1950,9 +2360,266 @@
       "routesAndToolsAdded": 2,
       "commitsPushed": 3,
       "highlightNote": "Knowledge Vault anti-churn quotas, SHA-256 dedup, magic-byte/SVG-XSS & prompt-injection defense, zero-orphan storage cleanup, Meta verification & Admin Docs Sync"
+    },
+    {
+      "date": "2026-12-29",
+      "shortLabel": "Dec 29",
+      "errorsFixed": 4,
+      "improvementsShipped": 8,
+      "routesAndToolsAdded": 1,
+      "commitsPushed": 2,
+      "highlightNote": "Writer Phase 1 trust signals, sample preview clarity & Blog 2 prep"
+    },
+    {
+      "date": "2026-12-30",
+      "shortLabel": "Dec 30",
+      "errorsFixed": 14,
+      "improvementsShipped": 28,
+      "routesAndToolsAdded": 6,
+      "commitsPushed": 15,
+      "highlightNote": "8-channel Direct OAuth social integrations, self-hosted Contact Inbox + 5-layer anti-spam, Blog 2, JSON-LD @graph & Case Study mega-menus"
+    },
+    {
+      "date": "2026-12-31",
+      "shortLabel": "Dec 31",
+      "errorsFixed": 8,
+      "improvementsShipped": 32,
+      "routesAndToolsAdded": 5,
+      "commitsPushed": 16,
+      "highlightNote": "2027 Glossary + site-wide internal links, dark-SaaS OG cards, ContentGrit V8.6 rubrics, Unified Growth Tracker & SHA-256 embeds"
+    },
+    {
+      "date": "2027-01-01",
+      "shortLabel": "Jan 01",
+      "errorsFixed": 18,
+      "improvementsShipped": 36,
+      "routesAndToolsAdded": 3,
+      "commitsPushed": 11,
+      "highlightNote": "14-mode Guided Social Strategist, 22-Agent Private AI Team News Feed OS (Concept B 3D cards), Bedrock Nova hardening & Studio Authority Design System"
+    },
+    {
+      "date": "2027-01-02",
+      "shortLabel": "Jan 02",
+      "errorsFixed": 21,
+      "improvementsShipped": 38,
+      "routesAndToolsAdded": 2,
+      "commitsPushed": 10,
+      "highlightNote": "Dedicated 75KB WriterJobsV2 DO Worker (zero OOMs), auth scroll-to-top fix, Official Buffer-style social icons & zero-fluff redesign of / and /ai-content-writer"
     }
   ],
   "changelog": [
+    {
+      "id": "sprint-66-2027-01-02",
+      "sprintNumber": 66,
+      "date": "2027-01-02",
+      "title": "/ai-content-writer Zero-Fluff Pixel-Perfect Redesign (Preview)",
+      "category": "Landing Pages",
+      "founderRequestSummary": "Audited and upgraded all 13 sections of /ai-content-writer on codex/infographic-studio-redesign to match the Homepage's human-crafted visual standard: unified 26px Authority surfaces, rebuilt Simulator Tab 6, eliminated fake cursors/flying cards/sci-fi laser scans/vendor leaks, balanced 12-FAQ grid, and added 1-Click WordPress Gutenberg to Portable Exports.",
+      "aiStrategicBlueprint": "Rebuilt FlagshipStudioSimulatorV2 Tab 6 (Newsletter & Social) to default to an authentic Email Newsletter preview + realistic LinkedIn, X Thread, Instagram Media Gate, and YouTube Shorts previews (removed legacy 'Swipe Guide' blue box and fake vanity likes).",
+      "aiImplementationDetails": [
+        "Rebuilt FlagshipStudioSimulatorV2 Tab 6 (Newsletter & Social) to default to an authentic Email Newsletter preview + realistic LinkedIn, X Thread, Instagram Media Gate, and YouTube Shorts previews (removed legacy 'Swipe Guide' blue box and fake vanity likes).",
+        "Replaced gimmicky fake-cursor/flying-card animations in ScoreReadabilityArticleAiSection and VisualsAndBannerStudioSection with a human-controlled Surgical Inline Diff Workbench and clean 2-column AI Editorial Photo Studio (stripped raw vendor copy like Cloudflare Workers AI / Leonardo Lucid Origin).",
+        "Stripped 11+ repetitive rounded-full pills across AuthorityProofEngineSection, removed sci-fi laser scanline from SerpCompetitorGapSection, applied semantic Emerald (#10B981) signals across Pipeline/Readability/Content Score, unified Portable Exports with flagship 1-Click WordPress Gutenberg, and balanced FAQs to 12 (6×2)."
+      ],
+      "impact": "Preview Ready (codex/infographic-studio-redesign)",
+      "commits": [
+        "a6d2cd72",
+        "4af84f1b"
+      ]
+    },
+    {
+      "id": "sprint-65-2027-01-02",
+      "sprintNumber": 65,
+      "date": "2027-01-02",
+      "title": "2027 Authority Studio Homepage Redesign & App-Wide Auth-Hydration Scroll-to-Top Fix (Preview)",
+      "category": "Landing Pages",
+      "founderRequestSummary": "Redesigned the Do It With AI Homepage (/) on preview branch codex/infographic-studio-redesign to showcase Guided 14+ Social Studio, 22-Agent Concept-B Team Feed, and Emerald Growth Tracker; fixed the root-cause random jump-to-top remount bug in WorkspaceProvider & GlobalNetworkMonitor; and calibrated zero-AI-fluff visual craft.",
+      "aiStrategicBlueprint": "Root-cause fixed random scroll-to-top page resets: changed WorkspaceProvider <Fragment key={user?.id ?? 'guest'}> to accountEpoch (only increments on real user switch/sign-out, never initial null->user hydration) and gated GlobalNetworkMonitor router.refresh() to interrupted navigations only.",
+      "aiImplementationDetails": [
+        "Root-cause fixed random scroll-to-top page resets: changed WorkspaceProvider <Fragment key={user?.id ?? 'guest'}> to accountEpoch (only increments on real user switch/sign-out, never initial null->user hydration) and gated GlobalNetworkMonitor router.refresh() to interrupted navigations only.",
+        "Fixed non-existent Tailwind v3 spacing classes (space-y-22, py-22) and content-visibility: auto scroll jumps; fixed stretched Editorial Planner columns (112px cells + Selected Day bar) and Newsletter/Readiness empty voids.",
+        "Shipped hybrid Guided Social Studio (14+ 30px official icons + 3-stage stepper + true 2:3 vertical Pinterest Pin), Emerald Growth Chart + 28-Day Heatmap, refined Rose vs. Emerald 5-to-1 Consolidation (zero neon pill boxes), and restored R2 human photos via resolveR2AssetUrl() in clean 2-part SaaS Use-Case cards."
+      ],
+      "impact": "Preview Ready (codex/infographic-studio-redesign)",
+      "commits": [
+        "fb5aaae5",
+        "bfcc575b",
+        "706e21a8"
+      ]
+    },
+    {
+      "id": "sprint-64-2027-01-02",
+      "sprintNumber": 64,
+      "date": "2027-01-02",
+      "title": "Dedicated 75KB WriterJobsV2 Durable Object Worker (Zero 128MB OOMs) & Pipeline Diet",
+      "category": "Infrastructure",
+      "founderRequestSummary": "Permanently eliminated 128MB Cloudflare Worker OOM resets during article generation by splitting WriterJobsV2 into a dedicated 75KB standalone Durable Object Worker via Service Binding, dropping legacy auto-social/Classic Archive bloat (keeping Email Newsletter), and restoring automatic section infographics.",
+      "aiStrategicBlueprint": "Extracted WriterJobsV2 out of the multi-MB Next.js Worker bundle into a dedicated 75KB Cloudflare Worker connected over Service Binding.",
+      "aiImplementationDetails": [
+        "Extracted WriterJobsV2 out of the multi-MB Next.js Worker bundle into a dedicated 75KB Cloudflare Worker connected over Service Binding.",
+        "Removed cheerio bloat from RAG paths, enforced RAM diet + 2-strike OOM safety cap, and stripped legacy generic auto-social/infographic pack bloat while preserving auto-drafted Email Newsletters.",
+        "Restored full automatic section SVG infographics inside articles once memory headroom was permanently solved."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "c2bf58d3",
+        "5caac7ec",
+        "6a578813"
+      ]
+    },
+    {
+      "id": "sprint-63-2027-01-02",
+      "sprintNumber": 63,
+      "date": "2027-01-02",
+      "title": "Unified Studio Authority Design System, Official Buffer-Style Social Icons & Perf Polish",
+      "category": "Design System",
+      "founderRequestSummary": "Unified the entire Studio UI under one Authority Design System with Light/Dark 3D parity, crisp Buffer-style official social brand tiles (including exact Pinterest P glyph), Tailwind lib purge fix, monotonic shimmer loaders, instant route prefetching, and Buffer-style calendar styling.",
+      "aiStrategicBlueprint": "Replaced distorted/tiny social glyphs with official Buffer-style brand tiles across sidebar, integrations, social studio, and news feed (fixed Pinterest SVG arc).",
+      "aiImplementationDetails": [
+        "Replaced distorted/tiny social glyphs with official Buffer-style brand tiles across sidebar, integrations, social studio, and news feed (fixed Pinterest SVG arc).",
+        "Fixed Tailwind CSS purge dropping dynamic gradient/poster classes inside lib/ so Light & Dark feed posters render with rich 3D depth.",
+        "Added monotonic shimmer placeholders, larger readable left-panel icons, and instant tab/route prefetching across Studio."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "50e36295",
+        "40472904",
+        "89912afa"
+      ]
+    },
+    {
+      "id": "sprint-62-2027-01-01",
+      "sprintNumber": 62,
+      "date": "2027-01-01",
+      "title": "Private Per-Website 22-Specialist AI Marketing Team News Feed OS (Concept B 3D Cards)",
+      "category": "AI Team OS",
+      "founderRequestSummary": "Launched the Private Per-Website AI Marketing Team News Feed OS (/studio/feed) powered by 22 specialist agents with staggered wake-ups, Concept B 3D visual-first vertical social cards, sensitivity gradients, peer synergy comments, Avatar Studio, and unified Free/Starter/Pro/Agency active-channel backend & frontend gating.",
+      "aiStrategicBlueprint": "Built 22 specialist AI agents with illustrated TeammateAvatar personas, staggered wake-ups, peer synergy threads, auto-read badge clearing, like pop interactions, and zero-flash toggles.",
+      "aiImplementationDetails": [
+        "Built 22 specialist AI agents with illustrated TeammateAvatar personas, staggered wake-ups, peer synergy threads, auto-read badge clearing, like pop interactions, and zero-flash toggles.",
+        "Upgraded post cards to Concept B 3D visual-first vertical social cards with sensitivity-mapped gradients and bottom social reactions.",
+        "Enforced unified active-channel gating on both frontend AND backend so Free (2 channels) and Starter (3 channels) never waste LLM or HTTP calls on inactive platforms."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "9cb5b959",
+        "c6727fb8",
+        "4333e2a7"
+      ]
+    },
+    {
+      "id": "sprint-61-2027-01-01",
+      "sprintNumber": 61,
+      "date": "2027-01-01",
+      "title": "Guided 14-Mode Social & Video Strategist Studio, Visual/Video Blueprints & Bedrock Hardening",
+      "category": "Social OS",
+      "founderRequestSummary": "Replaced generic 1-click social spam with a 3-stage Guided 14-Mode Social & Video Strategist Studio (Platform DNA & Audit -> Post Idea Cards -> Authority Composer) featuring media-gated visual/video blueprints, Grit Miner Neutral CA/PCA scoring, strict multi-site isolation, and Bedrock Nova/Ergo timeout & JSON hardening.",
+      "aiStrategicBlueprint": "Shipped 14 platform-native cartridges (8 Direct OAuth + 6 Copy-Native playbooks) with universal niche-free rules and strict per-website isolation.",
+      "aiImplementationDetails": [
+        "Shipped 14 platform-native cartridges (8 Direct OAuth + 6 Copy-Native playbooks) with universal niche-free rules and strict per-website isolation.",
+        "Built media-gated Visual & Video Blueprint workflows plus Grit Miner / Neutral CA & PCA effort scoring.",
+        "Eliminated 503 LLM timeouts and Bedrock Nova JSON_VALIDATION_FAILED errors by prioritizing nova-2-lite on interactive routes, tightening schemas, adding concurrency locks, and fixing sidebar channel state snap."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "ed2c178d",
+        "37b6f393",
+        "81a451bd",
+        "f124dadc",
+        "acafef66",
+        "ed61c746"
+      ]
+    },
+    {
+      "id": "sprint-60-2026-12-31",
+      "sprintNumber": 60,
+      "date": "2026-12-31",
+      "title": "Unified Growth & Authority Tracker (GSC + 14 Socials) & 4-Channel Verifiable Public Embeds",
+      "category": "Growth OS",
+      "founderRequestSummary": "Built the unified Growth & Authority Tracker directly inside Studio (/studio/growth) combining Google Search Console and 14 social platforms with a GSC-style daily +Gain/-Drop ledger, Rank Tiers, daily Cron sync, and a 4-channel SHA-256 verifiable public embed pipeline.",
+      "aiStrategicBlueprint": "Integrated /studio/growth tab inside existing Studio + launched /social-media-marketing 2027 hub.",
+      "aiImplementationDetails": [
+        "Integrated /studio/growth tab inside existing Studio + launched /social-media-marketing 2027 hub.",
+        "Added GSC-style daily +Gain / -Drop delta ledger, 28-day consistency tracking, Rank Tiers, and automated daily Cron sync.",
+        "Built 4-channel verifiable website embed pipeline (iframe/badge/JSON-LD/public proof card) backed by cryptographic SHA-256 integrity hashes with zero API credential leakage."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "e7f7ffa9",
+        "0877f144"
+      ]
+    },
+    {
+      "id": "sprint-59-2026-12-31",
+      "sprintNumber": 59,
+      "date": "2026-12-31",
+      "title": "2027 Digital Marketing & AI Glossary, Site-Wide Internal Linking, Case Study Nav & Dark-SaaS OG",
+      "category": "SEO & Growth",
+      "founderRequestSummary": "Launched the flagship /digital-marketing-ai-glossary hub (+ 39-page canonical PDF) with site-wide topic-matched internal links across 124 tools and 13 prompt hubs, published Blog 2, unified article JSON-LD @graph, upgraded Header mega-menus for /case-studies, and redesigned dark-SaaS dynamic /api/og cards.",
+      "aiStrategicBlueprint": "Published /digital-marketing-ai-glossary with interactive A–Z filtering, comparison tables, and canonical 39-page PDF export.",
+      "aiImplementationDetails": [
+        "Published /digital-marketing-ai-glossary with interactive A–Z filtering, comparison tables, and canonical 39-page PDF export.",
+        "Wired natural topic-matched internal links to the Glossary across homepage, tools catalog (124 tools), 13 prompt guides, nav dropdowns, footer, and editorial articles.",
+        "Redesigned /api/og cards with dark-SaaS visual polish and updated OG/Twitter metadata across all core landing pages; featured AI Search Readiness Benchmark case study in Header mega-menus."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "2c28c30c",
+        "215abdf4",
+        "f737a60a",
+        "4b8fa856",
+        "25bc70cc",
+        "7c8bbc02",
+        "ae9e5d78",
+        "9aba0455"
+      ]
+    },
+    {
+      "id": "sprint-58-2026-12-30",
+      "sprintNumber": 58,
+      "date": "2026-12-30",
+      "title": "Self-Hosted Anti-Spam Contact Inbox Platform (Replacing EmailJS)",
+      "category": "Platform Security",
+      "founderRequestSummary": "Eliminated third-party EmailJS dependency by building a 100% self-hosted /api/contact Supabase-backed Inbox with 5-layer fair rate limiting, Chrome Autofill-safe honeypot handling, progressive auto-blocks, and full Studio Admin Inbox triage.",
+      "aiStrategicBlueprint": "Replaced EmailJS on /contact with /api/contact storing messages directly in Studio Admin Inbox (no Gmail clutter).",
+      "aiImplementationDetails": [
+        "Replaced EmailJS on /contact with /api/contact storing messages directly in Studio Admin Inbox (no Gmail clutter).",
+        "Added 5-layer anti-spam guardrails: per-IP/per-email minute, hour, and daily windows, duplicate payload throttling, signed-in user isolation (never blocks unrelated users), and progressive 24h auto-blocklist.",
+        "Fixed Chrome Autofill false-positive honeypot drops so fast legitimate human submits never get silently dropped."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "9365cd67",
+        "bfb0b8ed",
+        "36e4ef2b",
+        "e77bdeb4",
+        "aaead307"
+      ]
+    },
+    {
+      "id": "sprint-57-2026-12-30",
+      "sprintNumber": 57,
+      "date": "2026-12-30",
+      "title": "8-Channel Direct OAuth Social Integrations, Tier Quotas & Integrations UX Redesign",
+      "category": "Social Integrations",
+      "founderRequestSummary": "Shipped 1-click OAuth direct connect & publish across 8 social channels (Meta Instagram/Facebook, Threads, YouTube Shorts, TikTok, Bluesky, LinkedIn, Pinterest Sandbox), enforced subscription tier connection quotas, hardened video/photo upload security, and redesigned the Integrations dashboard.",
+      "aiStrategicBlueprint": "Connected Meta IG/FB (JPEG container polling + direct MP4 R2 upload), Threads (www.threads.com + THREADS_APP_ID), YouTube Shorts, TikTok, Bluesky, LinkedIn, and Pinterest (PINTEREST_API_BASE Sandbox default).",
+      "aiImplementationDetails": [
+        "Connected Meta IG/FB (JPEG container polling + direct MP4 R2 upload), Threads (www.threads.com + THREADS_APP_ID), YouTube Shorts, TikTok, Bluesky, LinkedIn, and Pinterest (PINTEREST_API_BASE Sandbox default).",
+        "Redesigned /studio/integrations layout with professional brand alignment, plan-tier active channel limits, and hardened direct publish security.",
+        "Updated landing pages, /pricing, /llms.txt, and Blog 2 positioning to highlight direct social publishing cleanly."
+      ],
+      "impact": "Completed & Live",
+      "commits": [
+        "c35af812",
+        "35dbf926",
+        "c08cab51",
+        "4e049e1a",
+        "5b244c80",
+        "ebebdb4e",
+        "55eec4c1"
+      ]
+    },
     {
       "id": "sprint-56-meta-verification-and-admin-docs-sync-2026-12-28",
       "sprintNumber": 56,
@@ -3381,6 +4048,86 @@
       "dependencies": [
         "features/writer-workspace/writer-auth-client.ts",
         "features/writer-workspace/model.ts"
+      ]
+    },
+    {
+      "id": "social-os-and-oauth-integrations",
+      "title": "10. Guided 14-Mode Social Strategist & 8-Channel OAuth Publishing",
+      "layer": "Social OS",
+      "filePaths": [
+        "app/studio/social/page.tsx",
+        "app/studio/integrations/page.tsx",
+        "features/studio/SocialBrandIcon.tsx",
+        "lib/studio/social-strategist.server.ts",
+        "lib/studio/social-integrations.server.ts"
+      ],
+      "role": "Powers 3-stage guided social publishing (Platform DNA & Audit -> Grounded Post Idea Cards -> Authority Composer) across 14 platforms (8 Direct OAuth + 6 Copy-Native playbooks), media-gated visual/video blueprints, Grit Miner CA/PCA scoring, and strict per-website isolation.",
+      "dependencies": [
+        "lib/ai/bedrock-gateway.server.ts",
+        "lib/studio/knowledge-vault.server.ts"
+      ]
+    },
+    {
+      "id": "private-ai-team-feed-os",
+      "title": "11. Private Per-Website 22-Specialist AI Marketing Team News Feed OS",
+      "layer": "AI Team OS",
+      "filePaths": [
+        "app/studio/feed/page.tsx",
+        "features/studio/feed/*",
+        "features/studio/ui/TeammateAvatar.tsx",
+        "lib/studio/team-feed.server.ts"
+      ],
+      "role": "Runs 22 specialized marketing/SEO/social agents per connected website with Concept B 3D visual-first social cards, staggered wake-ups, peer synergy comments, sensitivity gradients, and unified Free/Starter/Pro/Agency backend channel gating.",
+      "dependencies": [
+        "lib/studio/social-strategist.server.ts",
+        "lib/studio/growth-tracker.server.ts"
+      ]
+    },
+    {
+      "id": "unified-growth-tracker-and-embeds",
+      "title": "12. Unified Growth & Daily Effort Tracker (GSC + 14 Socials + SHA-256 Embeds)",
+      "layer": "Growth Analytics",
+      "filePaths": [
+        "app/studio/growth/page.tsx",
+        "app/social-media-marketing/page.tsx",
+        "app/embed/*",
+        "lib/studio/growth-tracker.server.ts"
+      ],
+      "role": "Tracks Google Search Console and 14 social platforms in a single daily +Gain/-Drop ledger with Rank Tiers, 28-day consistency heatmaps, automated daily Cron sync, and cryptographic SHA-256 verifiable public website embeds.",
+      "dependencies": [
+        "app/api/studio/growth/*"
+      ]
+    },
+    {
+      "id": "dedicated-writer-jobs-do-worker",
+      "title": "13. Dedicated 75KB WriterJobsV2 Durable Object Worker (Service Binding)",
+      "layer": "Edge Infrastructure",
+      "filePaths": [
+        "workers/writer-jobs-do/*",
+        "wrangler.jsonc",
+        "features/writer-workspace/generation.server.ts"
+      ],
+      "role": "Isolates long-running AI article generation and section SVG infographic rendering inside a dedicated 75KB Cloudflare Worker bound via Service Binding—permanently eliminating 128MB memory OOM resets.",
+      "dependencies": [
+        "lib/studio/knowledge-vault.server.ts",
+        "lib/ai/bedrock-gateway.server.ts"
+      ]
+    },
+    {
+      "id": "self-hosted-contact-inbox-and-landing-system",
+      "title": "14. Self-Hosted Anti-Spam Contact Inbox & Zero-AI-Fluff Landing Architecture",
+      "layer": "Platform & Marketing",
+      "filePaths": [
+        "app/api/contact/route.ts",
+        "features/tools-workspace/WorkspaceProvider.tsx",
+        "components/GlobalNetworkMonitor.tsx",
+        "features/homepage/*",
+        "features/writer-landing/v2/*"
+      ],
+      "role": "Replaces EmailJS with a 5-layer rate-limited Supabase Contact Inbox + Admin triage, guarantees scroll-stable auth hydration across public pages, and enforces the unified 26px Authority Design System across /, /ai-content-writer, and upcoming /features.",
+      "dependencies": [
+        "studio-admin-standalone/src/live-inbox.mjs",
+        "lib/asset-url.ts"
       ]
     }
   ],
@@ -5676,6 +6423,114 @@
         "NEVER put hidden <input type=\"file\"> inside an overflow:hidden wrapper—always use overflow-clip + <button> + ref.current.click() to prevent browser focus-scroll blank screens.",
         "ALWAYS keep pure testable logic (chunking, sanitization, relevance, claim audit, linter) in .ts files with zero CSS imports so `node --import tsx --test tests/ai-tools/authority-knowledge-vault.test.ts` stays fast and green."
       ]
+    },
+    "studioOsAndAgentHandover": {
+      "meta": {
+        "title": "2027 Studio OS Architecture, Zero-AI-Fluff Design System & Multi-Chat AI Agent Handover",
+        "subtitle": "Master engineering & design source-of-truth covering Sprints 57–66, repository/branch topology, Cloudflare Workers deployment discipline, calibrated UI/UX visual taste, and instant handover instructions for any new Antigravity chat or AI coding agent.",
+        "updatedAt": "2027-01-02",
+        "verifiedStatus": "Production Synced (6a578813) · Preview Live (4af84f1b on codex/infographic-studio-redesign)"
+      },
+      "repoTopology": [
+        {
+          "workspace": "Main Site & Studio (Preview / Dev)",
+          "localPath": "C:\\Users\\sufia\\.gemini\\antigravity\\scratch\\doitwithai-preview",
+          "githubAndBranch": "sufi0900/doitwithai.tools · active preview: codex/infographic-studio-redesign",
+          "deployPolicy": "NEVER push or merge directly to production-cloudflare without explicit founder visual sign-off on the live *.workers.dev preview first."
+        },
+        {
+          "workspace": "Main Site Production Branch",
+          "localPath": "Same repo (branch: production-cloudflare)",
+          "githubAndBranch": "origin/production-cloudflare (HEAD: 6a578813 — untouched during landing redesigns)",
+          "deployPolicy": "Deploys live to https://doitwithai.tools on Cloudflare Workers. Merge preview branches ONLY after founder approves /, /ai-content-writer, and /features."
+        },
+        {
+          "workspace": "Studio Admin Dashboard & Founder Hub",
+          "localPath": "C:\\Users\\sufia\\.gemini\\antigravity\\scratch\\studio-admin-standalone",
+          "githubAndBranch": "sufi0900/doitwithai.tools · branch: codex/studio-admin-standalone",
+          "deployPolicy": "Zero-Trust standalone Cloudflare Worker hosting Founder Hub docs (public/founder-hub/core.json & founder-hub.mjs), Contact Inbox, and live metrics."
+        },
+        {
+          "workspace": "Permanent Antigravity Auto-Discovery",
+          "localPath": "Repo AGENTS.md + C:\\Users\\sufia\\.gemini\\config\\skills\\doitwithai-platform-dev\\SKILL.md",
+          "githubAndBranch": "Auto-loaded by Antigravity in every new chat (with or without active workspace)",
+          "deployPolicy": "Update both files whenever major architecture, branch strategy, or design rules evolve so new chats stay 100% synced automatically."
+        }
+      ],
+      "studioModules": [
+        {
+          "module": "Authority AI Content Writer + 75KB WriterJobsV2 DO",
+          "routes": "/ai-content-writer · /studio/writer · workers/writer-jobs-do",
+          "architecture": "Brand Knowledge Vault (Selective Hybrid RAG pgvector+FTS), 60-Second Voice-to-Text Expert Interview, deterministic exact-number Claim Audit, single-placement Vision proof images, automatic section SVGs, auto-drafted Email Newsletter, and 1-Click WordPress Gutenberg publishing (Media Library + Yoast/Rank Math/AIOSEO meta sync).",
+          "keyGuardrail": "Dedicated 75KB DO Worker over Service Binding eliminates 128MB OOMs. Legacy auto-social & Classic Archive bloat removed."
+        },
+        {
+          "module": "Guided 14-Mode Social & Video Strategist Studio",
+          "routes": "/studio/social · /studio/integrations",
+          "architecture": "3-stage guided workflow (01 Platform DNA & Audit -> 02 Grounded Post Idea Cards -> 03 Authority Composer) across 8 Direct OAuth channels (LinkedIn, Instagram, Facebook, Threads, YouTube Shorts, TikTok, Bluesky, Pinterest) + 6 Copy-Native playbooks, media-gated visual/video blueprints, and Grit Miner Neutral CA/PCA scoring.",
+          "keyGuardrail": "Strict multi-site isolation, universal niche-free cartridges, Bedrock nova-2-lite priority for low latency, and official Buffer-style brand icons."
+        },
+        {
+          "module": "Private Per-Website 22-Agent AI Team News Feed OS",
+          "routes": "/studio/feed",
+          "architecture": "22 specialist agents with illustrated TeammateAvatar personas, Concept B 3D visual-first vertical social cards, sensitivity gradients, staggered wake-ups, peer synergy threads, and Avatar Studio.",
+          "keyGuardrail": "Unified Free (2) / Starter (3) / Pro & Agency (All) active-channel gating enforced on both frontend AND backend (zero wasted LLM/HTTP calls)."
+        },
+        {
+          "module": "Unified Growth Tracker & SHA-256 Public Embeds",
+          "routes": "/studio/growth · /social-media-marketing · /embed/*",
+          "architecture": "Combines Google Search Console + 14 social platforms into one daily +Gain/-Drop ledger, 28-day consistency heatmap, Rank Tiers, daily Cron sync, and 4-channel cryptographically verifiable public website embeds.",
+          "keyGuardrail": "Zero API key/credential leakage in public embeds; verified via SHA-256 integrity hashes."
+        },
+        {
+          "module": "Self-Hosted Anti-Spam Contact Inbox",
+          "routes": "/contact · /api/contact · Admin Inbox",
+          "architecture": "100% first-party Supabase-backed Contact Inbox replacing EmailJS with Admin triage & blocklist management.",
+          "keyGuardrail": "5-layer fair rate limits (min/hr/day IP+email), dedup, signed-in user isolation, progressive 24h auto-blocks, and Chrome Autofill-safe honeypot."
+        },
+        {
+          "module": "2027 SEO Hubs, Glossary & Case Studies",
+          "routes": "/ · /ai-content-writer · /features · /digital-marketing-ai-glossary · /case-studies",
+          "architecture": "Unified JSON-LD @graph, redesigned dark-SaaS /api/og cards, 2027 Digital Marketing/SEO/AI Glossary (+ 39-page PDF + site-wide internal linking across 124 tools & 13 prompt hubs), and AI Search Readiness Benchmark featured in Header mega-menus.",
+          "keyGuardrail": "Zero legacy '1-click 10-channel social blast' claims anywhere on marketing pages, schema, or /llms.txt."
+        }
+      ],
+      "designCraftRules": [
+        {
+          "rule": "Zero AI-Slop Pill & Badge Spam",
+          "doThis": "Use clean uppercase mono eyebrows, crisp inline semantic text ('✓ Included', '✓ Match 0.94', '✓ Verified'), and disciplined card hierarchy.",
+          "neverDoThis": "NEVER stamp rounded-full neon/green/blue pills on every row, image overlay, metric header, or hero eyebrow."
+        },
+        {
+          "rule": "Semantic Color Discipline (Human-Calibrated)",
+          "doThis": "Use Emerald Green (#10B981) for positive growth charts, +Gain deltas, consistency heatmaps, passing scores (>=90), and right-side savings; Brand Indigo (#5271FF) for active tabs/effort/primary CTAs; refined Rose for left-side wasted spend and -Drop alerts.",
+          "neverDoThis": "NEVER use 8-color rainbow icon palettes, ambient corner blur blobs, or flat monochrome-blue on growth/savings charts where green/red semantic contrast helps scanability."
+        },
+        {
+          "rule": "Zero Robotic Gimmicks or Fake Auto-Demos",
+          "doThis": "Build crisp, human-controlled interactive workbenches (inline before/after diffs, real clickable previews like SerpAndAiOverviewShowcase, authentic Email/X/LinkedIn/2:3 Pinterest Pin cards).",
+          "neverDoThis": "NEVER ship fake floating MousePointer2 cursors with ping rings, flying cards across the screen, sci-fi scanning lasers, chaotic auto-scrolling loops, or fake vanity likes on email previews."
+        },
+        {
+          "rule": "Architectural Surfaces, Typography & Spacing",
+          "doThis": "Use unified rounded-[26px] Authority card shells with crisp Dark + Light mode parity, generous section breathing room (space-y-20 sm:space-y-24), readable 13px–15px body text, and zero empty voids inside right-hand panels.",
+          "neverDoThis": "NEVER leave stretched calendar columns, empty vertical voids, cramped <11px micro-text, orphan odd-numbered FAQ cards, or heavy text overlays covering human faces on photos."
+        },
+        {
+          "rule": "Zero Internal Vendor Leaks in Public Copy",
+          "doThis": "Speak in clear customer outcomes ('AI Editorial Photography', '1152×640 Widescreen', 'Live SERP Intelligence').",
+          "neverDoThis": "NEVER expose internal model/vendor plumbing ('Cloudflare Workers AI', 'Leonardo Lucid Origin', 'Bedrock Nova') in public marketing headlines or UI labels."
+        }
+      ],
+      "engineeringGotchas": [
+        "Tailwind CSS v3 Trap: Default Tailwind v3 has NO 18, 22, or 26 spacing utilities (space-y-22, py-22, my-18 compile to 0px!). Always use valid v3 scale steps (16, 20, 24, 28, 32).",
+        "Cloudflare R2 Images: Marketing/landing images under /images/... live on R2 (https://assets.doitwithai.tools) and MUST be wrapped with resolveR2AssetUrl(...) from @/lib/asset-url.",
+        "Scroll-Stability Rule: NEVER key root providers (WorkspaceProvider) by user?.id ?? 'guest' (causes full app remount + scroll-to-top on auth hydration). NEVER wrap interactive landing sections in content-visibility: auto.",
+        "Tailwind Lib Purge: Ensure dynamic classes defined in lib/ are scanned in tailwind.config.ts or kept as explicit static class maps so production builds never strip Light/Dark styles.",
+        "Windows PowerShell 5.1 Shell: Never chain terminal commands with && or ||; use ; and check $LASTEXITCODE. Always run npx eslint on modified files + npx tsc --noEmit before committing.",
+        "Language & Communication Rule: Always respond to the founder in English (even when prompts are in Urdu/Hindi/Hinglish), keep responses concise, and include clickable file:/// links."
+      ],
+      "starterPrompt": "Before touching any files, read the repo's AGENTS.md (at C:\\Users\\sufia\\.gemini\\antigravity\\scratch\\doitwithai-preview\\AGENTS.md) and load the doitwithai-platform-dev skill so you have 100% context on our repository topology, branch safety rules, 2027 Studio OS architecture, and Zero-AI-Fluff UI/UX standards.\n\nRules for this chat:\n1. Repository: C:\\Users\\sufia\\.gemini\\antigravity\\scratch\\doitwithai-preview (GitHub: sufi0900/doitwithai.tools).\n2. Branching: Work on a preview branch (currently codex/infographic-studio-redesign, or create a new branch from it/production-cloudflare as I specify). NEVER merge or push directly to production-cloudflare until I visually approve the preview.\n3. Quality bar: Pixel-perfect, zero AI fluff (no neon pill spam, no rainbow icons, no fake cursors/flying cards/laser scans, no empty voids, no vendor leaks), full Dark + Light mode parity, semantic Emerald/Indigo/Rose color signals, valid Tailwind v3 spacing, and resolveR2AssetUrl() for R2 images.\n4. Verification: Run npx eslint on modified files and npx tsc --noEmit (0 errors) before committing/pushing. Do not waste time browsing unless I explicitly ask.\n5. Always respond in English.\n\nTask for this session: [DESCRIBE YOUR PAGE / BLOG / FEATURE TASK HERE]"
     }
   }
 }
