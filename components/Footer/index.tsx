@@ -18,7 +18,7 @@ const STUDIO_LINKS: FooterLinkItem[] = [
   { href: "/studio/on-page", label: "On-Page SEO Workbench" },
   { href: "/studio/technical", label: "Technical SEO Workbench" },
   { href: "/studio/off-page", label: "Off-Page & Backlink Radar" },
-  { href: "/studio/social", label: "10-Channel Social Studio" },
+  { href: "/studio/social", label: "Guided 14+ Social Studio" },
   { href: "/studio/growth", label: "Growth & GSC Tracker", badge: "New" },
 ];
 

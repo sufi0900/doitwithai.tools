@@ -496,7 +496,7 @@ export function PromptVaultShowcaseSection({
             <div className="grid grid-cols-1 gap-3 border-b border-slate-200/70 bg-slate-50/50 px-4 py-3.5 dark:border-white/[0.06] dark:bg-slate-950/35 sm:grid-cols-2">
               {activeItem.inputs.slice(0, 2).map((field) => (
                 <label key={`${activeItem.id}-${field}`} className="block">
-                  <span className="block font-mono text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <span className="block font-mono text-[11.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     {field}
                   </span>
                   <input
@@ -578,7 +578,7 @@ export function PromptVaultShowcaseSection({
                 }`}
               >
                 <span>{lib.shortTitle}</span>
-                <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-500 shadow-sm dark:bg-white/10 dark:text-slate-300">
+                <span className="rounded bg-white px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums text-slate-500 shadow-sm dark:bg-white/10 dark:text-slate-300">
                   {lib.promptCount}
                 </span>
               </button>

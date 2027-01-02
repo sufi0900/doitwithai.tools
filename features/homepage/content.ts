@@ -4,14 +4,14 @@ export const homepage = {
   title:
     "Authority-First AI SEO & Content Studio of 2027 | Do It With AI",
   description:
-    "Connect your website once to run AI SEO, create authority content in your own voice, and grow your business organically across Google and AI search.",
+    "Connect your website once to run AI SEO, create high-authority content for your website and 14+ social platforms, work with your 22-agent AI marketing team, and track daily growth.",
   eyebrow: "AUTHORITY-FIRST AI SEO & CONTENT STUDIO",
   headline:
     "Optimize your SEO and publish brand-personalized content for Google & AI.",
   heroDescription:
-    "Connect your website once so your Studio actually understands your business—giving you one workspace to improve your SEO, publish authoritative content in your own voice, and turn search traffic into real growth.",
+    "Connect your website once so your Studio actually understands your business—giving you one workspace to run SEO, write authority articles, craft platform-native posts for 14+ social & web channels, get proactive briefs from your 22-agent AI Team, and verify daily growth.",
   closingDescription:
-    "Start free with 2 monthly articles, 1-click WordPress Gutenberg publishing, and live Search Console sync — or explore 100+ free SEO tools.",
+    "Start free with 2 monthly articles, 1-click WordPress publishing, guided social workflows, and live Search Console + Growth tracking — or explore 100+ free SEO tools.",
   featuredToolSlugs: [
     "meta-title-generator",
     "meta-description-generator",
@@ -28,7 +28,7 @@ export const homepage = {
   cards: [
     {
       title: "Write SEO articles & publish to WordPress in 1 click",
-      body: "Draft complete, human-reviewed articles with native Gutenberg blocks, auto-uploaded Featured Banners & infographics, verified links, and 1-click social packs.",
+      body: "Draft complete, human-reviewed articles with native Gutenberg blocks, auto-uploaded Featured Banners & infographics, verified links, and Email Newsletters.",
       href: "/ai-content-writer",
       action: "Open AI Content Writer",
     },
@@ -107,12 +107,12 @@ export const HOMEPAGE_FAQS: HomepageFaqItem[] = [
   {
     question: "Can I publish directly to WordPress and social media from Studio?",
     answer:
-      "Yes. Studio supports 1-click WordPress Gutenberg publishing (with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync) plus Direct 1-Click Social Publishing across 8 connected platforms: Facebook Page, Instagram Business, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts, and TikTok (with direct vertical MP4 uploads unlocked on Pro and Agency).",
+      "Yes. Studio supports 1-click WordPress Gutenberg publishing (with automatic Media Library uploads and Yoast/Rank Math/AIOSEO meta sync) alongside our Guided 14+ Platform Social & Video Studio—combining 2027 platform playbooks, media-gated quality checks, direct OAuth publishing across 8 connected platforms (LinkedIn, Pinterest, YouTube Shorts, TikTok, Instagram, Threads, Facebook, Bluesky), and copy-native workflows for Substack, Medium, X, Reddit, and Quora.",
   },
   {
-    question: "What SEO workflows are built into Do It With AI Studio?",
+    question: "What SEO, AI Team, and Growth Tracking workflows are built into Studio?",
     answer:
-      "Studio unites Keyword Research and topic clustering, an AI Content Writer with custom visuals, On-Page SEO optimization, Technical SEO and Core Web Vitals checks, Off-Page SEO and outreach tools, a 10-channel Social and Video repurposing hub, Email Newsletters, an Editorial Planner, and 950+ engineered prompts.",
+      "Studio unites Keyword Research and topic clustering, an AI Content Writer with Brand Knowledge Vault RAG and custom visuals, On-Page/Technical/Off-Page SEO audits, a Guided 14+ Platform Social & Video Studio, a private 22-specialist AI Marketing Team Feed, a daily Google Search Console + Social Growth & Effort Tracker with verifiable website embeds, Email Newsletters, an Editorial Planner, and 950+ engineered prompts.",
   },
   {
     question: "Are the 100+ free SEO tools still available without a paid plan?",

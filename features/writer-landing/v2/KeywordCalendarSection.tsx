@@ -409,7 +409,7 @@ export function KeywordCalendarSection() {
 
                     {post && meta && (
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-semibold ${meta.statusText}`}
+                        className={`inline-flex items-center gap-1 text-[11.5px] font-semibold ${meta.statusText}`}
                       >
                         <StatusIcon status={post.status} className="h-2.5 w-2.5 shrink-0" />
                         <span className="truncate">{post.status}</span>

@@ -91,7 +91,7 @@ export function StudioOnPageSeoTab({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
               <Search className="h-3 w-3" aria-hidden="true" />
               On-Page &amp; AI Search Audit
             </span>
@@ -162,14 +162,14 @@ export function StudioOnPageSeoTab({
             }`}
           >
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5271FF]/12 text-[10px] font-extrabold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5271FF]/12 text-[11.5px] font-extrabold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
                 {displayDomain.slice(0, 1).toUpperCase()}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-semibold text-slate-800 dark:text-slate-200">
                   {displayDomain}
                 </p>
-                <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                <p className="truncate text-[11.5px] text-slate-500 dark:text-slate-400">
                   https://{displayDomain} &rsaquo; guides &rsaquo; topical-authority
                 </p>
               </div>
@@ -289,7 +289,7 @@ export function StudioOnPageSeoTab({
               return (
                 <span
                   key={item.entity}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${
                     isCovered
                       ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
                       : "bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
@@ -312,7 +312,7 @@ export function StudioOnPageSeoTab({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Heading Tree &amp; AI Overview Answer Blocks
             </p>
-            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="text-[11.5px] font-semibold text-emerald-600 dark:text-emerald-400">
               {answerFixed ? "5/5 GEO Ready" : "4/5 GEO Ready"}
             </span>
           </div>
@@ -327,7 +327,7 @@ export function StudioOnPageSeoTab({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0 rounded bg-[#5271FF]/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
+                    <span className="shrink-0 rounded bg-[#5271FF]/12 px-1.5 py-0.5 font-mono text-[11.5px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
                       {node.tag}
                     </span>
                     <span className="truncate font-medium text-slate-800 dark:text-slate-200">
@@ -335,7 +335,7 @@ export function StudioOnPageSeoTab({
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                       ready
                         ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                         : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -365,7 +365,7 @@ export function StudioOnPageSeoTab({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                      className={`rounded-full px-1.5 py-0.5 text-[11.5px] font-bold uppercase ${
                         fixed
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                           : item.impact === "High"
@@ -522,7 +522,7 @@ export function StudioTechnicalSeoTab({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
               <Gauge className="h-3 w-3" aria-hidden="true" />
               Technical SEO &amp; Core Web Vitals
             </span>
@@ -562,7 +562,7 @@ export function StudioTechnicalSeoTab({
                 {m.code}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                   m.good
                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -581,7 +581,7 @@ export function StudioTechnicalSeoTab({
               >
                 {m.value}
               </span>
-              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                 Target {m.target}
               </span>
             </div>
@@ -593,7 +593,7 @@ export function StudioTechnicalSeoTab({
                 style={{ width: `${m.pct}%` }}
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">{m.label}</p>
+            <p className="mt-1.5 text-[11.5px] text-slate-500 dark:text-slate-400">{m.label}</p>
           </div>
         ))}
       </div>
@@ -632,7 +632,7 @@ export function StudioTechnicalSeoTab({
                         <span className="text-xs font-bold text-slate-900 dark:text-white">
                           {chk.label}
                         </span>
-                        <span className="font-mono text-[10px] text-slate-400">{chk.path}</span>
+                        <span className="font-mono text-[11.5px] text-slate-400">{chk.path}</span>
                       </div>
                       <p className="mt-0.5 pl-5 text-[11px] text-slate-600 dark:text-slate-400">
                         {isPass ? chk.passDetail : chk.warnDetail}
@@ -700,7 +700,7 @@ export function StudioTechnicalSeoTab({
                 application/ld+json
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                   schemaFixed
                     ? "bg-emerald-500/20 text-emerald-300"
                     : "bg-amber-500/20 text-amber-300"
@@ -712,7 +712,7 @@ export function StudioTechnicalSeoTab({
             <button
               type="button"
               onClick={handleCopySchema}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-200 transition hover:border-[#5271FF]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11.5px] font-semibold text-slate-200 transition hover:border-[#5271FF]"
             >
               {copiedSchema ? (
                 <>
@@ -737,7 +737,7 @@ export function StudioTechnicalSeoTab({
               {["Organization", "SoftwareApplication", "FAQPage"].map((entity) => (
                 <span
                   key={entity}
-                  className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-[#93B4FF]"
+                  className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11.5px] text-[#93B4FF]"
                 >
                   @{entity}
                 </span>
@@ -814,7 +814,7 @@ export function StudioOffPageSeoTab({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
               <Link2 className="h-3 w-3" aria-hidden="true" />
               Off-Page Authority &amp; Outreach
             </span>
@@ -854,13 +854,13 @@ export function StudioOffPageSeoTab({
             key={kpi.label}
             className="rounded-xl border border-slate-200/90 bg-slate-50/75 px-3 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/75"
           >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {kpi.label}
             </p>
             <p className="mt-0.5 text-base font-extrabold text-slate-900 dark:text-white">
               {kpi.value}
             </p>
-            <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
               {kpi.sub}
             </p>
           </div>
@@ -888,7 +888,7 @@ export function StudioOffPageSeoTab({
                 </button>
               ))}
             </div>
-            <span className="text-[10px] font-medium text-slate-400">Click row to compose</span>
+            <span className="text-[11.5px] font-medium text-slate-400">Click row to compose</span>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -912,10 +912,10 @@ export function StudioOffPageSeoTab({
                       <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                         {prospect.domain}
                       </span>
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         DR {prospect.dr}
                       </span>
-                      <span className="hidden shrink-0 text-[10px] text-slate-400 sm:inline">
+                      <span className="hidden shrink-0 text-[11.5px] text-slate-400 sm:inline">
                         {prospect.traffic}
                       </span>
                     </div>
@@ -926,7 +926,7 @@ export function StudioOffPageSeoTab({
 
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                         prospect.type === "Unlinked Mention"
                           ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                           : "bg-[#5271FF]/12 text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
@@ -957,7 +957,7 @@ export function StudioOffPageSeoTab({
                   Pitch to {activeProspect.domain}
                 </span>
               </div>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-[#0B1222] dark:text-slate-400">
+              <span className="rounded-full bg-white px-2 py-0.5 text-[11.5px] font-semibold text-slate-500 dark:bg-[#0B1222] dark:text-slate-400">
                 {activeProspect.contactRole}
               </span>
             </div>
@@ -1024,12 +1024,12 @@ export function StudioOffPageSeoTab({
                     <p className="truncate text-[11px] font-bold text-slate-900 dark:text-white">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">
                       {fixed ? `Applied (+${item.scoreBoost} health)` : `Click to apply (+${item.scoreBoost})`}
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11.5px] font-bold ${
                       fixed
                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                         : "bg-[#5271FF]/12 text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]"

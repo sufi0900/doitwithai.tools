@@ -70,7 +70,7 @@ const STUDIO_NAV_GROUPS: NavGroup[] = [
   {
     heading: "Growth & AI",
     items: [
-      { id: "distribution", label: "Social & Video Hub", shortLabel: "Social Hub", icon: Share2 },
+      { id: "distribution", label: "Guided Social Studio", shortLabel: "Social Studio", icon: Share2 },
       { id: "planner", label: "Editorial Planner", shortLabel: "Planner", icon: CalendarDays },
       { id: "copilot", label: "Studio Copilot", shortLabel: "Copilot", icon: Bot, badge: "AI" },
     ],
@@ -145,19 +145,20 @@ export default function HomeStudioInteractiveSimulator() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Section Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4A6CF7] dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#4A6CF7] dark:text-[#93B4FF]">
             Interactive Studio Sandbox · All 9 Modules Connected
           </p>
           <h2
             id="studio-simulator-heading"
-            className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+            className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             Test-drive the full Do It With AI Studio{" "}
             <span className="text-[#5271FF] dark:text-[#7C9AFF]">before you sign up</span>
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
             Click through every real workspace—Brand DNA, Keyword Research, the live rich-text AI
-            Content Writer, On-Page, Technical &amp; Off-Page SEO, Social Hub, Planner, and Copilot.
+            Content Writer, On-Page, Technical &amp; Off-Page SEO, Guided Social Studio, Planner,
+            and Copilot.
           </p>
         </div>
 
@@ -225,7 +226,7 @@ export default function HomeStudioInteractiveSimulator() {
             <aside className="hidden flex-col gap-3.5 border-r border-slate-200/95 bg-slate-50/85 p-3 lg:flex dark:border-slate-800/90 dark:bg-[#0D1526]/90">
               {STUDIO_NAV_GROUPS.map((group) => (
                 <div key={group.heading} className="space-y-1">
-                  <p className="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+                  <p className="px-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                     {group.heading}
                   </p>
                   {group.items.map((item) => {
@@ -264,11 +265,11 @@ export default function HomeStudioInteractiveSimulator() {
               ))}
 
               {/* Compact Live Telemetry Card */}
-              <div className="mt-auto rounded-xl border border-slate-200/90 bg-white p-3 dark:border-slate-800 dark:bg-[#0B1222]">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">
+              <div className="mt-auto rounded-xl border border-slate-200/90 bg-white p-3.5 dark:border-slate-800 dark:bg-[#0B1222]">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                   Live Studio Metrics
                 </p>
-                <div className="mt-2 space-y-1 text-[11px]">
+                <div className="mt-2.5 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-slate-700 dark:text-slate-300">
                     <span>Queued topics</span>
                     <span className="font-bold text-[#4A6CF7] dark:text-[#93B4FF]">

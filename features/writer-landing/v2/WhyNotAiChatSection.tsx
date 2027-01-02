@@ -105,7 +105,7 @@ const MANUAL_STUDIO_PILLS: FloatingPillItem[] = [
     delay: "3.8s",
   },
   {
-    text: "Rewrite every article into social posts manually",
+    text: "Generic 1-click social blasts & zero growth tracking",
     positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
     floatClass: "whynot-float-1",
     delay: "5s",
@@ -138,7 +138,7 @@ const CONNECTED_STUDIO_PILLS: FloatingPillItem[] = [
     delay: "4.2s",
   },
   {
-    text: "Turn 1 article into 10-channel social & email packs",
+    text: "Guided 14+ social studio, 22-agent AI team & growth ledger",
     positionClass: "-bottom-4 -right-2 sm:-bottom-5 sm:-right-4",
     floatClass: "whynot-float-2",
     delay: "5.4s",
@@ -305,7 +305,7 @@ export function WhyNotAiChatSection({
             <div className="flex items-center gap-3">
               <AiChatLogoCluster />
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
                   Standard AI Chat
                 </p>
                 <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">
@@ -380,14 +380,14 @@ export function WhyNotAiChatSection({
                 <Layers className="h-4 w-4" strokeWidth={2.2} />
               </span>
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
+                <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#4A6CF7] dark:text-[#93B4FF]">
                   Unified Studio
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-bold leading-tight text-slate-900 dark:text-white">
                     {isStudio ? "DoItWithAI Studio" : "DoItWithAI Writer"}
                   </p>
-                  <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">
+                  <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-bold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-300">
                     {isStudio ? "All-in-One" : "94/100 SEO"}
                   </span>
                 </div>

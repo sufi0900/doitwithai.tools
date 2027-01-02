@@ -139,9 +139,9 @@ export function HomeFounder() {
             </p>
             <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
               Every Studio workflow and SEO tool on this platform is engineered
-              to pair your Brand DNA and human editorial review with live search
-              data, structured E-E-A-T scoring, and clean multi-channel
-              distribution.
+              to pair your Brand DNA and human editorial judgment with live
+              search data, guided 14+ platform social workflows, a private
+              22-agent AI team, and verifiable daily growth tracking.
             </p>
             <Link
               href="/author/sufian-mustafa"
@@ -217,9 +217,10 @@ export function HomeClosing() {
                 Ready to grow your business with authority content that wins search?
               </h2>
               <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-                Connect your website once so Studio runs AI SEO, publishes
-                brand-personalized content with built-in CTAs, and lifts organic
-                CTR across every channel—all from one workspace.
+                Connect your website once to run AI SEO, publish authoritative
+                articles, craft platform-native posts across 14+ channels, get
+                daily briefs from your 22-agent AI team, and verify real organic
+                growth—all from one workspace.
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <Link

@@ -65,7 +65,7 @@ const KEYWORD_BATCHES = [
   [
     { keyword: "ai seo audit workflow comparison", cluster: "Workflow Comparison", vol: "2.4k/mo", intent: "Comparison", kd: "KD 22" },
     { keyword: "structured data markup checklist", cluster: "Technical Schema", vol: "3.1k/mo", intent: "Informational", kd: "KD 14" },
-    { keyword: "ai content repurposing pipeline", cluster: "Distribution Ops", vol: "1.9k/mo", intent: "Commercial", kd: "KD 19" },
+    { keyword: "multi-platform social authority playbook", cluster: "Social Strategy", vol: "1.9k/mo", intent: "Commercial", kd: "KD 19" },
     { keyword: "e-e-a-t citation readiness guide", cluster: "AEO & GEO", vol: "2.8k/mo", intent: "Informational", kd: "KD 16" },
     { keyword: "google ai overviews optimization checklist", cluster: "AEO & GEO", vol: "4.2k/mo", intent: "Informational", kd: "KD 21" },
   ],
@@ -158,7 +158,7 @@ const SOCIAL_CHANNELS = [
     code: "PN",
     badgeClass: "bg-red-500/15 text-red-600 dark:text-red-300",
     format: "Infographic Pin",
-    hook: "2026 E-E-A-T SEO Content Checklist (Free Visual Guide)",
+    hook: "2027 E-E-A-T SEO Content Checklist (Free Visual Guide)",
     preview: "Vertical 2:3 SEO checklist pin with keyword-rich description.",
     cta: "Click through to download the interactive checklist.",
   },
@@ -185,7 +185,7 @@ const SOCIAL_CHANNELS = [
     code: "FB",
     badgeClass: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
     format: "Community Post",
-    hook: "New 2026 E-E-A-T workflow breakdown is live inside Studio.",
+    hook: "New 2027 E-E-A-T workflow breakdown is live inside Studio.",
     preview: "Discussion prompt + 3 takeaways + direct link card.",
     cta: "Read the full guide and share your workflow below.",
   },
@@ -203,7 +203,7 @@ const NEWSLETTER_SUBJECTS = [
     angle: "Specific Proof",
   },
   {
-    subject: "4 E-E-A-T signals every 2026 article needs before publishing",
+    subject: "4 E-E-A-T signals every 2027 article needs before publishing",
     openRate: "43.5%",
     angle: "Checklist Hook",
   },
@@ -244,7 +244,7 @@ const TECHNICAL_FILES: Record<string, { title: string; snippet: string }> = {
 const OFFPAGE_TARGETS = [
   {
     id: "data",
-    asset: "2026 AI Search Citation Benchmark",
+    asset: "2027 AI Search Citation Benchmark",
     type: "Original Data Asset",
     targets: "14 SaaS & SEO newsletters · DR 72+",
     pitch: "Share exclusive 168-page AI Overviews dataset with embeddable chart credit.",
@@ -304,8 +304,8 @@ const PROMPT_CARDS = [
   {
     id: "p4",
     category: "Social & Video",
-    title: "1-Article to 10-Channel Pack",
-    desc: "Repurpose long-form guides into IG carousel, LinkedIn post, and 60s Short script.",
+    title: "Guided Platform-Native Authority Post",
+    desc: "Draft dwell-time LinkedIn carousels, 2:3 SEO Pins, and hook-first video blueprints grounded in Brand DNA.",
   },
   {
     id: "p5",
@@ -340,11 +340,11 @@ const DOIT_CHAT_THREADS = [
   },
   {
     id: "launch",
-    label: "Generate 10-Channel Pack",
-    userMsg: "Turn our latest E-E-A-T guide into social, video, and newsletter assets.",
+    label: "Draft Guided Social Angles",
+    userMsg: "Give me platform-native post ideas for LinkedIn, Pinterest, and YouTube Shorts from our Brand DNA.",
     aiReply:
-      "Packaged 1 Instagram 7-slide carousel, 1 LinkedIn authority teardown, 1 60-second YouTube Short script, 1 X thread, and 3 A/B newsletter subject lines in Brand DNA voice.",
-    tags: ["10 Channels Ready", "Brand Voice 98%", "1-Click Export"],
+      "Created 3 proof-backed post ideas: a 6-slide LinkedIn teardown, a 4-way keyword-aligned Pinterest visual brief, and a 45s YouTube Short blueprint—each scored against 2027 platform rules.",
+    tags: ["14+ Platforms", "Effort Score 94", "Direct OAuth Ready"],
   },
 ];
 
@@ -453,7 +453,7 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
       { label: "Brand DNA & Sitemap", value: "168 URLs", badge: "Synced", accent: "emerald", icon: Globe, targetTab: "overview" },
       { label: "Keyword Clusters", value: "70 Net-New", badge: `Batch ${batchIndex + 1}/3`, accent: "brand", icon: KeyRound, targetTab: "keywords" },
       { label: "E-E-A-T Content Score", value: "94 / 100", badge: "Verified", accent: "emerald", icon: BarChart3, targetTab: "writer" },
-      { label: "Social & Video Studio", value: "10 Channels", badge: "Ready", accent: "sky", icon: Share2, targetTab: "social" },
+      { label: "Social & Video Studio", value: "14+ Platforms", badge: "Guided", accent: "sky", icon: Share2, targetTab: "social" },
     ],
     keywords: [
       { label: "Net-New Opportunities", value: "70 Keywords", badge: `Batch ${batchIndex + 1}/3`, accent: "brand", icon: KeyRound },
@@ -468,10 +468,10 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
       { label: "AI Visual Studio", value: "3 Assets", badge: "16:9 Ready", accent: "brand", icon: Sparkles },
     ],
     social: [
-      { label: "Connected Platforms", value: "10 Channels", badge: "Native", accent: "sky", icon: Share2 },
+      { label: "Supported Platforms", value: "14+ Channels", badge: "OAuth + Copy", accent: "sky", icon: Share2 },
       { label: "Selected Platform", value: currentSocial.name, badge: currentSocial.format, accent: "brand", icon: Sparkles },
-      { label: "Visual Slide Pack", value: "7 Slides", badge: "Brand Blue", accent: "emerald", icon: FilePenLine },
-      { label: "Repurpose Mode", value: "1-Click", badge: "Auto-Pack", accent: "sky", icon: Bot },
+      { label: "Playbook Engine", value: "3-Stage", badge: "Media-Gated", accent: "emerald", icon: FilePenLine },
+      { label: "Effort & CA Score", value: "94 / 100", badge: "Verified", accent: "sky", icon: Bot },
     ],
     newsletter: [
       { label: "Subject Variants", value: `Variant ${subjectIndex + 1}/3`, badge: "A/B Ready", accent: "brand", icon: Mail },
@@ -501,7 +501,7 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
       { label: "Monthly Cadence", value: "12 Posts", badge: "3x / Week", accent: "brand", icon: Calendar },
       { label: "Ready to Publish", value: "6 Slots", badge: "Verified", accent: "emerald", icon: CheckCircle2 },
       { label: "Authority Auto-Space", value: "Active", badge: "Zero Overlap", accent: "sky", icon: Sparkles },
-      { label: "Linked Social Packs", value: "120 Assets", badge: "Synced", accent: "brand", icon: Share2 },
+      { label: "AI Team Briefs", value: "22 Agents", badge: "Daily Sync", accent: "brand", icon: Share2 },
     ],
     prompts: [
       { label: "Prompt Vault Library", value: "650+ Prompts", badge: "Curated", accent: "brand", icon: Sparkles },
@@ -745,7 +745,7 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
                             { label: "AI Content Writing", pct: "96%" },
                             { label: "On-Page & AEO Guides", pct: "92%" },
                             { label: "Technical SEO Tools", pct: "89%" },
-                            { label: "Social Repurposing", pct: "94%" },
+                            { label: "Guided Social Authority", pct: "94%" },
                           ].map((p) => (
                             <div key={p.label}>
                               <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-300">
@@ -918,10 +918,10 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
                       <div className="flex items-center justify-between">
                         <div>
                           <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                            10-Channel Social &amp; Video Distribution Grid
+                            14+ Platform-Native Social &amp; Video Studio
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                            Click any platform card to preview its native hook, format &amp; CTA
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Platform DNA audit, grounded post ideas, media gates &amp; direct OAuth publishing
                           </div>
                         </div>
                         <span className="rounded-md bg-[#5271FF]/15 px-2 py-0.5 text-[9.5px] font-bold text-[#4361EE] dark:text-[#8CA3FF]">
@@ -1202,7 +1202,7 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
                     <div className="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/85 p-3.5 dark:border-slate-800 dark:bg-[#111A2E]/85">
                       <div className="flex items-center justify-between">
                         <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                          Editorial Publishing Calendar — December 2026
+                          Editorial Publishing Calendar — January 2027
                         </div>
                         <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                           Authority Auto-Space Active
@@ -1701,8 +1701,8 @@ export const HeroStudioBackdrop3D = memo(function HeroStudioBackdrop3D({
                             </button>
                           ))}
                         </div>
-                        <div className="mt-1.5 truncate rounded-lg bg-white px-2.5 py-1.5 text-[10px] text-slate-600 dark:bg-slate-900/75 dark:text-slate-300">
-                          Every blog post automatically schedules its 10-channel social &amp; email digest pack.
+                        <div className="mt-1.5 truncate rounded-lg bg-white px-2.5 py-1.5 text-[11px] text-slate-600 dark:bg-slate-900/75 dark:text-slate-300">
+                          Every campaign syncs website articles, email newsletters &amp; guided social slots in one calendar.
                         </div>
                       </div>
 

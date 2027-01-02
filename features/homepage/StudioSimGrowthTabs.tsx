@@ -18,6 +18,7 @@ import {
   Sparkles,
   ThumbsUp,
 } from "lucide-react";
+import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 import {
   COPILOT_PRESETS,
   COPILOT_PRESET_TOOLS,
@@ -78,7 +79,7 @@ export function StudioSocialHubTab({
       { num: "03 / 06", title: "Pull Striking-Distance GSC Keywords", sub: "Target Page-2 queries already earning impressions." },
       { num: "04 / 06", title: "Draft E-E-A-T Articles With Real Links", sub: "Auto-woven internal links + verified citations." },
       { num: "05 / 06", title: "1-Click WordPress Gutenberg Publish", sub: "Includes 1200×630 Discover cover + WCAG alt text." },
-      { num: "06 / 06", title: "Repurpose Across 10 Channels Instantly", sub: `Try the full Studio free at ${displayDomain}.` },
+      { num: "06 / 06", title: "Craft Platform-Native Posts for 14+ Channels", sub: `Try the full Studio free at ${displayDomain}.` },
     ],
     [displayDomain],
   );
@@ -98,16 +99,16 @@ export function StudioSocialHubTab({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
-              <Share2 className="h-3 w-3" aria-hidden="true" />
-              10-Channel Distribution Hub
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Guided 14+ Social Studio
             </span>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Brand DNA applied · {scheduledIds.length}/{DISTRIBUTION_PACKS.length} queued
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Platform DNA + Proof Gate · {scheduledIds.length}/{DISTRIBUTION_PACKS.length} ready
             </span>
           </div>
           <h3 className="mt-1 text-sm font-extrabold tracking-tight text-slate-900 sm:text-base dark:text-white">
-            Platform-Native Social, Short Video &amp; Newsletter Repurposing
+            Platform-Native Social Posts, Video Blueprints &amp; Email Newsletters
           </h3>
         </div>
 
@@ -123,22 +124,33 @@ export function StudioSocialHubTab({
         </button>
       </div>
 
-      {/* Channel Switcher Pills */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Channel Switcher Pills with Official Studio Brand Icons */}
+      <div className="flex flex-wrap gap-2">
         {DISTRIBUTION_PACKS.map((pack) => {
           const active = pack.id === activeChannel.id;
           const queued = scheduledIds.includes(pack.id);
+          const brandName =
+            pack.id === "linkedin"
+              ? "LinkedIn"
+              : pack.id === "x"
+                ? "X"
+                : pack.id === "instagram"
+                  ? "Instagram"
+                  : pack.id === "youtube"
+                    ? "YouTube"
+                    : "Email";
           return (
             <button
               key={pack.id}
               type="button"
               onClick={() => setActiveChannelId(pack.id)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                 active
                   ? "border-[#5271FF] bg-[#5271FF] text-white shadow-sm"
                   : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-300"
               }`}
             >
+              <SocialBrandIcon channel={brandName} size={18} />
               <span>{pack.label}</span>
               {queued && (
                 <span
@@ -156,7 +168,7 @@ export function StudioSocialHubTab({
         <div className="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-50/75 p-4 dark:border-slate-800 dark:bg-[#0F172A]/75">
           <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-[10px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+              <span className="rounded-full bg-[#5271FF]/12 px-2.5 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
                 {activeChannel.label} · {activeChannel.format}
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -191,7 +203,7 @@ export function StudioSocialHubTab({
                 </span>
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">{authorName}</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                     {authorRole} · 1m · 🌐
                   </p>
                 </div>
@@ -228,7 +240,7 @@ export function StudioSocialHubTab({
                     key={idx}
                     className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0B1222]"
                   >
-                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <div className="flex items-center justify-between text-[11.5px] text-slate-400">
                       <span className="font-bold text-slate-800 dark:text-slate-200">
                         {authorName} <span className="font-normal text-slate-400">@{displayDomain.split(".")[0]}</span>
                       </span>
@@ -247,7 +259,7 @@ export function StudioSocialHubTab({
           {activeChannel.id === "instagram" && (
             <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
               <div className="flex flex-1 flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1B2B5C] to-[#5271FF] p-5 text-white shadow-md">
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-white/80">
+                <div className="flex items-center justify-between text-[11.5px] font-bold uppercase tracking-wider text-white/80">
                   <span>{displayDomain}</span>
                   <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono">
                     {carouselSlides[carouselSlide].num}
@@ -261,7 +273,7 @@ export function StudioSocialHubTab({
                     {carouselSlides[carouselSlide].sub}
                   </p>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-white/75">
+                <div className="flex items-center justify-between text-[11.5px] text-white/75">
                   <span>Swipe for next slide →</span>
                   <span>Brand Blue Template</span>
                 </div>
@@ -312,12 +324,12 @@ export function StudioSocialHubTab({
                   key={seg.time}
                   className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-[#0B1222]"
                 >
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#5271FF]/12 px-2 py-1 font-mono text-[10px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#5271FF]/12 px-2 py-1 font-mono text-[11.5px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/25 dark:text-[#93B4FF]">
                     <Play className="h-2.5 w-2.5" aria-hidden="true" />
                     {seg.time}
                   </span>
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-400">
                       {seg.label}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-700 dark:text-slate-300">{seg.text}</p>
@@ -379,7 +391,7 @@ export function StudioSocialHubTab({
                 {activeChannel.label} Status
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
                   isScheduled
                     ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                     : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -464,7 +476,7 @@ export function StudioEditorialPlannerTab({
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
               <CalendarDays className="h-3 w-3" aria-hidden="true" />
               Editorial Calendar · Jan 2027
             </span>
@@ -499,7 +511,7 @@ export function StudioEditorialPlannerTab({
                     : "border-slate-200/90 bg-slate-50/65 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0F172A]/65"
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px]">
+                <div className="flex items-center justify-between text-[11.5px]">
                   <span className="font-bold uppercase text-slate-400">{slot.dayName}</span>
                   <span
                     className={`font-mono font-extrabold ${
@@ -514,14 +526,14 @@ export function StudioEditorialPlannerTab({
 
                 <div className="mt-1.5 space-y-1">
                   {slot.items.length === 0 ? (
-                    <span className="block pt-3 text-center text-[10px] text-slate-400">
+                    <span className="block pt-3 text-center text-[11.5px] text-slate-400">
                       Open slot
                     </span>
                   ) : (
                     slot.items.map((item) => (
                       <div
                         key={item.id}
-                        className={`rounded-md px-1.5 py-1 text-[10px] font-semibold leading-tight ${
+                        className={`rounded-md px-1.5 py-1 text-[11.5px] font-semibold leading-tight ${
                           item.channel === "WordPress"
                             ? "bg-[#5271FF]/15 text-[#3653D9] dark:bg-[#5271FF]/25 dark:text-[#A9C2FF]"
                             : item.channel === "Newsletter"
@@ -562,7 +574,7 @@ export function StudioEditorialPlannerTab({
                     <button
                       type="button"
                       onClick={() => scheduleKeywordOntoSlot(kw)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold transition ${
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-semibold transition ${
                         placed
                           ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                           : "bg-[#5271FF] text-white hover:bg-[#415FE8]"
@@ -583,7 +595,7 @@ export function StudioEditorialPlannerTab({
                     <button
                       type="button"
                       onClick={() => onWriteKeyword(kw)}
-                      className="cursor-pointer text-[10px] font-semibold text-[#4A6CF7] hover:underline dark:text-[#93B4FF]"
+                      className="cursor-pointer text-[11.5px] font-semibold text-[#4A6CF7] hover:underline dark:text-[#93B4FF]"
                     >
                       Write →
                     </button>
@@ -640,7 +652,7 @@ export function StudioCopilotTab({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#5271FF]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]">
               <Bot className="h-3 w-3" aria-hidden="true" />
               Context-Aware Studio Copilot
             </span>
@@ -690,7 +702,7 @@ export function StudioCopilotTab({
             {activeToolPills.map((pill) => (
               <span
                 key={pill}
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-emerald-700 dark:text-emerald-300"
               >
                 <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{pill}</span>

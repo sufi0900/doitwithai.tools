@@ -33,6 +33,7 @@ import {
   UploadCloud,
   type LucideIcon,
 } from "lucide-react";
+import { SocialBrandIcon } from "@/features/studio/SocialBrandIcon";
 
 type BeatIndex = 0 | 1 | 2 | 3;
 
@@ -74,9 +75,9 @@ const BEATS: BeatConfig[] = [
   },
   {
     step: "04",
-    shortLabel: "Publish & Distribute",
-    pillarTitle: "Distribution Engine",
-    pillarDetail: "1-click WordPress publish + 10-channel brand repurposing",
+    shortLabel: "Publish, Grow & Verify",
+    pillarTitle: "Publish & Daily Growth",
+    pillarDetail: "1-click WordPress, Email Newsletter, guided 14+ social handoff & daily GSC tracking",
     durationMs: 7200,
     icon: Send,
   },
@@ -143,69 +144,39 @@ const AUDIT_METRICS = [
   { label: "URL cannibalization", value: "0 conflicts", icon: ScanSearch },
 ];
 
-type ChannelBrandId = "linkedin" | "x" | "email" | "youtube";
+type GrowthSurfaceId = "LinkedIn" | "Pinterest" | "YouTube" | "Email";
 
-const DISTRIBUTION_CHANNELS: {
-  id: ChannelBrandId;
+const GROWTH_SURFACES: {
+  id: GrowthSurfaceId;
   name: string;
   detail: string;
   meta: string;
-  iconBg: string;
 }[] = [
   {
-    id: "linkedin",
-    name: "LinkedIn Carousel",
-    detail: "Slide-by-slide breakdown in your founder voice",
-    meta: "7 slides",
-    iconBg: "bg-[#0A66C2] text-white",
+    id: "LinkedIn",
+    name: "LinkedIn Authority Angle",
+    detail: "Queued in Social Studio with dwell-time carousel brief",
+    meta: "Direct OAuth",
   },
   {
-    id: "x",
-    name: "X Thread",
-    detail: "Punchy operator takeaways with data hook",
-    meta: "6 posts",
-    iconBg: "bg-slate-900 text-white dark:bg-slate-700",
+    id: "Pinterest",
+    name: "Pinterest Search Pin",
+    detail: "4-way keyword-aligned 2:3 visual brief & board map",
+    meta: "Direct OAuth",
   },
   {
-    id: "email",
-    name: "Newsletter Issue",
-    detail: "Scannable digest with direct article link",
-    meta: "1 email",
-    iconBg: "bg-emerald-600 text-white",
+    id: "Email",
+    name: "Newsletter Digest Issue",
+    detail: "Scannable Brand DNA digest with direct article link",
+    meta: "Email Studio",
   },
   {
-    id: "youtube",
-    name: "YouTube Short",
-    detail: "Hook-first vertical script with visual cues",
-    meta: "45s script",
-    iconBg: "bg-[#FF0000] text-white",
+    id: "YouTube",
+    name: "YouTube Shorts Blueprint",
+    detail: "3-second hook retention script & scene timeline",
+    meta: "Video Gate",
   },
 ];
-
-function ChannelBrandIcon({ id, className = "h-4 w-4" }: { id: ChannelBrandId; className?: string }) {
-  switch (id) {
-    case "linkedin":
-      return (
-        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-        </svg>
-      );
-    case "x":
-      return (
-        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
-        </svg>
-      );
-    case "youtube":
-      return (
-        <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-        </svg>
-      );
-    case "email":
-      return <Mail className={className} strokeWidth={1.85} aria-hidden="true" />;
-  }
-}
 
 function SyncSiteStage({ reduced }: { reduced: boolean }) {
   return (
@@ -530,19 +501,19 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
         </span>
       </motion.div>
 
-      {/* Multi-Channel Brand-Voiced Repurposing Grid with Official Brand Icons */}
+      {/* Guided Multi-Platform Handoff with Official Brand Icons */}
       <div>
         <div className="mb-2.5 flex items-center justify-between">
-          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Repurposed in your brand voice
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Ready to craft in Guided Social Studio &amp; Newsletter
           </p>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            +6 more channels in Social Hub
+            14+ platforms supported
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {DISTRIBUTION_CHANNELS.map((ch, idx) => (
+          {GROWTH_SURFACES.map((ch, idx) => (
             <motion.div
               key={ch.name}
               initial={reduced ? false : { opacity: 0, y: 8 }}
@@ -552,13 +523,11 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
                 delay: reduced ? 0 : 0.06 + idx * 0.05,
                 ease: EASE_SMOOTH,
               }}
-              className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-[#0E1629]"
+              className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_-4px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-[#0E1629] dark:shadow-none"
             >
               <div className="flex items-start gap-3">
-                <span
-                  className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ch.iconBg}`}
-                >
-                  <ChannelBrandIcon id={ch.id} className="h-4 w-4" />
+                <span className="mt-0.5 shrink-0">
+                  <SocialBrandIcon channel={ch.id} size={28} />
                 </span>
                 <div>
                   <p className="text-[13.5px] font-bold text-slate-900 dark:text-white">
@@ -569,7 +538,7 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
                   </p>
                 </div>
               </div>
-              <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600 dark:bg-slate-800/90 dark:text-slate-300">
                 {ch.meta}
               </span>
             </motion.div>
@@ -579,8 +548,8 @@ function PublishAndDistributeStage({ reduced }: { reduced: boolean }) {
 
       {/* Compounding Growth Loop Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0D162B] dark:text-slate-300">
-        <span>New URL added to Site Memory for future internal linking</span>
-        <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+        <span>Synced to Site Memory &amp; Daily Growth Tracker for GSC + Effort attribution</span>
+        <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
           43 pages tracked
         </span>
       </div>

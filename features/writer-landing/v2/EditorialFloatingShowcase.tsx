@@ -212,7 +212,7 @@ export function AudiencePersonaCardsSection() {
                 className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/10"
               />
               <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-xs">
                   <Icon className="h-3 w-3" />
                   {card.tag}
                 </span>

@@ -125,11 +125,11 @@ const DISCONNECTED_TOOLS = [
   },
   {
     icon: Share2,
-    tag: "04 · Distribution",
-    name: "Social Scheduler & Repurposing",
+    tag: "04 · Social & Analytics",
+    name: "Social Studio, Scheduling & Analytics",
     example: "e.g. Buffer / Taplio",
     monthlyCost: "$29/mo",
-    pain: "Rewriting posts by hand and paying a separate app just to publish.",
+    pain: "Posting generic drafts in one app with zero platform rules or growth proof.",
     iconStyle:
       "border-teal-500/30 bg-teal-500/10 text-teal-700 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-300",
     y: 340,
@@ -163,12 +163,12 @@ const UNIFIED_CAPABILITIES = [
     detail: "75 inline visuals + 1200×630 Discover covers generated in-flow",
   },
   {
-    title: "10-Channel Social + 1-Click Direct Publish",
-    detail: "Publish live to 8 connected channels (LinkedIn, Meta, Shorts, TikTok, Pinterest, Bluesky) + email",
+    title: "Guided 14+ Social Studio + Direct OAuth",
+    detail: "Platform DNA rules, media-gated briefs, 8-channel OAuth publish & copy-native playbooks",
   },
   {
-    title: "SEO Audits, Planner & WordPress",
-    detail: "On-page, technical & off-page checks plus 1-click publishing",
+    title: "22-Agent AI Team, Audits & Daily Growth Tracker",
+    detail: "Proactive site briefs, GSC + social gain/drop tracking, SEO audits & 1-click WordPress",
   },
 ];
 
@@ -297,8 +297,9 @@ export function WorkflowConsolidationSection() {
           with one Studio
         </h2>
         <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
-          One Brand DNA profile, live Google SERP research, AI visuals, WordPress publishing, and
-          10-channel repurposing—unified in a single workspace instead of five separate subscriptions.
+          One Brand DNA profile, live Google SERP research, AI visuals, WordPress publishing, a
+          guided 14+ social studio, your 22-agent AI team, and daily growth tracking—unified in one
+          workspace instead of five separate subscriptions.
         </p>
       </div>
 
@@ -540,9 +541,9 @@ export function WorkflowConsolidationSection() {
 
       {/* Honest Transparency Footnote */}
       <p className="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-        Cost comparison reflects typical 2026 entry-level subscriptions for AI writing, SERP
-        optimization, image generation, social repurposing, and site audit add-ons. Pairs cleanly
-        alongside Ahrefs or Semrush if you also rely on enterprise backlink databases.
+        Cost comparison reflects typical 2027 entry-level subscriptions for AI writing, SERP
+        optimization, image generation, social scheduling &amp; analytics, and site audit add-ons.
+        Pairs cleanly alongside Ahrefs or Semrush if you also rely on enterprise backlink databases.
       </p>
     </section>
   );

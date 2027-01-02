@@ -147,13 +147,13 @@ export function StudioBrandDnaTab({
             key={kpi.label}
             className="rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0F172A]/70"
           >
-            <p className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">
               {kpi.label}
             </p>
             <p className="mt-0.5 text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
               {kpi.value}
             </p>
-            <p className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
               {kpi.sub}
             </p>
           </div>
@@ -168,7 +168,7 @@ export function StudioBrandDnaTab({
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A6CF7] dark:text-[#93B4FF]">
               Brand Voice Calibration
             </p>
-            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+            <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
               Active on {displayDomain}
             </span>
           </div>
@@ -244,11 +244,11 @@ export function StudioBrandDnaTab({
                   <p className="truncate font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
                     {page.path}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
                     Cluster: {page.cluster}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 font-mono text-[11.5px] font-bold text-emerald-700 dark:text-emerald-300">
                   {page.clicks} · {page.pos}
                 </span>
               </li>
@@ -257,7 +257,7 @@ export function StudioBrandDnaTab({
 
           {/* Banned AI Clichés */}
           <div className="mt-1 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Auto-Blocked AI Clichés (Click to Toggle)
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -393,7 +393,7 @@ export function StudioKeywordResearchTab({
       {/* Scrollable Rich Keyword Table */}
       <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-slate-200/90 dark:border-slate-800">
         <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400">
+          <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400">
             <tr>
               <th className="px-3.5 py-2.5">Keyword · Cluster · GSC Signal</th>
               <th className="px-2.5 py-2.5">Vol</th>
@@ -413,7 +413,7 @@ export function StudioKeywordResearchTab({
                 >
                   <td className="px-3.5 py-2.5">
                     <p className="font-semibold text-slate-900 dark:text-white">{row.keyword}</p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10.5px]">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11.5px]">
                       <span className="font-medium text-slate-500 dark:text-slate-400">
                         {row.cluster}
                       </span>
@@ -443,13 +443,13 @@ export function StudioKeywordResearchTab({
                   </td>
                   <td className="px-2.5 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11.5px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         {row.intent}
                       </span>
                       {row.serpFeatures.map((feat) => (
                         <span
                           key={feat}
-                          className="rounded-full bg-[#5271FF]/10 px-1.5 py-0.5 text-[9.5px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
+                          className="rounded-full bg-[#5271FF]/10 px-1.5 py-0.5 text-[11.5px] font-bold text-[#4A6CF7] dark:bg-[#5271FF]/20 dark:text-[#93B4FF]"
                         >
                           {feat}
                         </span>
@@ -461,7 +461,7 @@ export function StudioKeywordResearchTab({
                       <button
                         type="button"
                         onClick={() => onToggleKeyword(row.keyword)}
-                        className={`cursor-pointer rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition ${
+                        className={`cursor-pointer rounded-lg border px-2 py-1 text-[11.5px] font-semibold transition ${
                           queued
                             ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
                             : "border-slate-200 bg-white text-slate-700 hover:border-[#5271FF]/50 dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-200"
@@ -472,7 +472,7 @@ export function StudioKeywordResearchTab({
                       <button
                         type="button"
                         onClick={() => onWriteKeyword(row.keyword)}
-                        className="cursor-pointer rounded-lg bg-[#5271FF] px-2.5 py-1 text-[10.5px] font-semibold text-white transition hover:bg-[#415FE8]"
+                        className="cursor-pointer rounded-lg bg-[#5271FF] px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-[#415FE8]"
                       >
                         Write →
                       </button>
@@ -712,11 +712,11 @@ export function StudioContentWriterTab({
               </div>
             )}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent px-3.5 pb-2.5 pt-8">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-950/65 px-2.5 py-0.5 text-[11.5px] font-bold text-white backdrop-blur-sm">
                 <Sparkles size={10} className="text-[#93B4FF]" />
                 1200×630 Discover Cover · {displayDomain}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-200 backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-200 backdrop-blur-sm">
                 <CheckCircle2 size={10} />
                 WCAG Alt 100/100
               </span>
@@ -803,7 +803,7 @@ export function StudioContentWriterTab({
         {/* Right: Compact Live SEO & NLP Inspector */}
         <aside className="hidden flex-col gap-3.5 border-l border-slate-200/90 bg-slate-50/70 p-4 xl:flex dark:border-slate-800 dark:bg-[#0D1526]/85">
           <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 text-center dark:border-slate-800 dark:bg-[#0B1222]">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Live Content &amp; E-E-A-T
             </p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#5271FF] dark:text-[#7C9AFF]">
@@ -816,17 +816,17 @@ export function StudioContentWriterTab({
                 style={{ width: `${liveScore}%` }}
               />
             </div>
-            <p className="mt-1.5 text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
               Author: {authorName}
             </p>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <p className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 NLP Terms (Click to Add)
               </p>
-              <span className="font-mono text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="font-mono text-[11.5px] font-bold text-emerald-600 dark:text-emerald-400">
                 {nlpCoveredCount}/{nlpTerms.length}
               </span>
             </div>
@@ -838,7 +838,7 @@ export function StudioContentWriterTab({
                     key={item.term}
                     type="button"
                     onClick={() => toggleNlpTerm(item.term)}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition ${
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-1 text-[11.5px] font-semibold transition ${
                       done
                         ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                         : "border-slate-200 bg-white text-slate-600 hover:border-[#5271FF] dark:border-slate-700 dark:bg-[#0B1222] dark:text-slate-300"
@@ -846,7 +846,7 @@ export function StudioContentWriterTab({
                   >
                     {done && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
                     <span>{item.term}</span>
-                    <span className="font-mono text-[9.5px] opacity-75">
+                    <span className="font-mono text-[11.5px] opacity-75">
                       {item.used}/{item.target}
                     </span>
                   </button>

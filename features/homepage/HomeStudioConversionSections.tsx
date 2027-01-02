@@ -15,55 +15,55 @@ const PRICING_TIERS = [
     ctaLabel: "Open Studio Free",
     ctaHref: "/studio",
     highlights: [
-      "1 connected website",
+      "1 connected website & Brand Knowledge Vault",
       "2 full articles & 6 AI visuals / mo",
-      "1-click WordPress & 1 direct social channel (4/mo)",
-      "2 keyword runs & Google Search Console sync",
+      "2 active social studio channels + 1-click WordPress",
+      "Core AI Team Feed + GSC & Growth Tracker sync",
     ],
   },
   {
     name: "Starter",
     price: "$9",
     cadence: "/mo",
-    tagline: "5× more writing, visuals, and keyword research for solo creators.",
+    tagline: "5× more writing, guided social channels, and keyword intelligence.",
     popular: false,
     ctaLabel: "View Starter Plan",
     ctaHref: "/pricing",
     highlights: [
-      "1 connected website",
+      "1 connected website (10 Vault assets · Hybrid RAG)",
       "10 full articles & 30 AI visuals / mo",
-      "3 direct social channels (30 live publishes / mo)",
-      "15 keyword runs, 5 SEO audits & 125 Copilot msgs",
+      "3 active social channels (30 guided drafts & live posts)",
+      "AI Team Feed, 15 keyword runs & 5 SEO audits / mo",
     ],
   },
   {
     name: "Pro",
     price: "$19",
     cadence: "/mo",
-    tagline: "Full Studio unlocked with Live Google SERP & 8-channel direct publishing.",
+    tagline: "Full Studio unlocked: all 14+ platforms, 22-agent Team Feed & Proof Embeds.",
     popular: true,
     ctaLabel: "Get Pro Access",
     ctaHref: "/pricing",
     highlights: [
-      "3 connected websites",
+      "3 connected websites & Live Google SERP research",
       "25 full articles & 75 AI visuals / mo",
-      "Live Google SERP research & AI SEO fixes",
-      "All 8 direct social channels (150/mo + 15 Shorts/TikTok MP4s)",
+      "All 14+ social modes + 8-channel OAuth (incl. MP4 Shorts/TikTok)",
+      "Full 22-agent AI Team Feed + verifiable Growth Proof Embeds",
     ],
   },
   {
     name: "Agency",
     price: "$49",
     cadence: "/mo",
-    tagline: "Multi-site scale built for SEO agencies and content teams.",
+    tagline: "Multi-site authority scale built for SEO agencies and content teams.",
     popular: false,
     ctaLabel: "Explore Agency Plan",
     ctaHref: "/pricing",
     highlights: [
-      "15 connected websites",
+      "15 connected websites (100 Vault assets per domain)",
       "75 full articles & 225 AI visuals / mo",
-      "All 8 direct social channels (500/mo + 50 Shorts/TikTok MP4s)",
-      "125 keyword runs & full audit scale across portfolios",
+      "All 14+ social modes (500 live posts & 50 MP4s / mo)",
+      "15 isolated 22-agent AI Teams + agency Growth Proof Embeds",
     ],
   },
 ];
@@ -77,18 +77,18 @@ export function HomePricingPreview() {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#4A6CF7] uppercase dark:text-[#93B4FF]">
+          <p className="font-mono text-xs font-semibold tracking-[0.14em] text-[#4A6CF7] uppercase dark:text-[#93B4FF]">
             Simple, Transparent Pricing
           </p>
           <h2
             id="pricing-preview-title"
-            className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
+            className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"
           >
             Start free, upgrade only when your growth scales
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-400">
-            Every plan includes your connected website workspace and WordPress
-            publishing—no credit card required to test Studio.
+            Every plan includes your connected website workspace, WordPress
+            publishing, and daily growth tracking—no credit card required.
           </p>
         </div>
 
@@ -96,30 +96,30 @@ export function HomePricingPreview() {
           {PRICING_TIERS.map((tier) => (
             <div
               key={tier.name}
-              className={`relative flex flex-col rounded-2xl border p-6 transition ${
+              className={`relative flex flex-col rounded-2xl border p-6 transition-all duration-200 hover:-translate-y-0.5 ${
                 tier.popular
-                  ? "border-[#5271FF] bg-gradient-to-b from-[#5271FF]/[0.07] via-white to-white shadow-[0_18px_40px_-18px_rgba(82,113,255,0.45)] dark:border-[#6E8BFF] dark:from-[#5271FF]/20 dark:via-[#111B33] dark:to-[#0F172A]"
-                  : "border-slate-200/90 bg-slate-50/60 dark:border-slate-800 dark:bg-[#11192E]/80"
+                  ? "border-[#5271FF] bg-gradient-to-b from-[#5271FF]/[0.07] via-white to-white shadow-[0_20px_48px_-20px_rgba(82,113,255,0.45)] dark:border-[#6E8BFF] dark:from-[#5271FF]/20 dark:via-[#111B33] dark:to-[#0F172A]"
+                  : "border-slate-200/95 bg-white shadow-[0_8px_24px_-14px_rgba(15,23,42,0.12)] hover:border-slate-300 dark:border-slate-800 dark:bg-[#11192E]/90 dark:shadow-none dark:hover:border-slate-700"
               }`}
             >
               {tier.popular && (
-                <span className="absolute -top-3 right-5 rounded-full bg-[#5271FF] px-3 py-1 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
+                <span className="absolute -top-3 right-5 rounded-full bg-[#5271FF] px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase shadow-sm">
                   Most Popular
                 </span>
               )}
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   {tier.name}
                 </h3>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  <span className="text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     {tier.price}
                   </span>
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {tier.cadence}
                   </span>
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-2.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
                   {tier.tagline}
                 </p>
               </div>
@@ -128,11 +128,11 @@ export function HomePricingPreview() {
                 {tier.highlights.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2 text-xs leading-snug text-slate-700 dark:text-slate-200"
+                    className="flex items-start gap-2.5 text-[13px] leading-snug text-slate-700 dark:text-slate-200"
                   >
                     <Check
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5271FF] dark:text-[#93B4FF]"
-                      strokeWidth={2.5}
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#5271FF] dark:text-[#93B4FF]"
+                      strokeWidth={2.4}
                       aria-hidden="true"
                     />
                     <span>{item}</span>
@@ -142,14 +142,14 @@ export function HomePricingPreview() {
 
               <Link
                 href={tier.ctaHref}
-                className={`mt-6 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
+                className={`mt-6 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition ${
                   tier.popular
                     ? "bg-[#5271FF] text-white shadow-sm hover:bg-[#415FE8]"
                     : "border border-slate-300 bg-white text-slate-800 hover:border-[#5271FF]/60 hover:text-[#4A6CF7] dark:border-slate-700 dark:bg-[#0D1426] dark:text-slate-100 dark:hover:border-[#6E8BFF]"
                 }`}
               >
                 <span>{tier.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           ))}
@@ -216,7 +216,7 @@ export function HomeStudioFaq() {
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-400">
             Clear answers on website-connected SEO, brand-personalized writing,
-            WordPress publishing, and free Studio access.
+            guided 14+ social workflows, your 22-agent AI Team, and daily growth tracking.
           </p>
         </div>
 

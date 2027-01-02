@@ -3,38 +3,55 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bot, Send, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Bot,
+  FileText,
+  Gauge,
+  SearchCheck,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
 
-const STARTER_PROMPTS = [
+const STARTER_PROMPTS: Array<{ icon: LucideIcon; label: string; prompt: string }> = [
   {
-    icon: "⚡",
+    icon: SearchCheck,
     label: "Audit on-page SEO & schema",
     prompt:
       "Audit on-page SEO, heading hierarchy, and JSON-LD schema for my target URL",
   },
   {
-    icon: "🎯",
+    icon: Target,
     label: "Write pixel-checked meta titles",
     prompt:
       "Generate 6 high-CTR, pixel-checked meta titles and descriptions for my landing page",
   },
   {
-    icon: "🧠",
+    icon: FileText,
     label: "Build an E-E-A-T article brief",
     prompt:
       "Create a search-backed E-E-A-T article outline with People Also Ask questions and entity coverage",
   },
   {
-    icon: "📍",
+    icon: Sparkles,
     label: "Optimize for Google & AI Overviews",
     prompt:
       "How should I structure my page content and schema to rank on Google and earn AI Overview citations?",
   },
   {
-    icon: "🛠️",
+    icon: ShieldCheck,
     label: "Check technical SEO & Core Web Vitals",
     prompt:
       "Run a technical SEO and Core Web Vitals checklist for my website and prioritize the top fixes",
+  },
+  {
+    icon: Gauge,
+    label: "Diagnose a weekly reach drop",
+    prompt:
+      "Review my latest Search Console and social growth deltas and suggest my top 3 recovery actions",
   },
 ];
 
@@ -140,22 +157,27 @@ export default function HomeDoItAiSection() {
               or ask anything about your SEO, content plan, or site audits.
             </p>
 
-            {/* Centered Click-to-Fill Starter Prompts */}
+            {/* Centered Click-to-Fill Starter Prompts (Crisp Vector Icons — Zero Emoji Fluff) */}
             <div className="mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-2.5">
               {STARTER_PROMPTS.map((item) => {
+                const Icon = item.icon;
                 const isSelected = promptInput === item.prompt;
                 return (
                   <button
                     key={item.label}
                     type="button"
                     onClick={() => handleFillPrompt(item.prompt)}
-                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-[13px] ${
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-[13px] ${
                       isSelected
                         ? "border-[#5271FF] bg-[#5271FF]/12 text-[#4361EE] shadow-xs dark:border-[#6B8AFF] dark:bg-[#5271FF]/25 dark:text-white"
                         : "border-slate-300/90 bg-slate-50/90 text-slate-700 hover:border-[#5271FF]/70 hover:bg-[#5271FF]/8 hover:text-[#4361EE] dark:border-slate-700/90 dark:bg-[#111827] dark:text-slate-200 dark:hover:border-[#5271FF] dark:hover:text-[#9aabff]"
                     }`}
                   >
-                    <span>{item.icon}</span>
+                    <Icon
+                      className="h-3.5 w-3.5 shrink-0 text-[#4361EE] dark:text-[#93B4FF]"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
                     <span>{item.label}</span>
                   </button>
                 );

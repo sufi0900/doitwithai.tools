@@ -40,6 +40,14 @@ const HomeDoItAiSection = dynamic(
   () => import("@/features/homepage/HomeDoItAiSection"),
   { ssr: true },
 );
+const HomeTeamFeedShowcase = dynamic(
+  () => import("@/features/homepage/HomeTeamFeedShowcase"),
+  { ssr: true },
+);
+const HomeGrowthTrackerShowcase = dynamic(
+  () => import("@/features/homepage/HomeGrowthTrackerShowcase"),
+  { ssr: true },
+);
 const PromptVaultShowcaseSection = dynamic(
   () =>
     import("@/features/writer-landing/v2/PromptVaultShowcaseSection").then(
@@ -89,7 +97,7 @@ const belowFoldStyle = (heightPx) => ({
 });
 
 const STUDIO_COMPARISON_SUMMARY =
-  "Connect your website once so Studio learns your real business—unifying brand-personalized authority content with built-in CTAs, live SEO audits, and multi-channel publishing instead of disconnected chat tabs.";
+  "Connect your website once so Studio learns your real business—unifying SEO audits, brand-personalized authority articles, guided 14+ social workflows, your 22-agent AI team, and daily growth tracking instead of disconnected chat tabs.";
 
 export default function HomePage() {
   const promptSummary = getPromptShowcaseSummary("homepage");
@@ -111,12 +119,12 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Interactive Studio Product Showcases (Writer, 4-Workbench SEO Simulator, 10-Channel Social Hub) */}
-      <div style={belowFoldStyle(920)}>
+      {/* Zone 2: Core Creation Engine (4-Stage Studio Loop, 4-Workbench SEO, Guided 14+ Social Studio) */}
+      <div style={belowFoldStyle(1120)}>
         <HomeVisualShowcaseBand />
       </div>
 
-      {/* Dual-Channel Google SERP & AI Overviews */}
+      {/* Zone 3: Search Visibility & Editorial Planning */}
       <div
         style={belowFoldStyle(680)}
         className="border-b border-slate-200/90 bg-[#F6F8FD] py-6 dark:border-slate-800/80 dark:bg-[#090F1E]"
@@ -126,7 +134,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Interactive Keyword Research & Editorial Calendar */}
       <div
         style={belowFoldStyle(620)}
         className="border-b border-slate-200/90 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0B1221]"
@@ -136,15 +143,24 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Built-in Studio Copilot */}
+      {/* Zone 4: Your Private 22-Agent AI Marketing Team + On-Demand Studio Copilot */}
+      <div style={belowFoldStyle(780)}>
+        <HomeTeamFeedShowcase />
+      </div>
+
       <div style={belowFoldStyle(600)}>
         <HomeDoItAiSection />
+      </div>
+
+      {/* Zone 5: Proof & Accountability Payoff (Unified Growth & Authority Tracker) */}
+      <div style={belowFoldStyle(820)}>
+        <HomeGrowthTrackerShowcase />
       </div>
 
       {/* 950+ Engineered Prompt Vault */}
       <div
         style={belowFoldStyle(680)}
-        className="border-b border-slate-200/90 bg-white py-6 dark:border-slate-800/80 dark:bg-[#0B1221]"
+        className="border-b border-slate-200/90 bg-[#F6F8FD] py-6 dark:border-slate-800/80 dark:bg-[#090F1E]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <PromptVaultShowcaseSection summary={promptSummary} />
@@ -154,7 +170,7 @@ export default function HomePage() {
       {/* Built for Teams, Founders & Agencies */}
       <div
         style={belowFoldStyle(560)}
-        className="border-b border-slate-200/90 bg-[#F6F8FD] py-4 dark:border-slate-800/80 dark:bg-[#090F1E]"
+        className="border-b border-slate-200/90 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0B1221]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <AudiencePersonaCardsSection />

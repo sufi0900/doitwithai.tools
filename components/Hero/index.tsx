@@ -11,7 +11,7 @@ import { HeroSearchSurfacesStrip } from "@/features/writer-landing/v2/EditorialF
 const HERO_POSTER = resolveR2AssetUrl("/images/hero/studio-showcase-poster.webp");
 const HERO_VIDEO_MP4 = resolveR2AssetUrl("/images/hero/studio-showcase.mp4");
 const HERO_ALT =
-  "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, E-E-A-T content writer, live SEO audits, custom visuals, and 10-channel distribution.";
+  "Do It With AI Studio workflow preview: Brand DNA sync, keyword intelligence, authority content writer, live SEO audits, guided 14+ social studio, 22-agent AI team feed, and daily growth tracker.";
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -307,7 +307,7 @@ export default function Hero() {
                 width={1440}
                 height={960}
                 decoding="async"
-                {...{ fetchpriority: "high" }}
+                fetchPriority="high"
                 className="block h-full w-full object-cover"
               />
               {videoReadyToMount && (

@@ -6,7 +6,7 @@ const origin = "https://doitwithai.tools";
 
 const HOMEPAGE_STUDIO_MODULES = [
   {
-    name: "4-Stage Studio Growth Loop (Site Memory, Search Intelligence, Authority Layer & Distribution)",
+    name: "4-Stage Studio Growth Loop (Site Memory, Search Intelligence, Authority Layer & Daily Growth)",
     url: `${origin}/studio`,
   },
   {
@@ -18,8 +18,16 @@ const HOMEPAGE_STUDIO_MODULES = [
     url: `${origin}/studio`,
   },
   {
-    name: "WordPress + 8-Channel Direct 1-Click Social Publishing & 10-Channel Distribution Hub",
+    name: "Guided 14+ Platform Social & Video Studio with 2027 Playbooks, Media Gates & Direct OAuth Publishing",
     url: `${origin}/studio/social`,
+  },
+  {
+    name: "Private 22-Specialist AI Marketing Team News Feed (Per-Website Proactive Briefs)",
+    url: `${origin}/studio/feed`,
+  },
+  {
+    name: "Unified Google Search Console & 14+ Social Growth Tracker with Verifiable Proof Embeds",
+    url: `${origin}/studio/growth`,
   },
   {
     name: "30-Day Keyword Research & Multi-Status Editorial Calendar",
@@ -97,8 +105,9 @@ export function homepageSchema() {
           "Technical SEO & Core Web Vitals",
           "On-Page SEO Optimization",
           "Off-Page SEO & Referring Domains",
-          "Multi-Channel Content Distribution",
-          "Direct 1-Click Social Media Publishing",
+          "Platform-Native Social & Video Content Strategy",
+          "Direct Social Media OAuth Publishing",
+          "Verifiable Organic Growth & Effort Analytics",
         ],
         sameAs: SITE_PROFILE_FACTS.social.map(([, url]) => url),
         founder: { "@id": person },
@@ -173,7 +182,7 @@ export function homepageSchema() {
         ],
         url: `${origin}/studio`,
         description:
-          "Brand-aware, authority-first AI SEO and Content Studio connected to your real business website, sitemap, and Google Search Console. Unifies a 4-stage Studio growth loop, live On-Page/Technical (Core Web Vitals & crawl efficiency)/Off-Page SEO workbenches, brand-personalized E-E-A-T content with automatic sitemap internal links and business CTAs, organic CTR optimization, 1-click WordPress Gutenberg publishing, 10-channel distribution, a 30-day editorial calendar, Studio Copilot, 950+ prompts, and 100+ free SEO tools.",
+          "Brand-aware, authority-first AI SEO and Content Studio connected to your real business website, sitemap, and Google Search Console. Unifies a 4-stage Studio growth loop, live On-Page/Technical (Core Web Vitals & crawl efficiency)/Off-Page SEO workbenches, brand-personalized E-E-A-T content with automatic sitemap internal links and business CTAs, 1-click WordPress Gutenberg publishing, a Guided 14+ Platform Social & Video Studio with direct OAuth integrations, a private 22-specialist AI Marketing Team Feed, a daily GSC + Social Growth & Effort Tracker with verifiable website embeds, a 30-day editorial calendar, Studio Copilot, 950+ prompts, and 100+ free SEO tools.",
         applicationCategory: "BusinessApplication",
         applicationSubCategory: "AI SEO & Content Marketing Studio",
         operatingSystem: "Web",
@@ -198,8 +207,10 @@ export function homepageSchema() {
           "Single-Placement Vision AI Proof Images, AI Photography, 1200x630 Covers & Editable SVG Infographics",
           "1-Click WordPress Gutenberg Publishing with Automatic Media Library Uploads",
           "Live SEO Telemetry: On-Page Content, Technical Core Web Vitals & Off-Page Authority Workbenches",
-          "WordPress + 8-Channel Direct 1-Click Social Publishing (Facebook, Instagram, Threads, LinkedIn, Pinterest, Bluesky, YouTube Shorts & TikTok) & Email Newsletter Hub",
-          "Built-In DoIt AI Studio Copilot, 950+ SEO Prompt Vault & 100+ Free Browser SEO Tools",
+          "Guided 14+ Platform Social & Video Studio with Platform DNA Audits, Grounded Post Ideas, Media Gates & 8-Channel Direct OAuth Publishing",
+          "Private 22-Specialist AI Marketing Team News Feed (9 Core SEO/Content/Growth Specialists + 13 Platform Leads per Website)",
+          "Unified Daily Growth & Effort Tracker (Google Search Console + 14+ Social Platforms, Daily Gain/Drop Alerts, SHA-256 Receipts & Live Proof Embeds)",
+          "Brand-Matched Email Newsletter Studio, DoIt AI Studio Copilot, 950+ SEO Prompt Vault & 100+ Free Browser SEO Tools",
         ],
         isAccessibleForFree: true,
         offers: {

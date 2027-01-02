@@ -311,7 +311,7 @@ export default function HomeSeoWorkbenchSimulator() {
                       x={24 + i * 184}
                       y="184"
                       textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}
-                      className="fill-slate-400 font-mono text-[10px] dark:fill-slate-500"
+                      className="fill-slate-400 font-mono text-[11.5px] dark:fill-slate-500"
                     >
                       {m}
                     </text>

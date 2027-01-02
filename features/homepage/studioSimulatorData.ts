@@ -117,7 +117,7 @@ export const SAMPLE_SITES: SampleSiteProfile[] = [
     bannedPhrases: ["Ultimate must-have", "Look no further", "Elevate your journey", "Seamless"],
     topPages: [
       { path: "/guides/ultralight-tent-buying-guide", cluster: "Shelters", clicks: "5.5K/mo", pos: "#2.4" },
-      { path: "/reviews/waterproof-shells-2026", cluster: "Apparel", clicks: "3.8K/mo", pos: "#4.0" },
+      { path: "/reviews/waterproof-shells-2027", cluster: "Apparel", clicks: "3.8K/mo", pos: "#4.0" },
       { path: "/guides/three-season-packing-list", cluster: "Checklists", clicks: "2.1K/mo", pos: "#7.3" },
       { path: "/compare/down-vs-synthetic-quilts", cluster: "Sleep Systems", clicks: "1.6K/mo", pos: "#8.1" },
     ],
@@ -226,8 +226,8 @@ export const STUDIO_KEYWORDS: StudioKeywordRow[] = [
     quickWin: false,
   },
   {
-    keyword: "content repurposing workflow for b2b",
-    cluster: "Distribution",
+    keyword: "multi-platform social authority playbook",
+    cluster: "Social Studio",
     volume: "1,450",
     kd: 23,
     cpc: "$5.60",
@@ -282,12 +282,12 @@ export const INITIAL_STUDIO_ARTICLE_BLOCKS: StudioEditorBlock[] = [
   {
     id: "sb9",
     kind: "h2",
-    text: "1-Click WordPress Publishing & Multi-Channel Repurposing",
+    text: "1-Click WordPress Publishing & Guided Social Workflows",
   },
   {
     id: "sb10",
     kind: "p",
-    text: "Once your draft clears a 90+ Content & E-E-A-T score, push native Gutenberg blocks—complete with your 1200×630 featured banner and WCAG alt text—straight to WordPress, then spin the same research into LinkedIn, X, and newsletter assets.",
+    text: "Once your draft clears a 90+ Content & E-E-A-T score, push native Gutenberg blocks—complete with your 1200×630 featured banner and WCAG alt text—straight to WordPress, then craft platform-native posts across 14+ social channels with effort tracking.",
   },
 ];
 
@@ -438,7 +438,7 @@ export const DISTRIBUTION_PACKS: DistributionChannelPack[] = [
     id: "email",
     label: "Newsletter",
     format: "Digest Issue",
-    hook: "Subject: How to turn 1 Search Console gap into 10 channels of content",
+    hook: "Subject: How to turn 1 Search Console gap into compounding organic authority",
     body: "Hi there — this week we published a step-by-step guide on turning striking-distance keywords (positions #11–#18) into authority articles that rank in both Google Search and AI Overviews—without juggling five subscriptions.",
     cta: "Button: Open the Guide & Try Studio Free",
     meta: "44% avg open-rate hook · Clean HTML ready",
@@ -523,15 +523,15 @@ export const COPILOT_PRESETS: CopilotPromptPreset[] = [
   },
   {
     id: "repurpose",
-    label: "Repurpose latest article",
-    prompt: "Turn my latest SEO guide into a LinkedIn post and X thread in my brand voice.",
-    responseTitle: "Generated 5 channel-ready assets grounded in your Brand DNA:",
+    label: "Draft guided social angles",
+    prompt: "Generate platform-native LinkedIn and X angles grounded in my Brand DNA and latest guide.",
+    responseTitle: "Generated platform-native ideas grounded in your Brand DNA:",
     bullets: [
-      "LinkedIn Authority Post: Opens with your Page-2 audit stat and closes with a soft Studio CTA.",
-      "5-Post X Thread: Crisp, scannable hook under 260 characters per tweet—zero generic hashtags.",
-      "6-Slide Instagram Carousel + 45s YouTube Short script + Newsletter issue ready to copy.",
+      "LinkedIn Authority Post: Opens with your Page-2 audit stat and follows 2027 dwell-time slide pacing.",
+      "5-Post X Thread: Crisp, reply-first hook under 260 characters per post—zero generic hashtags.",
+      "Media-gated Instagram Carousel blueprint, 45s YouTube Short script & Newsletter digest ready to customize.",
     ],
-    actionLabel: "Preview in Social & Video Hub",
+    actionLabel: "Open in Guided Social Studio",
     actionTab: "distribution",
   },
   {
@@ -593,8 +593,8 @@ export const ONPAGE_HEADING_TREE: OnPageHeadingNode[] = [
   {
     id: "oh-5",
     tag: "H2",
-    text: "1-Click WordPress Publishing & Multi-Channel Repurposing",
-    wordCount: 6,
+    text: "1-Click WordPress Publishing & Guided Social Workflows",
+    wordCount: 7,
     hasDirectAnswer: true,
   },
 ];
@@ -881,6 +881,6 @@ export const INITIAL_PLANNER_CALENDAR: PlannerCalendarSlot[] = [
 export const COPILOT_PRESET_TOOLS: Record<string, string[]> = {
   "gsc-wins": ["Checked GSC (1,840 queries)", "Filtered Pos #11–#18", "Scored KD & CTR Gap"],
   "audit-fix": ["Scanned Sitemap (142 URLs)", "Audited JSON-LD @graph", "Measured Mobile LCP"],
-  repurpose: ["Loaded Brand DNA Voice", "Parsed Pillar Article", "Formatted 5 Channel Packs"],
+  repurpose: ["Loaded Brand DNA Voice", "Checked 2027 Platform Rules", "Scored Effort & Proof Gate"],
   "publish-plan": ["Scanned Sitemap Links", "Pulled Author E-E-A-T", "Built Gutenberg Brief"],
 };

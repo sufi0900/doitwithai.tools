@@ -73,7 +73,7 @@ export function SerpAndAiOverviewShowcase() {
             <div className="flex flex-1 items-center justify-between rounded-full border border-slate-300/80 bg-white px-4 py-2 text-xs font-medium text-slate-800 shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:text-sm">
               <span>
                 {activeTab === "google-serp"
-                  ? "how to build a topical map for seo in 2026"
+                  ? "how to build a topical map for seo in 2027"
                   : "how to structure articles for google ai overviews"}
               </span>
               <Search className="h-4 w-4 shrink-0 text-[#5271FF]" />
@@ -107,13 +107,13 @@ export function SerpAndAiOverviewShowcase() {
                 <div className="text-xs leading-tight">
                   <p className="font-bold text-slate-900 dark:text-white">YourBrand</p>
                   <p className="text-slate-500 dark:text-slate-400">
-                    https://yourbrand.com › guides › topical-map-seo-2026
+                    https://yourbrand.com › guides › topical-map-seo-2027
                   </p>
                 </div>
               </div>
 
               <h3 className="mt-2.5 text-lg font-bold leading-snug text-[#1a0dab] dark:text-[#8ab4f8] sm:text-xl">
-                How to Build a Complete Topical Map for SEO &amp; AI Search (2026 Guide)
+                How to Build a Complete Topical Map for SEO &amp; AI Search (2027 Guide)
               </h3>
               <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
                 Learn the exact 5-step topical map workflow: cluster commercial &amp; informational
@@ -241,12 +241,12 @@ export function SerpAndAiOverviewShowcase() {
                         </span>
                         yourbrand.com
                       </span>
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                         Cited #1
                       </span>
                     </div>
                     <p className="mt-2 text-xs font-bold leading-snug text-slate-900 dark:text-white">
-                      How to Structure Articles for Google AI Overviews (2026)
+                      How to Structure Articles for Google AI Overviews (2027)
                     </p>
                     <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                       40-word answer blocks, sitemap entity anchors, and validated schema...
@@ -273,7 +273,7 @@ export function SerpAndAiOverviewShowcase() {
                 </span>
               </div>
               <p className="mt-1.5 text-sm font-bold text-[#1a0dab] dark:text-[#8ab4f8]">
-                How to Structure Articles for Google AI Overviews (Complete 2026 Playbook)
+                How to Structure Articles for Google AI Overviews (Complete 2027 Playbook)
               </p>
             </div>
           </div>
